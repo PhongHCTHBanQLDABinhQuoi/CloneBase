@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!--
+  Đã đọc màn hình thật để dựng bản vẽ này:
+  - web/src/views/PortalView.vue (PinnedApps, ActionCenter, thẻ tổng quan)
+  - Lưu ý: Khung di động 375px, chạm ≥ 44×44px, không CDN ngoài, đủ trạng thái tải/rỗng/lỗi.
+-->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Trang chủ cá nhân (375px) — Mockup di động bql-platform</title>
+  <style>
+    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--r-sm:6px;--r:10px;--r-lg:14px;--r-pill:999px;--sh-2:0 4px 12px rgba(15,23,42,.08);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--focus-ring:0 0 0 3px rgba(3,105,161,.22)}
+    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3)}
+    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45}
+    button{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}button:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}
+    .icon{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+    .stage{max-width:440px;margin:0 auto;padding:12px 12px 24px;display:flex;flex-direction:column;gap:10px;align-items:center}
+    .ctrl-bar{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+    .ctrl-btn{min-height:44px;padding:0 10px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface-2);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center}.ctrl-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .phone{width:375px;max-width:100%;min-height:700px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);box-shadow:var(--sh-2);display:flex;flex-direction:column;overflow:hidden;position:relative}
+    .m-head{background:var(--brand);color:var(--brand-ink);padding:12px 14px;min-height:58px;display:flex;align-items:center;justify-content:space-between}.m-head h1{margin:0;font-size:16px}.m-sub{font-size:11.5px;color:#94a3b8}
+    .m-body{flex:1;padding:12px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+    .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:2px;min-height:72px}
+    .kpi small{font-size:11.5px;color:var(--ink-soft);font-weight:600}.kpi strong{font-size:22px;color:var(--accent)}
+    .quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .quick-tile{min-height:52px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:var(--ink)}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px}
+    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:8px}
+    .state-box{background:var(--surface);border:1px dashed var(--border-strong);border-radius:var(--r);padding:24px 16px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
+    .state-box.err{border-style:solid;border-color:var(--danger);background:var(--danger-soft);color:var(--danger)}
+    .btn{min-height:44px;padding:0 12px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface-2);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+    .m-nav{background:var(--surface);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);padding:4px 2px max(6px,env(safe-area-inset-bottom))}
+    .m-nav a{min-height:48px;color:var(--ink-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:600;border-radius:var(--r-sm)}.m-nav .active{color:var(--accent);background:var(--accent-soft)}
+    @media(max-width:400px){.stage{padding:0}.ctrl-bar{border-radius:0}.phone{width:100%;border:none;border-radius:0;min-height:100vh}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+<main class="stage">
+  <div class="ctrl-bar">
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ctrl-btn active" data-state="ready">Đủ dữ liệu</button><button type="button" class="ctrl-btn" data-state="loading">Đang tải</button><button type="button" class="ctrl-btn" data-state="empty">Rỗng</button><button type="button" class="ctrl-btn" data-state="error">Lỗi</button></div>
+    <div style="display:flex;gap:8px"><a class="ctrl-btn" href="../index.html">Mục lục</a><button type="button" class="ctrl-btn" id="themeBtn">Tối</button></div>
+  </div>
+  <div class="phone" aria-label="Trang chủ cá nhân 375px">
+    <header class="m-head"><div><h1>Xin chào, Nguyễn Văn A</h1><div class="m-sub">Ban QLDA Bình Quới · 28/12/2026</div></div></header>
+    <section class="m-body">
+      <div id="st-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:60%"></div><div class="skel" style="width:100%;height:50px"></div></div>
+      <div id="st-empty" class="state-box hidden"><strong>Chưa có việc nào chờ xử lý</strong><button type="button" class="btn" id="btnBack">Tải lại</button></div>
+      <div id="st-error" class="state-box err hidden" role="alert"><strong>Không tải được trang chủ</strong><button type="button" class="btn" id="btnRetry">Tải lại</button></div>
+      <div id="st-ready" style="display:flex;flex-direction:column;gap:10px">
+        <div class="kpi-grid">
+          <a class="kpi" href="01-duyet-de-xuat.html"><small>Đề xuất chờ duyệt</small><strong style="color:var(--warn)">3</strong></a>
+          <a class="kpi" href="02-viec-cua-toi.html"><small>Việc đang làm</small><strong>4</strong></a>
+          <a class="kpi" href="05-ky-so.html"><small>Đến lượt ký</small><strong>2</strong></a>
+          <a class="kpi" href="09-lich-hop.html"><small>Cuộc họp hôm nay</small><strong>1</strong></a>
+        </div>
+        <div class="card">
+          <strong style="font-size:13.5px">Lối tắt nhanh</strong>
+          <div class="quick-grid">
+            <a class="quick-tile" href="11-giao-viec.html">Giao việc</a>
+            <a class="quick-tile" href="03-cham-cong.html">Chấm công</a>
+            <a class="quick-tile" href="04-xin-nghi.html">Xin nghỉ</a>
+            <a class="quick-tile" href="14-tra-tai-san-qr.html">Quét QR tài sản</a>
+          </div>
+        </div>
+        <div class="card">
+          <strong style="font-size:13.5px">Ứng dụng đã ghim</strong>
+          <div class="quick-grid">
+            <a class="quick-tile" href="12-kho-tep.html">Kho tệp</a>
+            <a class="quick-tile" href="13-bang-tin.html">Bảng tin</a>
+            <a class="quick-tile" href="17-cham-kpi.html">Chấm KPI</a>
+            <a class="quick-tile" href="18-uy-quyen.html">Ủy quyền</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <nav class="m-nav" aria-label="Điều hướng chính">
+      <a class="active" href="20-trang-chu.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Trang chủ</span></a>
+      <a href="02-viec-cua-toi.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Việc</span></a>
+      <a href="01-duyet-de-xuat.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>Đề xuất</span></a>
+      <a href="06-tin-nhan.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Tin nhắn</span></a>
+      <a href="07-thong-bao.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><span>Thông báo</span></a>
+    </nav>
+  </div>
+</main>
+<script>
+  (function(){
+    function setSt(s){document.querySelectorAll('[data-state]').forEach(function(b){b.classList.toggle('active',b.dataset.state===s);});['ready','loading','empty','error'].forEach(function(k){document.getElementById('st-'+k).classList.toggle('hidden',k!==s);});}
+    document.querySelectorAll('[data-state]').forEach(function(b){b.onclick=function(){setSt(b.dataset.state);};});
+    document.getElementById('btnBack').onclick=document.getElementById('btnRetry').onclick=function(){setSt('ready');};
+    document.getElementById('themeBtn').onclick=function(){var r=document.documentElement;var d=r.getAttribute('data-theme')!=='dark';r.setAttribute('data-theme',d?'dark':'light');this.textContent=d?'Sáng':'Tối';};
+  })();
+</script>
+</body>
+</html>

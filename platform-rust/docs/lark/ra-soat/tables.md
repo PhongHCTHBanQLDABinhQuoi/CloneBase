@@ -3,7 +3,7 @@
 > **Bản vẽ:** `platform-rust/mockups/tables.html` (**684 dòng**, cập nhật lần cuối **2026-12-09**)
 > **Giao diện thật:** `platform-rust/web/src/views/tables/` (**19 tệp** .vue/.js)
 > **Sổ tay đối chiếu:** `platform-rust/docs/so-tay/tables.md`
-> **Đánh giá nhanh:** **Khá đầy đủ** — Đề nghị: **Cập nhật nhẹ / đối chiếu bổ sung**
+> **Đánh giá nhanh:** **Đã cập nhật & gỡ CDN 28/12 (Đợt 5 Gói 3)**.
 
 ---
 
@@ -15,7 +15,7 @@
 | Kích thước | 684 dòng | Tương đối chi tiết |
 | Chế độ Sáng/Tối | Có (`data-theme="dark"`) | — |
 | Trạng thái D1 (tải/rỗng/lỗi) | Có mô phỏng cơ bản | — |
-| Phụ thuộc ngoài (CDN) | Có nạp Google Fonts ngoài (nên gỡ để mở ngoại tuyến) | — |
+| Phụ thuộc ngoài (CDN) | Đã gỡ sạch CDN ngoài (28/12) | — |
 | Tệp nguồn màn thật | CellInput.vue, CellValue.vue, ColumnModal.vue, ColumnsTab.vue, FilterSortPanel.vue, FormModal.vue, FormsTab.vue, helpers.js, ImportModal.vue, InlineGrid.vue, LinkPicker.vue, MembersTab.vue, RecordDrawer.vue, RecordsTab.vue, SettingsModal.vue, ... (+4 tệp) | Tổng cộng **19 tệp** |
 
 ---

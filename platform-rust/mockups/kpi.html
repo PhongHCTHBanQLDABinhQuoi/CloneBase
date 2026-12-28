@@ -1,120 +1,785 @@
 <!DOCTYPE html>
+<!--
+  Đã đọc màn hình thật để dựng bản vẽ này:
+  - web/src/views/KpiView.vue
+  - web/src/views/kpi/kpiShared.js
+  - web/src/views/kpi/KpiHomeTab.vue, KpiPeriodsTab.vue, KpiEvaluation.vue
+  - web/src/views/kpi/KpiViolationsTab.vue, KpiQuarterTab.vue, KpiAnnualTab.vue
+  - web/src/views/kpi/KpiProductsTab.vue, KpiCompareTab.vue, KpiMatrixTab.vue, KpiRulesTab.vue
+  - Lưu ý quan trọng: Không tự bịa thang điểm / ngưỡng xếp loại QĐ 09 hay tỷ lệ TNTT; các ô đó để trống / ghi "theo cấu hình máy chủ". Không CDN ngoài; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
+-->
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chấm điểm xếp loại KPI (QĐ 09) — Mockup bql-platform</title>
+  <title>Đánh giá KPI (QĐ 09) — Mockup bql-platform</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
     :root {
-      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
-      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
-      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
-      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
-      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
-      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
-      --accent-hover:#075985; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, .12);
+      --brand-hover: rgba(255, 255, 255, .08);
+      --brand-active: rgba(255, 255, 255, .14);
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .10);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, .22);
+      --backdrop: rgba(15, 23, 42, .45);
     }
-    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
-    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring)}
-    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border)}
-    .nav-item{display:flex;align-items:center;padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;min-height:40px}
-    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
-    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
-    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}
-    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
-    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .d1-btn{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
-    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .field-group{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s3)} .field-group label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
-    .input{width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px}
-    .d1-empty{padding:var(--s8) var(--s4);text-align:center;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface-2)}
-    .d1-error{padding:var(--s3) var(--s4);border:1px solid var(--danger);border-left-width:4px;border-radius:var(--r-sm);background:var(--danger-soft);color:var(--danger)}
-    .d1-skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
-    .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
-    .hidden{display:none!important}
-    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;flex-direction:row;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}.btn,.d1-btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-  
     [data-theme="dark"] {
-      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
-      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
-      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
-      --danger:#f87171; --danger-hover:#fca5a5; --danger-soft:rgba(248,113,113,0.16); --info:#60a5fa; --info-soft:rgba(96,165,250,0.16);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
-      --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.16);
-      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --surface-3: #334155;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, .16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, .16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, .16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, .16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, .16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, .3);
+      --backdrop: rgba(2, 6, 23, .65);
     }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--ink-soft); }
+    .faint { color: var(--ink-faint); font-size: 12.5px; }
+    .right { text-align: right; }
+    .icon { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--brand-border); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; border-bottom: 1px solid var(--brand-border); margin-bottom: 6px; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+    .brand-name { font-weight: 700; font-size: 14px; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--brand-ink-soft); padding: 10px 10px 4px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r-sm); color: var(--brand-ink-soft); font-size: 13.5px; min-height: 44px; border: 0; background: transparent; cursor: pointer; text-align: left; width: 100%; text-decoration: none; }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); font-weight: 600; }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-demo { font-size: 11.5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+    .content { padding: 18px 20px 40px; max-width: 1480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .page-head h1 { margin: 0; font-size: 22px; }
+    .page-sub { color: var(--ink-soft); font-size: 13.5px; margin-top: 2px; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid transparent; font-weight: 600; font-size: 13.5px; cursor: pointer; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ok { background: var(--ok); color: #fff; }
+    .btn.warn { background: var(--warn); color: #fff; }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.sm { min-height: 44px; padding: 0 11px; font-size: 13px; }
+    .btn.active-toggle { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .state-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 12px; }
+    .state-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tab-btn { min-height: 44px; padding: 0 13px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-1); }
+    .card h3 { margin: 0 0 10px; font-size: 15.5px; }
+    .panel-stack { display: flex; flex-direction: column; gap: 14px; }
+    .filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .input, .select, .textarea { min-height: 44px; padding: 8px 11px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-size: 13.5px; }
+    .textarea { width: 100%; min-height: 76px; resize: vertical; }
+
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--sh-1); }
+    .stat-label { font-size: 12.5px; color: var(--ink-soft); font-weight: 600; }
+    .stat-val { font-size: 24px; font-weight: 800; }
+    .stat-tile.ok .stat-val { color: var(--ok); }
+    .stat-tile.info .stat-val { color: var(--info); }
+    .stat-tile.warn .stat-val { color: var(--warn); }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px; }
+    th { background: var(--surface-2); font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+    tr.grp td { background: var(--surface-3); font-weight: 700; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr:last-child td { border-bottom: 0; }
+
+    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .chip.done { background: var(--ok-soft); color: var(--ok); }
+    .chip.info { background: var(--info-soft); color: var(--info); }
+    .chip.review, .chip.warn { background: var(--warn-soft); color: var(--warn); }
+    .chip.danger { background: var(--danger-soft); color: var(--danger); }
+    .chip.doing, .chip.accent { background: var(--accent-soft); color: var(--accent); }
+    .chip.todo { background: var(--surface-3); color: var(--ink-soft); }
+
+    .info-banner { padding: 10px 12px; border-radius: var(--r-sm); background: var(--accent-soft); border: 1px solid var(--border-strong); font-size: 13px; }
+    .warn-banner { padding: 10px 12px; border-radius: var(--r-sm); background: var(--warn-soft); color: var(--warn); font-size: 13px; }
+
+    /* 9-box matrix */
+    .matrix-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .matrix-cell { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; min-height: 112px; display: flex; flex-direction: column; gap: 6px; }
+    .matrix-cell.hi { border-left: 4px solid var(--ok); }
+    .matrix-cell.mid { border-left: 4px solid var(--accent); }
+    .matrix-cell.lo { border-left: 4px solid var(--warn); }
+    .p-chip { display: inline-block; padding: 3px 9px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; font-weight: 600; }
+
+    .row-btn { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 10px 0; border: 0; border-bottom: 1px solid var(--border); background: transparent; cursor: pointer; }
+    .row-btn:last-child { border-bottom: 0; }
+    .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-group label { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+    .check-row { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13.5px; }
+    .check-row input[type="checkbox"] { width: 18px; height: 18px; }
+
+    .skeleton-box { display: flex; flex-direction: column; gap: 10px; }
+    .skel { height: 20px; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .empty-box, .error-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r-lg); padding: 36px 20px; text-align: center; }
+    .error-box { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+    .empty-box h3, .error-box h3 { margin: 0 0 6px; font-size: 16px; }
+
+    .drawer-backdrop, .modal-backdrop { position: fixed; inset: 0; background: var(--backdrop); z-index: 60; display: flex; }
+    .drawer-backdrop { justify-content: flex-end; }
+    .drawer { width: min(760px, 100%); height: 100%; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; box-shadow: var(--sh-2); }
+    .modal-backdrop { align-items: center; justify-content: center; padding: 16px; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); width: 100%; max-width: 720px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: var(--sh-2); overflow: hidden; }
+    .modal.xl { max-width: 980px; }
+    .overlay-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .overlay-head h3 { margin: 0; font-size: 17px; }
+    .overlay-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .overlay-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; background: var(--surface-2); }
+    .a4-sheet { background: #fff; color: #111; border: 1px solid #cbd5e1; border-radius: 6px; padding: 24px 28px; font-family: "Times New Roman", serif; font-size: 13px; line-height: 1.45; }
+    .a4-sheet table { min-width: 0; width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .a4-sheet th, .a4-sheet td { border: 1px solid #333; padding: 5px 6px; color: #111; background: #fff; text-transform: none; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 90; background: var(--brand); color: var(--brand-ink); padding: 12px 16px; border-radius: var(--r); box-shadow: var(--sh-2); font-weight: 600; }
+
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; overflow-x: auto; padding: 10px; align-items: center; }
+      .brand { border-bottom: 0; margin-bottom: 0; padding: 0 10px 0 0; }
+      .nav-label { display: none; }
+      .nav-item { width: auto; white-space: nowrap; }
+      .matrix-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) { .field-row { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Điều hướng">
-      <div style="font-weight:700;padding:0 8px 12px">Ban QLDA Bình Quới</div>
-      <nav style="display:flex;flex-direction:column;gap:2px">
-        <a class="nav-item" href="portal-workplace.html">Workplace</a>
-        <a class="nav-item active" href="kpi.html">Chấm điểm xếp loại KPI (QĐ 09)</a>
-        <a class="nav-item" href="00-design-system.html">Design System</a>
-      </nav>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand">
+        <div class="brand-mark">BQ</div>
+        <div><div class="brand-name">bql-platform</div><div class="brand-sub">Bản vẽ giao diện</div></div>
+      </div>
+      <div class="nav-label">Đánh giá &amp; Điều hành</div>
+      <button type="button" class="nav-item active">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
+        Đánh giá KPI (QĐ 09)
+      </button>
+      <a class="nav-item" href="dashboard.html"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Bảng điều hành</a>
+      <a class="nav-item" href="training.html"><svg class="icon" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>Đào tạo</a>
+      <a class="nav-item" href="attendance.html"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Chấm công</a>
+      <a class="nav-item" href="timeoff.html"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Nghỉ phép</a>
     </aside>
-    <div>
+
+    <div class="main">
       <header class="topbar">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0;font-size:20px">Chấm điểm xếp loại KPI (QĐ 09)</h1><span class="badge">D1 · kpi</span></div>
-        <button type="button" class="btn" id="btn-create">+ Tạo mới</button>
-        <button type="button" class="btn secondary sm" data-theme-toggle="1" style="margin-left:auto">Sáng / Tối</button>
-      </header>
-      <main class="content-wrap">
-        <div class="d1-bar" role="tablist">
-          <button type="button" class="d1-btn active" data-st="main">1. Danh sách + Chi tiết</button>
-          <button type="button" class="d1-btn" data-st="form">2. Form tạo/sửa</button>
-          <button type="button" class="d1-btn" data-st="empty">3. Rỗng</button>
-          <button type="button" class="d1-btn" data-st="error">4. Lỗi</button>
-          <button type="button" class="d1-btn" data-st="loading">5. Skeleton</button>
-          <button type="button" class="d1-btn" data-st="mobile">6. Mobile ≤768px</button>
+        <div class="topbar-left">
+          <strong>Đánh giá KPI (QĐ 09)</strong>
+          <span class="pill-demo">Dữ liệu mẫu · Ngưỡng điểm theo máy chủ</span>
         </div>
-        <section id="st-main" class="card">
-          <h2 style="margin-top:0;font-size:17px">Phiếu chấm Mẫu 1A · Tháng 12/2026</h2>
-          <p style="color:var(--ink-soft)">Gợi ý từ Tasks: 18/20 việc đúng hạn (90%) · Sổ vi phạm: 0.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn secondary sm">Trả lại</button><button type="button" class="btn sm">Phê duyệt / Xác nhận</button></div>
+        <div class="topbar-right">
+          <button type="button" class="btn secondary sm" id="btnOpenEval">Xem phiếu đánh giá</button>
+          <button type="button" class="btn secondary sm" id="btnTheme" aria-pressed="false">Chế độ tối</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1>Đánh giá KPI (QĐ 09)</h1>
+            <div class="page-sub">Đánh giá, xếp loại chất lượng theo hiệu quả công việc</div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn secondary" onclick="openModal('quarterPrintModal')">In Phụ lục I</button>
+            <button type="button" class="btn" onclick="openModal('periodModal')">Mở kỳ đánh giá</button>
+          </div>
+        </div>
+
+        <div class="warn-banner">
+          <strong>Lưu ý nghiệm thu QĐ 09:</strong> Mã nguồn giao diện không gắn cứng thang điểm, ngưỡng xếp loại hay tỷ lệ TNTT — toàn bộ đọc động từ cấu hình máy chủ (<code>meta.ranks</code>). Bản vẽ này giữ nguyên các ô ngưỡng là <em>"— (theo cấu hình máy chủ)"</em> và không tự bịa số điểm.
+        </div>
+
+        <div class="state-bar" role="region" aria-label="Chuyển trạng thái hiển thị">
+          <div class="faint">Trạng thái bản vẽ (D1):</div>
+          <div class="state-group">
+            <button type="button" class="btn ghost active-toggle" data-d1="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-d1="error">Lỗi</button>
+          </div>
+        </div>
+
+        <!-- 9 real tabs from KpiView.vue -->
+        <nav class="tabs" role="tablist" aria-label="Phân mục KPI">
+          <button type="button" class="tab-btn active" data-tab="home">Của tôi</button>
+          <button type="button" class="tab-btn" data-tab="periods">Kỳ đánh giá</button>
+          <button type="button" class="tab-btn" data-tab="violations">Sổ vi phạm</button>
+          <button type="button" class="tab-btn" data-tab="quarter">Tổng hợp quý</button>
+          <button type="button" class="tab-btn" data-tab="annual">Đánh giá năm</button>
+          <button type="button" class="tab-btn" data-tab="products">Sản phẩm công việc</button>
+          <button type="button" class="tab-btn" data-tab="compare">So sánh</button>
+          <button type="button" class="tab-btn" data-tab="matrix">Ma trận 9 ô</button>
+          <button type="button" class="tab-btn" data-tab="rules">Quy chế &amp; cấu hình</button>
+        </nav>
+
+        <div id="state-loading" class="card skeleton-box hidden" aria-busy="true">
+          <div class="skel" style="width:32%;height:24px"></div>
+          <div class="skel" style="width:100%;height:50px"></div>
+          <div class="skel" style="width:100%;height:50px"></div>
+        </div>
+        <div id="state-error" class="error-box hidden" role="alert">
+          <h3>Không tải được dữ liệu KPI</h3>
+          <p style="margin:0 0 14px">Kết nối máy chủ tạm thời gián đoạn (mô phỏng lỗi). Vui lòng thử lại.</p>
+          <button type="button" class="btn danger" id="btnRetry">Tải lại</button>
+        </div>
+        <div id="state-empty" class="empty-box hidden">
+          <h3 id="emptyTitle">Bạn chưa có phiếu đánh giá nào</h3>
+          <p class="muted" id="emptyDesc" style="margin:0 0 14px">Khi kỳ đánh giá mới được mở, phiếu của bạn sẽ hiển thị tại đây.</p>
+          <button type="button" class="btn secondary" id="btnEmptyReset">Tải lại</button>
+        </div>
+
+        <!-- TAB 1: CỦA TÔI -->
+        <section data-panel="home" class="panel-stack">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+              <h3 style="margin:0">Phiếu kỳ hiện tại — Tháng 01/2027 (mẫu)</h3>
+              <span class="chip todo">Nháp</span>
+            </div>
+            <div class="faint">Hạn nộp 04/02/2027 · Mẫu 1A (mẫu)</div>
+            <p style="margin:8px 0 12px">Tự chấm: <b>—</b> · Điểm chính thức: <b>—</b> <span class="faint">— tạm tính</span></p>
+            <button type="button" class="btn sm" onclick="openModal('evalDrawer')">Tự chấm điểm, nộp phiếu</button>
+          </div>
+          <div class="tiles">
+            <div class="stat-tile warn"><span class="stat-label">Việc cần xử lý</span><span class="stat-val tabular">2</span></div>
+            <div class="stat-tile"><span class="stat-label">Điểm kỳ đang mở</span><span class="stat-val tabular">—</span><span class="faint">Tháng 01/2027 · tạm tính</span></div>
+            <div class="stat-tile info"><span class="stat-label">Xếp loại kỳ đang mở</span><span class="stat-val" style="font-size:18px">—</span></div>
+          </div>
+          <div class="card">
+            <h3>Việc cần xử lý</h3>
+            <button type="button" class="row-btn" onclick="openModal('evalDrawer')"><span><b>Nộp phiếu tự đánh giá Tháng 01/2027</b><span class="faint" style="display:block">Hạn nộp 04/02/2027</span></span><span class="chip review">Cần nộp</span></button>
+            <button type="button" class="row-btn" onclick="toast('Mở màn hình ý kiến đồng nghiệp (mẫu)')"><span><b>Cho ý kiến đồng nghiệp kỳ Tháng 01/2027</b><span class="faint" style="display:block">2 đồng nghiệp đang chờ (mẫu)</span></span><span class="chip review">Chờ xử lý</span></button>
+          </div>
+          <div class="card">
+            <h3>Phiếu đánh giá của tôi</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Kỳ</th><th>Trạng thái</th><th class="right">Tự chấm</th><th class="right">Điểm</th><th>Xếp loại</th><th class="right">TNTT</th></tr></thead>
+                <tbody id="homeHistTbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Quy trình đánh giá (Quy chế Điều 10)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mức điểm</th><th>Xếp loại</th><th class="right">TNTT</th></tr></thead>
+                <tbody>
+                  <tr><td>— (theo cấu hình máy chủ)</td><td>Hoàn thành xuất sắc</td><td class="right">—</td></tr>
+                  <tr><td>— (theo cấu hình máy chủ)</td><td>Hoàn thành tốt</td><td class="right">—</td></tr>
+                  <tr><td>— (theo cấu hình máy chủ)</td><td>Hoàn thành</td><td class="right">—</td></tr>
+                  <tr><td>— (theo cấu hình máy chủ)</td><td>Không hoàn thành</td><td class="right">—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
-        <section id="st-form" class="card hidden" style="max-width:560px">
-          <div class="field-group"><label for="f-main">Tiêu đề / Nội dung chính *</label><input id="f-main" class="input" type="text" placeholder="Nhập thông tin..." /></div>
-          <button type="button" class="btn">Lưu</button>
+
+        <!-- TAB 2: KỲ ĐÁNH GIÁ -->
+        <section data-panel="periods" class="panel-stack hidden">
+          <div class="filter-bar">
+            <select class="select"><option>Tất cả loại kỳ</option><option>Kỳ tháng</option><option>Kỳ quý</option></select>
+            <select class="select"><option>Tất cả năm</option><option>2027</option><option>2026</option></select>
+            <button type="button" class="btn sm" style="margin-left:auto" onclick="openModal('periodModal')">Mở kỳ đánh giá</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Kỳ đánh giá</th><th>Loại</th><th>Thời gian</th><th>Trạng thái</th><th>Hạn nộp</th><th class="right">Số phiếu</th><th>Tiến độ</th><th>Đồng nghiệp</th></tr></thead>
+              <tbody id="periodsTbody"></tbody>
+            </table>
+          </div>
         </section>
-        <section id="st-empty" class="d1-empty hidden"><strong>Chưa mở kỳ đánh giá KPI tháng này</strong></section>
-        <section id="st-error" class="d1-error hidden" role="alert"><strong>Lỗi:</strong> Trưởng phòng không thể xem bảng điểm phòng khác (403).</section>
-        <section id="st-loading" class="card hidden" aria-busy="true"><div class="d1-skel" style="width:45%;margin-bottom:10px"></div><div class="d1-skel" style="width:85%"></div></section>
-        <section id="st-mobile" class="hidden"><div class="d1-mobile"><span class="badge">375px Mobile</span><strong>Phiếu chấm Mẫu 1A · Tháng 12/2026</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn secondary">Trả lại</button><button type="button" class="btn">Duyệt nhanh</button></div></div></section>
+
+        <!-- TAB 3: SỔ VI PHẠM -->
+        <section data-panel="violations" class="panel-stack hidden">
+          <div class="filter-bar">
+            <input type="month" class="input" value="2027-01" />
+            <select class="select"><option>Tất cả phòng</option><option>Phòng HCTH</option><option>Phòng QLDA 1</option></select>
+            <select class="select"><option>Tất cả hành vi</option><option>Đi trễ / về sớm</option><option>Trễ hạn công việc</option></select>
+            <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn secondary sm" onclick="toast('Đã xuất Phụ lục II (mẫu)')">Xuất Phụ lục II</button>
+              <button type="button" class="btn secondary sm" onclick="toast('Mở hộp Đồng bộ (mẫu)')">Đồng bộ</button>
+              <button type="button" class="btn sm" onclick="openModal('violationModal')">Ghi nhận vi phạm</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Ngày</th><th>Người vi phạm</th><th>Hành vi</th><th>Tiêu chí bị trừ</th><th class="right">Trừ/lần × lần</th><th class="right">Trừ trong khung</th><th class="right">Trừ bổ sung</th><th>Cờ</th><th>Nguồn</th><th class="right">Tệp</th></tr></thead>
+              <tbody id="violTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 4: TỔNG HỢP QUÝ -->
+        <section data-panel="quarter" class="panel-stack hidden">
+          <div class="filter-bar">
+            <select class="select"><option>2027</option><option>2026</option></select>
+            <select class="select"><option>Quý 1</option><option>Quý 4</option></select>
+            <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn secondary sm" onclick="openModal('quarterPrintModal')">In Phụ lục I</button>
+              <button type="button" class="btn secondary sm" onclick="toast('Đã xuất Phụ lục I (mẫu)')">Xuất Phụ lục I</button>
+              <button type="button" class="btn sm" onclick="toast('Chốt tổng hợp quý (mẫu)')">Chốt tổng hợp</button>
+              <button type="button" class="btn ok sm" onclick="toast('Phê duyệt quý (mẫu)')">Phê duyệt quý</button>
+            </div>
+          </div>
+          <div class="tiles">
+            <div class="stat-tile ok"><span class="stat-label">Hoàn thành xuất sắc</span><span class="stat-val tabular">1</span></div>
+            <div class="stat-tile info"><span class="stat-label">Hoàn thành tốt</span><span class="stat-val tabular">3</span></div>
+            <div class="stat-tile warn"><span class="stat-label">Hoàn thành</span><span class="stat-val tabular">1</span></div>
+            <div class="stat-tile"><span class="stat-label">Không hoàn thành</span><span class="stat-val tabular">0</span></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>STT</th><th>Họ và tên</th><th class="right">T10</th><th class="right">T11</th><th class="right">T12</th><th class="right">Bình quân</th><th>Theo điểm</th><th>Xếp loại</th><th class="right">TNTT</th><th>Căn cứ / ghi chú</th></tr></thead>
+              <tbody id="quarterTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 5: ĐÁNH GIÁ NĂM -->
+        <section data-panel="annual" class="panel-stack hidden">
+          <div class="filter-bar">
+            <select class="select"><option>2026</option><option>2027</option></select>
+            <select class="select"><option>Tất cả phòng</option><option>Phòng HCTH</option><option>Phòng QLDA 1</option></select>
+            <select class="select"><option>Tất cả trạng thái</option><option>Nháp</option><option>Đã duyệt</option></select>
+            <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn secondary sm" onclick="toast('In danh sách năm (mẫu)')">In danh sách</button>
+              <button type="button" class="btn secondary sm" onclick="toast('Xuất Excel (mẫu)')">Xuất Excel</button>
+              <button type="button" class="btn sm" onclick="toast('Lập phiếu năm (mẫu)')">Lập phiếu năm</button>
+            </div>
+          </div>
+          <div class="info-banner">Xếp loại xuất sắc: trần <b>—</b> (tính theo cấu hình máy chủ và quy chế hiện hành).</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>STT</th><th>Họ và tên</th><th>Trạng thái</th><th class="right">Quý I</th><th class="right">Quý II</th><th class="right">Quý III</th><th class="right">Quý IV</th><th class="right">Điểm năm</th><th>Theo tính toán</th><th>Lãnh đạo đề xuất</th><th>Xếp loại năm</th></tr></thead>
+              <tbody id="annualTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 6: SẢN PHẨM CÔNG VIỆC -->
+        <section data-panel="products" class="panel-stack hidden">
+          <div class="filter-bar">
+            <button type="button" class="btn sm">Bảng quy đổi theo quý</button>
+            <button type="button" class="btn secondary sm" onclick="toast('Chuyển sang Danh mục sản phẩm chuẩn (mẫu)')">Danh mục sản phẩm chuẩn</button>
+            <button type="button" class="btn secondary sm" style="margin-left:auto" onclick="toast('Xuất tổng hợp (mẫu)')">Xuất tổng hợp</button>
+            <button type="button" class="btn sm" onclick="toast('Lập bảng của tôi (mẫu)')">Lập bảng của tôi</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Họ và tên</th><th>Trạng thái</th><th class="right">Số việc</th><th class="right">A</th><th class="right">B</th><th class="right">KPI</th><th class="right">Thưởng</th><th class="right">Tổng điểm</th><th class="right">Vượt yêu cầu</th><th>Mức tham khảo</th></tr></thead>
+              <tbody id="prodTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 7: SO SÁNH -->
+        <section data-panel="compare" class="panel-stack hidden">
+          <div class="filter-bar">
+            <select class="select"><option>Toàn Ban</option><option>Phòng</option><option>Cá nhân</option></select>
+            <select class="select"><option>Theo tháng</option><option>Theo quý</option></select>
+            <button type="button" class="btn sm" id="btnCmpLine">Đường</button>
+            <button type="button" class="btn secondary sm" id="btnCmpBar">Cột</button>
+            <button type="button" class="btn secondary sm" style="margin-left:auto" onclick="toast('Xuất Excel so sánh (mẫu)')">Xuất Excel</button>
+          </div>
+          <div class="card">
+            <h3>Biểu đồ xu hướng điểm qua các kỳ (mẫu minh họa hình dáng)</h3>
+            <svg id="cmpSvg" viewBox="0 0 640 210" style="width:100%;max-height:220px" role="img" aria-label="Biểu đồ so sánh điểm KPI qua các kỳ">
+              <line x1="40" y1="30" x2="620" y2="30" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+              <line x1="40" y1="80" x2="620" y2="80" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+              <line x1="40" y1="130" x2="620" y2="130" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+              <line x1="40" y1="175" x2="620" y2="175" stroke="var(--border-strong)"/>
+              <polyline id="cmpLine" fill="none" stroke="#0369a1" stroke-width="3" points="95,95 215,82 335,88 455,68 575,62"/>
+              <g id="cmpBars" class="hidden" fill="#0369a1">
+                <rect x="75" y="95" width="40" height="80" rx="4"/><rect x="195" y="82" width="40" height="93" rx="4"/>
+                <rect x="315" y="88" width="40" height="87" rx="4"/><rect x="435" y="68" width="40" height="107" rx="4"/>
+                <rect x="555" y="62" width="40" height="113" rx="4"/>
+              </g>
+              <g font-size="11" fill="currentColor" text-anchor="middle">
+                <text x="95" y="195">T09</text><text x="215" y="195">T10</text><text x="335" y="195">T11</text><text x="455" y="195">T12</text><text x="575" y="195">T01</text>
+              </g>
+            </svg>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Kỳ</th><th class="right">Bình quân (mẫu)</th><th class="right">Thay đổi</th><th class="right">HTXS</th><th class="right">HTT</th><th class="right">HT</th><th class="right">KHT</th></tr></thead>
+              <tbody id="cmpTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 8: MA TRẬN 9 Ô -->
+        <section data-panel="matrix" class="panel-stack hidden">
+          <div class="filter-bar">
+            <select class="select"><option>Quý 4/2026 (mẫu)</option><option>Năm 2026</option></select>
+            <select class="select"><option>Tất cả phòng</option><option>Phòng HCTH</option><option>Phòng QLDA 1</option></select>
+          </div>
+          <div class="matrix-grid" id="matrixGrid"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Họ và tên</th><th class="right">Điểm (mẫu)</th><th>Xếp loại</th><th>Tiềm năng</th><th>Ghi chú</th><th></th></tr></thead>
+              <tbody id="matrixTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 9: QUY CHẾ & CẤU HÌNH -->
+        <section data-panel="rules" class="panel-stack hidden">
+          <div class="card">
+            <h3>Mức xếp loại (đọc từ máy chủ)</h3>
+            <p class="faint">Các ngưỡng điểm và tỷ lệ TNTT để trống trong bản mẫu — không tự đặt trước khi có căn cứ QĐ 09.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Xếp loại</th><th>Khoảng điểm</th><th class="right">TNTT (%)</th></tr></thead>
+                <tbody>
+                  <tr><td><b>Hoàn thành xuất sắc</b></td><td>— (theo cấu hình máy chủ)</td><td class="right">—</td></tr>
+                  <tr><td><b>Hoàn thành tốt</b></td><td>— (theo cấu hình máy chủ)</td><td class="right">—</td></tr>
+                  <tr><td><b>Hoàn thành</b></td><td>— (theo cấu hình máy chủ)</td><td class="right">—</td></tr>
+                  <tr><td><b>Không hoàn thành</b></td><td>— (theo cấu hình máy chủ)</td><td class="right">—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Cấu hình đánh giá năm, ma trận 9 ô, quy đổi sản phẩm</h3>
+            <div class="field-row">
+              <div class="field-group"><label>Điểm năm tính theo</label><select class="select"><option>Các quý</option><option>Các tháng</option></select></div>
+              <div class="field-group"><label>Cơ sở tính tỷ lệ xuất sắc</label><select class="select"><option>Hoàn thành tốt trở lên</option><option>Hoàn thành tốt</option></select></div>
+              <div class="field-group"><label>Tỷ trọng tiến độ (%)</label><input class="input" placeholder="Theo cấu hình máy chủ" /></div>
+              <div class="field-group"><label>Tỷ trọng kết quả (%)</label><input class="input" placeholder="Theo cấu hình máy chủ" /></div>
+            </div>
+            <label class="check-row"><input type="checkbox" checked /> Có quý không hoàn thành thì không xếp xuất sắc</label>
+            <label class="check-row"><input type="checkbox" checked /> Bị kỷ luật thì xếp không hoàn thành</label>
+            <div style="margin-top:10px"><button type="button" class="btn sm" onclick="toast('Đã lưu cấu hình KPI (mẫu)')">Lưu cấu hình</button></div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
-  <script>
-    (function(){
-      var map={main:'st-main',form:'st-form',empty:'st-empty',error:'st-error',loading:'st-loading',mobile:'st-mobile'};
-      function setSt(s){
-        document.querySelectorAll('.d1-btn').forEach(function(b){b.classList.toggle('active',b.dataset.st===s);});
-        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==s);});
-      }
-      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){setSt(b.dataset.st);});});
-      document.getElementById('btn-create').addEventListener('click',function(){setSt('form');});
-    })();
-  </script>
+
+  <!-- DRAWER 1: KpiEvaluation.vue -->
+  <div id="evalDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Phiếu đánh giá KPI">
+    <div class="drawer">
+      <div class="overlay-head">
+        <div><h3>Nguyễn Văn A — Tháng 01/2027 (mẫu)</h3><div class="faint">Phòng QLDA 1 · Mẫu 1A · Hạn nộp 04/02/2027</div></div>
+        <button type="button" class="btn ghost sm" data-close="evalDrawer">Đóng</button>
+      </div>
+      <div class="overlay-body">
+        <div class="table-wrap">
+          <table style="min-width:560px">
+            <thead><tr><th>Tiêu chí</th><th class="right">Tối đa</th><th class="right">Tự chấm</th><th class="right">Cấp phòng</th></tr></thead>
+            <tbody>
+              <tr class="grp"><td>I. Tiêu chí chung (mẫu tên nhóm)</td><td class="right">—</td><td class="right">—</td><td class="right">—</td></tr>
+              <tr><td>1. Chấp hành nội quy, kỷ luật lao động</td><td class="right">—</td><td class="right"><input class="input" style="width:74px" placeholder="—" /></td><td class="right">—</td></tr>
+              <tr class="grp"><td>II. Hiệu quả công việc (mẫu tên nhóm)</td><td class="right">—</td><td class="right">—</td><td class="right">—</td></tr>
+              <tr><td>2. Hoàn thành công việc đúng hạn, chất lượng</td><td class="right">—</td><td class="right"><input class="input" style="width:74px" placeholder="—" /></td><td class="right">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="field-group"><label>Báo cáo tự đánh giá</label><textarea class="textarea" placeholder="Nêu kết quả nổi bật trong kỳ..."></textarea></div>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn secondary sm" onclick="openModal('quarterPrintModal')">In Mẫu 1A</button>
+        <button type="button" class="btn secondary sm" onclick="toast('Đã lưu nháp (mẫu)')">Lưu nháp</button>
+        <button type="button" class="btn sm" onclick="closeModal('evalDrawer');toast('Đã nộp phiếu đánh giá (mẫu)')">Nộp phiếu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Mở kỳ đánh giá -->
+  <div id="periodModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Mở kỳ đánh giá">
+    <div class="modal">
+      <div class="overlay-head"><h3>Mở kỳ đánh giá</h3><button type="button" class="btn ghost sm" data-close="periodModal">Đóng</button></div>
+      <div class="overlay-body">
+        <div class="field-row">
+          <div class="field-group"><label>Loại kỳ</label><select class="select"><option>Tháng</option><option>Quý</option></select></div>
+          <div class="field-group"><label>Năm</label><input type="number" class="input" value="2027" /></div>
+          <div class="field-group"><label>Tháng</label><select class="select"><option>Tháng 2</option><option>Tháng 3</option></select></div>
+          <div class="field-group"><label>Hạn nộp</label><input type="date" class="input" /></div>
+        </div>
+        <label class="check-row"><input type="checkbox" /> Lấy ý kiến đồng nghiệp</label>
+        <div class="field-group"><label>Ghi chú</label><textarea class="textarea"></textarea></div>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn secondary" data-close="periodModal">Hủy</button>
+        <button type="button" class="btn" onclick="closeModal('periodModal');toast('Đã mở kỳ đánh giá (mẫu)')">Mở kỳ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Ghi nhận vi phạm -->
+  <div id="violationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Ghi nhận vi phạm">
+    <div class="modal">
+      <div class="overlay-head"><h3>Ghi nhận vi phạm</h3><button type="button" class="btn ghost sm" data-close="violationModal">Đóng</button></div>
+      <div class="overlay-body">
+        <div class="field-row">
+          <div class="field-group"><label>Ngày *</label><input type="date" class="input" value="2027-01-14" /></div>
+          <div class="field-group"><label>Người vi phạm *</label><select class="select"><option>Nguyễn Văn A</option><option>Trần Thị B</option></select></div>
+        </div>
+        <div class="field-group"><label>Hành vi *</label><select class="select"><option>Đi trễ / về sớm (theo danh mục máy chủ)</option><option>Trễ hạn công việc</option></select></div>
+        <div class="field-group"><label>Mô tả</label><textarea class="textarea"></textarea></div>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn secondary" data-close="violationModal">Hủy</button>
+        <button type="button" class="btn" onclick="closeModal('violationModal');toast('Đã ghi nhận vi phạm (mẫu)')">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: In Phụ lục I -->
+  <div id="quarterPrintModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="In Phụ lục I">
+    <div class="modal xl">
+      <div class="overlay-head"><h3>In Phụ lục I — Tổng hợp kết quả đánh giá quý (mẫu)</h3><button type="button" class="btn ghost sm" data-close="quarterPrintModal">Đóng</button></div>
+      <div class="overlay-body">
+        <div class="a4-sheet">
+          <div style="text-align:center;margin-bottom:12px"><strong>PHỤ LỤC I</strong><br /><strong>TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ QUÝ IV/2026 (MẪU)</strong></div>
+          <table>
+            <thead><tr><th>STT</th><th>Họ và tên</th><th>Phòng</th><th>T10</th><th>T11</th><th>T12</th><th>Bình quân</th><th>Xếp loại</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Nguyễn Văn A</td><td>Phòng QLDA 1</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Hoàn thành tốt</td></tr>
+              <tr><td>2</td><td>Trần Thị B</td><td>Phòng HCTH</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Hoàn thành xuất sắc</td></tr>
+              <tr><td>3</td><td>Lê Văn C</td><td>Phòng KH-TC</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Hoàn thành tốt</td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:12px;margin-top:10px"><em>Ghi chú: cột điểm để trống trong bản vẽ để tránh tự bịa ngưỡng điểm QĐ 09.</em></p>
+        </div>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn ghost" data-close="quarterPrintModal">Đóng</button>
+        <button type="button" class="btn" onclick="toast('Đã gọi lệnh in Phụ lục I (mẫu)')">In Phụ lục I</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
 
   <script>
-    (function(){
-      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
-        b.addEventListener('click', function(){
-          var r = document.documentElement;
-          r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-        });
-      });
-    })();
+    const HIST = [
+      { p: 'Tháng 01/2027', st: 'Nháp', tone: 'todo', self: '—', off: '—', rank: '—', tntt: '—' },
+      { p: 'Tháng 12/2026', st: 'Đã duyệt', tone: 'done', self: '—', off: '—', rank: 'Hoàn thành tốt', tntt: '—' },
+      { p: 'Tháng 11/2026', st: 'Đã duyệt', tone: 'done', self: '—', off: '—', rank: 'Hoàn thành tốt', tntt: '—' },
+      { p: 'Tháng 10/2026', st: 'Đã duyệt', tone: 'done', self: '—', off: '—', rank: 'Hoàn thành xuất sắc', tntt: '—' },
+      { p: 'Tháng 09/2026', st: 'Đã duyệt', tone: 'done', self: '—', off: '—', rank: 'Hoàn thành', tntt: '—' }
+    ];
+    const PERIODS = [
+      { name: 'Tháng 01/2027', kind: 'Tháng', range: '01/01–31/01/2027', st: 'Đang mở', tone: 'doing', due: '04/02/2027', tot: 28, prog: '5/28 đã duyệt · 8 đang xử lý · 15 chưa nộp', peer: 'Có' },
+      { name: 'Quý IV/2026', kind: 'Quý', range: '01/10–31/12/2026', st: 'Đã khóa', tone: 'todo', due: '21/12/2026', tot: 28, prog: 'Tổng hợp quý', peer: '—' },
+      { name: 'Tháng 12/2026', kind: 'Tháng', range: '01/12–31/12/2026', st: 'Đã khóa', tone: 'todo', due: '05/01/2027', tot: 28, prog: '28/28 đã duyệt', peer: 'Có' },
+      { name: 'Tháng 11/2026', kind: 'Tháng', range: '01/11–30/11/2026', st: 'Đã khóa', tone: 'todo', due: '03/12/2026', tot: 28, prog: '28/28 đã duyệt', peer: '—' },
+      { name: 'Tháng 10/2026', kind: 'Tháng', range: '01/10–31/10/2026', st: 'Đã khóa', tone: 'todo', due: '04/11/2026', tot: 27, prog: '27/27 đã duyệt', peer: '—' }
+    ];
+    const VIOL = [
+      { d: '12/01/2027', u: 'Nguyễn Văn A', dept: 'Phòng QLDA 1', label: 'Đi trễ dưới 30 phút (mẫu)', crit: 'Tiêu chí 1', pts: '—', app: '—', ext: '—', flag: 'Nhắc nhở', src: 'Chấm công', f: 0 },
+      { d: '10/01/2027', u: 'Lê Văn C', dept: 'Phòng KH-TC', label: 'Trễ hạn báo cáo (mẫu)', crit: 'Tiêu chí 2', pts: '—', app: '—', ext: '—', flag: '—', src: 'Công việc', f: 1 },
+      { d: '08/01/2027', u: 'Hoàng Văn E', dept: 'Phòng Kỹ thuật', label: 'Vắng họp không phép (mẫu)', crit: 'Tiêu chí 1', pts: '—', app: '—', ext: '—', flag: 'Phê bình', src: 'Lịch họp', f: 1 },
+      { d: '05/01/2027', u: 'Phạm Thị D', dept: 'Phòng QLDA 2', label: 'Nộp phiếu muộn (mẫu)', crit: 'Tiêu chí 1', pts: '—', app: '—', ext: '—', flag: 'Không trừ', src: 'Trực tiếp', f: 0 },
+      { d: '03/01/2027', u: 'Võ Thị F', dept: 'Phòng HCTH', label: 'Đi trễ dưới 30 phút (mẫu)', crit: 'Tiêu chí 1', pts: '—', app: '—', ext: '—', flag: '—', src: 'Chấm công', f: 0 }
+    ];
+    const PEOPLE = [
+      { n: 'Nguyễn Văn A', d: 'Phòng QLDA 1', r: 'Hoàn thành tốt', t: 'info', pot: 'Cao' },
+      { n: 'Trần Thị B', d: 'Phòng HCTH', r: 'Hoàn thành xuất sắc', t: 'done', pot: 'Cao' },
+      { n: 'Lê Văn C', d: 'Phòng KH-TC', r: 'Hoàn thành tốt', t: 'info', pot: 'Trung bình' },
+      { n: 'Phạm Thị D', d: 'Phòng QLDA 2', r: 'Hoàn thành tốt', t: 'info', pot: 'Trung bình' },
+      { n: 'Hoàng Văn E', d: 'Phòng Kỹ thuật', r: 'Hoàn thành', t: 'review', pot: 'Đang theo dõi' }
+    ];
+    const EMPTY_TEXT = {
+      home: ['Bạn chưa có phiếu đánh giá nào', 'Khi kỳ đánh giá mới được mở, phiếu của bạn sẽ hiển thị tại đây.'],
+      periods: ['Chưa có kỳ đánh giá nào', 'Bấm Mở kỳ đánh giá để tạo kỳ tháng hoặc kỳ quý.'],
+      violations: ['Không có vi phạm nào được ghi nhận', 'Sổ vi phạm trong phạm vi đang xem hiện trống.'],
+      quarter: ['Chưa có kết quả tổng hợp quý', 'Chưa có số liệu trong phạm vi bạn được xem.'],
+      annual: ['Chưa lập phiếu đánh giá năm', 'Bấm Lập phiếu năm để khởi tạo danh sách đánh giá cuối năm.'],
+      products: ['Chưa có bảng quy đổi sản phẩm', 'Bấm Lập bảng của tôi để đăng ký sản phẩm công việc theo quý.'],
+      compare: ['Chưa có dữ liệu so sánh', 'Thử chọn phạm vi hoặc khoảng năm khác.'],
+      matrix: ['Chưa đủ dữ liệu ma trận 9 ô', 'Cần hoàn tất điểm hiệu suất và đánh giá tiềm năng.'],
+      rules: ['Chưa tải được quy chế & cấu hình', 'Thử tải lại hoặc kiểm tra quyền truy cập.']
+    };
+
+    let activeTab = 'home';
+    let d1State = 'ready';
+
+    function toast(m) {
+      const el = document.getElementById('toast');
+      el.textContent = m;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function applyD1(st) {
+      d1State = st;
+      document.querySelectorAll('[data-d1]').forEach(b => b.classList.toggle('active-toggle', b.dataset.d1 === st));
+      document.getElementById('state-loading').classList.toggle('hidden', st !== 'loading');
+      document.getElementById('state-error').classList.toggle('hidden', st !== 'error');
+      document.getElementById('state-empty').classList.toggle('hidden', st !== 'empty');
+      document.querySelectorAll('[data-panel]').forEach(p => p.classList.toggle('hidden', st !== 'ready' || p.dataset.panel !== activeTab));
+      if (st === 'empty') {
+        const pair = EMPTY_TEXT[activeTab] || EMPTY_TEXT.home;
+        document.getElementById('emptyTitle').textContent = pair[0];
+        document.getElementById('emptyDesc').textContent = pair[1];
+      }
+    }
+
+    function renderAll() {
+      document.getElementById('homeHistTbody').innerHTML = HIST.map(h => `<tr onclick="openModal('evalDrawer')">
+        <td><b>${h.p}</b></td><td><span class="chip ${h.tone}">${h.st}</span></td>
+        <td class="right">${h.self}</td><td class="right">${h.off}</td><td>${h.rank}</td><td class="right">${h.tntt}</td>
+      </tr>`).join('');
+
+      document.getElementById('periodsTbody').innerHTML = PERIODS.map(p => `<tr onclick="toast('Mở chi tiết kỳ ${p.name} (mẫu)')">
+        <td><b>${p.name}</b></td><td>${p.kind}</td><td class="tabular">${p.range}</td>
+        <td><span class="chip ${p.tone}">${p.st}</span></td><td class="tabular">${p.due}</td>
+        <td class="right tabular">${p.tot}</td><td>${p.prog}</td><td>${p.peer}</td>
+      </tr>`).join('');
+
+      document.getElementById('violTbody').innerHTML = VIOL.map(v => `<tr onclick="toast('Mở chi tiết vi phạm của ${v.u} (mẫu)')">
+        <td class="tabular">${v.d}</td><td><b>${v.u}</b><div class="faint">${v.dept}</div></td><td>${v.label}</td>
+        <td>${v.crit}</td><td class="right">${v.pts}</td><td class="right">${v.app}</td><td class="right">${v.ext}</td>
+        <td>${v.flag}</td><td>${v.src}</td><td class="right tabular">${v.f}</td>
+      </tr>`).join('');
+
+      document.getElementById('quarterTbody').innerHTML = `<tr class="grp"><td colspan="10">Phòng ban (5 nhân sự mẫu)</td></tr>` +
+        PEOPLE.map((p, i) => `<tr>
+          <td class="tabular">${i + 1}</td><td><b>${p.n}</b><div class="faint">${p.d}</div></td>
+          <td class="right">—</td><td class="right">—</td><td class="right">—</td><td class="right">—</td>
+          <td>—</td><td><span class="chip ${p.t}">${p.r}</span></td><td class="right">—</td><td class="faint">Theo máy chủ</td>
+        </tr>`).join('');
+
+      document.getElementById('annualTbody').innerHTML = PEOPLE.map((p, i) => `<tr>
+        <td class="tabular">${i + 1}</td><td><b>${p.n}</b><div class="faint">${p.d}</div></td>
+        <td><span class="chip info">Đã xem xét</span></td>
+        <td class="right">—</td><td class="right">—</td><td class="right">—</td><td class="right">—</td>
+        <td class="right">—</td><td>${p.r}</td><td>${p.r}</td><td><span class="chip ${p.t}">${p.r}</span></td>
+      </tr>`).join('');
+
+      document.getElementById('prodTbody').innerHTML = PEOPLE.map(p => `<tr>
+        <td><b>${p.n}</b><div class="faint">${p.d}</div></td><td><span class="chip review">Đã nộp</span></td>
+        <td class="right tabular">12</td><td class="right">—</td><td class="right">—</td><td class="right">—</td>
+        <td class="right">—</td><td class="right">—</td><td class="right tabular">1</td><td>${p.r}</td>
+      </tr>`).join('');
+
+      document.getElementById('cmpTbody').innerHTML = ['Tháng 09/2026', 'Tháng 10/2026', 'Tháng 11/2026', 'Tháng 12/2026', 'Tháng 01/2027'].map(k => `<tr>
+        <td><b>${k}</b></td><td class="right">—</td><td class="right">—</td>
+        <td class="right tabular">1</td><td class="right tabular">3</td><td class="right tabular">1</td><td class="right tabular">0</td>
+      </tr>`).join('');
+
+      const cells = [
+        ['hi', 'Tiềm năng cao · Hiệu suất thấp', []], ['hi', 'Tiềm năng cao · Hiệu suất TB', ['Nguyễn Văn A']], ['hi', 'Ngôi sao (Cao · Cao)', ['Trần Thị B']],
+        ['mid', 'Tiềm năng TB · Hiệu suất thấp', []], ['mid', 'Nòng cốt (TB · TB)', ['Lê Văn C', 'Phạm Thị D']], ['mid', 'Hiệu suất cao · Tiềm năng TB', []],
+        ['lo', 'Cần hỗ trợ (Thấp · Thấp)', []], ['lo', 'Ổn định (Thấp · TB)', ['Hoàng Văn E']], ['lo', 'Chuyên gia (Thấp · Cao)', []]
+      ];
+      document.getElementById('matrixGrid').innerHTML = cells.map(([cls, lbl, names]) => `<div class="matrix-cell ${cls}">
+        <b>${lbl} (${names.length})</b>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${names.map(n => `<span class="p-chip">${n}</span>`).join('') || '<span class="faint">Chưa có</span>'}</div>
+      </div>`).join('');
+
+      document.getElementById('matrixTbody').innerHTML = PEOPLE.map(p => `<tr>
+        <td><b>${p.n}</b><div class="faint">${p.d}</div></td><td class="right">—</td><td>${p.r}</td><td>${p.pot}</td>
+        <td class="faint">Ghi chú đánh giá (mẫu)</td><td><button type="button" class="btn ghost sm" onclick="toast('Lịch sử đánh giá tiềm năng (mẫu)')">Lịch sử</button></td>
+      </tr>`).join('');
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+      activeTab = b.dataset.tab;
+      document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('active', x.dataset.tab === activeTab));
+      applyD1(d1State);
+    }));
+    document.querySelectorAll('[data-d1]').forEach(b => b.addEventListener('click', () => applyD1(b.dataset.d1)));
+    document.getElementById('btnRetry').addEventListener('click', () => applyD1('ready'));
+    document.getElementById('btnEmptyReset').addEventListener('click', () => applyD1('ready'));
+    document.getElementById('btnOpenEval').addEventListener('click', () => openModal('evalDrawer'));
+    document.getElementById('btnCmpLine').addEventListener('click', () => {
+      document.getElementById('cmpLine').classList.remove('hidden');
+      document.getElementById('cmpBars').classList.add('hidden');
+      document.getElementById('btnCmpLine').className = 'btn sm';
+      document.getElementById('btnCmpBar').className = 'btn secondary sm';
+    });
+    document.getElementById('btnCmpBar').addEventListener('click', () => {
+      document.getElementById('cmpLine').classList.add('hidden');
+      document.getElementById('cmpBars').classList.remove('hidden');
+      document.getElementById('btnCmpLine').className = 'btn secondary sm';
+      document.getElementById('btnCmpBar').className = 'btn sm';
+    });
+    document.getElementById('btnTheme').addEventListener('click', (e) => {
+      const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      e.currentTarget.textContent = dark ? 'Chế độ sáng' : 'Chế độ tối';
+      e.currentTarget.setAttribute('aria-pressed', String(dark));
+    });
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+    document.querySelectorAll('.drawer-backdrop, .modal-backdrop').forEach(bd => bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.add('hidden'); }));
+
+    renderAll();
+    applyD1('ready');
   </script>
 </body>
 </html>

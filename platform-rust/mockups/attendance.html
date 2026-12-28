@@ -1,120 +1,582 @@
 <!DOCTYPE html>
+<!--
+  Đã đọc màn hình thật để dựng bản vẽ này:
+  - web/src/views/AttendanceView.vue
+  - web/src/views/attendance/TodayTab.vue, MyTab.vue, RequestsTab.vue
+  - web/src/views/attendance/ScheduleTab.vue, TimesheetTab.vue, PunchesTab.vue, ConfigTab.vue
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
+-->
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chấm công & Phân ca (Attendance) — Mockup bql-platform</title>
+  <title>Chấm công &amp; Phân ca — Mockup bql-platform</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
     :root {
-      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
-      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
-      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
-      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
-      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
-      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
-      --accent-hover:#075985; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --surface-3: #e2e8f0;
+      --ink: #0f172a; --ink-soft: #475569; --ink-faint: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --brand: #0f172a; --brand-ink: #f8fafc; --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255,255,255,.12); --brand-hover: rgba(255,255,255,.08); --brand-active: rgba(255,255,255,.14);
+      --accent: #0369a1; --accent-hover: #075985; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7;
+      --danger: #b91c1c; --danger-soft: #fee2e2; --info: #1d4ed8; --info-soft: #dbeafe;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15,23,42,.06); --sh-2: 0 4px 12px rgba(15,23,42,.10);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3,105,161,.22); --backdrop: rgba(15,23,42,.45);
     }
-    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
-    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring)}
-    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border)}
-    .nav-item{display:flex;align-items:center;padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;min-height:40px}
-    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
-    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
-    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}
-    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
-    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .d1-btn{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
-    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .field-group{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s3)} .field-group label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
-    .input{width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px}
-    .d1-empty{padding:var(--s8) var(--s4);text-align:center;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface-2)}
-    .d1-error{padding:var(--s3) var(--s4);border:1px solid var(--danger);border-left-width:4px;border-radius:var(--r-sm);background:var(--danger-soft);color:var(--danger)}
-    .d1-skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
-    .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
-    .hidden{display:none!important}
-    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;flex-direction:row;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}.btn,.d1-btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-  
     [data-theme="dark"] {
-      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
-      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
-      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
-      --danger:#f87171; --danger-hover:#fca5a5; --danger-soft:rgba(248,113,113,0.16); --info:#60a5fa; --info-soft:rgba(96,165,250,0.16);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
-      --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.16);
-      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+      --bg: #0b1120; --surface: #0f172a; --surface-2: #1e293b; --surface-3: #334155;
+      --ink: #f8fafc; --ink-soft: #cbd5e1; --ink-faint: #94a3b8;
+      --border: #334155; --border-strong: #475569; --brand: #020617;
+      --accent: #38bdf8; --accent-hover: #7dd3fc; --accent-ink: #0f172a; --accent-soft: rgba(56,189,248,.16);
+      --ok: #34d399; --ok-soft: rgba(52,211,153,.16); --warn: #fbbf24; --warn-soft: rgba(251,191,36,.16);
+      --danger: #f87171; --danger-soft: rgba(248,113,113,.16); --info: #60a5fa; --info-soft: rgba(96,165,250,.16);
+      --focus-ring: 0 0 0 3px rgba(56,189,248,.3); --backdrop: rgba(2,6,23,.65);
     }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .faint { color: var(--ink-faint); font-size: 12.5px; }
+    .right { text-align: right; }
+    .icon { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--brand-border); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; border-bottom: 1px solid var(--brand-border); margin-bottom: 6px; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+    .brand-name { font-weight: 700; font-size: 14px; }
+    .brand-sub { font-size: 11px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--brand-ink-soft); padding: 10px 10px 4px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r-sm); color: var(--brand-ink-soft); font-size: 13.5px; min-height: 44px; border: 0; background: transparent; cursor: pointer; text-align: left; width: 100%; text-decoration: none; }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); font-weight: 600; }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-demo { font-size: 11.5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+    .content { padding: 18px 20px 40px; max-width: 1480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .page-head h1 { margin: 0; font-size: 22px; }
+    .page-sub { color: var(--ink-soft); font-size: 13.5px; margin-top: 2px; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid transparent; font-weight: 600; font-size: 13.5px; cursor: pointer; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.ok { background: var(--ok); color: #fff; }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.active-toggle { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .state-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 12px; }
+    .state-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tab-btn { min-height: 44px; padding: 0 13px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-1); }
+    .card h3 { margin: 0 0 10px; font-size: 15.5px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--sh-1); }
+    .stat-label { font-size: 12.5px; color: var(--ink-soft); font-weight: 600; }
+    .stat-val { font-size: 24px; font-weight: 800; }
+    .panel-stack { display: flex; flex-direction: column; gap: 14px; }
+    .filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .input, .select, .textarea { min-height: 44px; padding: 8px 11px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-size: 13.5px; }
+    .textarea { width: 100%; min-height: 76px; }
+
+    .kv { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 6px 12px; font-size: 13.5px; margin: 0; }
+    .kv dt { color: var(--ink-faint); }
+    .kv dd { margin: 0; }
+    .row-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .row-line:last-child { border-bottom: 0; }
+
+    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .chip.done { background: var(--ok-soft); color: var(--ok); }
+    .chip.review, .chip.warn { background: var(--warn-soft); color: var(--warn); }
+    .chip.danger { background: var(--danger-soft); color: var(--danger); }
+    .chip.info { background: var(--info-soft); color: var(--info); }
+    .chip.todo { background: var(--surface-3); color: var(--ink-soft); }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { background: var(--surface-2); font-size: 11.5px; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr:last-child td { border-bottom: 0; }
+
+    /* Calendar grid */
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 680px; }
+    .cal-dow { text-align: center; font-weight: 700; font-size: 12px; color: var(--ink-soft); padding: 4px 0; }
+    .cal-day { border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px; min-height: 76px; background: var(--surface); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+    .cal-day.ok { background: var(--ok-soft); }
+    .cal-day.warn { background: var(--warn-soft); }
+    .cal-day.info { background: var(--info-soft); }
+    .cal-day.today { border: 2px solid var(--accent); }
+
+    /* Matrix */
+    .mx th, .mx td { border: 1px solid var(--border); padding: 6px; text-align: center; min-width: 34px; }
+    .mx th.name, .mx td.name { text-align: left; min-width: 170px; }
+    .mx td.wk { background: var(--surface-3); }
+    .mx td.late { background: var(--warn-soft); font-weight: 700; }
+    .mx td.lv { background: var(--info-soft); font-weight: 700; }
+
+    .skeleton-box { display: flex; flex-direction: column; gap: 10px; }
+    .skel { height: 22px; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .empty-box, .error-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r-lg); padding: 36px 20px; text-align: center; }
+    .error-box { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+
+    .drawer-backdrop, .modal-backdrop { position: fixed; inset: 0; background: var(--backdrop); z-index: 60; display: flex; }
+    .drawer-backdrop { justify-content: flex-end; }
+    .drawer { width: min(560px, 100%); height: 100%; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; box-shadow: var(--sh-2); }
+    .modal-backdrop { align-items: center; justify-content: center; padding: 16px; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); width: 100%; max-width: 600px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: var(--sh-2); overflow: hidden; }
+    .overlay-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .overlay-head h3 { margin: 0; font-size: 17px; }
+    .overlay-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .overlay-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; background: var(--surface-2); }
+    .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-group label { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 90; background: var(--brand); color: var(--brand-ink); padding: 12px 16px; border-radius: var(--r); box-shadow: var(--sh-2); font-weight: 600; }
+
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; overflow-x: auto; padding: 10px; align-items: center; }
+      .brand { border-bottom: 0; margin-bottom: 0; padding: 0 10px 0 0; }
+      .nav-label { display: none; }
+      .nav-item { width: auto; white-space: nowrap; }
+      .grid2 { grid-template-columns: 1fr; }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) { .tiles, .field-row, .kv { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Điều hướng">
-      <div style="font-weight:700;padding:0 8px 12px">Ban QLDA Bình Quới</div>
-      <nav style="display:flex;flex-direction:column;gap:2px">
-        <a class="nav-item" href="portal-workplace.html">Workplace</a>
-        <a class="nav-item active" href="attendance.html">Chấm công & Phân ca (Attendance)</a>
-        <a class="nav-item" href="00-design-system.html">Design System</a>
-      </nav>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand">
+        <div class="brand-mark">BQ</div>
+        <div><div class="brand-name">bql-platform</div><div class="brand-sub">Bản vẽ giao diện</div></div>
+      </div>
+      <div class="nav-label">Nhân sự &amp; Chấm công</div>
+      <button type="button" class="nav-item active"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Chấm công &amp; Phân ca</button>
+      <a class="nav-item" href="timeoff.html"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Nghỉ phép – Công tác</a>
+      <a class="nav-item" href="kpi.html"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>Đánh giá KPI</a>
+      <a class="nav-item" href="dashboard.html"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Bảng điều hành</a>
     </aside>
-    <div>
+
+    <div class="main">
       <header class="topbar">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0;font-size:20px">Chấm công & Phân ca (Attendance)</h1><span class="badge">D1 · attendance</span></div>
-        <button type="button" class="btn" id="btn-create">+ Tạo mới</button>
-        <button type="button" class="btn secondary sm" data-theme-toggle="1" style="margin-left:auto">Sáng / Tối</button>
-      </header>
-      <main class="content-wrap">
-        <div class="d1-bar" role="tablist">
-          <button type="button" class="d1-btn active" data-st="main">1. Danh sách + Chi tiết</button>
-          <button type="button" class="d1-btn" data-st="form">2. Form tạo/sửa</button>
-          <button type="button" class="d1-btn" data-st="empty">3. Rỗng</button>
-          <button type="button" class="d1-btn" data-st="error">4. Lỗi</button>
-          <button type="button" class="d1-btn" data-st="loading">5. Skeleton</button>
-          <button type="button" class="d1-btn" data-st="mobile">6. Mobile ≤768px</button>
+        <div class="topbar-left">
+          <strong>Chấm công &amp; Phân ca</strong>
+          <span class="pill-demo">Dữ liệu mẫu (không PII)</span>
         </div>
-        <section id="st-main" class="card">
-          <h2 style="margin-top:0;font-size:17px">Bảng công tháng 12/2026 · Ca hành chính</h2>
-          <p style="color:var(--ink-soft)">08/12: 07:25–17:04 (Đủ công) · 07/12: Thiếu giờ ra (Chờ giải trình).</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn secondary sm">Trả lại</button><button type="button" class="btn sm">Phê duyệt / Xác nhận</button></div>
+        <div class="topbar-right">
+          <button type="button" class="btn secondary" onclick="openModal('formModal')">Tự đề xuất chấm công</button>
+          <button type="button" class="btn secondary" id="btnTheme" aria-pressed="false">Chế độ tối</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-head">
+          <h1>Chấm công &amp; Phân ca</h1>
+          <div class="page-sub">Chấm công, đề xuất, lịch làm việc và bảng công tháng</div>
+        </div>
+
+        <div class="state-bar" role="region" aria-label="Chuyển trạng thái hiển thị">
+          <div class="faint">Trạng thái bản vẽ (D1):</div>
+          <div class="state-group">
+            <button type="button" class="btn ghost active-toggle" data-d1="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-d1="error">Lỗi</button>
+          </div>
+        </div>
+
+        <!-- 7 real tabs from AttendanceView.vue -->
+        <nav class="tabs" role="tablist" aria-label="Phân mục chấm công">
+          <button type="button" class="tab-btn active" data-tab="today">Hôm nay</button>
+          <button type="button" class="tab-btn" data-tab="my">Bảng công</button>
+          <button type="button" class="tab-btn" data-tab="requests">Đề xuất (2)</button>
+          <button type="button" class="tab-btn" data-tab="schedule">Lịch làm việc</button>
+          <button type="button" class="tab-btn" data-tab="timesheet">Bảng công tổng hợp</button>
+          <button type="button" class="tab-btn" data-tab="punches">Dữ liệu chấm công</button>
+          <button type="button" class="tab-btn" data-tab="config">Thiết lập</button>
+        </nav>
+
+        <div id="state-loading" class="card skeleton-box hidden" aria-busy="true">
+          <div class="skel" style="width:32%;height:24px"></div>
+          <div class="skel" style="width:100%;height:50px"></div>
+          <div class="skel" style="width:100%;height:50px"></div>
+        </div>
+        <div id="state-error" class="error-box hidden" role="alert">
+          <h3>Không tải được dữ liệu chấm công</h3>
+          <p style="margin:0 0 14px">Kết nối máy chủ tạm thời gián đoạn (mô phỏng lỗi). Vui lòng thử lại.</p>
+          <button type="button" class="btn danger" id="btnRetry">Tải lại</button>
+        </div>
+        <div id="state-empty" class="empty-box hidden">
+          <h3 id="emptyTitle">Hôm nay chưa có dữ liệu chấm công</h3>
+          <p class="muted" id="emptyDesc" style="margin:0 0 14px">Bấm Chấm vào để ghi nhận đầu ca làm việc.</p>
+          <button type="button" class="btn secondary" id="btnEmptyReset">Tải lại</button>
+        </div>
+
+        <!-- TAB 1: HÔM NAY -->
+        <section data-panel="today" class="grid2">
+          <div class="card">
+            <h3>Chấm công hôm nay — 14/01/2027</h3>
+            <dl class="kv" style="margin-bottom:12px">
+              <dt>Ca làm việc</dt><dd>Ca hành chính (08:00–17:00)</dd>
+              <dt>Giờ vào / ra</dt><dd class="tabular">07:54 / —</dd>
+              <dt>Trạng thái</dt><dd><span class="chip info">Đang làm việc</span></dd>
+              <dt>Cách kiểm tra</dt><dd>IP mạng nội bộ <span class="faint">(theo thiết lập chung)</span></dd>
+              <dt>Địa chỉ IP</dt><dd class="mono">10.0.0.x (mẫu)</dd>
+            </dl>
+            <input class="input" style="width:100%;margin-bottom:10px" placeholder="Ghi chú (không bắt buộc)" />
+            <div class="actions">
+              <button type="button" class="btn" onclick="toast('Đã ghi nhận chấm vào (mẫu)')">Chấm vào</button>
+              <button type="button" class="btn secondary" onclick="toast('Đã ghi nhận chấm ra (mẫu)')">Chấm ra</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Lần chấm trong ca</h3>
+            <div class="row-line"><span class="tabular">14/01/2027 07:54</span><span class="faint">Vào · web</span></div>
+            <h3 style="margin-top:14px">Địa điểm chấm công</h3>
+            <div class="row-line"><span>Trụ sở Ban Quản lý dự án (mẫu)</span><span class="faint">bán kính 150 m</span></div>
+            <div style="margin-top:12px"><button type="button" class="btn ghost" onclick="switchTab('requests')">Quên chấm? Tự đề xuất chấm công</button></div>
+          </div>
         </section>
-        <section id="st-form" class="card hidden" style="max-width:560px">
-          <div class="field-group"><label for="f-main">Tiêu đề / Nội dung chính *</label><input id="f-main" class="input" type="text" placeholder="Nhập thông tin..." /></div>
-          <button type="button" class="btn">Lưu</button>
+
+        <!-- TAB 2: BẢNG CÔNG -->
+        <section data-panel="my" class="panel-stack hidden">
+          <div class="filter-bar">
+            <input type="month" class="input" value="2027-01" />
+            <div style="margin-left:auto;display:flex;gap:6px">
+              <button type="button" class="btn" id="btnMyGrid">Lưới tuần</button>
+              <button type="button" class="btn secondary" id="btnMyTable">Bảng</button>
+            </div>
+          </div>
+          <div class="tiles">
+            <div class="stat-tile"><span class="stat-label">Công thực tế / chuẩn</span><span class="stat-val tabular" style="color:var(--ok)">10 / 22</span><span class="faint">Công tác 1,0</span></div>
+            <div class="stat-tile"><span class="stat-label">Muộn–sớm &lt;30′ / ≥30′</span><span class="stat-val tabular">1 / 0</span><span class="faint">Đã giải trình 0</span></div>
+            <div class="stat-tile"><span class="stat-label">Nghỉ phép (công)</span><span class="stat-val tabular" style="color:var(--info)">0,5</span><span class="faint">Vắng 0 · thiếu chấm 0</span></div>
+            <div class="stat-tile"><span class="stat-label">Làm thêm đã duyệt (giờ)</span><span class="stat-val tabular" style="color:var(--warn)">4</span><span class="faint">Chờ duyệt 2</span></div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn" onclick="openModal('formModal')">Tự đề xuất chấm công</button>
+            <button type="button" class="btn secondary" onclick="openModal('formModal')">Đăng ký làm thêm</button>
+            <button type="button" class="btn secondary" onclick="openModal('formModal')">Đề xuất đổi ca</button>
+          </div>
+          <div id="myGridWrap" class="card" style="overflow-x:auto"><div class="cal-grid" id="myCalGrid"></div></div>
+          <div id="myTableWrap" class="table-wrap hidden">
+            <table>
+              <thead><tr><th>Ngày</th><th>Ca</th><th>Vào</th><th>Ra</th><th>Trạng thái</th><th>Muộn / sớm (phút)</th><th>Ký hiệu</th></tr></thead>
+              <tbody id="myDayTbody"></tbody>
+            </table>
+          </div>
         </section>
-        <section id="st-empty" class="d1-empty hidden"><strong>Chưa có dữ liệu chấm công tuần này</strong></section>
-        <section id="st-error" class="d1-error hidden" role="alert"><strong>Lỗi:</strong> IP hiện tại không nằm trong dải mạng cơ quan cho phép.</section>
-        <section id="st-loading" class="card hidden" aria-busy="true"><div class="d1-skel" style="width:45%;margin-bottom:10px"></div><div class="d1-skel" style="width:85%"></div></section>
-        <section id="st-mobile" class="hidden"><div class="d1-mobile"><span class="badge">375px Mobile</span><strong>Bảng công tháng 12/2026 · Ca hành chính</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn secondary">Trả lại</button><button type="button" class="btn">Duyệt nhanh</button></div></div></section>
+
+        <!-- TAB 3: ĐỀ XUẤT -->
+        <section data-panel="requests" class="panel-stack hidden">
+          <div class="filter-bar">
+            <select class="select"><option>Chấm công bổ sung (2 chờ duyệt)</option><option>Làm thêm giờ (1 chờ duyệt)</option><option>Đổi ca (0 chờ duyệt)</option></select>
+            <select class="select"><option>Của tôi</option><option>Chờ tôi duyệt</option><option>Phạm vi phụ trách</option></select>
+            <select class="select"><option>Mọi trạng thái</option><option>Chờ duyệt</option><option>Đã duyệt</option><option>Từ chối</option></select>
+            <button type="button" class="btn" style="margin-left:auto" onclick="openModal('formModal')">Tự đề xuất chấm công</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Người đề xuất</th><th>Ngày</th><th>Loại</th><th>Vào – ra đề nghị</th><th>Lý do</th><th>Người duyệt</th><th>Trạng thái</th></tr></thead>
+              <tbody id="reqTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 4: LỊCH LÀM VIỆC -->
+        <section data-panel="schedule" class="panel-stack hidden">
+          <div class="filter-bar">
+            <select class="select"><option>Nhóm Hành chính – Bảo vệ (mẫu)</option><option>Nhóm Trực hiện trường</option></select>
+            <input type="month" class="input" value="2027-01" />
+            <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn secondary" onclick="toast('Sao chép lịch tuần (mẫu)')">Sao chép tuần</button>
+              <button type="button" class="btn ok" onclick="toast('Xuất bản lịch phân ca (mẫu)')">Xuất bản (2)</button>
+              <button type="button" class="btn ghost" onclick="toast('Khóa phân ca (mẫu)')">Khóa phân ca</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="mx" id="schedTable"></table></div>
+          <div class="grid2">
+            <div class="card"><h3>Ca mở</h3><div class="row-line"><span>18/01/2027 · Ca sáng (0/1)</span><button type="button" class="btn secondary" onclick="toast('Đã đăng ký nhận ca (mẫu)')">Nhận ca</button></div></div>
+            <div class="card"><h3>Không sẵn sàng</h3><div class="row-line"><span>Lê Văn C: 19/01/2027 → 20/01/2027</span><span class="faint">Đi học lớp bồi dưỡng (mẫu)</span></div></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: BẢNG CÔNG TỔNG HỢP -->
+        <section data-panel="timesheet" class="panel-stack hidden">
+          <div class="filter-bar">
+            <input type="month" class="input" value="2027-01" />
+            <select class="select"><option>Tất cả phòng</option><option>Phòng HCTH</option><option>Phòng QLDA 1</option></select>
+            <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn ghost" onclick="toast('Xuất CSV (mẫu)')">CSV</button>
+              <button type="button" class="btn ghost" onclick="toast('Xuất Excel (mẫu)')">Excel</button>
+              <button type="button" class="btn secondary" onclick="toast('Mở cửa sổ in bảng công (mẫu)')">In</button>
+              <button type="button" class="btn" onclick="toast('Chốt bảng công tháng (mẫu)')">Chốt</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="mx" id="tsTable"></table></div>
+          <div class="card">
+            <h3>Xác nhận của nhân sự — 3 đồng ý, 1 ý kiến, 1 chưa</h3>
+            <div class="table-wrap">
+              <table style="min-width:520px">
+                <thead><tr><th>Nhân sự</th><th>Phòng</th><th>Ý kiến</th><th>Nội dung</th><th>Đã nhắc</th></tr></thead>
+                <tbody>
+                  <tr><td><b>Nguyễn Văn A</b></td><td>Phòng QLDA 1</td><td><span class="chip done">Đồng ý</span></td><td>—</td><td>—</td></tr>
+                  <tr><td><b>Trần Thị B</b></td><td>Phòng HCTH</td><td><span class="chip done">Đồng ý</span></td><td>—</td><td>—</td></tr>
+                  <tr><td><b>Lê Văn C</b></td><td>Phòng KH-TC</td><td><span class="chip review">Có ý kiến</span></td><td>Kiểm tra lại công ngày 08/01</td><td>—</td></tr>
+                  <tr><td><b>Phạm Thị D</b></td><td>Phòng QLDA 2</td><td><span class="chip done">Đồng ý</span></td><td>—</td><td>—</td></tr>
+                  <tr><td><b>Hoàng Văn E</b></td><td>Phòng Kỹ thuật</td><td><span class="chip todo">Chưa</span></td><td>—</td><td>13/01 09:00 (1)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: DỮ LIỆU CHẤM CÔNG -->
+        <section data-panel="punches" class="panel-stack hidden">
+          <div class="filter-bar">
+            <select class="select"><option>Nhật ký chấm</option><option>Đã chấm hộ</option><option>Nhập máy chấm công</option></select>
+            <input type="date" class="input" value="2027-01-01" />
+            <input type="date" class="input" value="2027-01-14" />
+            <button type="button" class="btn secondary" style="margin-left:auto" onclick="toast('Mở hộp Chấm công hộ (mẫu)')">Chấm công hộ</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nhân sự</th><th>Phòng</th><th>Thời điểm</th><th>Loại</th><th>Nguồn</th><th>IP</th><th>Thiết bị</th><th>Ghi chú</th></tr></thead>
+              <tbody id="punchTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 7: THIẾT LẬP -->
+        <section data-panel="config" class="panel-stack hidden">
+          <div class="filter-bar">
+            <button type="button" class="btn">Ca làm việc</button>
+            <button type="button" class="btn secondary">Nhóm phân ca</button>
+            <button type="button" class="btn secondary">Địa điểm</button>
+            <button type="button" class="btn secondary">Cách chấm công</button>
+            <button type="button" class="btn secondary">Thiết lập chung</button>
+            <button type="button" class="btn" style="margin-left:auto" onclick="toast('Mở Thêm ca làm việc (mẫu)')">Thêm ca</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mã ca</th><th>Tên ca</th><th>Khung giờ</th><th class="right">Số công</th><th>Trạng thái</th><th></th></tr></thead>
+              <tbody>
+                <tr><td><span class="chip info">HC</span></td><td><b>Ca hành chính</b></td><td>08:00–17:00 (nghỉ 12:00–13:00)</td><td class="right tabular">1</td><td><span class="chip done">Đang dùng</span></td><td><button type="button" class="btn ghost">Sửa</button></td></tr>
+                <tr><td><span class="chip info">S1</span></td><td><b>Ca sáng</b></td><td>06:00–14:00</td><td class="right tabular">1</td><td><span class="chip done">Đang dùng</span></td><td><button type="button" class="btn ghost">Sửa</button></td></tr>
+                <tr><td><span class="chip info">C1</span></td><td><b>Ca chiều</b></td><td>14:00–22:00</td><td class="right tabular">1</td><td><span class="chip done">Đang dùng</span></td><td><button type="button" class="btn ghost">Sửa</button></td></tr>
+                <tr><td><span class="chip info">T1</span></td><td><b>Ca trực tối</b></td><td>17:00–21:00</td><td class="right tabular">0,5</td><td><span class="chip done">Đang dùng</span></td><td><button type="button" class="btn ghost">Sửa</button></td></tr>
+                <tr><td><span class="chip todo">CU</span></td><td><b>Ca cũ (ngừng)</b></td><td>07:30–16:30</td><td class="right tabular">1</td><td><span class="chip todo">Ngừng</span></td><td><button type="button" class="btn ghost">Sửa</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   </div>
-  <script>
-    (function(){
-      var map={main:'st-main',form:'st-form',empty:'st-empty',error:'st-error',loading:'st-loading',mobile:'st-mobile'};
-      function setSt(s){
-        document.querySelectorAll('.d1-btn').forEach(function(b){b.classList.toggle('active',b.dataset.st===s);});
-        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==s);});
-      }
-      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){setSt(b.dataset.st);});});
-      document.getElementById('btn-create').addEventListener('click',function(){setSt('form');});
-    })();
-  </script>
+
+  <!-- DRAWER 1: RequestDrawer.vue -->
+  <div id="reqDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Chi tiết đề xuất chấm công">
+    <div class="drawer">
+      <div class="overlay-head"><h3>Chấm công bổ sung — Nguyễn Văn A</h3><button type="button" class="btn ghost" data-close="reqDrawer">Đóng</button></div>
+      <div class="overlay-body">
+        <dl class="kv">
+          <dt>Ngày</dt><dd class="tabular">12/01/2027</dd>
+          <dt>Loại đề xuất</dt><dd>Quên chấm ra</dd>
+          <dt>Giờ vào – ra đề nghị</dt><dd class="tabular">07:56 – 17:05</dd>
+          <dt>Lý do / giải trình</dt><dd>Đi họp bên ngoài cuối giờ về thẳng nhà (mẫu)</dd>
+          <dt>Trạng thái</dt><dd><span class="chip review">Chờ duyệt</span></dd>
+        </dl>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn danger" onclick="toast('Mở xác nhận từ chối (mẫu)')">Từ chối</button>
+        <button type="button" class="btn ok" onclick="closeModal('reqDrawer');toast('Đã duyệt đề xuất (mẫu)')">Duyệt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: FormModal.vue -->
+  <div id="formModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tự đề xuất chấm công">
+    <div class="modal">
+      <div class="overlay-head"><h3>Tự đề xuất chấm công</h3><button type="button" class="btn ghost" data-close="formModal">Đóng</button></div>
+      <div class="overlay-body">
+        <div class="field-row">
+          <div class="field-group"><label>Ngày *</label><input type="date" class="input" value="2027-01-12" /></div>
+          <div class="field-group"><label>Loại đề xuất *</label><select class="select"><option>Quên chấm ra</option><option>Quên chấm vào</option><option>Giải trình đi muộn / về sớm</option></select></div>
+          <div class="field-group"><label>Giờ vào</label><input type="time" class="input" value="08:00" /></div>
+          <div class="field-group"><label>Giờ ra</label><input type="time" class="input" value="17:00" /></div>
+        </div>
+        <div class="field-group"><label>Lý do / giải trình *</label><textarea class="textarea" placeholder="Nêu rõ lý do..."></textarea></div>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn ghost" data-close="formModal">Hủy</button>
+        <button type="button" class="btn" onclick="closeModal('formModal');toast('Đã gửi đề xuất chấm công (mẫu)')">Gửi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Chi tiết công ngày -->
+  <div id="dayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Chi tiết công ngày">
+    <div class="modal">
+      <div class="overlay-head"><h3 id="dayModalTitle">Chi tiết công ngày 14/01/2027</h3><button type="button" class="btn ghost" data-close="dayModal">Đóng</button></div>
+      <div class="overlay-body">
+        <dl class="kv">
+          <dt>Ca làm việc</dt><dd>Ca hành chính (08:00–17:00)</dd>
+          <dt>Giờ vào / ra</dt><dd class="tabular">07:54 / —</dd>
+          <dt>Đi muộn / Về sớm</dt><dd class="tabular">0 / 0 phút</dd>
+          <dt>Trạng thái</dt><dd><span class="chip info">Đang làm việc</span></dd>
+        </dl>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn secondary" onclick="closeModal('dayModal');openModal('formModal')">Tạo đề xuất cho ngày này</button>
+        <button type="button" class="btn ghost" data-close="dayModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
 
   <script>
-    (function(){
-      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
-        b.addEventListener('click', function(){
-          var r = document.documentElement;
-          r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-        });
-      });
-    })();
+    const REQS = [
+      ['Nguyễn Văn A', '12/01/2027', 'Quên chấm ra', '07:56 – 17:05', 'Đi họp bên ngoài (mẫu)', 'Trần Thị B', 'Chờ duyệt', 'review'],
+      ['Lê Văn C', '11/01/2027', 'Giải trình muộn', '08:18 – 17:02', 'Kẹt xe đường trục (mẫu)', 'Trần Thị B', 'Chờ duyệt', 'review'],
+      ['Phạm Thị D', '08/01/2027', 'Quên chấm vào', '08:00 – 17:00', 'Lỗi mạng nội bộ (mẫu)', 'Trần Thị B', 'Đã duyệt', 'done'],
+      ['Hoàng Văn E', '06/01/2027', 'Quên chấm ra', '07:58 – 17:10', 'Trực hồ sơ dự án (mẫu)', 'Trần Thị B', 'Đã duyệt', 'done'],
+      ['Võ Thị F', '03/01/2027', 'Giải trình sớm', '07:55 – 16:40', 'Có việc đột xuất (mẫu)', 'Trần Thị B', 'Từ chối', 'danger']
+    ];
+    const PUNCHES = [
+      ['Nguyễn Văn A', 'Phòng QLDA 1', '14/01/2027 07:54', 'Vào', 'Web', '10.0.0.x', 'Trình duyệt', '—'],
+      ['Trần Thị B', 'Phòng HCTH', '14/01/2027 07:49', 'Vào', 'Máy chấm công', '—', 'May-01', '—'],
+      ['Lê Văn C', 'Phòng KH-TC', '14/01/2027 08:12', 'Vào', 'Web', '10.0.0.x', 'Trình duyệt', 'Muộn 12 phút'],
+      ['Phạm Thị D', 'Phòng QLDA 2', '13/01/2027 17:04', 'Ra', 'Máy chấm công', '—', 'May-01', '—'],
+      ['Hoàng Văn E', 'Phòng Kỹ thuật', '13/01/2027 17:08', 'Ra', 'Chấm hộ', '—', '—', 'Bổ sung theo đề xuất']
+    ];
+    const PEOPLE = ['Nguyễn Văn A', 'Trần Thị B', 'Lê Văn C', 'Phạm Thị D', 'Hoàng Văn E'];
+    const EMPTY_TEXT = {
+      today: ['Hôm nay chưa có dữ liệu chấm công', 'Bấm Chấm vào để ghi nhận đầu ca làm việc.'],
+      my: ['Chưa có bảng công tháng này', 'Thử chọn tháng khác để xem lịch sử chấm công.'],
+      requests: ['Không có đề xuất chấm công nào', 'Bấm Tự đề xuất chấm công, Đăng ký làm thêm hoặc Đề xuất đổi ca.'],
+      schedule: ['Chưa có nhóm phân ca nào', 'Bấm Thêm nhóm để bắt đầu lập lịch làm việc.'],
+      timesheet: ['Không có nhân sự khớp bộ lọc', 'Thử đổi phòng ban, nhóm phân ca hoặc tháng.'],
+      punches: ['Chưa có dữ liệu lần chấm nào', 'Thử mở rộng khoảng ngày hoặc nhập tệp CSV từ máy chấm công.'],
+      config: ['Chưa có cấu hình ca làm việc', 'Bấm Thêm ca để thiết lập khung giờ làm việc.']
+    };
+
+    let activeTab = 'today';
+    let d1State = 'ready';
+
+    function toast(m) {
+      const el = document.getElementById('toast');
+      el.textContent = m;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function switchTab(t) {
+      activeTab = t;
+      document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      applyD1(d1State);
+    }
+    function applyD1(st) {
+      d1State = st;
+      document.querySelectorAll('[data-d1]').forEach(b => b.classList.toggle('active-toggle', b.dataset.d1 === st));
+      document.getElementById('state-loading').classList.toggle('hidden', st !== 'loading');
+      document.getElementById('state-error').classList.toggle('hidden', st !== 'error');
+      document.getElementById('state-empty').classList.toggle('hidden', st !== 'empty');
+      document.querySelectorAll('[data-panel]').forEach(p => p.classList.toggle('hidden', st !== 'ready' || p.dataset.panel !== activeTab));
+      if (st === 'empty') {
+        const pair = EMPTY_TEXT[activeTab] || EMPTY_TEXT.today;
+        document.getElementById('emptyTitle').textContent = pair[0];
+        document.getElementById('emptyDesc').textContent = pair[1];
+      }
+    }
+
+    function renderAll() {
+      document.getElementById('reqTbody').innerHTML = REQS.map(r => `<tr onclick="openModal('reqDrawer')">
+        <td><b>${r[0]}</b></td><td class="tabular">${r[1]}</td><td>${r[2]}</td>
+        <td class="tabular">${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td><span class="chip ${r[7]}">${r[6]}</span></td>
+      </tr>`).join('');
+
+      document.getElementById('punchTbody').innerHTML = PUNCHES.map(p => `<tr>
+        <td><b>${p[0]}</b></td><td>${p[1]}</td><td class="tabular">${p[2]}</td><td>${p[3]}</td>
+        <td>${p[4]}</td><td class="mono">${p[5]}</td><td>${p[6]}</td><td class="faint">${p[7]}</td>
+      </tr>`).join('');
+
+      // My calendar grid (14 days)
+      const dows = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+      let cal = dows.map(w => `<div class="cal-dow">${w}</div>`).join('');
+      let tb = '';
+      for (let d = 1; d <= 14; d++) {
+        const wk = [2, 3, 9, 10].includes(d);
+        const cls = d === 14 ? 'today info' : d === 11 ? 'warn' : d === 8 ? 'info' : wk ? '' : 'ok';
+        const st = d === 14 ? 'Đang làm' : d === 11 ? 'Muộn 12′' : d === 8 ? 'Phép 0,5' : wk ? 'Nghỉ tuần' : 'Đủ công';
+        cal += `<button type="button" class="cal-day ${cls}" onclick="document.getElementById('dayModalTitle').textContent='Chi tiết công ngày ${String(d).padStart(2,'0')}/01/2027';openModal('dayModal')"><b>${d}</b><span>${st}</span><span class="faint">${wk ? '' : 'HC'}</span></button>`;
+        if (d <= 6) tb += `<tr><td class="tabular">${String(d).padStart(2,'0')}/01/2027</td><td>HC</td><td class="tabular">${wk?'—':'07:56'}</td><td class="tabular">${wk?'—':'17:02'}</td><td>${st}</td><td>—</td><td>${wk?'—':'X'}</td></tr>`;
+      }
+      document.getElementById('myCalGrid').innerHTML = cal;
+      document.getElementById('myDayTbody').innerHTML = tb;
+
+      // Schedule & Timesheet matrices (days 1..12)
+      let mh = '<thead><tr><th class="name">Nhân sự</th>';
+      for (let d = 1; d <= 12; d++) mh += `<th>${d}</th>`;
+      mh += '</tr></thead><tbody>';
+      const rows = PEOPLE.map((n, i) => `<tr><td class="name"><b>${n}</b></td>` + Array.from({length:12}, (_,j)=>{
+        const d = j+1; const wk = [2,3,9,10].includes(d);
+        if (wk) return `<td class="wk">N</td>`;
+        if (i === 2 && d === 11) return `<td class="late">M</td>`;
+        if (i === 0 && d === 8) return `<td class="lv">PN</td>`;
+        return `<td>HC</td>`;
+      }).join('') + '</tr>').join('');
+      document.getElementById('schedTable').innerHTML = mh + rows + '</tbody>';
+      document.getElementById('tsTable').innerHTML = mh + rows.replaceAll('>HC<', '>X<') + '</tbody>';
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.querySelectorAll('[data-d1]').forEach(b => b.addEventListener('click', () => applyD1(b.dataset.d1)));
+    document.getElementById('btnMyGrid').addEventListener('click', () => {
+      document.getElementById('myGridWrap').classList.remove('hidden');
+      document.getElementById('myTableWrap').classList.add('hidden');
+      document.getElementById('btnMyGrid').className = 'btn';
+      document.getElementById('btnMyTable').className = 'btn secondary';
+    });
+    document.getElementById('btnMyTable').addEventListener('click', () => {
+      document.getElementById('myGridWrap').classList.add('hidden');
+      document.getElementById('myTableWrap').classList.remove('hidden');
+      document.getElementById('btnMyGrid').className = 'btn secondary';
+      document.getElementById('btnMyTable').className = 'btn';
+    });
+    document.getElementById('btnRetry').addEventListener('click', () => applyD1('ready'));
+    document.getElementById('btnEmptyReset').addEventListener('click', () => applyD1('ready'));
+    document.getElementById('btnTheme').addEventListener('click', (e) => {
+      const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      e.currentTarget.textContent = dark ? 'Chế độ sáng' : 'Chế độ tối';
+      e.currentTarget.setAttribute('aria-pressed', String(dark));
+    });
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+    document.querySelectorAll('.drawer-backdrop, .modal-backdrop').forEach(bd => bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.add('hidden'); }));
+    renderAll();
+    applyD1('ready');
   </script>
 </body>
 </html>

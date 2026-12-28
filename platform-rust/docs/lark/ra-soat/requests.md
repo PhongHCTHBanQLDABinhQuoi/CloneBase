@@ -3,7 +3,7 @@
 > **Bản vẽ:** `platform-rust/mockups/requests.html` (**198 dòng**, cập nhật lần cuối **2026-12-10**)
 > **Giao diện thật:** `platform-rust/web/src/views/requests/` (**16 tệp** .vue/.js)
 > **Sổ tay đối chiếu:** `platform-rust/docs/so-tay/requests.md`
-> **Đánh giá nhanh:** **Lạc hậu vừa–nặng** — Đề nghị: **Cập nhật lớn**
+> **Đánh giá nhanh:** **Đã dựng lại 28/12 (Đợt 5 Gói 2)** — Đã gỡ CDN ngoài, khớp đủ các thẻ chính và trạng thái D1 của màn thật.
 
 ---
 
@@ -15,7 +15,7 @@
 | Kích thước | 198 dòng | Mỏng, mới phủ màn chính |
 | Chế độ Sáng/Tối | Có (`data-theme="dark"`) | — |
 | Trạng thái D1 (tải/rỗng/lỗi) | Có mô phỏng cơ bản | — |
-| Phụ thuộc ngoài (CDN) | Có nạp Google Fonts ngoài (nên gỡ để mở ngoại tuyến) | — |
+| Phụ thuộc ngoài (CDN) | Đã gỡ sạch CDN ngoài (28/12) | — |
 | Tệp nguồn màn thật | ConditionTreeEditor.vue, ConditionValue.vue, DynamicFieldDisplay.vue, DynamicFormFields.vue, RequestActionModals.vue, RequestDetailSide.vue, RequestDetailView.vue, RequestFormModal.vue, RequestPrintSheet.vue, RequestReportView.vue, requestsShared.js, RequestSteps.vue, RequestTypeEditorView.vue, RequestTypePickerModal.vue, RequestTypesView.vue, ... (+1 tệp) | Tổng cộng **16 tệp** |
 
 ---
@@ -90,3 +90,11 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/requests.html`:
 - `Đã vô hiệu`
 - **Độ chênh độ sâu:** giao diện thật hiện gồm **16 tệp** thành phần (tách bảng, biểu mẫu, ngăn chi tiết, báo cáo/in ấn...), trong khi bản vẽ `requests.html` chỉ có **198 dòng** HTML tĩnh.
 - **Khuyến nghị xử lý (chưa sửa trong đợt này):** **Cập nhật lớn**. Nếu giữ lại để trình diễn ngoại tuyến, cần gỡ `@import` Google Fonts.
+
+
+---
+
+## 4. Cập nhật Đợt 5 (28/12/2026)
+- Đã dựng lại `platform-rust/mockups/requests.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
+- Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
+- Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.

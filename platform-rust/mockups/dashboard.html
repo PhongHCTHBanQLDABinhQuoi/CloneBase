@@ -1,120 +1,440 @@
 <!DOCTYPE html>
+<!--
+  Đã đọc màn hình thật để dựng bản vẽ này:
+  - web/src/views/DashboardView.vue
+  - web/src/views/dashboard/DashboardTabs.vue, DashboardBoardsView.vue
+  - web/src/views/dashboard/DashboardBoardEditor.vue, DigestModal.vue
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không thư viện biểu đồ (vẽ SVG tay); không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
+-->
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bảng điều hành Lãnh đạo (Dashboard BI) — Mockup bql-platform</title>
+  <title>Bảng điều hành — Mockup bql-platform</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
     :root {
-      --bg:#f1f5f9; --surface:#ffffff; --surface-2:#f8fafc; --ink:#0f172a; --ink-soft:#475569; --ink-faint:#94a3b8;
-      --border:#e2e8f0; --border-strong:#cbd5e1; --brand:#0f172a; --accent:#0369a1; --accent-ink:#ffffff; --accent-soft:#e0f2fe;
-      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7; --danger:#b91c1c; --danger-soft:#fee2e2;
-      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 4px 12px rgba(15,23,42,.08);
-      --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
-      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
-      --accent-hover:#075985; --focus-ring:0 0 0 3px rgba(3,105,161,0.22);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12); --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.14);
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --surface-3: #e2e8f0;
+      --ink: #0f172a; --ink-soft: #475569; --ink-faint: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --brand: #0f172a; --brand-ink: #f8fafc; --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255,255,255,.12); --brand-hover: rgba(255,255,255,.08); --brand-active: rgba(255,255,255,.14);
+      --accent: #0369a1; --accent-hover: #075985; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7;
+      --danger: #b91c1c; --danger-soft: #fee2e2; --info: #1d4ed8; --info-soft: #dbeafe;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15,23,42,.06); --sh-2: 0 4px 12px rgba(15,23,42,.10);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --focus-ring: 0 0 0 3px rgba(3,105,161,.22); --backdrop: rgba(15,23,42,.45);
     }
-    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit} a{color:var(--accent);text-decoration:none}
-    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring)}
-    .app-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:var(--s5) var(--s3);display:flex;flex-direction:column;gap:var(--s5);border-right:1px solid var(--brand-border)}
-    .nav-item{display:flex;align-items:center;padding:10px var(--s3);border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;font-weight:500;min-height:40px}
-    .nav-item:hover{background:var(--brand-hover)} .nav-item.active{background:var(--brand-active);font-weight:600;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--s3) var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
-    .content-wrap{padding:var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s4);max-width:1280px}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-1);padding:var(--s5)}
-    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)} .btn.sm{min-height:32px;padding:0 10px;font-size:12.5px}
-    .badge{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
-    .d1-bar{display:flex;gap:6px;flex-wrap:wrap;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .d1-btn{padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}
-    .d1-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .field-group{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--s3)} .field-group label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
-    .input{width:100%;padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);min-height:38px}
-    .d1-empty{padding:var(--s8) var(--s4);text-align:center;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface-2)}
-    .d1-error{padding:var(--s3) var(--s4);border:1px solid var(--danger);border-left-width:4px;border-radius:var(--r-sm);background:var(--danger-soft);color:var(--danger)}
-    .d1-skel{height:16px;background:var(--border);border-radius:var(--r-sm)}
-    .d1-mobile{max-width:375px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
-    .hidden{display:none!important}
-    @media(max-width:768px){.app-shell{grid-template-columns:1fr}.sidebar{height:auto;flex-direction:row;overflow-x:auto;padding:var(--s3)}.nav-item{white-space:nowrap;min-height:44px}.btn,.d1-btn{min-height:44px}.topbar,.content-wrap{padding:var(--s4)}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-  
     [data-theme="dark"] {
-      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
-      --border:#334155; --border-strong:#475569; --brand:#020617; --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,0.16);
-      --ok:#34d399; --ok-soft:rgba(52,211,153,0.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,0.16);
-      --danger:#f87171; --danger-hover:#fca5a5; --danger-soft:rgba(248,113,113,0.16); --info:#60a5fa; --info-soft:rgba(96,165,250,0.16);
-      --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-border:rgba(255,255,255,0.12);
-      --brand-hover:rgba(255,255,255,0.08); --brand-active:rgba(255,255,255,0.16);
-      --focus-ring:0 0 0 3px rgba(56,189,248,0.3);
+      --bg: #0b1120; --surface: #0f172a; --surface-2: #1e293b; --surface-3: #334155;
+      --ink: #f8fafc; --ink-soft: #cbd5e1; --ink-faint: #94a3b8;
+      --border: #334155; --border-strong: #475569; --brand: #020617;
+      --accent: #38bdf8; --accent-hover: #7dd3fc; --accent-ink: #0f172a; --accent-soft: rgba(56,189,248,.16);
+      --ok: #34d399; --ok-soft: rgba(52,211,153,.16); --warn: #fbbf24; --warn-soft: rgba(251,191,36,.16);
+      --danger: #f87171; --danger-soft: rgba(248,113,113,.16); --info: #60a5fa; --info-soft: rgba(96,165,250,.16);
+      --focus-ring: 0 0 0 3px rgba(56,189,248,.3); --backdrop: rgba(2,6,23,.65);
     }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .faint { color: var(--ink-faint); font-size: 12.5px; }
+    .muted { color: var(--ink-soft); }
+    .right { text-align: right; }
+    .icon { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--brand-border); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; border-bottom: 1px solid var(--brand-border); margin-bottom: 6px; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+    .brand-name { font-weight: 700; font-size: 14px; }
+    .brand-sub { font-size: 11px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--brand-ink-soft); padding: 10px 10px 4px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r-sm); color: var(--brand-ink-soft); font-size: 13.5px; min-height: 44px; border: 0; background: transparent; cursor: pointer; text-align: left; width: 100%; text-decoration: none; }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); font-weight: 600; }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-demo { font-size: 11.5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+    .content { padding: 18px 20px 40px; max-width: 1480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .page-head h1 { margin: 0; font-size: 22px; }
+    .page-sub { color: var(--ink-soft); font-size: 13.5px; margin-top: 2px; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid transparent; font-weight: 600; font-size: 13.5px; cursor: pointer; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.active-toggle { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .state-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 12px; }
+    .state-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn { min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink-soft); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+    .filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .input, .select, .textarea { min-height: 44px; padding: 8px 11px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-size: 13.5px; }
+    .textarea { width: 100%; min-height: 70px; }
+
+    .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--sh-1); }
+    .stat-label { font-size: 12.5px; color: var(--ink-soft); font-weight: 600; }
+    .stat-val { font-size: 26px; font-weight: 800; }
+    .stat-up { font-size: 12px; color: var(--ok); font-weight: 600; }
+    .stat-down { font-size: 12px; color: var(--danger); font-weight: 600; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-1); }
+    .card h3 { margin: 0 0 10px; font-size: 15.5px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .board-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .board-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--sh-1); }
+    .board-card:hover { border-color: var(--accent); }
+    .panel-stack { display: flex; flex-direction: column; gap: 14px; }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; min-width: 560px; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { background: var(--surface-2); font-size: 11.5px; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; }
+    tbody tr:last-child td { border-bottom: 0; }
+
+    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; }
+    .chip.ok { background: var(--ok-soft); color: var(--ok); }
+    .chip.warn { background: var(--warn-soft); color: var(--warn); }
+    .chip.info { background: var(--info-soft); color: var(--info); }
+    .chip.danger { background: var(--danger-soft); color: var(--danger); }
+
+    .skeleton-box { display: flex; flex-direction: column; gap: 10px; }
+    .skel { height: 22px; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .empty-box, .error-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r-lg); padding: 36px 20px; text-align: center; }
+    .error-box { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: var(--backdrop); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); width: 100%; max-width: 720px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: var(--sh-2); overflow: hidden; }
+    .overlay-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .overlay-head h3 { margin: 0; font-size: 17px; }
+    .overlay-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .overlay-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; background: var(--surface-2); }
+    .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-group label { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+    .lib-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .lib-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+    .lib-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 90; background: var(--brand); color: var(--brand-ink); padding: 12px 16px; border-radius: var(--r); box-shadow: var(--sh-2); font-weight: 600; }
+
+    @media (max-width: 1024px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; overflow-x: auto; padding: 10px; align-items: center; }
+      .brand { border-bottom: 0; margin-bottom: 0; padding: 0 10px 0 0; }
+      .nav-label { display: none; }
+      .nav-item { width: auto; white-space: nowrap; }
+      .tiles, .board-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) { .tiles, .board-grid, .field-row, .lib-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Điều hướng">
-      <div style="font-weight:700;padding:0 8px 12px">Ban QLDA Bình Quới</div>
-      <nav style="display:flex;flex-direction:column;gap:2px">
-        <a class="nav-item" href="portal-workplace.html">Workplace</a>
-        <a class="nav-item active" href="dashboard.html">Bảng điều hành Lãnh đạo (Dashboard BI)</a>
-        <a class="nav-item" href="00-design-system.html">Design System</a>
-      </nav>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand">
+        <div class="brand-mark">BQ</div>
+        <div><div class="brand-name">bql-platform</div><div class="brand-sub">Bản vẽ giao diện</div></div>
+      </div>
+      <div class="nav-label">Điều hành</div>
+      <button type="button" class="nav-item active"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Bảng điều hành</button>
+      <a class="nav-item" href="kpi.html"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>Đánh giá KPI</a>
+      <a class="nav-item" href="attendance.html"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Chấm công</a>
+      <a class="nav-item" href="timeoff.html"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Nghỉ phép</a>
+      <a class="nav-item" href="drive.html"><svg class="icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Kho tệp &amp; Tài liệu</a>
     </aside>
-    <div>
+
+    <div class="main">
       <header class="topbar">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0;font-size:20px">Bảng điều hành Lãnh đạo (Dashboard BI)</h1><span class="badge">D1 · dashboard</span></div>
-        <button type="button" class="btn" id="btn-create">+ Tạo mới</button>
-        <button type="button" class="btn secondary sm" data-theme-toggle="1" style="margin-left:auto">Sáng / Tối</button>
-      </header>
-      <main class="content-wrap">
-        <div class="d1-bar" role="tablist">
-          <button type="button" class="d1-btn active" data-st="main">1. Danh sách + Chi tiết</button>
-          <button type="button" class="d1-btn" data-st="form">2. Form tạo/sửa</button>
-          <button type="button" class="d1-btn" data-st="empty">3. Rỗng</button>
-          <button type="button" class="d1-btn" data-st="error">4. Lỗi</button>
-          <button type="button" class="d1-btn" data-st="loading">5. Skeleton</button>
-          <button type="button" class="d1-btn" data-st="mobile">6. Mobile ≤768px</button>
+        <div class="topbar-left">
+          <strong>Bảng điều hành</strong>
+          <span class="pill-demo">Dữ liệu mẫu (không PII)</span>
         </div>
-        <section id="st-main" class="card">
-          <h2 style="margin-top:0;font-size:17px">Tổng hợp toàn Ban · Tháng 12/2026</h2>
-          <p style="color:var(--ink-soft)">Việc đúng hạn: 88.4% · Đề xuất đúng SLA: 92.0% · OKR Q4: 74%.</p>
-          <button type="button" class="btn sm">Xem chi tiết</button>
+        <div class="topbar-right">
+          <button type="button" class="btn secondary" onclick="openModal('digestModal')">Nhận định kỳ</button>
+          <button type="button" class="btn secondary" id="btnTheme" aria-pressed="false">Chế độ tối</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1>Bảng điều hành</h1>
+            <div class="page-sub">Toàn Ban · 01/01/2027 – 14/01/2027 · Cập nhật lúc 10:15 (mẫu)</div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn secondary" onclick="toast('Đã làm mới số liệu (mẫu)')">Làm mới</button>
+            <button type="button" class="btn ghost" onclick="toast('Mở in / xuất PDF (mẫu)')">In / PDF</button>
+            <button type="button" class="btn ghost" onclick="toast('Đã xuất Excel (mẫu)')">Excel</button>
+            <button type="button" class="btn ghost" onclick="openModal('digestModal')">Nhận định kỳ</button>
+            <button type="button" class="btn" onclick="openModal('boardEditorModal')">Tạo bảng</button>
+          </div>
+        </div>
+
+        <div class="state-bar" role="region" aria-label="Chuyển trạng thái hiển thị">
+          <div class="faint">Trạng thái bản vẽ (D1):</div>
+          <div class="state-group">
+            <button type="button" class="btn ghost active-toggle" data-d1="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-d1="error">Lỗi</button>
+          </div>
+        </div>
+
+        <nav class="tabs" role="tablist" aria-label="Phân mục bảng điều hành">
+          <button type="button" class="tab-btn active" data-tab="main">Bảng điều hành chung</button>
+          <button type="button" class="tab-btn" data-tab="boards">Bảng tùy chỉnh (5)</button>
+        </nav>
+
+        <div id="state-loading" class="card skeleton-box hidden" aria-busy="true">
+          <div class="skel" style="width:32%;height:24px"></div>
+          <div class="skel" style="width:100%;height:70px"></div>
+          <div class="skel" style="width:100%;height:120px"></div>
+        </div>
+        <div id="state-error" class="error-box hidden" role="alert">
+          <h3>Không tải được bảng điều hành</h3>
+          <p style="margin:0 0 14px">Kết nối máy chủ tạm thời gián đoạn (mô phỏng lỗi). Vui lòng thử lại.</p>
+          <button type="button" class="btn danger" id="btnRetry">Tải lại</button>
+        </div>
+        <div id="state-empty" class="empty-box hidden">
+          <h3 id="emptyTitle">Chưa có số liệu trong kỳ đã chọn</h3>
+          <p class="muted" id="emptyDesc" style="margin:0 0 14px">Thử mở rộng khoảng ngày hoặc chọn phòng ban khác.</p>
+          <button type="button" class="btn secondary" id="btnEmptyReset">Tải lại</button>
+        </div>
+
+        <!-- TAB 1: BẢNG ĐIỀU HÀNH CHUNG -->
+        <section data-panel="main" class="panel-stack">
+          <div class="filter-bar">
+            <select class="select" aria-label="Kỳ báo cáo">
+              <option>Tháng này</option><option>Tháng trước</option><option>Quý này</option><option>Năm nay</option><option>30 ngày qua</option><option>90 ngày qua</option><option>Tùy chọn</option>
+            </select>
+            <input type="date" class="input" value="2027-01-01" aria-label="Từ ngày" />
+            <input type="date" class="input" value="2027-01-14" aria-label="Đến ngày" />
+            <select class="select" aria-label="Phạm vi phòng ban">
+              <option>Toàn Ban</option><option>Phòng HCTH</option><option>Phòng QLDA 1</option><option>Phòng QLDA 2</option><option>Phòng KH-TC</option>
+            </select>
+            <label style="display:inline-flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="chkCompare" checked /> So với kỳ trước</label>
+          </div>
+
+          <div class="tiles">
+            <div class="stat-tile"><span class="stat-label">Công việc hoàn thành (mẫu)</span><span class="stat-val tabular">128</span><span class="stat-up">+12% so với kỳ trước</span></div>
+            <div class="stat-tile"><span class="stat-label">Công việc quá hạn (mẫu)</span><span class="stat-val tabular" style="color:var(--danger)">9</span><span class="stat-down">-3 việc so với kỳ trước</span></div>
+            <div class="stat-tile"><span class="stat-label">Đề xuất chờ duyệt (mẫu)</span><span class="stat-val tabular" style="color:var(--warn)">14</span><span class="faint">Hạn TB 1,4 ngày</span></div>
+            <div class="stat-tile"><span class="stat-label">Văn bản phát hành (mẫu)</span><span class="stat-val tabular" style="color:var(--accent)">46</span><span class="stat-up">+6 so với kỳ trước</span></div>
+          </div>
+
+          <div id="compareCard" class="card">
+            <h3>So với kỳ trước (18/12/2026 – 31/12/2026, số liệu mẫu)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Chỉ tiêu</th><th class="right">Kỳ này</th><th class="right">Kỳ trước</th><th class="right">Chênh lệch</th></tr></thead>
+                <tbody>
+                  <tr><td>Công việc hoàn thành</td><td class="right tabular">128</td><td class="right tabular">114</td><td class="right tabular"><span class="chip ok">+14</span></td></tr>
+                  <tr><td>Đề xuất đã duyệt</td><td class="right tabular">37</td><td class="right tabular">31</td><td class="right tabular"><span class="chip ok">+6</span></td></tr>
+                  <tr><td>Cuộc họp đã tổ chức</td><td class="right tabular">18</td><td class="right tabular">20</td><td class="right tabular"><span class="chip warn">-2</span></td></tr>
+                  <tr><td>Hồ sơ ký điện tử hoàn tất</td><td class="right tabular">24</td><td class="right tabular">19</td><td class="right tabular"><span class="chip ok">+5</span></td></tr>
+                  <tr><td>Đơn nghỉ / công tác đã duyệt</td><td class="right tabular">21</td><td class="right tabular">22</td><td class="right tabular"><span class="chip info">-1</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Công việc theo phòng ban (mẫu)</h3>
+            <svg viewBox="0 0 700 180" style="width:100%;max-height:200px" role="img" aria-label="Biểu đồ công việc theo phòng ban">
+              <text x="10" y="34" fill="currentColor" font-size="13" font-weight="600">Phòng QLDA 1</text>
+              <rect x="140" y="18" width="380" height="22" rx="4" fill="#0369a1"/><text x="530" y="34" fill="currentColor" font-size="12">42 hoàn thành / 3 quá hạn</text>
+              <text x="10" y="72" fill="currentColor" font-size="13" font-weight="600">Phòng HCTH</text>
+              <rect x="140" y="56" width="320" height="22" rx="4" fill="#047857"/><text x="470" y="72" fill="currentColor" font-size="12">35 hoàn thành / 1 quá hạn</text>
+              <text x="10" y="110" fill="currentColor" font-size="13" font-weight="600">Phòng QLDA 2</text>
+              <rect x="140" y="94" width="270" height="22" rx="4" fill="#1d4ed8"/><text x="420" y="110" fill="currentColor" font-size="12">30 hoàn thành / 4 quá hạn</text>
+              <text x="10" y="148" fill="currentColor" font-size="13" font-weight="600">Phòng KH-TC</text>
+              <rect x="140" y="132" width="190" height="22" rx="4" fill="#b45309"/><text x="340" y="148" fill="currentColor" font-size="12">21 hoàn thành / 1 quá hạn</text>
+            </svg>
+          </div>
+
+          <div class="grid2">
+            <div class="card">
+              <h3>Xu hướng công việc hoàn thành (mẫu)</h3>
+              <svg viewBox="0 0 420 170" style="width:100%;max-height:190px" role="img" aria-label="Biểu đồ xu hướng công việc hoàn thành">
+                <line x1="30" y1="30" x2="400" y2="30" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+                <line x1="30" y1="80" x2="400" y2="80" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+                <line x1="30" y1="130" x2="400" y2="130" stroke="var(--border-strong)"/>
+                <polyline fill="none" stroke="#0369a1" stroke-width="3" points="60,105 130,88 200,92 270,65 340,48"/>
+                <circle cx="60" cy="105" r="4" fill="#0369a1"/><circle cx="130" cy="88" r="4" fill="#0369a1"/>
+                <circle cx="200" cy="92" r="4" fill="#0369a1"/><circle cx="270" cy="65" r="4" fill="#0369a1"/><circle cx="340" cy="48" r="4" fill="#0369a1"/>
+                <g font-size="11" fill="currentColor" text-anchor="middle">
+                  <text x="60" y="150">T1</text><text x="130" y="150">T2</text><text x="200" y="150">T3</text><text x="270" y="150">T4</text><text x="340" y="150">T5</text>
+                </g>
+              </svg>
+            </div>
+            <div class="card">
+              <h3>Tổng hợp đề xuất &amp; quy trình (mẫu)</h3>
+              <div class="table-wrap">
+                <table style="min-width:340px">
+                  <thead><tr><th>Nhóm</th><th class="right">Chờ duyệt</th><th class="right">Đã duyệt</th><th class="right">Quá hạn</th></tr></thead>
+                  <tbody>
+                    <tr><td>Đề xuất nội bộ</td><td class="right tabular">14</td><td class="right tabular">37</td><td class="right tabular">2</td></tr>
+                    <tr><td>Quy trình xử lý</td><td class="right tabular">8</td><td class="right tabular">26</td><td class="right tabular">1</td></tr>
+                    <tr><td>Ký điện tử</td><td class="right tabular">6</td><td class="right tabular">24</td><td class="right tabular">1</td></tr>
+                    <tr><td>Nghỉ phép – công tác</td><td class="right tabular">4</td><td class="right tabular">21</td><td class="right tabular">0</td></tr>
+                    <tr><td>Họp &amp; lịch tuần</td><td class="right tabular">3</td><td class="right tabular">18</td><td class="right tabular">0</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="faint">Số liệu chỉ đọc, tổng hợp trực tiếp từ các phân hệ. Bạn đang xem phạm vi toàn Ban.</div>
         </section>
-        <section id="st-form" class="card hidden" style="max-width:560px">
-          <div class="field-group"><label for="f-main">Tiêu đề / Nội dung chính *</label><input id="f-main" class="input" type="text" placeholder="Nhập thông tin..." /></div>
-          <button type="button" class="btn">Lưu</button>
+
+        <!-- TAB 2: BẢNG TÙY CHỈNH -->
+        <section data-panel="boards" class="panel-stack hidden">
+          <h3>Bảng của tôi (3)</h3>
+          <div class="board-grid">
+            <button type="button" class="board-card" onclick="openModal('boardPreviewModal')"><b>Theo dõi tiến độ tuần (mẫu)</b><span class="faint">Công việc, đề xuất, lịch họp</span><span class="faint">6 widget · chia sẻ cho 2 phòng</span></button>
+            <button type="button" class="board-card" onclick="openModal('boardPreviewModal')"><b>Tổng hợp hành chính HCTH (mẫu)</b><span class="faint">Văn bản, ký điện tử, nghỉ phép</span><span class="faint">5 widget · chia sẻ cho 3 người</span></button>
+            <button type="button" class="board-card" onclick="openModal('boardPreviewModal')"><b>Góc cá nhân của tôi (mẫu)</b><span class="faint">Việc của tôi và nhắc hạn</span><span class="faint">4 widget · chưa chia sẻ</span></button>
+          </div>
+          <h3>Được chia sẻ với tôi (2)</h3>
+          <div class="board-grid">
+            <button type="button" class="board-card" onclick="openModal('boardPreviewModal')"><b>Báo cáo giao ban Ban (mẫu)</b><span class="faint">Chỉ số điều hành hằng tuần</span><span class="faint">Nguyễn Văn A · 8 widget</span></button>
+            <button type="button" class="board-card" onclick="openModal('boardPreviewModal')"><b>Theo dõi nhân sự &amp; đào tạo (mẫu)</b><span class="faint">Hội nhập, đào tạo, đánh giá quý</span><span class="faint">Trần Thị B · 5 widget</span></button>
+          </div>
         </section>
-        <section id="st-empty" class="d1-empty hidden"><strong>Chưa có widget nào được cấu hình</strong></section>
-        <section id="st-error" class="d1-error hidden" role="alert"><strong>Lỗi:</strong> Không tải được nguồn dữ liệu từ Bảng dữ liệu (503).</section>
-        <section id="st-loading" class="card hidden" aria-busy="true"><div class="d1-skel" style="width:45%;margin-bottom:10px"></div><div class="d1-skel" style="width:85%"></div></section>
-        <section id="st-mobile" class="hidden"><div class="d1-mobile"><span class="badge">375px Mobile</span><strong>Tổng hợp toàn Ban · Tháng 12/2026</strong><button type="button" class="btn">Mở</button></div></section>
       </main>
     </div>
   </div>
-  <script>
-    (function(){
-      var map={main:'st-main',form:'st-form',empty:'st-empty',error:'st-error',loading:'st-loading',mobile:'st-mobile'};
-      function setSt(s){
-        document.querySelectorAll('.d1-btn').forEach(function(b){b.classList.toggle('active',b.dataset.st===s);});
-        Object.keys(map).forEach(function(k){document.getElementById(map[k]).classList.toggle('hidden',k!==s);});
-      }
-      document.querySelectorAll('.d1-btn').forEach(function(b){b.addEventListener('click',function(){setSt(b.dataset.st);});});
-      document.getElementById('btn-create').addEventListener('click',function(){setSt('form');});
-    })();
-  </script>
+
+  <!-- MODAL 1: DashboardBoardEditor.vue -->
+  <div id="boardEditorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tạo bảng điều hành tùy chỉnh">
+    <div class="modal">
+      <div class="overlay-head"><h3>Tạo bảng điều hành tùy chỉnh</h3><button type="button" class="btn ghost" data-close="boardEditorModal">Đóng</button></div>
+      <div class="overlay-body">
+        <div class="field-row">
+          <div class="field-group"><label>Tên bảng *</label><input class="input" placeholder="VD: Theo dõi tiến độ phòng..." /></div>
+          <div class="field-group"><label>Kỳ mặc định</label><select class="select"><option>Tháng này</option><option>Quý này</option><option>Năm nay</option></select></div>
+        </div>
+        <div class="field-group"><label>Mô tả</label><textarea class="textarea"></textarea></div>
+        <strong>Thư viện widget (bấm để thêm)</strong>
+        <div class="lib-grid">
+          <button type="button" class="lib-item" onclick="toast('Đã thêm widget Thẻ KPI (mẫu)')"><b>Thẻ số liệu KPI</b><span class="faint">Tổng hợp 4 chỉ số chính</span></button>
+          <button type="button" class="lib-item" onclick="toast('Đã thêm widget Công việc theo phòng (mẫu)')"><b>Công việc theo phòng</b><span class="faint">Biểu đồ thanh ngang</span></button>
+          <button type="button" class="lib-item" onclick="toast('Đã thêm widget Xu hướng công việc (mẫu)')"><b>Xu hướng công việc</b><span class="faint">Biểu đồ đường theo kỳ</span></button>
+          <button type="button" class="lib-item" onclick="toast('Đã thêm widget Đề xuất & Quy trình (mẫu)')"><b>Đề xuất &amp; Quy trình</b><span class="faint">Bảng đếm trạng thái</span></button>
+        </div>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn ghost" data-close="boardEditorModal">Hủy</button>
+        <button type="button" class="btn" onclick="closeModal('boardEditorModal');toast('Đã lưu bảng điều hành (mẫu)')">Lưu bảng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: DigestModal.vue -->
+  <div id="digestModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Nhận bản tóm tắt định kỳ">
+    <div class="modal">
+      <div class="overlay-head"><h3>Nhận bản tóm tắt định kỳ</h3><button type="button" class="btn ghost" data-close="digestModal">Đóng</button></div>
+      <div class="overlay-body">
+        <p class="faint" style="margin:0">Bản tóm tắt chỉ gồm các con số trong phạm vi của bạn, gửi vào chuông thông báo trong hệ thống.</p>
+        <label style="display:flex;align-items:center;gap:8px;min-height:40px"><input type="checkbox" checked /> Bật gửi hằng tuần</label>
+        <div class="field-row">
+          <div class="field-group"><label>Thứ</label><select class="select"><option>Thứ Hai</option><option>Thứ Sáu</option></select></div>
+          <div class="field-group"><label>Giờ</label><select class="select"><option>07:00</option><option>08:00</option></select></div>
+        </div>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn secondary" onclick="toast('Đã gửi thử vào chuông thông báo (mẫu)')">Gửi thử cho tôi</button>
+        <button type="button" class="btn" onclick="closeModal('digestModal');toast('Đã lưu lịch nhận bản tóm tắt (mẫu)')">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Board Preview -->
+  <div id="boardPreviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Xem bảng tùy chỉnh">
+    <div class="modal">
+      <div class="overlay-head"><h3>Theo dõi tiến độ tuần (mẫu)</h3><button type="button" class="btn ghost" data-close="boardPreviewModal">Đóng</button></div>
+      <div class="overlay-body">
+        <div class="tiles" style="grid-template-columns:repeat(2,1fr)">
+          <div class="stat-tile"><span class="stat-label">Việc đến hạn tuần này</span><span class="stat-val tabular">19</span></div>
+          <div class="stat-tile"><span class="stat-label">Đã hoàn thành</span><span class="stat-val tabular" style="color:var(--ok)">15</span></div>
+        </div>
+        <div class="faint">Mỗi người xem bảng chia sẻ sẽ thấy số liệu đúng theo phạm vi quyền của chính họ.</div>
+      </div>
+      <div class="overlay-foot">
+        <button type="button" class="btn secondary" onclick="closeModal('boardPreviewModal');openModal('boardEditorModal')">Sửa bảng</button>
+        <button type="button" class="btn" data-close="boardPreviewModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
 
   <script>
-    (function(){
-      document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
-        b.addEventListener('click', function(){
-          var r = document.documentElement;
-          r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-        });
-      });
-    })();
+    const EMPTY_TEXT = {
+      main: ['Chưa có số liệu trong kỳ đã chọn', 'Thử mở rộng khoảng ngày hoặc chọn phòng ban khác.'],
+      boards: ['Bạn chưa tạo bảng nào', 'Bấm Tạo bảng để chọn widget theo dõi theo nhu cầu riêng.']
+    };
+    let activeTab = 'main';
+    let d1State = 'ready';
+
+    function toast(m) {
+      const el = document.getElementById('toast');
+      el.textContent = m;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function applyD1(st) {
+      d1State = st;
+      document.querySelectorAll('[data-d1]').forEach(b => b.classList.toggle('active-toggle', b.dataset.d1 === st));
+      document.getElementById('state-loading').classList.toggle('hidden', st !== 'loading');
+      document.getElementById('state-error').classList.toggle('hidden', st !== 'error');
+      document.getElementById('state-empty').classList.toggle('hidden', st !== 'empty');
+      document.querySelectorAll('[data-panel]').forEach(p => p.classList.toggle('hidden', st !== 'ready' || p.dataset.panel !== activeTab));
+      if (st === 'empty') {
+        const pair = EMPTY_TEXT[activeTab];
+        document.getElementById('emptyTitle').textContent = pair[0];
+        document.getElementById('emptyDesc').textContent = pair[1];
+      }
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+      activeTab = b.dataset.tab;
+      document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('active', x.dataset.tab === activeTab));
+      applyD1(d1State);
+    }));
+    document.querySelectorAll('[data-d1]').forEach(b => b.addEventListener('click', () => applyD1(b.dataset.d1)));
+    document.getElementById('chkCompare').addEventListener('change', (e) => {
+      document.getElementById('compareCard').classList.toggle('hidden', !e.target.checked);
+    });
+    document.getElementById('btnRetry').addEventListener('click', () => applyD1('ready'));
+    document.getElementById('btnEmptyReset').addEventListener('click', () => applyD1('ready'));
+    document.getElementById('btnTheme').addEventListener('click', (e) => {
+      const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      e.currentTarget.textContent = dark ? 'Chế độ sáng' : 'Chế độ tối';
+      e.currentTarget.setAttribute('aria-pressed', String(dark));
+    });
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+    document.querySelectorAll('.modal-backdrop').forEach(bd => bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.add('hidden'); }));
+    applyD1('ready');
   </script>
 </body>
 </html>
