@@ -23,11 +23,13 @@ use crate::tables_svc::{all, insert_id, js_str, one, placeholders, run, vi, vs, 
 use crate::{proxy, AppState};
 
 /// Loại thực thể được quyết quyền ngay tại gateway (đã đối chiếu với `entities.register` của Node).
+/// Cố ý để ngoài vì sổ Rust quyết khác Node: `esign_signature` (Rust cho bình luận, Node cấm), `rc_plan`,
+/// `citizen_template`, `rc_candidate`.
 const NATIVE: &[&str] = &[
-    "booking", "chat_conversation", "chat_message", "citizen_petition", "citizen_reception", "citizen_template",
-    "doc_incoming", "doc_outgoing", "drive_file", "esign_doc", "esign_signature", "goal", "gpmb_case",
+    "booking", "chat_conversation", "chat_message", "citizen_petition", "citizen_reception",
+    "doc_incoming", "doc_outgoing", "drive_file", "esign_doc", "goal", "gpmb_case",
     "hrm_contract", "hrm_profile", "ipm_contract", "ipm_legal", "ipm_package", "ipm_project", "kpi_evaluation",
-    "kpi_violation", "meeting", "news_post", "rc_campaign", "rc_plan", "request", "task", "task_project",
+    "kpi_violation", "meeting", "news_post", "rc_campaign", "request", "task", "task_project",
     "timeoff_request", "tr_course", "tr_lesson", "tr_plan", "user", "workflow_job",
 ];
 
@@ -87,6 +89,15 @@ fn js_text(v: Option<&Value>) -> String {
 
 fn native(st: &AppState, entity: &str) -> bool {
     NATIVE.contains(&entity) && st.entities.get(entity).is_some()
+}
+
+/// Node đăng ký `user` là `canView: () => true` (kể cả id không tồn tại); `UserEntity` của Rust đòi bản ghi còn sống.
+async fn can_view(st: &AppState, u: &User, entity: &str, id: i64) -> bool {
+    entity == "user" || st.entities.can_view(u, entity, id).await
+}
+
+async fn can_comment(st: &AppState, u: &User, entity: &str, id: i64) -> bool {
+    entity == "user" || st.entities.can_comment(u, entity, id).await
 }
 
 async fn forward(st: &AppState, parts: Parts, body: Bytes) -> Response {
@@ -163,7 +174,8 @@ async fn list(State(st): State<AppState>, Query(q): Query<HashMap<String, String
         Err(r) => return r,
     };
     let entity = q.get("entity").cloned().unwrap_or_default();
-    let id = q.get("entity_id").and_then(|v| parse_int(v));
+    // Thiếu `entity_id`: Node so với NULL (danh sách rỗng), riêng `user` vẫn được xem ⇒ dùng id không thể tồn tại.
+    let id = q.get("entity_id").and_then(|v| parse_int(v)).or((entity == "user").then_some(i64::MIN));
     let denied = "Bạn không có quyền xem nội dung này";
     let (true, Some(id)) = (native(&st, &entity), id) else {
         if st.node_upstream.is_empty() {
@@ -171,7 +183,7 @@ async fn list(State(st): State<AppState>, Query(q): Query<HashMap<String, String
         }
         return flag_upstream(&u, forward(&st, parts, raw).await).await;
     };
-    if !st.entities.can_view(&u, &entity, id).await {
+    if !can_view(&st, &u, &entity, id).await {
         return err(StatusCode::FORBIDDEN, denied);
     }
     let ps = [P::S(entity), P::I(id)];
@@ -233,7 +245,7 @@ async fn add(State(st): State<AppState>, req: Request) -> Response {
     let (true, false, Some(id), Some(file_ids)) = (native(&st, &entity), lost_notify, id, file_ids) else {
         return forward_or_deny(&st, parts, raw, denied).await;
     };
-    if !st.entities.can_comment(&u, &entity, id).await {
+    if !can_comment(&st, &u, &entity, id).await {
         return err(StatusCode::FORBIDDEN, denied);
     }
     let body = js_text(b.get("body")).trim().to_string();
@@ -289,7 +301,7 @@ async fn update(State(st): State<AppState>, Path(id): Path<String>, req: Request
     if !native(&st, &entity) {
         return forward_or_deny(&st, parts, raw, gone).await;
     }
-    if !may_edit(&u, owner, st.entities.can_view(&u, &entity, vi(&c, "entity_id")).await) {
+    if !may_edit(&u, owner, can_view(&st, &u, &entity, vi(&c, "entity_id")).await) {
         return err(StatusCode::FORBIDDEN, gone);
     }
     let body = js_text(b.get("body")).trim().to_string();
@@ -320,7 +332,7 @@ async fn remove(State(st): State<AppState>, Path(id): Path<String>, req: Request
     } else if !u.is_admin {
         false
     } else if native(&st, &entity) {
-        st.entities.can_view(&u, &entity, eid).await
+        can_view(&st, &u, &entity, eid).await
     } else {
         return forward_or_deny(&st, parts, raw, denied).await;
     };
@@ -366,7 +378,7 @@ mod tests {
 
     #[test]
     fn khong_nhan_loai_node_khong_dang_ky() {
-        for t in ["pr_period", "pr_row", "comment", "public", ""] {
+        for t in ["pr_period", "pr_row", "esign_signature", "rc_plan", "citizen_template", "comment", "public", ""] {
             assert!(!NATIVE.contains(&t), "{t}");
         }
     }
