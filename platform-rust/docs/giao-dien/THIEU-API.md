@@ -134,3 +134,10 @@ Nhánh gói 8 không sửa các phần này; chưa đối chiếu với bản d�
 | hrm | Bộ `tests/contract/hrm` | Dừng ở ca đầu (`r.data.every is not a function`) |
 | admin | SSO với hệ thống định danh | Chưa có ở cả hai bản |
 
+
+## booking — người quản lý nhóm tài nguyên (gói 6, 28/12/2026)
+
+| METHOD đường dẫn | Hiện trạng | Cần cho chức năng nào |
+|---|---|---|
+| `GET /api/files`, `GET /api/comments` với `entity=booking` | Node phục vụ và chưa biết bảng nhóm tài nguyên (bảng riêng của Rust) nên người chỉ liên quan qua vai trò **quản lý nhóm** bị 403. Người này vẫn xem và duyệt lượt đặt được; `/ui` ẩn hai khối tệp và trao đổi (`can.files = false`). | Đính kèm, trao đổi cho người quản lý nhóm — cần port hai tuyến chung sang Rust |
+| Thư và nhắc việc của bản Node (tiến trình nền) | Không gửi cho người quản lý nhóm; thông báo do tuyến Rust tạo thì có | Nhắc lượt đặt chờ duyệt |

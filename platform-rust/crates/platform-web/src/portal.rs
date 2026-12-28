@@ -898,11 +898,11 @@ async fn cal_items(db: &SqlitePool, uid: i64, from: &str, to: &str, only: Option
 }
 
 // ── iCalendar (.ics, RFC 5545) ───────────────────────────────────────────────────────────────
-fn ics_esc(s: &str) -> String {
+pub(crate) fn ics_esc(s: &str) -> String {
     s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace("\r\n", "\\n").replace('\n', "\\n")
 }
 /// Gấp dòng dài hơn 75 byte (RFC 5545 mục 3.1).
-fn fold(line: &str) -> String {
+pub(crate) fn fold(line: &str) -> String {
     if line.len() <= 75 {
         return line.to_string();
     }
@@ -919,7 +919,7 @@ fn fold(line: &str) -> String {
     parts.push(cur);
     parts.join("\r\n ")
 }
-fn dt_ics(s: &str) -> String {
+pub(crate) fn dt_ics(s: &str) -> String {
     let mut t: String = s.chars().filter(|c| *c != '-' && *c != ':').map(|c| if c == ' ' { 'T' } else { c }).take(15).collect();
     while t.len() < 15 {
         t.push('0');

@@ -87,3 +87,8 @@
 {"method":"POST","path":"/api/booking/bookings/6/group/approve","headers":{"X-Requested-With":"qtdh","Content-Type":"application/json","Cookie":"qtdh_sid=__TOKEN__"},"body":"{\"note\":\"ok\"}"}
 {"method":"GET","path":"/api/booking/bookings/6","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
 {"method":"GET","path":"/api/booking/counts","headers":{"Cookie":"qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/booking/groups"}
+{"method": "GET", "path": "/api/booking/fields"}
+{"method": "GET", "path": "/api/booking/sla"}
+{"method": "GET", "path": "/api/booking/bookings/1/extras"}
+{"method": "GET", "path": "/api/booking/resources/vehicle/1/watch"}

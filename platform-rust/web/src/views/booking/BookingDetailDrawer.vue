@@ -95,7 +95,9 @@
           </div>
         </template>
 
-        <template v-if="can.involved">
+        <BookingExtras :booking="b" />
+
+        <template v-if="can.involved && can.files !== false">
           <div class="bk-panel"><AttachmentsPanel entity="booking" :entity-id="b.id" /></div>
           <div class="bk-panel"><CommentsPanel entity="booking" :entity-id="b.id" /></div>
           <template v-if="b.history?.length">
@@ -139,6 +141,7 @@
 </template>
 
 <script setup>
+import BookingExtras from './BookingExtras.vue';
 import { computed, ref, watch } from 'vue';
 import { bookingApi } from '@/api/booking';
 import { useDirectoryStore } from '@/stores/directory';

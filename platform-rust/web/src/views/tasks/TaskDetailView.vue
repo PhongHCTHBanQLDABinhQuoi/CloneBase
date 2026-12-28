@@ -166,6 +166,7 @@
           </div>
 
           <aside class="td-side">
+            <TaskScoreCard :task-id="task.id" :status="task.status" />
             <section class="td-card">
               <h4>Thông tin</h4>
               <dl class="td-kv">
@@ -391,6 +392,7 @@ import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import ApprovalTimeline from '@/components/shared/ApprovalTimeline.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import TaskFormModal from './TaskFormModal.vue';
+import TaskScoreCard from './TaskScoreCard.vue';
 
 const route = useRoute();
 const router = useRouter();

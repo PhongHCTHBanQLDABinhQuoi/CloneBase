@@ -4,7 +4,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 60 · `/ui` đã Có: 60 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 08:29
+- Số chức năng (dòng bảng mục 2): 60 · `/ui` đã Có: 60 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 28/12/2026 11:10
 - Đợt 26/12/2026 08:29: làm nốt 3 dòng còn khuyết (ghi chú từng dòng ở mục 2). "Có" nghĩa là giao diện đã có thao tác; tuyến nào còn do Node phục vụ hoặc chưa chạy trên tuyến Rust vẫn ghi ở `THIEU-API.md`.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -110,12 +110,12 @@ Cập nhật 25/12/2026 (gói 1 — nền tảng làm việc). Mục đã làm c
 |---|---|
 | Tiến độ dự án, giải ngân vốn | Đã có: theo quyền `ipm`/`gpmb`, số tiền chỉ người quản lý hoặc tài chính |
 | KPI xếp loại A/B/C/D theo phòng | Đã có: dùng tuyến của `kpi`, tối đa 4 quý theo kỳ hiện có |
-| Xuất Excel/PDF | Đã có mã: `GET /api/dashboard/export` trả đúng tệp `.xlsx`; **chưa bấm thử hai nút Excel và In/PDF trên giao diện** |
+| Xuất Excel/PDF | **Xong** — bấm thử 28/12/2026 11:10: nút Excel tải tệp `.xlsx`, nút In / PDF mở hộp in; đã bỏ liên kết "Bỏ qua tới nội dung" khỏi bản in |
 | Gửi tóm tắt định kỳ | Đã có: thông báo trong hệ thống (không gửi thư), có gửi thử |
 | Câu hỏi dữ liệu tự đặt | Đã có: nguồn trong danh sách cho phép (công việc, đề xuất, văn bản, nghỉ phép) |
 | So với kỳ trước | Đã có: bảng riêng, chỉ so số đếm phát sinh trong kỳ |
 | Ghim bảng làm trang chủ | Đã có |
-| Nhúng nguồn ngoài | **Chưa làm** — chủ ý, tránh đưa dữ liệu ra ngoài |
+| Nhúng nguồn ngoài | **Chưa làm** — chủ ý, tránh đưa dữ liệu ra ngoài (xem lại 28/12/2026 11:10) |
 
 Giới hạn đối chiếu Node↔Rust: tuyến mới chỉ có ở Rust nên bộ đối chiếu chỉ so được ca chặn người chưa đăng nhập; nghiệp vụ được giữ bằng kiểm thử Rust.
 

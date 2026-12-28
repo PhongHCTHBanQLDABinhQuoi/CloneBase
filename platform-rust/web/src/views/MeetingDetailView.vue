@@ -5,12 +5,17 @@
       <template v-if="m"> › <RouterLink :to="{ path: '/meetings', query: { date: String(m.start_at).slice(0, 10) } }">{{ weekLabel }}</RouterLink></template>
     </nav>
     <PageHeader :title="m?.title || 'Chi tiết cuộc họp'" :subtitle="subtitle">
-      <template v-if="m && hasActions" #actions>
+      <template v-if="m" #actions>
+        <BaseButton variant="ghost" size="sm" @click="downloadIcs"><AppIcon name="calendarDays" :size="14" /><span>Thêm vào lịch (.ics)</span></BaseButton>
         <template v-if="m.perm.respond">
           <BaseButton variant="ok" size="sm" :loading="busy" :disabled="m.my_response === 'accept'" @click="accept">
             <AppIcon name="check" :size="14" /><span>Tham dự</span>
           </BaseButton>
           <BaseButton variant="secondary" size="sm" @click="decline">Báo không tham dự</BaseButton>
+        </template>
+        <template v-if="m.perm.respond">
+          <BaseButton variant="secondary" size="sm" :disabled="m.my_response === 'tentative'" @click="reply('tentative', false, 'Đã ghi nhận có thể tham dự')">Có thể tham dự</BaseButton>
+          <BaseButton variant="ghost" size="sm" :disabled="iAmRemote" @click="reply('accept', true, 'Đã gửi đề nghị dự trực tuyến')">Xin dự trực tuyến</BaseButton>
         </template>
         <BaseButton v-if="m.perm.edit" variant="secondary" size="sm" @click="openForm('edit', { meeting: m })">Sửa</BaseButton>
         <BaseButton v-if="m.perm.edit && canFollow" variant="secondary" size="sm" @click="openForm('following', { meeting: m })">Sửa lần này và sau</BaseButton>
@@ -29,12 +34,20 @@
           <StatusChip tone="accent">{{ m.kind_name }}</StatusChip>
           <StatusChip v-if="m.series_id" tone="info">Thuộc chuỗi lặp lại</StatusChip>
           <StatusChip v-if="m.in_week_schedule" tone="info">Lịch công tác tuần</StatusChip>
+          <StatusChip v-if="extras.state === 'live'" tone="doing">Đang họp</StatusChip>
+          <StatusChip v-else-if="extras.state === 'ended'" tone="done">Đã kết thúc</StatusChip>
+          <StatusChip v-if="iAmRemote" tone="info">Bạn xin dự trực tuyến</StatusChip>
           <StatusChip v-if="m.my_response" :tone="RESPONSE[m.my_response]?.tone">{{ RESPONSE[m.my_response]?.label }}</StatusChip>
         </div>
         <div v-if="m.status === 'cancelled'" class="mt-warn">Đã hủy: {{ m.cancel_reason }}</div>
         <div v-if="m.series_issue" class="mt-warn">
           {{ m.series_issue.detail }}<template v-if="m.series_issue.conflict_title"> — {{ m.series_issue.conflict_title }}</template>.
           Chọn <b>Sửa → Chỉ lần này</b> để đổi phòng hoặc giờ.
+        </div>
+        <div v-if="extras.online_link || m.perm.manage" class="mt-row">
+          <a v-if="extras.online_link" :href="extras.online_link" target="_blank" rel="noopener noreferrer">Vào phòng họp trực tuyến</a>
+          <span v-if="extras.remote_user_ids?.length" class="faint">Dự trực tuyến: {{ extras.remote_user_ids.map((id) => dir.userName(id)).join(', ') }}</span>
+          <BaseButton v-if="m.perm.manage" variant="ghost" size="sm" @click="editLink">{{ extras.online_link ? 'Đổi đường dẫn họp' : 'Thêm đường dẫn họp trực tuyến' }}</BaseButton>
         </div>
         <div class="md-cols">
           <div class="mt-stack md-main">
@@ -44,7 +57,11 @@
         <MembersPanel v-else-if="tab === 'members'" :m="m" :meta="meta" @reload="changed" />
         <AgendaPanel v-else-if="tab === 'agenda'" :m="m" @reload="changed" />
         <PollsPanel v-else-if="tab === 'polls'" :m="m" @reload="changed" />
-        <ConclusionPanel v-else-if="tab === 'concl'" :m="m" @reload="changed" />
+        <LivePanel v-else-if="tab === 'live'" :m="m" :extras="extras" @tab="(t) => (tab = t)" @reload="changed" @extras="loadExtras" />
+        <div v-else-if="tab === 'concl'" class="mt-stack">
+          <CarryOverPanel v-if="m.series_id" :meeting-id="m.id" />
+          <ConclusionPanel :m="m" @reload="changed" />
+        </div>
         <GuestsPanel v-else-if="tab === 'guests'" :m="m" @reload="changed" />
             <div v-else-if="tab === 'notes'" class="mt-stack">
               <NotesPanel :m="m" @reload="changed" />
@@ -69,6 +86,13 @@
     </StateView>
     <MeetingFormModal :open="form.open" :mode="form.mode" :meeting="form.meeting" :prefill="form.prefill" :meta="meta" @close="form.open = false" @saved="onSaved" />
     <SeriesResultModal />
+    <BaseModal :open="link.open" title="Đường dẫn họp trực tuyến" width="520px" @close="link.open = false">
+      <form id="md-link" @submit.prevent="saveLink">
+        <label for="md-link-in">Đường dẫn (để trống để gỡ)</label>
+        <NInput v-model:value="link.value" :input-props="{ id: 'md-link-in', type: 'url' }" placeholder="https://..." />
+      </form>
+      <template #footer><BaseButton type="submit" form="md-link">Lưu</BaseButton></template>
+    </BaseModal>
   <ConfirmModal v-bind="confirm.bind.value" @close="confirm.close" @confirm="confirm.confirm" />
   </div>
 </template>
@@ -77,6 +101,11 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useDirectoryStore } from '@/stores/directory';
+import { useAuthStore } from '@/stores/auth';
+import { NInput } from 'naive-ui';
+import BaseModal from '@/components/ui/BaseModal.vue';
+import LivePanel from './meetings/detail/LivePanel.vue';
+import CarryOverPanel from './meetings/detail/CarryOverPanel.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import MeetingFormModal from './meetings/MeetingFormModal.vue';
 import SeriesResultModal from './meetings/SeriesResultModal.vue';
@@ -128,6 +157,7 @@ const tabs = computed(() => {
   const d = m.value;
   const list = [
     { key: 'info', label: 'Tổng quan' },
+    ...(d?.status === 'scheduled' ? [{ key: 'live', label: 'Đang họp' }] : []),
     { key: 'members', label: 'Thành phần', count: d?.members?.length },
     { key: 'agenda', label: 'Chương trình', count: d?.agenda?.length },
     { key: 'polls', label: 'Biểu quyết', count: d?.polls?.length },
@@ -143,6 +173,36 @@ const hasActions = computed(() => {
   return p.respond || p.edit || p.cancel || p.remove || (canFollow.value && m.value.status === 'scheduled');
 });
 
+const auth = useAuthStore();
+const extras = ref({});
+const link = reactive({ open: false, value: '' });
+const iAmRemote = computed(() => (extras.value.remote_user_ids || []).includes(auth.user?.id));
+async function loadExtras() {
+  const id = meetingId.value;
+  if (!id) return;
+  try {
+    const x = await meetingsApi.extras(id);
+    if (meetingId.value === id) extras.value = { ...x, loadedAt: Date.now() };
+  } catch {
+    extras.value = {};
+  }
+}
+async function downloadIcs() {
+  try { await meetingsApi.ics(m.value.id); } catch (e) { toast.push(e.message, 'danger'); }
+}
+function editLink() {
+  Object.assign(link, { open: true, value: extras.value.online_link || '' });
+}
+async function saveLink() {
+  if (await run(() => meetingsApi.setOnline(m.value.id, link.value.trim()), 'Đã lưu đường dẫn họp')) {
+    link.open = false;
+    loadExtras();
+  }
+}
+async function reply(response, remote, message) {
+  if (await run(() => meetingsApi.respond(m.value.id, { response, remote }), message)) changed();
+}
+
 async function load() {
   const id = meetingId.value;
   if (!id) return;
@@ -150,6 +210,8 @@ async function load() {
   loading.value = true;
   error.value = '';
   errorStatus.value = 0;
+  if (m.value?.id !== id) extras.value = {};
+  loadExtras();
   if (m.value?.id !== id) {
     m.value = null;
     tab.value = 'info';

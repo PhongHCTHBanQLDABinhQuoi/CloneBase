@@ -4,7 +4,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 61 · `/ui` đã Có: 61 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 08:29
+- Số chức năng (dòng bảng mục 2): 61 · `/ui` đã Có: 61 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 28/12/2026 11:10
 - Đợt 26/12/2026 08:29: làm nốt 1 dòng còn khuyết (ghi chú từng dòng ở mục 2). "Có" nghĩa là giao diện đã có thao tác; tuyến nào còn do Node phục vụ hoặc chưa chạy trên tuyến Rust vẫn ghi ở `THIEU-API.md`.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
@@ -100,7 +100,7 @@ Cập nhật 25/12/2026 (gói 1 — nền tảng làm việc). Mục đã làm c
 | Nhãn riêng, lọc "@ Nhắc tôi" | Đã có |
 | Đồng bộ bản nháp | Đã có: lưu ở máy chủ |
 | Cảm xúc theo mã | Đã có: thêm đồng ý, đã rõ, đang làm, xong |
-| Gọi thoại, gọi video | **Chưa làm** — ngoài phạm vi |
+| Gọi thoại, gọi video | **Chưa làm** — ngoài phạm vi (xem lại 28/12/2026 11:10) |
 
 Giới hạn đối chiếu Node↔Rust: tuyến mới chỉ có ở Rust nên bộ đối chiếu chỉ so được ca chặn người chưa đăng nhập; nghiệp vụ được giữ bằng kiểm thử Rust.
 
