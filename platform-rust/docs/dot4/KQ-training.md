@@ -10,8 +10,8 @@ Không lần chạy nào chạm cổng 8080/8081 hay `data/app.db` thật.
 
 | Bộ | Node (đối chiếu) | Rust (qua cổng) | Trước khi vá (bản đồ 28/12) |
 |---|---|---|---|
-| `recruit-training` | **249 đạt / 0 lỗi** (5,3 s) | **249 đạt / 0 lỗi** (23,7 s) | chết, mã thoát 2 |
-| `training` | **102 đạt / 0 lỗi** (2,8 s) | **102 đạt / 0 lỗi** (9,6 s) | chết, mã thoát 2 |
+| `recruit-training` | **249 đạt / 0 lỗi** (5,3 s) | **249 đạt / 0 lỗi** (24,4 s) | chết, mã thoát 2 |
+| `training` | **102 đạt / 0 lỗi** (2,8 s) | **102 đạt / 0 lỗi** (11,5 s) | chết, mã thoát 2 |
 
 Bộ `core` chạy lại để kiểm tra việc sửa file lõi không phá gì: **404 đạt / 0 lỗi** qua cổng Rust —
 đúng bằng con số trong `BAN-DO-CONG.md`.
@@ -79,14 +79,25 @@ Chỉ có **một** ca lệch, là chính cái chết ở bước chuẩn bị. 
 
 ### Đã vá như thế nào
 
-`crates/platform-web/src/auth.rs`, hàm `me`: gói thông tin người dùng vào trường `user`, để `nav`
-làm trường anh em ở cấp gốc — đúng hình dạng Node. Nhân tiện bổ sung bốn trường `publicUser` của Node
-mà `platform_core::User` đã sẵn có nên không tốn truy vấn: `department_id`, `is_manager`,
-`managedDeptIds`, `directReportIds`.
+`crates/platform-web/src/auth.rs`, hàm `me`: **trả cả hai hình dạng** — giữ nguyên các trường phẳng
+và thêm khoá `user` lồng (cùng nội dung), `nav` vẫn ở cấp gốc. Nhân tiện bổ sung bốn trường
+`publicUser` của Node mà `platform_core::User` đã sẵn có nên không tốn truy vấn: `department_id`,
+`is_manager`, `managedDeptIds`, `directReportIds`.
 
-Hai trang giao diện của chính cổng Rust đọc `/api/auth/me` nên sửa theo, mỗi trang hai chỗ, đổi
-`ME = j` thành `ME = j.user || j`: `crates/platform-web/src/workspace.html`,
-`crates/platform-web/src/demo.html`. Viết chịu cả hai hình dạng để trang không hỏng nếu cổng đổi lại.
+**Vì sao trả cả hai chứ không thay hẳn sang hình dạng Node.** Bản vá đầu của tôi thay hẳn, đo xanh
+cả ba bộ, nhưng sai: giao diện của chính kho này đọc **phẳng** —
+`platform-rust/web/src/stores/auth.js` đặt `user.value = me`, và
+`platform-rust/web/src/components/layout/nav.js:27` đọc `auth.user?.nav`. Nặng hơn: bản đã dựng sẵn
+trong `platform-rust/web/dist` cũng vậy, mà dựng lại gói đó (đổi băm tên tệp của cả bundle) là việc
+ngoài phạm vi một lane và sẽ chọi với 5 lane khác. Tập cha của hai hình dạng là cách duy nhất vừa
+đúng hợp đồng Node vừa không phải đụng `web/dist`. Không bộ kiểm nào đòi phản hồi **không có** trường
+thừa, nên tập cha vẫn qua cổng. Lane 1 (`gate/hrm-ipm`) tìm ra cùng nguyên nhân gốc và cũng chọn tập
+cha — hai lane hội tụ cùng một cách, nên gộp sẽ không chọi nhau về ý.
+
+Các nơi đọc `/api/auth/me` cũng sửa theo, viết **chịu cả hai hình dạng** để không lệ thuộc bên nào
+trả kiểu gì — nay là thừa, nhưng để phòng khi lane Nền dọn về đúng hình dạng Node:
+`crates/platform-web/src/workspace.html` và `demo.html` (mỗi tệp 2 dòng, `ME = j.user || j`), và
+`web/src/stores/auth.js` (thêm hàm `flatUser`, dùng ở 4 chỗ). **Không** dựng lại `web/dist`.
 
 **KHÔNG sửa bộ kiểm.** `core/api-test.mjs:31` giữ nguyên dòng chuẩn hóa — nay nó thành vô hại vì
 `data.user` đã có thật.
@@ -94,9 +105,16 @@ Hai trang giao diện của chính cổng Rust đọc `/api/auth/me` nên sửa 
 ### ⚠️ Có chạm file lõi dùng chung — cần biết khi gộp
 
 Lane này **có sửa `crates/platform-web/src/auth.rs`**, là file lõi 6 lane cùng đụng. Sửa gọn trong
-một hàm duy nhất (`pub async fn me`, khoảng 20 dòng), không đổi chữ ký, không đụng `main.rs`,
-`rbac.rs`, `scope.rs`. Hai tệp `.html` cũng là tệp dùng chung của `platform-web`, mỗi tệp đổi hai
-dòng. Khi gộp mà xung đột thì lấy cả khối `Json(json!({ "user": { … }, "nav": nav }))`.
+một hàm duy nhất (`pub async fn me`, khoảng 30 dòng), không đổi chữ ký, không đụng `main.rs`,
+`rbac.rs`, `scope.rs`. Hai tệp `.html` và `web/src/stores/auth.js` cũng là tệp dùng chung, mỗi tệp
+vài dòng. Khi gộp mà xung đột với lane 1 thì lấy bản nào cũng được miễn là **có cả khoá `user` lồng
+lẫn các trường phẳng**; giữ khối
+
+```rust
+let mut body = profile.as_object().cloned().unwrap_or_default();
+body.insert("nav".into(), json!(nav));
+body.insert("user".into(), profile.clone());
+```
 
 ## 4. Cố ý để lệch, và vì sao
 
@@ -142,5 +160,13 @@ Ba cái vấp của lượt chạy, ghi lại cho lane sau:
    vẫn chỉ có 2 mục và `app.db` vẫn mốc 16/12. Thư mục này nằm trong `.gitignore` nên không lên Git.
    Tôi **để nguyên 16 tệp, không xóa** — xóa dữ liệu là việc để HCTH quyết. Các lượt đo lại bằng bộ
    gate đã vá không ghi thêm tệp nào (vẫn đúng 16).
+
+4. **`core` có hai ca chạy đua, không phải lỗi bản port.** Một lượt `core` ra 402/2 với
+   `thân yêu cầu ghi đè tham số URL :: {"ok":true,"updated":0}` và
+   `bộ lọc rỗng: đánh dấu hết :: {"ok":true,"updated":2}`
+   (`tests/contract/core/notifications.mjs:89,93`). Lượt kế tiếp, cùng bản dựng, ra lại **404/0**.
+   Hai ca này gọi `/api/notifications/read-filtered` ngay sau `mention()`: thông báo chưa kịp sinh
+   thì lượt trước đếm 0, lượt sau đánh dấu 2. Tôi **không sửa bộ kiểm**, chỉ ghi lại — ai thấy
+   `core` ra 402/2 thì chạy lại trước khi kết luận.
 
 Lần dựng đầu trong worktree mới mất **21 phút 29 giây** (`build.ps1 build -p platform-web -j 2`).
