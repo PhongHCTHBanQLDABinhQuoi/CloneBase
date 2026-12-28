@@ -1144,7 +1144,10 @@ pub fn routes_with<S: Clone + Send + Sync + 'static>(svc: MeetingService) -> Rou
 where
     Gateway: FromRef<S>,
 {
-    routes::<S>().layer(Extension(svc))
+    routes::<S>()
+        .layer(Extension(svc))
+        // Handler chỉ đọc `format`; giao diện lõi cũ gửi `format=csv&as=xlsx` (xem `docs::csv::as_xlsx`).
+        .layer(axum::middleware::from_fn(crate::docs::csv::as_xlsx))
 }
 
 type Svc = Extension<MeetingService>;

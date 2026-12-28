@@ -130,10 +130,19 @@ fn workbook(rows: &[Vec<String>]) -> Result<Vec<u8>, rust_xlsxwriter::XlsxError>
     wb.save_to_buffer()
 }
 
-/// `?format=xlsx` trên các tuyến xuất: đổi phản hồi CSV thành tệp .xlsx. Quyền và nhật ký giữ nguyên
-/// vì tuyến gốc vẫn chạy.
-pub(super) async fn as_xlsx(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
-    let want = req.uri().query().is_some_and(|q| q.split('&').any(|p| p == "format=xlsx"));
+/// `?format=xlsx` **hoặc** `?as=xlsx` trên các tuyến xuất: đổi phản hồi CSV thành tệp .xlsx.
+/// Quyền và nhật ký giữ nguyên vì tuyến gốc vẫn chạy.
+///
+/// Khớp `server/core/http.js` của Node: `if (q.format === 'xlsx' || q.as === 'xlsx')`. Giao diện lõi
+/// cũ (`public/js/core/ui.js`) **giữ** `format=csv` và gắn thêm `as=xlsx`, vì nhiều tuyến chỉ xuất khi
+/// `format=csv`; giao diện Vue mới gửi thẳng `format=xlsx`. Phải nhận cả hai mới đúng Node.
+///
+/// Chỉ đổi khi phản hồi thật sự là `text/csv`, nên tuyến nào đã tự sinh .xlsx sẽ đi qua nguyên vẹn
+/// (không chuyển hai lần).
+///
+/// Phép so nằm ở [`wants_xlsx`] để có kiểm thử riêng.
+pub(crate) async fn as_xlsx(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+    let want = wants_xlsx(req.uri().query());
     let res = next.run(req).await;
     if !want || !res.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("text/csv")) {
         return res;
@@ -151,9 +160,36 @@ pub(super) async fn as_xlsx(req: axum::extract::Request, next: axum::middleware:
     axum::response::Response::from_parts(parts, axum::body::Body::from(out))
 }
 
+/// Khách có xin bảng tính không: `format=xlsx` hoặc `as=xlsx`, so khớp nguyên vẹn từng cặp khoá=giá trị.
+fn wants_xlsx(query: Option<&str>) -> bool {
+    query.is_some_and(|q| q.split('&').any(|p| p == "format=xlsx" || p == "as=xlsx"))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{cell, parse, workbook};
+    use super::{cell, parse, wants_xlsx, workbook};
+
+    #[test]
+    fn nhan_ca_format_xlsx_lan_as_xlsx() {
+        // Giao diện Vue mới gửi thẳng format=xlsx.
+        assert!(wants_xlsx(Some("format=xlsx")));
+        // Giao diện lõi cũ GIỮ format=csv và gắn thêm as=xlsx (public/js/core/ui.js).
+        assert!(wants_xlsx(Some("format=csv&as=xlsx")));
+        assert!(wants_xlsx(Some("scope=mine&format=csv&as=xlsx")));
+        assert!(wants_xlsx(Some("as=xlsx&month=2026-12")));
+    }
+
+    #[test]
+    fn khong_nhan_nham() {
+        assert!(!wants_xlsx(None));
+        assert!(!wants_xlsx(Some("")));
+        assert!(!wants_xlsx(Some("format=csv")));
+        // Không khớp một phần: tránh bắt nhầm khoá/giá trị khác.
+        assert!(!wants_xlsx(Some("as=xlsxx")));
+        assert!(!wants_xlsx(Some("format=xlsx2")));
+        assert!(!wants_xlsx(Some("has=xlsx")));
+        assert!(!wants_xlsx(Some("name=format=xlsx")));
+    }
 
     #[test]
     fn doc_lai_csv_va_tao_bang_tinh() {

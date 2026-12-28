@@ -16,7 +16,7 @@
 
 pub(crate) mod db;
 pub mod archive;
-mod csv;
+pub(crate) mod csv; // lớp `as_xlsx` dùng chung cho các phân hệ chỉ xuất CSV
 mod docx;
 mod import;
 mod meta;

@@ -494,6 +494,9 @@ async fn main() -> anyhow::Result<()> {
     let app = app
         .nest_service("/ui", ui_service)
         .fallback(proxy::proxy_handler)
+        // Mã API Bearer → Node (Rust không xác thực Bearer). Lớp TRONG CÙNG: chạy ngay trước khi
+        // chọn route, sau `peer_ip`/`ip_guard` nên vẫn giữ giới hạn theo dải IP.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), bearer_to_node))
         // Ghi thao tác nhạy cảm kèm kết quả — nằm trong auth để đã biết người dùng.
         .layer(axum::middleware::from_fn_with_state(state.clone(), security_log::record))
         // Middleware nạp User từ cookie cho MỌI route (kể cả route proxy, để tiêm x-gateway-*).
@@ -520,7 +523,28 @@ async fn main() -> anyhow::Result<()> {
 
 /// Middleware gắn header bảo mật cho MỌI phản hồi (khớp helmet của bản Node): CSP, X-Frame-Options,
 /// Referrer-Policy, Permissions-Policy, X-Content-Type-Options; thêm `Cache-Control: no-store` cho `/api/*`.
-/// Dùng `insert` nên ghi đè nếu upstream (proxy Node) đã đặt — giá trị như nhau.
+/// `content-security-policy` và `cache-control` chỉ đặt khi handler (hoặc upstream Node qua proxy)
+/// CHƯA đặt — xem chú thích trong thân hàm.
+/// Yêu cầu mang `Authorization` (mã API Bearer) → chuyển thẳng sang Node.
+///
+/// Lớp xác thực của Rust chỉ nhận phiên qua cookie `qtdh_sid`; **không phân hệ nào ở Rust xác thực
+/// mã API Bearer**. Hệ quả trước đây: phân hệ vừa được port sẽ tự trả lời, và client dùng mã API
+/// nhận 401 — tức là cứ port thêm một phân hệ là client API mất quyền với phân hệ đó. Node sở hữu
+/// xác thực Bearer (kèm nhật ký và giới hạn tần suất), nên chuyển tiếp mới là hành vi đúng.
+///
+/// `admin` đã tự làm việc này trong `admin::gate`; lớp này phủ mọi phân hệ còn lại. Đặt ở lớp trong
+/// cùng nên `peer_ip` và `ip_guard` vẫn chạy trước (giữ giới hạn theo dải IP).
+async fn bearer_to_node(
+    State(st): State<AppState>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    if req.uri().path().starts_with("/api/") && req.headers().contains_key(axum::http::header::AUTHORIZATION) {
+        return proxy::proxy_handler(State(st), req).await;
+    }
+    next.run(req).await
+}
+
 async fn security_headers(
     req: axum::extract::Request,
     next: axum::middleware::Next,
@@ -537,8 +561,17 @@ async fn security_headers(
         "permissions-policy",
         V::from_static("camera=(), microphone=(), geolocation=(self)"),
     );
-    h.insert("content-security-policy", V::from_static(csp));
-    if is_api {
+    // `content-security-policy` và `cache-control`: HANDLER THẮNG.
+    //
+    // Node đặt hai header này như *mặc định trước* handler (`server/index.js`: `app.use('/api', …
+    // Cache-Control: no-store)`), rồi handler ghi đè khi cần — ví dụ ảnh đại diện và ảnh đã lưu trả
+    // `private, max-age=86400` + CSP `default-src 'none'; sandbox` (`server/core/files.js`,
+    // `sendStoredImage`). Ở Rust, `security_headers` là layer NGOÀI CÙNG nên chạy SAU handler:
+    // `insert` sẽ đè mất giá trị handler vừa đặt — ngược hẳn Node. Vì vậy chỉ đặt khi handler chưa đặt.
+    if !h.contains_key("content-security-policy") {
+        h.insert("content-security-policy", V::from_static(csp));
+    }
+    if is_api && !h.contains_key("cache-control") {
         h.insert("cache-control", V::from_static("no-store"));
     }
     res

@@ -624,7 +624,10 @@ pub fn routes() -> Router<crate::AppState> {
 }
 pub fn routes_with(svc: BookingService) -> Router<crate::AppState> {
     start_reminders(svc.clone());
-    routes().layer(Extension(svc))
+    routes()
+        .layer(Extension(svc))
+        // Handler chỉ đọc `format`; giao diện lõi cũ gửi `format=csv&as=xlsx` (xem `docs::csv::as_xlsx`).
+        .layer(axum::middleware::from_fn(crate::docs::csv::as_xlsx))
 }
 /// Quy định theo tài nguyên và đặt nhiều tài nguyên / lặp lại.
 pub fn routes_rest(svc: BookingService) -> Router<crate::AppState> {

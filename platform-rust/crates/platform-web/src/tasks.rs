@@ -224,5 +224,11 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
 // ── Routes ───────────────────────────────────────────────────────────────────────────────────
 // axum 0.8: đoạn tĩnh ưu tiên hơn {id} nên không xung đột với /api/tasks/{id}.
 pub fn routes() -> Router<AppState> {
-    core::routes().merge(ext::routes()).merge(project::routes()).merge(recurring::routes()).merge(score::routes())
+    core::routes()
+        .merge(ext::routes())
+        .merge(project::routes())
+        .merge(recurring::routes())
+        .merge(score::routes())
+        // Handler chỉ đọc `format`; giao diện lõi cũ gửi `format=csv&as=xlsx` (xem `docs::csv::as_xlsx`).
+        .layer(axum::middleware::from_fn(crate::docs::csv::as_xlsx))
 }
