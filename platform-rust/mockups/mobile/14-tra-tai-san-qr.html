@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!--
+  Đã đọc màn hình thật để dựng bản vẽ này:
+  - web/src/views/AssetsView.vue (tuyến /assets/code/{mã})
+  - Lưu ý: Khung di động 375px, chạm ≥ 44×44px, không CDN ngoài, đủ trạng thái tải/rỗng/lỗi.
+-->
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tra tài sản QR (375px) — Mockup di động bql-platform</title>
+  <style>
+    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--danger:#b91c1c;--danger-soft:#fee2e2;--r-sm:6px;--r:10px;--r-lg:14px;--r-pill:999px;--sh-2:0 4px 12px rgba(15,23,42,.08);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Code",Consolas,monospace;--focus-ring:0 0 0 3px rgba(3,105,161,.22)}
+    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3)}
+    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45}
+    button,input{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}button:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}
+    .icon{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+    .stage{max-width:440px;margin:0 auto;padding:12px 12px 24px;display:flex;flex-direction:column;gap:10px;align-items:center}
+    .ctrl-bar{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+    .ctrl-btn{min-height:44px;padding:0 10px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface-2);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center}.ctrl-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .phone{width:375px;max-width:100%;min-height:700px;border:2px solid var(--ink);border-radius:var(--r-lg);background:var(--bg);box-shadow:var(--sh-2);display:flex;flex-direction:column;overflow:hidden;position:relative}
+    .m-head{background:var(--brand);color:var(--brand-ink);padding:10px 14px;min-height:56px;display:flex;align-items:center;justify-content:space-between}.m-head h1{margin:0;font-size:16px}.m-sub{font-size:11.5px;color:#94a3b8}
+    .m-body{flex:1;padding:12px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px}
+    .qr-box{border:2px dashed var(--accent);border-radius:var(--r);padding:34px 16px;text-align:center;background:var(--accent-soft);color:var(--accent);font-weight:700}
+    .input{width:100%;min-height:44px;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--ink)}
+    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11px;font-weight:700;background:var(--ok-soft);color:var(--ok);width:fit-content}
+    .btn{min-height:44px;padding:0 12px;border-radius:var(--r-sm);border:1px solid transparent;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+    .btn.primary{background:var(--accent);color:var(--accent-ink)}.btn.secondary{background:var(--surface-2);color:var(--ink);border-color:var(--border-strong)}
+    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:8px}
+    .state-box{background:var(--surface);border:1px dashed var(--border-strong);border-radius:var(--r);padding:24px 16px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
+    .state-box.err{border-style:solid;border-color:var(--danger);background:var(--danger-soft);color:var(--danger)}
+    .m-nav{background:var(--surface);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);padding:4px 2px max(6px,env(safe-area-inset-bottom))}
+    .m-nav a{min-height:48px;color:var(--ink-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:600;border-radius:var(--r-sm)}.m-nav .active{color:var(--accent);background:var(--accent-soft)}
+    .toast{position:absolute;left:12px;right:12px;bottom:68px;background:var(--ink);color:var(--surface);padding:10px 12px;border-radius:var(--r-sm);font-size:12.5px;text-align:center;z-index:40}
+    @media(max-width:400px){.stage{padding:0}.ctrl-bar{border-radius:0}.phone{width:100%;border:none;border-radius:0;min-height:100vh}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+<main class="stage">
+  <div class="ctrl-bar">
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ctrl-btn active" data-state="ready">Đủ dữ liệu</button><button type="button" class="ctrl-btn" data-state="loading">Đang tải</button><button type="button" class="ctrl-btn" data-state="empty">Rỗng</button><button type="button" class="ctrl-btn" data-state="error">Lỗi</button></div>
+    <div style="display:flex;gap:8px"><a class="ctrl-btn" href="../index.html">Mục lục</a><button type="button" class="ctrl-btn" id="themeBtn">Tối</button></div>
+  </div>
+  <div class="phone" aria-label="Tra tài sản QR 375px">
+    <header class="m-head"><div><h1>Tra tài sản QR</h1><div class="m-sub">/assets/code/{mã} · 375px</div></div></header>
+    <section class="m-body">
+      <div id="st-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:65%"></div><div class="skel" style="width:100%;height:80px"></div></div>
+      <div id="st-empty" class="state-box hidden"><strong>Chưa quét mã tài sản nào</strong><button type="button" class="btn secondary" id="btnBack">Mở khung quét</button></div>
+      <div id="st-error" class="state-box err hidden" role="alert"><strong>Không mở được tài sản mã TS-9999</strong><button type="button" class="btn secondary" id="btnRetry">Về sổ tài sản</button></div>
+      <div id="st-ready" style="display:flex;flex-direction:column;gap:10px">
+        <div class="qr-box">Khung camera quét tem QR (mô phỏng)</div>
+        <div class="card">
+          <label for="qrInp" style="font-size:12px;font-weight:600;color:var(--ink-soft)">Hoặc nhập mã tài sản</label>
+          <input id="qrInp" class="input" type="text" value="TS-2026-001" />
+          <button type="button" class="btn primary" id="btnLookup">Tra cứu</button>
+        </div>
+        <article class="card">
+          <span class="badge">Đang sử dụng tốt</span>
+          <strong>Máy tính xách tay mẫu #01</strong>
+          <div style="font-size:12.5px;color:var(--ink-soft)">Mã: <span style="font-family:var(--mono)">TS-2026-001</span> · Người giữ: Nguyễn Văn A · Phòng Kỹ thuật</div>
+          <button type="button" class="btn secondary" data-msg="Lập biên bản báo hỏng (mô phỏng)">Báo hỏng</button>
+        </article>
+      </div>
+    </section>
+    <nav class="m-nav" aria-label="Điều hướng chính">
+      <a href="20-trang-chu.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Trang chủ</span></a>
+      <a href="12-kho-tep.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>Kho tệp</span></a>
+      <a href="13-bang-tin.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2z"/></svg><span>Bảng tin</span></a>
+      <a class="active" href="14-tra-tai-san-qr.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>QR</span></a>
+      <a href="07-thong-bao.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><span>Thông báo</span></a>
+    </nav>
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+</main>
+<script>
+  (function(){
+    var t=document.getElementById('toast');function toast(m){t.textContent=m;t.classList.remove('hidden');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.add('hidden');},2200);}
+    function setSt(s){document.querySelectorAll('[data-state]').forEach(function(b){b.classList.toggle('active',b.dataset.state===s);});['ready','loading','empty','error'].forEach(function(k){document.getElementById('st-'+k).classList.toggle('hidden',k!==s);});}
+    document.querySelectorAll('[data-state]').forEach(function(b){b.onclick=function(){setSt(b.dataset.state);};});
+    document.getElementById('btnBack').onclick=document.getElementById('btnRetry').onclick=function(){setSt('ready');};
+    document.getElementById('btnLookup').onclick=function(){toast('Đã tra cứu mã '+document.getElementById('qrInp').value+' (mô phỏng)');};
+    document.querySelectorAll('[data-msg]').forEach(function(b){b.onclick=function(){toast(b.dataset.msg);};});
+    document.getElementById('themeBtn').onclick=function(){var r=document.documentElement;var d=r.getAttribute('data-theme')!=='dark';r.setAttribute('data-theme',d?'dark':'light');this.textContent=d?'Sáng':'Tối';};
+  })();
+</script>
+</body>
+</html>
