@@ -295,13 +295,40 @@ async fn delegation_side(db: &SqlitePool, uid: i64, want: &str, by: &str) -> Vec
     v.retain(|x| *x != uid);
     v
 }
-/// Người đang ủy quyền duyệt đề xuất cho `uid`.
+/// Điều kiện SQL: ủy quyền `d` không giới hạn loại đề xuất, hoặc có chứa loại `type_expr`.
+pub(crate) fn type_limit_sql(type_expr: &str) -> String {
+    format!("(d.limits IS NULL OR json_type(d.limits, '$.request_types') IS NULL OR EXISTS (SELECT 1 FROM json_each(d.limits, '$.request_types') WHERE value = {type_expr}))")
+}
+/// Điều kiện SQL: người ở cột `principal_col` đang ủy quyền cho `uid` cho đề xuất loại `type_expr`.
+pub(crate) fn behalf_sql(uid: i64, principal_col: &str, type_expr: &str) -> String {
+    let t = now_ts();
+    format!(
+        "EXISTS (SELECT 1 FROM dl_delegations d JOIN users pu ON pu.id = d.principal_id AND pu.deleted_at IS NULL \
+         WHERE d.principal_id = {principal_col} AND d.delegate_id = {uid} AND d.principal_id <> {uid} AND d.status = 'active' AND d.deleted_at IS NULL \
+         AND d.start_at <= '{t}' AND d.end_at >= '{t}' AND d.scopes LIKE '%\"requests\"%' AND {})",
+        type_limit_sql(type_expr)
+    )
+}
+/// Người đang ủy quyền cho `uid` trên đề xuất thuộc loại `type_id`.
+pub(crate) async fn principals_for(db: &SqlitePool, uid: i64, type_id: i64) -> Vec<i64> {
+    let sql = format!("SELECT u.id FROM users u WHERE {}", behalf_sql(uid, "u.id", &type_id.to_string()));
+    ids(db, &sql, &[]).await
+}
+/// Người được `uid` ủy quyền cho đề xuất loại `type_id`.
+pub(crate) async fn delegates_for(db: &SqlitePool, uid: i64, type_id: i64) -> Vec<i64> {
+    let t = now_ts();
+    let sql = format!(
+        "SELECT DISTINCT d.delegate_id FROM dl_delegations d JOIN users u ON u.id = d.delegate_id AND u.deleted_at IS NULL \
+         WHERE d.principal_id = ? AND d.delegate_id <> ? AND d.status = 'active' AND d.deleted_at IS NULL AND d.start_at <= ? AND d.end_at >= ? \
+         AND d.scopes LIKE '%\"requests\"%' AND {}",
+        type_limit_sql(&type_id.to_string())
+    );
+    ids(db, &sql, &[P::I(uid), P::I(uid), ps(t.clone()), ps(t)]).await
+}
+
+/// Người đang ủy quyền duyệt đề xuất cho `uid` (mọi loại — chỉ để hiển thị).
 pub(crate) async fn principals_of(db: &SqlitePool, uid: i64) -> Vec<i64> {
     delegation_side(db, uid, "principal_id", "delegate_id").await
-}
-/// Người đang được `uid` ủy quyền.
-pub(crate) async fn delegates_of(db: &SqlitePool, uid: i64) -> Vec<i64> {
-    delegation_side(db, uid, "delegate_id", "principal_id").await
 }
 
 // ── thông báo + nhật ký ───────────────────────────────────────────────────────

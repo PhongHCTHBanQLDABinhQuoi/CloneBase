@@ -43,7 +43,7 @@ pub(crate) use platform_core::User;
 pub(crate) use serde_json::{json, Map, Value};
 use sqlx::sqlite::SqliteArguments;
 use sqlx::{Row, Sqlite, SqlitePool, Transaction};
-pub(crate) use std::collections::HashMap;
+pub(crate) use std::collections::{HashMap, HashSet};
 
 pub const PERM_TEMPLATES: &str = "workflow.templates.manage";
 pub const PERM_VIEW_ALL: &str = "workflow.view_all";
@@ -156,6 +156,8 @@ fn query<'q>(sql: &str, binds: &[Value]) -> Q<'q> {
 pub(crate) struct Db {
     tx: Transaction<'static, Sqlite>,
     pub principals: Vec<i64>,
+    /// Người ủy quyền chỉ giao một số quy trình → danh sách mẫu được xử lý thay (vắng mặt = mọi quy trình).
+    pub tpl_limits: HashMap<i64, Vec<i64>>,
     pub cal: Cal,
     pub events: Vec<(String, Value)>,
 }
@@ -189,6 +191,16 @@ impl Db {
     }
 }
 
+/// Tiêu đề phiếu nếu người dùng được xem chính phiếu đó — cho nhật ký ủy quyền.
+pub(crate) async fn title_if_visible(pool: &SqlitePool, u: &User, id: i64) -> Option<String> {
+    let mut db = open(pool, u.id, false).await.ok()?;
+    let j = db.row("SELECT * FROM wf_jobs WHERE id = ? AND deleted_at IS NULL", &p![id]).await.ok()??;
+    if !engine::can_view(&mut db, u, &j).await.ok()? {
+        return None;
+    }
+    Some(format!("{} {}", s(&j, "code"), s(&j, "title")).trim().to_string())
+}
+
 /// Ngữ cảnh module lấy thẳng từ `AppState` (gateway không cần gắn thêm lớp `Extension`).
 pub(crate) struct Wf {
     st: AppState,
@@ -202,8 +214,8 @@ impl FromRequestParts<AppState> for Wf {
 async fn open(pool: &SqlitePool, uid: i64, write: bool) -> R<Db> {
     let cal = Cal::load(pool).await;
     let t = now_str();
-    let principals: Vec<i64> = sqlx::query_scalar(
-        "SELECT principal_id FROM dl_delegations WHERE delegate_id = ? AND principal_id <> ? AND status = 'active' AND deleted_at IS NULL AND start_at <= ? AND end_at >= ? AND scopes LIKE '%workflow%'",
+    let grants: Vec<(i64, Option<String>)> = sqlx::query_as(
+        "SELECT principal_id, json_extract(limits, '$.workflow_templates') FROM dl_delegations WHERE delegate_id = ? AND principal_id <> ? AND status = 'active' AND deleted_at IS NULL AND start_at <= ? AND end_at >= ? AND scopes LIKE '%workflow%'",
     )
     .bind(uid)
     .bind(uid)
@@ -212,8 +224,20 @@ async fn open(pool: &SqlitePool, uid: i64, write: bool) -> R<Db> {
     .fetch_all(pool)
     .await
     .unwrap_or_default();
+    // Nhiều ủy quyền của cùng một người thì cộng dồn; một bản không giới hạn là đủ cho mọi quy trình.
+    let unlimited: HashSet<i64> = grants.iter().filter(|g| g.1.is_none()).map(|g| g.0).collect();
+    let mut principals = vec![];
+    let mut tpl_limits: HashMap<i64, Vec<i64>> = HashMap::new();
+    for (p, list) in grants {
+        if !principals.contains(&p) {
+            principals.push(p);
+        }
+        if !unlimited.contains(&p) {
+            tpl_limits.entry(p).or_default().extend(list.and_then(|l| serde_json::from_str::<Vec<i64>>(&l).ok()).unwrap_or_default());
+        }
+    }
     let tx = pool.begin_with(if write { "BEGIN IMMEDIATE" } else { "BEGIN" }).await.map_err(db_err)?;
-    Ok(Db { tx, principals, cal, events: vec![] })
+    Ok(Db { tx, principals, tpl_limits, cal, events: vec![] })
 }
 impl Wf {
     pub async fn read(&self, u: &User) -> R<Db> {

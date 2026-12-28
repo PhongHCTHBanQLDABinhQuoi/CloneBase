@@ -6,12 +6,17 @@
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
-        <BaseButton @click="formOpen = true">
+        <BaseButton @click="openForm()">
           <AppIcon name="plus" :size="16" />
           <span>Tạo ủy quyền</span>
         </BaseButton>
       </template>
     </PageHeader>
+
+    <div v-for="s in suggestions" :key="s.id" class="dl-suggest" role="status">
+      <span>Bạn có đơn <b>{{ s.type_name }}</b> đã duyệt từ <span class="tabular">{{ fmtDate(s.from_date) }}</span> đến <span class="tabular">{{ fmtDate(s.to_date) }}</span> mà chưa ủy quyền cho ai.</span>
+      <BaseButton size="sm" variant="secondary" @click="openForm({ preset: { from: s.from_date, to: s.to_date, note: s.type_name } })">Tạo ủy quyền cho đợt này</BaseButton>
+    </div>
 
     <SubNav :model-value="scope" :tabs="tabs" aria-label="Phạm vi xem ủy quyền" @update:model-value="switchScope" />
 
@@ -63,7 +68,8 @@
       </article>
 
       <div v-for="d in upcomingList" :key="`u-${d.id}`" class="dl-upcoming">
-        Sắp có hiệu lực: <b>{{ d.principal_name }}</b> ủy quyền cho <b>{{ d.delegate_name }}</b>, từ <span class="tabular">{{ fmtDateTime(d.start_at) }}</span> đến <span class="tabular">{{ fmtDateTime(d.end_at) }}</span>.
+        <span>Sắp có hiệu lực: <b>{{ d.principal_name }}</b> ủy quyền cho <b>{{ d.delegate_name }}</b>, từ <span class="tabular">{{ fmtDateTime(d.start_at) }}</span> đến <span class="tabular">{{ fmtDateTime(d.end_at) }}</span>.</span>
+        <BaseButton v-if="d.can_cancel" variant="ghost" size="sm" @click="cancelTarget = d">Thu hồi</BaseButton>
       </div>
     </div>
 
@@ -78,7 +84,10 @@
       <UserSelect v-if="scope === 'all'" v-model="userId" placeholder="Người liên quan" include-inactive class="dl-sel" @update:model-value="loadList" />
       <span v-if="!loading && !errorMsg" class="faint tabular" style="font-size: 12.5px; white-space: nowrap">{{ rows.length }} ủy quyền</span>
       <BaseButton variant="ghost" size="sm" :loading="exporting === 'csv'" @click="exportFile('csv')">
-        <AppIcon name="fileDown" :size="14" /><span>CSV (mở được bằng Excel)</span>
+        <AppIcon name="fileDown" :size="14" /><span>CSV</span>
+      </BaseButton>
+      <BaseButton variant="ghost" size="sm" :loading="exporting === 'xlsx'" @click="exportFile('xlsx')">
+        <AppIcon name="fileDown" :size="14" /><span>Excel</span>
       </BaseButton>
     </FilterBar>
 
@@ -89,7 +98,7 @@
     >
       <template #action>
         <BaseButton v-if="viewState === 'empty' && hasFilter" variant="secondary" size="sm" @click="resetFilters">Xóa bộ lọc</BaseButton>
-        <BaseButton v-else-if="viewState === 'empty'" size="sm" @click="formOpen = true">
+        <BaseButton v-else-if="viewState === 'empty'" size="sm" @click="openForm()">
           <AppIcon name="plus" :size="14" /><span>Tạo ủy quyền</span>
         </BaseButton>
       </template>
@@ -158,10 +167,11 @@
     />
 
     <DelegationFormModal
-      :open="formOpen" :can-manage="canManage" :scope-options="scopeOptions"
+      :open="formOpen" :can-manage="canManage" :scope-options="scopeOptions" :edit="editing" :preset="preset"
       @close="formOpen = false" @saved="onSaved"
     />
     <DelegationDetailDrawer
+      ref="drawer" @edit="(d) => openForm({ edit: d })"
       :delegation-id="detailId" :scope-labels="scopeLabels" :state-labels="stateLabels"
       @close="openDetail(null)" @changed="reload"
     />
@@ -174,7 +184,7 @@ import { NSelect } from 'naive-ui';
 import { delegationApi } from '@/api/delegation';
 import { useToastStore } from '@/stores/toast';
 import { useUrlQuery } from '@/composables/useUrlQuery';
-import { fmtDateTime } from '@/utils/format';
+import { fmtDate, fmtDateTime } from '@/utils/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -218,6 +228,10 @@ const errorStatus = ref(0);
 const exporting = ref('');
 const warnings = ref([]);
 const formOpen = ref(false);
+const editing = ref(null);
+const preset = ref(null);
+const suggestions = ref([]);
+const drawer = ref(null);
 const detailId = ref(Number(getParam('id')) || null);
 let seq = 0;
 let timer = null;
@@ -315,7 +329,19 @@ async function loadMeta() {
   }
 }
 
+function openForm(opts = {}) {
+  editing.value = opts.edit || null;
+  preset.value = opts.preset || null;
+  formOpen.value = true;
+}
+
+// Gợi ý chỉ là tiện ích: lỗi thì ẩn, không chặn trang.
+async function loadSuggestions() {
+  suggestions.value = await delegationApi.suggestions().catch(() => []);
+}
+
 function reload() {
+  loadSuggestions();
   if (!meta.value) loadMeta();
   loadCurrent();
   loadList();
@@ -375,6 +401,12 @@ function openDetail(id) {
 function onSaved(res) {
   formOpen.value = false;
   warnings.value = res?.warnings || [];
+  if (res?.edited) {
+    toast.push('Đã lưu thay đổi ủy quyền.', 'ok');
+    drawer.value?.reload();
+    reload();
+    return;
+  }
   toast.push(res?.state === 'upcoming' ? 'Đã tạo ủy quyền, sẽ hiệu lực theo lịch.' : 'Đã tạo ủy quyền, hiệu lực ngay.', 'ok');
   reload();
 }
@@ -402,7 +434,7 @@ onMounted(() => {
   reload();
   if (getParam('new') === '1') {
     setQuery({ new: '' });
-    formOpen.value = true;
+    openForm();
   }
 });
 onBeforeUnmount(() => clearTimeout(timer));
@@ -419,7 +451,8 @@ onBeforeUnmount(() => clearTimeout(timer));
 .dl-card-giv { border-left-color: var(--ok); }
 .dl-card-main { flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; }
 .dl-card-acts { display: flex; gap: 6px; flex-wrap: wrap; }
-.dl-upcoming { padding: 8px 12px; border-radius: var(--r-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); border-left: 4px solid var(--warn); font-size: 12.5px; color: var(--ink); }
+.dl-suggest { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--info-soft); border-left: 3px solid var(--info); font-size: 13px; }
+.dl-upcoming { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: var(--r-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); border-left: 4px solid var(--warn); font-size: 12.5px; color: var(--ink); }
 .dl-warn-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--warn-soft); border: 1px solid var(--warn-border); color: var(--warn); font-size: 13px; }
 .dl-user { display: flex; align-items: center; gap: 8px; }
 .dl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -430,5 +463,5 @@ onBeforeUnmount(() => clearTimeout(timer));
 .dl-note { font-size: 12px; margin-top: 2px; }
 .dl-sub { font-size: 11.5px; margin-top: 2px; }
 .dl-footer-rule { margin-top: 14px; font-size: 12px; }
-@media (max-width: 720px) { .stat-grid { grid-template-columns: 1fr; } .dl-sel { width: 100%; } }
+@media (max-width: 720px) { .stat-grid { grid-template-columns: 1fr; } .dl-sel { width: 100%; } .dl-card-acts, .dl-card > button { width: 100%; } }
 </style>

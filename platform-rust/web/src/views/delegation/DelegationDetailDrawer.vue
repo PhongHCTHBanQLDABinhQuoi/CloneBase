@@ -14,6 +14,14 @@
           <dd class="dl-chips">
             <StatusChip v-for="c in item.scopes || []" :key="c" tone="accent">{{ scopeLabels[c] || c }}</StatusChip>
           </dd>
+          <template v-if="item.limit_names?.request_types?.length">
+            <dt>Chỉ loại đề xuất</dt>
+            <dd>{{ item.limit_names.request_types.join(', ') }}</dd>
+          </template>
+          <template v-if="item.limit_names?.workflow_templates?.length">
+            <dt>Chỉ quy trình</dt>
+            <dd>{{ item.limit_names.workflow_templates.join(', ') }}</dd>
+          </template>
           <dt>Bắt đầu</dt>
           <dd class="tabular">{{ fmtDateTime(item.start_at) }}</dd>
           <dt>Kết thúc</dt>
@@ -29,11 +37,24 @@
             <dd class="dl-pre">{{ item.cancel_reason || '—' }}</dd>
           </template>
         </dl>
+
+        <h3 class="dl-log-title">Đã xử lý thay mặt<span v-if="log.length" class="faint tabular"> · {{ log.length }}</span></h3>
+        <p v-if="logError" class="error-banner" role="alert">{{ logError }}</p>
+        <p v-else-if="!log.length" class="faint">Người nhận chưa xử lý thay việc nào theo ủy quyền này.</p>
+        <ul v-else class="dl-log">
+          <li v-for="a in log" :key="a.id">
+            <div><b>{{ a.action_name }}</b> · {{ a.module_name }}</div>
+            <RouterLink v-if="a.link" :to="a.link">{{ a.title }}</RouterLink>
+            <span v-else class="faint">Phiếu #{{ a.object_id }} — bạn không có quyền xem nội dung</span>
+            <div class="faint tabular">{{ a.actor_name }} · {{ fmtDateTime(a.created_at) }}</div>
+          </li>
+        </ul>
       </template>
     </StateView>
 
-    <template v-if="item?.can_cancel" #footer>
-      <BaseButton variant="danger" size="sm" @click="confirmOpen = true">
+    <template v-if="item?.can_cancel || item?.can_edit" #footer>
+      <BaseButton v-if="item.can_edit" variant="secondary" size="sm" @click="$emit('edit', item)">Gia hạn / sửa phạm vi</BaseButton>
+      <BaseButton v-if="item.can_cancel" variant="danger" size="sm" @click="confirmOpen = true">
         {{ item.state === 'active' ? 'Hủy trước hạn' : 'Hủy ủy quyền' }}
       </BaseButton>
     </template>
@@ -71,7 +92,9 @@ const props = defineProps({
   scopeLabels: { type: Object, default: () => ({}) },
   stateLabels: { type: Object, default: () => ({}) }
 });
-const emit = defineEmits(['close', 'changed']);
+const emit = defineEmits(['close', 'changed', 'edit']);
+const log = ref([]);
+const logError = ref('');
 const toast = useToastStore();
 
 const item = ref(null);
@@ -94,11 +117,18 @@ async function load() {
   item.value = null;
   errorStatus.value = 0;
   errorMsg.value = '';
+  log.value = [];
+  logError.value = '';
   if (!props.delegationId) return;
   loading.value = true;
   try {
     const res = await delegationApi.detail(props.delegationId);
-    if (current === seq) item.value = res;
+    if (current === seq) {
+      item.value = res;
+      delegationApi.actions(props.delegationId)
+        .then((r) => { if (current === seq) log.value = r; })
+        .catch((e) => { if (current === seq) logError.value = `Không tải được nhật ký: ${e.message}`; });
+    }
   } catch (e) {
     if (current === seq) {
       errorStatus.value = e.status || 0;
@@ -130,6 +160,8 @@ async function doCancel(reason) {
   }
 }
 
+defineExpose({ reload: load });
+
 watch(() => props.delegationId, () => {
   confirmOpen.value = false;
   load();
@@ -142,5 +174,8 @@ watch(() => props.delegationId, () => {
 .dl-kv dt, .dl-kv dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .dl-kv dt { color: var(--ink-faint); font-weight: 500; }
 .dl-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.dl-log-title { font-size: 14px; margin: 18px 0 8px; }
+.dl-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.dl-log li { padding-bottom: 10px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 @media (max-width: 480px) { .dl-kv { grid-template-columns: 1fr; } .dl-kv dt { border-bottom: none; padding-bottom: 0; } }
 </style>

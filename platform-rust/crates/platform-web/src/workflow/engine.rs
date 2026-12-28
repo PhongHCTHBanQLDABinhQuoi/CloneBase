@@ -278,10 +278,32 @@ fn delegated_from(principals: &[i64], uid: i64, job: &Value) -> Option<i64> {
 }
 /// Người đang xử lý, hoặc được người xử lý ủy quyền.
 pub fn is_handler(db: &Db, u: &User, job: &Value) -> bool {
-    n(job, "assignee_id") == Some(u.id) || delegated_from(&db.principals, u.id, job).is_some()
+    n(job, "assignee_id") == Some(u.id) || on_behalf_of(db, u, job).is_some()
 }
 pub fn on_behalf_of(db: &Db, u: &User, job: &Value) -> Option<i64> {
-    delegated_from(&db.principals, u.id, job)
+    delegated_from(&db.principals, u.id, job).filter(|p| db.tpl_limits.get(p).is_none_or(|l| n(job, "template_id").is_some_and(|t| l.contains(&t))))
+}
+/// Điều kiện SQL "người xử lý của phiếu `j` đang ủy quyền cho tôi trên quy trình này".
+pub fn behalf_sql(db: &Db) -> Option<(String, Vec<Value>)> {
+    if db.principals.is_empty() {
+        return None;
+    }
+    let (mut parts, mut binds) = (vec![], vec![]);
+    for p in &db.principals {
+        match db.tpl_limits.get(p) {
+            None => {
+                parts.push("j.assignee_id = ?".to_string());
+                binds.push(json!(p));
+            }
+            Some(l) if !l.is_empty() => {
+                parts.push(format!("(j.assignee_id = ? AND j.template_id IN ({}))", marks(l.len())));
+                binds.push(json!(p));
+                binds.extend(vals(l));
+            }
+            Some(_) => {}
+        }
+    }
+    (!parts.is_empty()).then(|| (format!("(j.status = 'active' AND ({}))", parts.join(" OR ")), binds))
 }
 pub async fn can_manage_job(db: &mut Db, u: &User, job: &Value) -> R<bool> {
     if u.is_admin {
@@ -323,9 +345,9 @@ pub async fn visible_where(db: &mut Db, u: &User) -> R<(String, Vec<Value>)> {
         w.push_str(&format!(" OR j.template_id IN ({})", marks(tids.len())));
         binds.extend(vals(&tids));
     }
-    if !db.principals.is_empty() {
-        w.push_str(&format!(" OR (j.status = 'active' AND j.assignee_id IN ({}))", marks(db.principals.len())));
-        binds.extend(vals(&db.principals));
+    if let Some((cond, more)) = behalf_sql(db) {
+        w.push_str(&format!(" OR {cond}"));
+        binds.extend(more);
     }
     w.push(')');
     Ok((w, binds))
@@ -382,7 +404,7 @@ pub async fn notify_assignee(db: &mut Db, j: &Value, assignee: i64, title: &str,
     notify_job(db, j, &[assignee], title, body, actor, ty).await?;
     let t = now_str();
     let ds = db
-        .ids("SELECT d.delegate_id FROM dl_delegations d JOIN users u ON u.id = d.delegate_id AND u.deleted_at IS NULL AND u.status = 'active' WHERE d.principal_id = ? AND d.status = 'active' AND d.deleted_at IS NULL AND d.start_at <= ? AND d.end_at >= ? AND d.scopes LIKE '%workflow%'", &p![assignee, t, t])
+        .ids("SELECT d.delegate_id FROM dl_delegations d JOIN users u ON u.id = d.delegate_id AND u.deleted_at IS NULL AND u.status = 'active' WHERE d.principal_id = ? AND d.status = 'active' AND d.deleted_at IS NULL AND d.start_at <= ? AND d.end_at >= ? AND d.scopes LIKE '%workflow%' AND (d.limits IS NULL OR json_type(d.limits, '$.workflow_templates') IS NULL OR EXISTS (SELECT 1 FROM json_each(d.limits, '$.workflow_templates') WHERE value = ?))", &p![assignee, t, t, j["template_id"]])
         .await
         .unwrap_or_default();
     if !ds.is_empty() {

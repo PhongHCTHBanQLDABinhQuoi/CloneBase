@@ -9,5 +9,8 @@ export const delegationApi = {
   export: (query, format) => api.download(api.withQuery('/api/delegation', { ...query, format }), `danh-sach-uy-quyen.${format}`),
   detail: (id) => api.get(`/api/delegation/${id}`),
   create: (body) => api.post('/api/delegation', body),
+  update: (id, body) => api.put(`/api/delegation/${id}`, body),
+  actions: (id) => api.get(`/api/delegation/${id}/actions`),
+  suggestions: () => api.get('/api/delegation/suggestions'),
   cancel: (id, reason) => api.post(`/api/delegation/${id}/cancel`, { reason })
 };

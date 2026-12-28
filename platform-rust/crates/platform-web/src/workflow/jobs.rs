@@ -33,15 +33,17 @@ pub(crate) async fn list_where(db: &mut Db, u: &User, q: &HashMap<String, String
     let uid = u.id;
     match get("scope").unwrap_or("") {
         "mine" => {
-            let ps = db.principals.clone();
-            if ps.is_empty() {
-                wh.push("j.assignee_id = ?".into());
-                binds.push(json!(uid));
-            } else {
-                wh.push(format!("(j.assignee_id = ? OR (j.status = 'active' AND j.assignee_id IN ({}) AND IFNULL(j.created_by, 0) <> ?))", marks(ps.len())));
-                binds.push(json!(uid));
-                binds.extend(vals(&ps));
-                binds.push(json!(uid));
+            match engine::behalf_sql(db) {
+                None => {
+                    wh.push("j.assignee_id = ?".into());
+                    binds.push(json!(uid));
+                }
+                Some((cond, more)) => {
+                    wh.push(format!("(j.assignee_id = ? OR ({cond} AND IFNULL(j.created_by, 0) <> ?))"));
+                    binds.push(json!(uid));
+                    binds.extend(more);
+                    binds.push(json!(uid));
+                }
             }
         }
         "created" => {

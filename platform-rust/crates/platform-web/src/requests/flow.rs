@@ -359,7 +359,7 @@ pub(crate) async fn actor_row(db: &SqlitePool, r: &Value, uid: i64) -> Option<(V
     if vi(r, "requester_id") == uid {
         return None;
     }
-    for p in principals_of(db, uid).await {
+    for p in principals_for(db, uid, vi(r, "type_id")).await {
         if let Some(row) = one(db, SQL, &[P::I(sid), P::I(p)]).await {
             return Some((row, Some(p)));
         }
@@ -397,14 +397,11 @@ pub(crate) async fn visible_where(db: &SqlitePool, user: &User) -> String {
     if !user.managed_dept_ids.is_empty() {
         w.push_str(&format!(" OR r.department_id IN ({})", csv_ids(&user.managed_dept_ids)));
     }
-    let pr = principals_of(db, uid).await;
-    if !pr.is_empty() {
-        w.push_str(&format!(
-            " OR (r.status = 'pending' AND r.requester_id <> {uid} AND EXISTS (SELECT 1 FROM req_approvers ad \
-             WHERE ad.step_id = r.current_step_id AND ad.status = 'pending' AND ad.user_id IN ({})))",
-            csv_ids(&pr)
-        ));
-    }
+    w.push_str(&format!(
+        " OR (r.status = 'pending' AND r.requester_id <> {uid} AND EXISTS (SELECT 1 FROM req_approvers ad \
+         WHERE ad.step_id = r.current_step_id AND ad.status = 'pending' AND {}))",
+        behalf_sql(uid, "ad.user_id", "r.type_id")
+    ));
     w.push_str(")))");
     w
 }
@@ -471,7 +468,7 @@ pub(crate) async fn notify_req(db: &SqlitePool, r: &Value, to: &[i64], title: &s
 async fn notify_approvers(db: &SqlitePool, r: &Value, list: &[i64], title: &str, body: Option<&str>, actor: Option<i64>) {
     notify_req(db, r, list, title, body, actor, "request.approve").await;
     for a in list {
-        let mut ds = delegates_of(db, *a).await;
+        let mut ds = delegates_for(db, *a, vi(r, "type_id")).await;
         ds.retain(|d| *d != vi(r, "requester_id") && !list.contains(d));
         if !ds.is_empty() {
             let t = format!("{title} (thay mặt {}, theo ủy quyền)", name_of(db, *a).await);
@@ -1387,7 +1384,7 @@ pub(crate) async fn check_sla(db: &SqlitePool) -> R<Value> {
         exec(db, "UPDATE req_approvers SET sla_reminded_at = ? WHERE step_id = ? AND status = 'pending' AND sla_reminded_at IS NULL", &[ps(t.clone()), P::I(sid)]).await?;
         reminded += appr.len();
         for a in appr {
-            let mut ds = delegates_of(db, a).await;
+            let mut ds = delegates_for(db, a, vi(x, "type_id")).await;
             ds.retain(|d| *d != vi(x, "requester_id"));
             let title = format!("Đề xuất quá hạn duyệt (thay mặt {})", name_of(db, a).await);
             notify_req(db, x, &ds, &title, Some(&body), None, "request.overdue").await;
