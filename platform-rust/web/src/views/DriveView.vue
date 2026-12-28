@@ -6,16 +6,19 @@
     <div v-else>
       <PageHeader title="Kho tệp &amp; Tài liệu" subtitle="Lưu trữ, soạn thảo, chia sẻ tài liệu cá nhân, của phòng và của cơ quan">
         <template #actions>
+          <BaseButton v-if="canExport" variant="secondary" @click="exportList"><AppIcon name="download" :size="15" /><span>Kiểm kê Excel</span></BaseButton>
           <BaseButton variant="secondary" @click="statsOpen = true"><AppIcon name="chart" :size="15" /><span>Dung lượng</span></BaseButton>
           <BaseButton v-if="quota?.can_manage" variant="secondary" @click="quotaOpen = true"><AppIcon name="sliders" :size="15" /><span>Hạn mức</span></BaseButton>
           <template v-if="canAdd">
             <BaseButton variant="secondary" @click="openPrompt('mkdir')"><AppIcon name="folder" :size="15" /><span>Tạo thư mục</span></BaseButton>
             <BaseButton variant="secondary" @click="openPrompt('newdoc')"><AppIcon name="edit" :size="15" /><span>Tài liệu soạn thảo</span></BaseButton>
+            <BaseButton variant="secondary" :disabled="!!uploading" @click="folderInput.click()"><AppIcon name="folder" :size="15" /><span>Tải thư mục lên</span></BaseButton>
             <BaseButton :loading="!!uploading" @click="fileInput.click()"><AppIcon name="upload" :size="15" /><span>Tải lên</span></BaseButton>
           </template>
         </template>
       </PageHeader>
       <input ref="fileInput" type="file" multiple hidden @change="onPick" />
+      <input ref="folderInput" type="file" webkitdirectory hidden @change="onPickFolder" />
 
       <SubNav :model-value="tab" :tabs="tabs" aria-label="Không gian tài liệu" @update:model-value="goSpace" />
 
@@ -75,6 +78,7 @@
           <BaseButton v-if="selected.every((x) => x.can.purge)" variant="danger" size="sm" @click="confirm = { kind: 'purge', items: selected }">Xóa vĩnh viễn</BaseButton>
         </template>
         <template v-else>
+          <BaseButton variant="secondary" size="sm" @click="downloadZip(selected)">Tải dạng nén</BaseButton>
           <BaseButton variant="secondary" size="sm" @click="openMove('copy', selected)">Sao chép</BaseButton>
           <template v-if="selected.every((x) => x.can.edit)">
             <BaseButton variant="secondary" size="sm" @click="openMove('move', selected)">Di chuyển</BaseButton>
@@ -109,13 +113,14 @@
               @row-click="onRow"
             >
               <template #cell-name="{ row }">
-                <div class="cell-flex">
+                <div class="cell-flex" :draggable="!!row.can?.edit && !(tab === 'trash' && !term)" @dragstart="onDragItem($event, row)">
                   <AppIcon :name="itemIcon(row)" :size="17" />
                   <div class="cell-text">
                     <div class="cell-primary">
                       {{ row.name }}
                       <StatusChip v-if="isDoc(row)" tone="accent">Soạn thảo</StatusChip>
                       <StatusChip v-if="row.type === 'file' && row.version > 1" tone="todo">v{{ row.version }}</StatusChip>
+                      <StatusChip v-if="row.sign_locked" tone="review" icon="lock">Khóa trình ký</StatusChip>
                       <AppIcon v-if="row.favorite" name="star" :size="13" title="Yêu thích" />
                       <AppIcon v-if="row.shared" name="users" :size="13" title="Đang được chia sẻ" />
                     </div>
@@ -156,6 +161,7 @@
           :current-id="data.folder ? data.folder.id : null"
           :root-label="rootLabel"
           @open="(fid) => (fid ? go({ folder: fid }) : goRoot())"
+          @move="moveByDrag"
         />
       </div>
 
@@ -226,7 +232,7 @@ import DriveMoveModal from './drive/DriveMoveModal.vue';
 import DriveStatsModal from './drive/DriveStatsModal.vue';
 import DriveQuotaModal from './drive/DriveQuotaModal.vue';
 import DriveQuotaBar from './drive/DriveQuotaBar.vue';
-import { asRef, canPreview, canTextOpen, fileUrl, fmtSize, IMG_MIME, isDoc, itemIcon, itemKey, levelMeta, triggerDownload, typeLabel } from './drive/driveUtils';
+import { DRAG_TYPE, isPdf, asRef, canPreview, canTextOpen, fileUrl, fmtSize, IMG_MIME, isDoc, itemIcon, itemKey, levelMeta, triggerDownload, typeLabel } from './drive/driveUtils';
 
 const UPLOAD_BATCH = 10;
 const SPACE_LABELS = {
@@ -501,6 +507,96 @@ function onRow(row) {
 }
 
 // ── Thao tác trên mục ──
+const folderInput = ref(null);
+const canExport = computed(() => !term.value && !!data.value && (['my', 'dept', 'org'].includes(tab.value) || !!data.value.folder));
+async function exportList() {
+  const d = data.value;
+  try {
+    await driveApi.exportList(d.folder ? { folder: d.folder.id } : { space: d.space, dept: d.dept_id || '' });
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+}
+async function downloadZip(items) {
+  try {
+    await driveApi.zip(items.map(asRef));
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+}
+function onDragItem(e, row) {
+  const picked = checked.value.includes(row.key) ? selected.value.filter((x) => x.can?.edit) : [row];
+  e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(picked.map(asRef)));
+  e.dataTransfer.effectAllowed = 'move';
+}
+async function moveByDrag({ folderId: target, items }) {
+  const d = data.value;
+  // Thư mục đang chứa sẵn thì máy chủ bỏ qua; quyền và vòng lặp thư mục cũng do máy chủ kiểm.
+  try {
+    const r = await driveApi.move({ items, folder_id: target, space: d.space, dept_id: d.dept_id || null });
+    if (r.moved) toast.push(`Đã di chuyển ${r.moved} mục`, 'ok');
+    checked.value = [];
+    await afterChange();
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+}
+/** Tải cả thư mục: tạo lại cây thư mục rồi tải tệp vào đúng chỗ. */
+async function onPickFolder(e) {
+  const list = Array.from(e.target.files || []);
+  e.target.value = '';
+  if (!list.length || uploading.value || !canAdd.value) return;
+  if (list.length > 500) {
+    toast.push('Mỗi lần tải tối đa 500 tệp trong một thư mục', 'warn');
+    return;
+  }
+  const root = currentTarget();
+  const made = new Map([['', root.folder_id]]);
+  const groups = new Map();
+  for (const f of list) {
+    const dir = (f.webkitRelativePath || f.name).split('/').slice(0, -1).join('/');
+    if (!groups.has(dir)) groups.set(dir, []);
+    groups.get(dir).push(f);
+  }
+  let done = 0;
+  try {
+    for (const [dir, files] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) {
+      let path = '';
+      let parent = root.folder_id;
+      for (const part of dir ? dir.split('/') : []) {
+        path = path ? `${path}/${part}` : part;
+        if (!made.has(path)) {
+          uploading.value = `Đang tạo thư mục ${path}...`;
+          const created = await driveApi.createFolder({ name: part, parent_id: parent, space: root.space, dept_id: root.dept_id });
+          made.set(path, created.id);
+        }
+        parent = made.get(path);
+      }
+      for (let i = 0; i < files.length; i += UPLOAD_BATCH) {
+        uploading.value = `Đang tải lên ${done}/${list.length} tệp...`;
+        const up = await driveApi.upload(files.slice(i, i + UPLOAD_BATCH));
+        await driveApi.createFiles({ folder_id: parent, space: root.space, dept_id: root.dept_id, file_ids: up.map((x) => x.id) });
+        done += up.length;
+      }
+    }
+    toast.push(`Đã tải lên ${done} tệp`, 'ok');
+  } catch (err) {
+    toast.push(`${err.message} (đã tải lên ${done}/${list.length} tệp)`, 'danger', 7000);
+  } finally {
+    uploading.value = '';
+    await afterChange();
+  }
+}
+async function sendToEsign(it) {
+  try {
+    const r = await driveApi.sendToEsign(it.id);
+    const title = String(r.name || it.name).replace(/\.pdf$/i, '');
+    router.push({ path: '/esign', query: { new: '1', file_id: r.file_id, title } });
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+}
+
 function menuFor(it) {
   const c = it.can || {};
   const out = [];
@@ -515,7 +611,9 @@ function menuFor(it) {
   add('detail', it.type === 'folder' ? 'Chi tiết thư mục' : 'Chi tiết và lịch sử phiên bản');
   add('favorite', it.favorite ? 'Bỏ khỏi Yêu thích' : 'Thêm vào Yêu thích');
   add('link', 'Sao chép liên kết nội bộ');
-  if (c.edit && it.type === 'file' && !isDoc(it)) add('version', 'Tải phiên bản mới...');
+  if (c.edit && it.type === 'file' && !isDoc(it) && !it.sign_locked) add('version', 'Tải phiên bản mới...');
+  if (isPdf(it) && auth.hasPerm('esign.use')) add('esign', 'Gửi trình ký');
+  add('zip', 'Tải dạng nén (.zip)');
   if (c.edit) {
     add('rename', 'Đổi tên');
     add('describe', 'Sửa mô tả');
@@ -523,7 +621,7 @@ function menuFor(it) {
   }
   add('copy', 'Sao chép tới...');
   if (c.manage) add('share', 'Chia sẻ...');
-  if (c.edit) out.push({ type: 'divider', key: 'sep' }, { key: 'trash', label: 'Xóa (vào thùng rác)' });
+  if (c.edit && !it.sign_locked) out.push({ type: 'divider', key: 'sep' }, { key: 'trash', label: 'Xóa (vào thùng rác)' });
   return out;
 }
 
@@ -548,6 +646,8 @@ function runAction(action, it) {
       else window.open(fileUrl(it.current_file_id, true), '_blank', 'noopener');
       break;
     case 'download': download(it); break;
+    case 'esign': sendToEsign(it); break;
+    case 'zip': downloadZip([it]); break;
     case 'detail': openDetail(it); break;
     case 'favorite': toggleFavorite(it); break;
     case 'link': copyLink(it); break;

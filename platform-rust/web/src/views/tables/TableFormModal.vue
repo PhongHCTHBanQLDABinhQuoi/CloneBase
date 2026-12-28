@@ -1,5 +1,6 @@
 <template>
   <BaseModal :open="open" :title="table ? 'Sửa thông tin bảng' : 'Tạo bảng dữ liệu'" @close="emit('close')">
+    <PiiNotice :texts="[form.name, form.description]" />
     <div class="field-group"><label>Tên bảng *</label><NInput v-model:value="form.name" :maxlength="150" /></div>
     <div class="field-group"><label>Mô tả</label><NInput v-model:value="form.description" type="textarea" :autosize="{ minRows: 3, maxRows: 6 }" :maxlength="2000" /></div>
     <div class="field-group"><label>Người quản lý (để trống = bạn)</label><UserSelect v-model="form.owner_id" /></div>
@@ -18,6 +19,7 @@ import { useToastStore } from '@/stores/toast';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
+import PiiNotice from './PiiNotice.vue';
 
 const props = defineProps({ open: { type: Boolean, default: false }, table: { type: Object, default: null } });
 const emit = defineEmits(['close', 'saved']);

@@ -40,6 +40,7 @@ mod docs;
 // attendance 0018, automation 0020, workflow 0021, kpi 0022, dashboard 0023, portal 0024,
 // onboarding 0025, training 0026). esign (0019) chưa viết → chừa trống số.
 mod drive;
+mod drive_sign;
 mod chat;
 mod timeoff;
 mod attendance;
@@ -69,6 +70,7 @@ mod assets_http;
 mod assets_moves;
 mod assets_audits;
 mod assets_reports;
+mod tables_calc;
 mod tables_formula;
 mod tables_http;
 mod tables_svc;

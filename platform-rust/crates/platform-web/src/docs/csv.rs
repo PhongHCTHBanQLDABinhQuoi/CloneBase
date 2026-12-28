@@ -1,5 +1,5 @@
 //! Xuất CSV (UTF-8 có BOM) — khớp `sendCsv` của Node, gồm chống chèn công thức khi mở bằng Excel.
-//! CHƯA port xlsx.
+//! `format=xlsx`: cùng dữ liệu, được lớp `as_xlsx` chuyển từ CSV sang bảng tính.
 
 use super::{db, fmt_d, Res};
 use axum::http::header;
@@ -8,7 +8,7 @@ use serde_json::Value;
 use std::collections::HashMap;
 
 pub(super) fn wanted(q: &HashMap<String, String>) -> bool {
-    q.get("format").map(String::as_str) == Some("csv")
+    matches!(q.get("format").map(String::as_str), Some("csv") | Some("xlsx"))
 }
 
 fn cell(s: String) -> String {
@@ -86,9 +86,82 @@ pub(super) fn send_rows(filename: &str, header: &[&str], rows: Vec<Vec<String>>)
         .into_response())
 }
 
+/// Đọc lại CSV do chính mô-đun này sinh (dấu phẩy, ngoặc kép nhân đôi, CRLF).
+fn parse(text: &str) -> Vec<Vec<String>> {
+    let (mut rows, mut row, mut cur, mut quoted) = (vec![], vec![], String::new(), false);
+    let mut chars = text.trim_start_matches('\u{feff}').chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' if quoted && chars.peek() == Some(&'"') => {
+                chars.next();
+                cur.push('"');
+            }
+            '"' => quoted = !quoted,
+            ',' if !quoted => row.push(std::mem::take(&mut cur)),
+            '\r' if !quoted && chars.peek() == Some(&'\n') => {}
+            '\n' if !quoted => {
+                row.push(std::mem::take(&mut cur));
+                rows.push(std::mem::take(&mut row));
+            }
+            c => cur.push(c),
+        }
+    }
+    row.push(cur);
+    rows.push(row);
+    rows
+}
+
+fn workbook(rows: &[Vec<String>]) -> Result<Vec<u8>, rust_xlsxwriter::XlsxError> {
+    let mut wb = rust_xlsxwriter::Workbook::new();
+    let ws = wb.add_worksheet();
+    let head = rust_xlsxwriter::Format::new().set_bold().set_text_wrap().set_border(rust_xlsxwriter::FormatBorder::Thin);
+    let body = rust_xlsxwriter::Format::new().set_text_wrap().set_align(rust_xlsxwriter::FormatAlign::Top).set_border(rust_xlsxwriter::FormatBorder::Thin);
+    for (r, row) in rows.iter().enumerate() {
+        for (c, v) in row.iter().enumerate() {
+            // Ô ghi dạng chữ nên không chạy công thức: bỏ dấu nháy chống chèn công thức của CSV.
+            let v = v.strip_prefix('\'').filter(|x| x.starts_with(['=', '+', '-', '@'])).unwrap_or(v);
+            ws.write_string_with_format(r as u32, c as u16, v, if r == 0 { &head } else { &body })?;
+        }
+    }
+    for c in 0..rows.first().map_or(0, Vec::len) {
+        ws.set_column_width(c as u16, 18)?;
+    }
+    ws.set_freeze_panes(1, 0)?;
+    wb.save_to_buffer()
+}
+
+/// `?format=xlsx` trên các tuyến xuất: đổi phản hồi CSV thành tệp .xlsx. Quyền và nhật ký giữ nguyên
+/// vì tuyến gốc vẫn chạy.
+pub(super) async fn as_xlsx(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+    let want = req.uri().query().is_some_and(|q| q.split('&').any(|p| p == "format=xlsx"));
+    let res = next.run(req).await;
+    if !want || !res.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("text/csv")) {
+        return res;
+    }
+    let (mut parts, body) = res.into_parts();
+    let failed = || (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "Không tạo được tệp Excel").into_response();
+    let Ok(bytes) = axum::body::to_bytes(body, 50 * 1024 * 1024).await else { return failed() };
+    let Ok(out) = workbook(&parse(&String::from_utf8_lossy(&bytes))) else { return failed() };
+    let name = parts.headers.get(header::CONTENT_DISPOSITION).and_then(|v| v.to_str().ok()).map(|v| v.replace(".csv", ".xlsx"));
+    if let Some(Ok(v)) = name.map(|n| n.parse()) {
+        parts.headers.insert(header::CONTENT_DISPOSITION, v);
+    }
+    parts.headers.remove(header::CONTENT_LENGTH);
+    parts.headers.insert(header::CONTENT_TYPE, axum::http::HeaderValue::from_static("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+    axum::response::Response::from_parts(parts, axum::body::Body::from(out))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::cell;
+    use super::{cell, parse, workbook};
+
+    #[test]
+    fn doc_lai_csv_va_tao_bang_tinh() {
+        let line = [cell("a,\"b\"".into()), cell("dòng 1\ndòng 2".into()), cell("=1+1".into())].join(",");
+        let rows = parse(&format!("\u{feff}A,B,C\r\n{line}"));
+        assert_eq!(rows, vec![vec!["A", "B", "C"], vec!["a,\"b\"", "dòng 1\ndòng 2", "'=1+1"]]);
+        assert!(workbook(&rows).unwrap().starts_with(b"PK"));
+    }
 
     #[test]
     fn chong_chen_cong_thuc() {

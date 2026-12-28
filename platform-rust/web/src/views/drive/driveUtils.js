@@ -9,6 +9,8 @@ const TEXT_NAME = /\.(txt|md|csv)$/i;
 export const isDoc = (it) => !!it && it.type !== 'folder' && it.kind === 'doc';
 export const canTextOpen = (it) => !!it && it.type !== 'folder' && !isDoc(it) && TEXT_NAME.test(it.name || '') && (it.size || 0) <= 2 * 1024 * 1024;
 export const canPreview = (it) => !!it && it.type !== 'folder' && !isDoc(it) && !!it.current_file_id && (IMG_MIME.test(it.mime || '') || TAB_MIME.test(it.mime || ''));
+export const isPdf = (it) => !!it && it.type !== 'folder' && !isDoc(it) && !!it.current_file_id && (it.mime === 'application/pdf' || /\.pdf$/i.test(it.name || ''));
+export const DRAG_TYPE = 'application/x-drive-items';
 export const fileUrl = (fid, inline = false) => `/api/files/${fid}${inline ? '?inline=1' : ''}`;
 export const itemKey = (it) => `${it.type}:${it.id}`;
 export const asRef = (it) => ({ type: it.type, id: it.id });

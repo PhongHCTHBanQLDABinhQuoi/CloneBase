@@ -2047,6 +2047,8 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 // ══════════════════════════════════════════════════════════════════════════════════════════════
 // ROUTES — /api/drive/*  (đăng ký MERGE, không nest; route tĩnh khai báo trước `{id}`)
 // ══════════════════════════════════════════════════════════════════════════════════════════════
+mod export;
+
 type Svc = Extension<DriveService>;
 type Q = Query<HashMap<String, String>>;
 
@@ -2057,6 +2059,8 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/drive/tree", get(tree))
         .route("/api/drive/targets", get(targets))
         .route("/api/drive/search", get(search))
+        .route("/api/drive/export", get(export::export_list))
+        .route("/api/drive/zip", get(export::zip_items))
         .route("/api/drive/stats", get(stats))
         .route("/api/drive/folders", post(folder_create))
         .route("/api/drive/folders/{id}", get(folder_get).put(folder_update))
@@ -2196,6 +2200,7 @@ async fn list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q) -> Out {
         let c = Cont { space: vs(&f, "space"), owner_id: oi(&f, "owner_id"), department_id: oi(&f, "department_id"), folder_id: Some(fid), level: a.level, folder: None };
         let (mut folders, mut files) = svc.list_children(&cx, &c, inherited).await;
         svc.mark_fav(u.id, &mut folders, &mut files).await;
+        crate::drive_sign::mark(&mut files, &crate::drive_sign::locked_files(&svc.db).await);
         svc.touch_recent(u.id, "folder", fid).await;
         let root_lv = svc.space_level(&cx, &vs(&f, "space"), oi(&f, "owner_id"), oi(&f, "department_id"));
         let mut crumbs: Vec<Value> = a.chain.iter().rev().cloned().collect();
@@ -2220,9 +2225,9 @@ async fn list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q) -> Out {
     let space = q.get("space").map(|s| s.as_str()).filter(|s| ["my", "dept", "org", "shared", "trash", "favorites", "recent"].contains(s)).unwrap_or("my");
     let base = |level: i32, can_add: bool, folders: Vec<Value>, files: Vec<Value>| json!({"tab": space, "space": space, "crumbs": [], "level": level, "can_add": can_add, "folders": folders, "files": files});
     match space {
-        "shared" => { let (mut a, mut b) = svc.shared_items(&cx).await; svc.mark_fav(u.id, &mut a, &mut b).await; return js(base(VIEW, false, a, b)); }
-        "favorites" => { let (a, b) = svc.favorites(&cx).await; return js(base(VIEW, false, a, b)); }
-        "recent" => { let (a, b) = svc.recent(&cx).await; return js(base(VIEW, false, a, b)); }
+        "shared" => { let (mut a, mut b) = svc.shared_items(&cx).await; svc.mark_fav(u.id, &mut a, &mut b).await; crate::drive_sign::mark(&mut b, &crate::drive_sign::locked_files(&svc.db).await); return js(base(VIEW, false, a, b)); }
+        "favorites" => { let (a, mut b) = svc.favorites(&cx).await; crate::drive_sign::mark(&mut b, &crate::drive_sign::locked_files(&svc.db).await); return js(base(VIEW, false, a, b)); }
+        "recent" => { let (a, mut b) = svc.recent(&cx).await; crate::drive_sign::mark(&mut b, &crate::drive_sign::locked_files(&svc.db).await); return js(base(VIEW, false, a, b)); }
         "trash" => { let (a, b) = svc.trash_items(&cx).await; let mut r = base(NONE, false, a, b); r["trash_days"] = json!(TRASH_DAYS); return js(r); }
         _ => {}
     }
@@ -2234,6 +2239,7 @@ async fn list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q) -> Out {
     let c = Cont { space: space.into(), owner_id: owner, department_id: dept, folder_id: None, level, folder: None };
     let (mut folders, mut files) = svc.list_children(&cx, &c, NONE).await;
     svc.mark_fav(u.id, &mut folders, &mut files).await;
+    crate::drive_sign::mark(&mut files, &crate::drive_sign::locked_files(&svc.db).await);
     let mut r = base(level, level >= ADD, folders, files);
     r["dept_id"] = json!(dept);
     r["dept_name"] = json!(svc.dept_name(dept).await);
@@ -2269,6 +2275,7 @@ async fn search(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q) -> Out 
         it["link"] = json!(link);
         it["favorite"] = json!(fav.contains(&k));
     }
+    crate::drive_sign::mark(&mut res, &crate::drive_sign::locked_files(&svc.db).await);
     js(json!(res))
 }
 async fn stats(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
@@ -2403,6 +2410,13 @@ async fn file_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64
     o["text_editable"] = json!(text_ed);
     o["location"] = json!(svc.location(&cx, "file", &it).await);
     o["folder_link"] = json!(svc.link_of(&cx, "file", &it).await);
+    if crate::drive_sign::locked_files(&svc.db).await.contains(&id) {
+        o["sign_locked"] = json!(true);
+    }
+    let signing = crate::drive_sign::related(&svc.db, id, u.id).await;
+    if !signing.is_empty() {
+        o["esign"] = json!(signing);
+    }
     js(o)
 }
 async fn file_update(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
@@ -2429,10 +2443,17 @@ async fn file_update(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): Stat
     js(json!({"ok": true}))
 }
 
+async fn refuse_signing(svc: &DriveService, id: i64) -> R<()> {
+    if crate::drive_sign::locked_files(&svc.db).await.contains(&id) {
+        return forb("Tệp đã khóa để trình ký, không sửa hay thay phiên bản được");
+    }
+    Ok(())
+}
 async fn version_create(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (it, _) = load_item(&svc, &cx, "file", id, EDIT, false).await?;
+    refuse_signing(&svc, id).await?;
     let Some(fid) = to_int(b.get("file_id")).filter(|x| *x > 0) else { return bad("Tệp phiên bản mới là bắt buộc") };
     let note = body_str(&b, "note", 1000, "Ghi chú", true)?.filter(|n| !n.is_empty());
     if vs(&it, "kind") == "doc" { return bad("Tài liệu soạn thảo không nhận tệp tải lên làm phiên bản — hãy mở trình soạn thảo"); }
@@ -2462,6 +2483,7 @@ async fn version_restore(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): 
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (it, _) = load_item(&svc, &cx, "file", id, EDIT, false).await?;
+    refuse_signing(&svc, id).await?;
     let Some(v) = one(&svc.db, "SELECT * FROM drive_versions WHERE id = ? AND drive_file_id = ?", &[P::I(vid), P::I(id)]).await else { return nf("Không tìm thấy phiên bản") };
     if oi(&v, "file_id") == oi(&it, "current_file_id") { return bad("Đây đang là phiên bản hiện hành"); }
     let Some(f) = one(&svc.db, "SELECT * FROM files WHERE id = ? AND deleted_at IS NULL", &[pi(oi(&v, "file_id"))]).await else { return bad("Tệp của phiên bản này không còn trên máy chủ") };
@@ -2522,6 +2544,21 @@ async fn trash_items(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): Stat
     let items = parse_items(&b, 500)?;
     let mut plan = vec![];
     for (typ, id) in &items { plan.push((typ.clone(), load_item(&svc, &cx, typ, *id, EDIT, false).await?.0)); }
+    // Kiểm TẤT CẢ trước khi ghi: tệp đang trình ký (kể cả nằm sâu trong thư mục) khóa xóa với mọi người.
+    let locked = crate::drive_sign::locked_files(&svc.db).await;
+    if !locked.is_empty() {
+        for (typ, it) in &plan {
+            let id = vi(it, "id");
+            if typ == "file" {
+                if locked.contains(&id) { return forb(&format!("Tệp \"{}\" đã khóa để trình ký, không xóa được", vs(it, "name"))); }
+                continue;
+            }
+            let mut folders = svc.descendant_folder_ids(id).await;
+            folders.push(id);
+            let inside = all(&svc.db, &format!("SELECT id FROM drive_files WHERE deleted_at IS NULL AND folder_id IN ({})", placeholders(folders.len())), &ids_p(&folders)).await;
+            if inside.iter().any(|f| locked.contains(&vi(f, "id"))) { return forb(&format!("Thư mục \"{}\" có tệp đã khóa để trình ký, không xóa được", vs(it, "name"))); }
+        }
+    }
     let t = now_str();
     let mut names = vec![];
     for (typ, it) in plan {
@@ -2806,7 +2843,7 @@ async fn send_to_esign(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
     csrf(&h)?;
     if !u.can("esign.use") { return forb("Bạn không có quyền dùng Ký điện tử"); }
     let cx = svc.cx(&u).await;
-    let (it, _) = load_file(&svc, &cx, id, VIEW).await?;
+    let (it, access) = load_file(&svc, &cx, id, VIEW).await?;
     let Some(f) = one(&svc.db, "SELECT * FROM files WHERE id = ? AND deleted_at IS NULL", &[pi(oi(&it, "current_file_id"))]).await else { return bad("Chỉ trình ký tệp PDF") };
     if vs(&f, "mime") != "application/pdf" && !vs(&f, "original_name").to_lowercase().ends_with(".pdf") {
         return bad("Chỉ trình ký tệp PDF");
@@ -2816,6 +2853,7 @@ async fn send_to_esign(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Pat
     std::fs::copy(&from, &to).map_err(DriveService::io_err)?;
     let phys = Phys { original_name: vs(&f, "original_name"), stored_path: rel, mime: os(&f, "mime"), size: vi(&f, "size"), sha256: os(&f, "sha256") };
     let file_id = svc.insert_file_row(u.id, &phys).await?;
+    crate::drive_sign::record(&svc.db, id, file_id, u.id, access.level >= EDIT, &now_str()).await?;
     svc.audit(Some(u.id), "drive.esign.send", "drive_file", Some(id), &format!("Chép tệp \"{}\" sang Ký điện tử", vs(&it, "name")), None).await;
     js(json!({ "file_id": file_id, "name": phys.original_name, "size": phys.size }))
 }
@@ -2990,6 +3028,7 @@ async fn text_put(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<c
     csrf(&h)?;
     let cx = svc.cx(&u).await;
     let (it, _) = load_file(&svc, &cx, id, EDIT).await?;
+    refuse_signing(&svc, id).await?;
     let mime = DriveService::text_info(&it)?;
     let text = body_str(&b, "text", TEXT_MAX, "Nội dung", false)?.unwrap_or_default();
     let note = body_str(&b, "note", 1000, "Ghi chú", true)?.filter(|n| !n.is_empty());

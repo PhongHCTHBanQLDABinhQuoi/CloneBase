@@ -252,7 +252,12 @@ pub async fn list(State(st): St, u: crate::auth::AuthUser, Query(q): Q) -> R {
     let user = u.0;
     let (page, size, offset) = page_of(&q, 15, 100);
     let (w, ps) = list_where(&st, &user, &q).await?;
-    let order = "ORDER BY p.pinned DESC, COALESCE(p.publish_at, p.created_at) DESC, p.id DESC";
+    // `sort=popular`: nhiều tương tác trước (thích, cảm xúc, bình luận tính đôi).
+    let order = if qs(&q, "sort") == "popular" {
+        "ORDER BY p.pinned DESC, ((SELECT COUNT(*) FROM news_likes l WHERE l.post_id = p.id) + (SELECT COUNT(*) FROM news_reactions x WHERE x.post_id = p.id) + 2 * (SELECT COUNT(*) FROM comments c2 WHERE c2.entity = 'news_post' AND c2.entity_id = p.id AND c2.deleted_at IS NULL)) DESC, p.id DESC"
+    } else {
+        "ORDER BY p.pinned DESC, COALESCE(p.publish_at, p.created_at) DESC, p.id DESC"
+    };
     let pre = p![user.id, user.id, user.id, user.id];
     let needle = unaccent(qs(&q, "q").trim());
     let (mut rows, total) = if needle.is_empty() {

@@ -7,7 +7,7 @@ export const docsApi = {
 
   // Incoming
   inList: (query, opts) => api.get('/api/docs/incoming', { ...opts, query }),
-  inExport: (query) => api.download(api.withQuery('/api/docs/incoming', { ...query, format: 'csv' }), 'van-ban-den.csv'),
+  inExport: (query) => api.download(api.withQuery('/api/docs/incoming', { ...query, format: 'xlsx' }), 'van-ban-den.xlsx'),
   inCounts: () => api.get('/api/docs/incoming/counts'),
   inIssuers: (q) => api.get('/api/docs/incoming/issuers', { query: { q } }),
   inNextNumber: (year) => api.get('/api/docs/incoming/next-number', { query: { year } }),
@@ -28,7 +28,7 @@ export const docsApi = {
 
   // Outgoing
   outList: (query, opts) => api.get('/api/docs/outgoing', { ...opts, query }),
-  outExport: (query) => api.download(api.withQuery('/api/docs/outgoing', { ...query, format: 'csv' }), 'van-ban-di.csv'),
+  outExport: (query) => api.download(api.withQuery('/api/docs/outgoing', { ...query, format: 'xlsx' }), 'van-ban-di.xlsx'),
   outCounts: () => api.get('/api/docs/outgoing/counts'),
   outOptions: (q) => api.get('/api/docs/outgoing/options', { query: { q } }),
   outPreviewSymbol: (query) => api.get('/api/docs/outgoing/preview-symbol', { query }),
@@ -52,7 +52,7 @@ export const docsApi = {
 
   // Internal
   intList: (query, opts) => api.get('/api/docs/internal', { ...opts, query }),
-  intExport: (query) => api.download(api.withQuery('/api/docs/internal', { ...query, format: 'csv' }), 'van-ban-noi-bo.csv'),
+  intExport: (query) => api.download(api.withQuery('/api/docs/internal', { ...query, format: 'xlsx' }), 'van-ban-noi-bo.xlsx'),
   intCounts: () => api.get('/api/docs/internal/counts'),
   intBooks: () => api.get('/api/docs/internal/books'),
   intCreateBook: (body) => api.post('/api/docs/internal/books', body),
@@ -74,7 +74,7 @@ export const docsApi = {
   // Archive
   arcTree: () => api.get('/api/docs/archive/tree'),
   arcList: (query) => api.get('/api/docs/archive', { query }),
-  arcExport: (query) => api.download(api.withQuery('/api/docs/archive', { ...query, format: 'csv' }), 'ho-so-luu-tru.csv'),
+  arcExport: (query) => api.download(api.withQuery('/api/docs/archive', { ...query, format: 'xlsx' }), 'ho-so-luu-tru.xlsx'),
   arcLoans: (query) => api.get('/api/docs/archive/loans', { query }),
   arcDocOptions: (query) => api.get('/api/docs/archive/doc-options', { query }),
   arcByDoc: (kind, id) => api.get('/api/docs/archive/by-doc', { query: { kind, id } }),
@@ -95,7 +95,7 @@ export const docsApi = {
 
   // Registers & stats
   register: (book, query) => api.get(`/api/docs/registers/${book}`, { query }),
-  registerExport: (book, query) => api.download(api.withQuery(`/api/docs/registers/${book}`, { ...query, format: 'csv' }), `so-${book}.csv`),
+  registerExport: (book, query) => api.download(api.withQuery(`/api/docs/registers/${book}`, { ...query, format: 'xlsx' }), `so-${book}.xlsx`),
   registerDocx: (book, query) => api.download(api.withQuery(`/api/docs/registers/${book}/print.docx`, query), `so-${book}.docx`),
   stats: (query) => api.get('/api/docs/stats', { query }),
 
@@ -135,7 +135,7 @@ export const docsApi = {
   deleteContact: (cid) => api.del(`/api/docs/contacts/${cid}`),
 
   sends: (query) => api.get('/api/docs/sends', { query }),
-  sendsExport: (query) => api.download(api.withQuery('/api/docs/sends', { ...query, format: 'csv' }), 'nhat-ky-gui-thu.csv'),
+  sendsExport: (query) => api.download(api.withQuery('/api/docs/sends', { ...query, format: 'xlsx' }), 'nhat-ky-gui-thu.xlsx'),
 
   printTemplates: () => api.get('/api/docs/print/templates'),
   uploadPrintTemplate: (tpl, fileId) => api.post(`/api/docs/print/templates/${tpl}`, { file_id: fileId }),

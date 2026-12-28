@@ -41,5 +41,12 @@ export function fmtNum(v, decimals) {
   return n.toLocaleString('vi-VN', { maximumFractionDigits: decimals ?? 6 });
 }
 
+export const COMPUTED_TYPES = ['formula', 'lookup', 'rollup'];
+export const COMPUTED_LABELS = { lookup: 'Tra cứu', rollup: 'Tổng hợp' };
+export const isComputed = (c) => COMPUTED_TYPES.includes(c.type);
+/** Cột Tra cứu/Tổng hợp mang kiểu của giá trị tính ra, dùng cho lọc và định dạng. */
+export const asValueColumn = (c) => (c.value_type ? { ...c, type: c.value_type, options: c.value_options || {} } : c);
+export const isNumericColumn = (c) => ['number', 'currency', 'formula'].includes(c.value_type || c.type);
+
 export const isEmptyValue = (v) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
 export const isImage = (f) => /^image\//.test(f?.mime || '');

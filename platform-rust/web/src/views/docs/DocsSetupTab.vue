@@ -36,7 +36,7 @@
         <NDatePicker v-model:formatted-value="sendRange.from" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="Từ ngày" />
         <NDatePicker v-model:formatted-value="sendRange.to" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable placeholder="Đến ngày" />
         <BaseButton variant="primary" size="sm" @click="load">Lọc</BaseButton>
-        <BaseButton variant="secondary" size="sm" @click="exportSends">Xuất nhật ký CSV</BaseButton>
+        <BaseButton variant="secondary" size="sm" @click="exportSends">Xuất nhật ký Excel</BaseButton>
       </div>
       <DataTable :columns="sendCols" :rows="sends" :clickable="false">
         <template #cell-sent_at="{ row }">{{ fmtDateTime(row.sent_at) }}</template>

@@ -24,6 +24,7 @@ export const tablesApi = {
   options: (id, q, limit = 50) => api.get(`${T(id)}/options`, { query: { q, limit } }),
 
   records: (id, query) => api.get(`${T(id)}/records`, { query }),
+  summary: (id, query) => api.get(`${T(id)}/summary`, { query }),
   record: (id, rid) => api.get(`${T(id)}/records/${rid}`),
   createRecord: (id, data) => api.post(`${T(id)}/records`, { data }),
   updateRecord: (id, rid, data) => api.put(`${T(id)}/records/${rid}`, { data }),

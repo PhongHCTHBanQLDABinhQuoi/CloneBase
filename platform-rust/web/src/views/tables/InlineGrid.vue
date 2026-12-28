@@ -1,9 +1,9 @@
 <template>
   <div class="ig-wrap">
-    <table class="ig-table" :style="{ minWidth: `${minWidth}px` }">
+    <table class="ig-table" :class="{ 'ig-frozen': freeze > 0 }" :style="{ minWidth: `${minWidth}px` }">
       <thead>
         <tr>
-          <th v-if="checkable" class="ig-chk">
+          <th v-if="checkable" class="ig-chk" :style="leadStyle(0)">
             <input
               type="checkbox"
               :checked="allChecked"
@@ -12,16 +12,17 @@
               @change="toggleAll($event.target.checked)"
             />
           </th>
-          <th class="ig-seq">
+          <th class="ig-seq" :style="leadStyle(checkable ? 40 : 0)">
             <button type="button" class="ig-th-btn" @click="$emit('toggle-sort', '_seq')">
               <span>STT</span>
               <span class="ig-sort">{{ sortArrow('_seq') }}</span>
             </button>
           </th>
           <th
-            v-for="c in columns"
+            v-for="(c, i) in columns"
             :key="c.id"
-            :style="{ width: `${c.width || (c.type === 'longtext' ? 260 : 175)}px` }"
+            :class="{ 'ig-stick': i < freeze }"
+            :style="colStyle(c, i, true)"
           >
             <button
               v-if="isSortable(c)"
@@ -34,35 +35,58 @@
               <span class="ig-sort">{{ sortArrow(c.key) }}</span>
             </button>
             <span v-else class="ig-th-lbl">{{ c.name }}</span>
+            <span
+              class="ig-resize"
+              role="separator"
+              aria-orientation="vertical"
+              tabindex="0"
+              :aria-label="`Đổi độ rộng cột ${c.name}: phím mũi tên trái, phải`"
+              :aria-valuenow="widthOf(c)"
+              @pointerdown.prevent="startResize($event, c)"
+              @keydown.left.prevent="$emit('resize', c.key, widthOf(c) - 20)"
+              @keydown.right.prevent="$emit('resize', c.key, widthOf(c) + 20)"
+            />
           </th>
           <th class="ig-open-col" />
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in rows" :key="row.id" :class="{ selected: checkedSet.has(row.id) }">
-          <td v-if="checkable" class="ig-chk" @click.stop>
+        <template v-for="item in items" :key="item.key">
+        <tr v-if="item.group" class="ig-group">
+          <td :colspan="columns.length + (checkable ? 3 : 2)">
+            <button type="button" class="ig-group-btn" :aria-expanded="!collapsed.has(item.id)" @click="toggleGroup(item.id)">
+              <span aria-hidden="true">{{ collapsed.has(item.id) ? '▸' : '▾' }}</span>
+              <b>{{ item.label }}</b>
+              <span class="faint">{{ item.count }} bản ghi</span>
+            </button>
+          </td>
+        </tr>
+        <tr v-else :class="{ selected: checkedSet.has(item.row.id) }" :data-row="item.row.id">
+          <td v-if="checkable" class="ig-chk" :style="leadStyle(0)" @click.stop>
             <input
               type="checkbox"
-              :checked="checkedSet.has(row.id)"
-              :aria-label="`Chọn bản ghi ${row.seq}`"
-              @change="toggleOne(row.id, $event.target.checked)"
+              :checked="checkedSet.has(item.row.id)"
+              :aria-label="`Chọn bản ghi ${item.row.seq}`"
+              @change="toggleOne(item.row.id, $event.target.checked)"
             />
           </td>
-          <td class="ig-seq tabular" @click="$emit('open', row.id)">
-            {{ row.seq }}
+          <td class="ig-seq tabular" :style="leadStyle(checkable ? 40 : 0)" @click="$emit('open', item.row.id)">
+            {{ item.row.seq }}
           </td>
           <td
-            v-for="c in columns"
+            v-for="(c, i) in columns"
             :key="c.id"
+            :style="colStyle(c, i)"
             :class="[
               'ig-cell',
               {
+                'ig-stick': i < freeze,
                 'ig-editable': canInlineEdit(c),
-                'ig-editing': isEditing(row.id, c.key),
-                'ig-saving': savingKey === `${row.id}:${c.key}`
+                'ig-editing': isEditing(item.row.id, c.key),
+                'ig-saving': savingKey === `${item.row.id}:${c.key}`
               }
             ]"
-            @click="onCellClick(row, c)"
+            @click="onCellClick(item.row, c)"
           >
             <!-- Checkbox: bật/tắt bằng một cú bấm -->
             <template v-if="c.type === 'checkbox'">
@@ -70,25 +94,25 @@
                 v-if="editable"
                 type="button"
                 class="ig-bool-btn"
-                :disabled="savingKey === `${row.id}:${c.key}`"
+                :disabled="savingKey === `${item.row.id}:${c.key}`"
                 :aria-label="`Đổi trạng thái ${c.name}`"
-                @click.stop="toggleCheckbox(row, c)"
+                @click.stop="toggleCheckbox(item.row, c)"
               >
-                <span :class="['ig-box', { on: !!row.data?.[c.key] }]">{{ row.data?.[c.key] ? '✓' : '' }}</span>
+                <span :class="['ig-box', { on: !!item.row.data?.[c.key] }]">{{ item.row.data?.[c.key] ? '✓' : '' }}</span>
               </button>
-              <CellValue v-else :column="c" :record="row" />
+              <CellValue v-else :column="c" :record="item.row" />
             </template>
 
             <!-- Đang sửa trực tiếp trong ô -->
-            <template v-else-if="isEditing(row.id, c.key)">
+            <template v-else-if="isEditing(item.row.id, c.key)">
               <select
                 v-if="c.type === 'select'"
                 ref="editorRef"
                 v-model="draft"
                 class="ig-input"
                 @click.stop
-                @change="commit(row, c)"
-                @blur="commit(row, c)"
+                @change="commit(item.row, c)"
+                @blur="commit(item.row, c)"
                 @keydown.esc.stop.prevent="cancel"
               >
                 <option value="">— Trống —</option>
@@ -103,8 +127,8 @@
                 class="ig-input ig-textarea"
                 rows="3"
                 @click.stop
-                @blur="commit(row, c)"
-                @keydown.enter.exact.prevent="commit(row, c)"
+                @blur="commit(item.row, c)"
+                @keydown.enter.exact.prevent="commit(item.row, c)"
                 @keydown.esc.stop.prevent="cancel"
               />
               <input
@@ -114,8 +138,8 @@
                 :type="c.options?.with_time ? 'datetime-local' : 'date'"
                 class="ig-input"
                 @click.stop
-                @blur="commit(row, c)"
-                @keydown.enter.prevent="commit(row, c)"
+                @blur="commit(item.row, c)"
+                @keydown.enter.prevent="commit(item.row, c)"
                 @keydown.esc.stop.prevent="cancel"
               />
               <input
@@ -126,19 +150,19 @@
                 :step="c.type === 'number' || c.type === 'currency' ? 'any' : undefined"
                 class="ig-input"
                 @click.stop
-                @blur="commit(row, c)"
-                @keydown.enter.prevent="commit(row, c)"
+                @blur="commit(item.row, c)"
+                @keydown.enter.prevent="commit(item.row, c)"
                 @keydown.esc.stop.prevent="cancel"
               />
             </template>
 
             <!-- Cột chính: in đậm, bấm (hoặc Enter) để mở bản ghi -->
-            <button v-else-if="c.is_primary" type="button" class="ig-primary" @click.stop="$emit('open', row.id)">
-              <CellValue :column="c" :record="row" />
+            <button v-else-if="c.is_primary" type="button" class="ig-primary" @click.stop="$emit('open', item.row.id)">
+              <CellValue :column="c" :record="item.row" />
             </button>
 
             <!-- Hiển thị giá trị -->
-            <CellValue v-else :column="c" :record="row" />
+            <CellValue v-else :column="c" :record="item.row" />
           </td>
           <td class="ig-open-col">
             <button
@@ -146,13 +170,28 @@
               class="ig-open-btn"
               title="Mở chi tiết bản ghi"
               aria-label="Mở chi tiết bản ghi"
-              @click.stop="$emit('open', row.id)"
+              @click.stop="$emit('open', item.row.id)"
             >
               <AppIcon name="external" :size="13" />
             </button>
           </td>
         </tr>
+        </template>
       </tbody>
+      <tfoot>
+        <tr class="ig-foot">
+          <td v-if="checkable" class="ig-chk" :style="leadStyle(0)" />
+          <td class="ig-seq tabular" :style="leadStyle(checkable ? 40 : 0)" title="Số bản ghi khớp bộ lọc">{{ total }}</td>
+          <td v-for="(c, i) in columns" :key="c.id" :class="{ 'ig-stick': i < freeze }" :style="colStyle(c, i)">
+            <select class="ig-agg" :value="summary[c.key] || ''" :aria-label="`Tổng hợp cuối bảng cho cột ${c.name}`" @change="$emit('set-summary', c.key, $event.target.value)">
+              <option value="">Tổng hợp…</option>
+              <option v-for="a in aggsFor(c)" :key="a.value" :value="a.value">{{ a.label }}</option>
+            </select>
+            <div v-if="summary[c.key]" class="ig-agg-val tabular">{{ aggText(c) }}</div>
+          </td>
+          <td class="ig-open-col" />
+        </tr>
+      </tfoot>
     </table>
   </div>
 </template>
@@ -161,6 +200,11 @@
 import { computed, nextTick, ref } from 'vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import CellValue from './CellValue.vue';
+import { fmtNum, isNumericColumn } from './helpers';
+import { useDirectoryStore } from '@/stores/directory';
+import { fmtDate } from '@/utils/format';
+
+const AGGS = [{ value: 'count', label: 'Đếm' }, { value: 'sum', label: 'Tổng' }, { value: 'avg', label: 'Trung bình' }, { value: 'min', label: 'Nhỏ nhất' }, { value: 'max', label: 'Lớn nhất' }];
 
 const props = defineProps({
   columns: { type: Array, required: true },
@@ -169,13 +213,23 @@ const props = defineProps({
   checkable: { type: Boolean, default: false },
   checkedKeys: { type: Array, default: () => [] },
   editable: { type: Boolean, default: false },
-  savingKey: { type: String, default: '' }
+  savingKey: { type: String, default: '' },
+  total: { type: Number, default: 0 },
+  summary: { type: Object, default: () => ({}) },
+  summaryValues: { type: Object, default: () => ({}) },
+  widths: { type: Object, default: () => ({}) },
+  freeze: { type: Number, default: 0 },
+  groupColumn: { type: Object, default: null },
+  groups: { type: Array, default: () => [] }
 });
 
-const emit = defineEmits(['update:checkedKeys', 'open', 'toggle-sort', 'save-cell']);
+const emit = defineEmits(['update:checkedKeys', 'open', 'toggle-sort', 'save-cell', 'set-summary', 'resize']);
+const dir = useDirectoryStore();
+const collapsed = ref(new Set());
+const dragWidth = ref(null); // { key, width } đang kéo
 
 const INLINE_TYPES = new Set(['text', 'longtext', 'number', 'currency', 'date', 'select']);
-const UNSORTABLE_TYPES = new Set(['multiselect', 'file', 'link']);
+const UNSORTABLE_TYPES = new Set(['file', 'link', 'multiselect']);
 
 const editing = ref(null); // { rid, key }
 const draft = ref('');
@@ -186,10 +240,80 @@ let cancelling = false;
 const checkedSet = computed(() => new Set(props.checkedKeys));
 const allChecked = computed(() => props.rows.length > 0 && props.rows.every((r) => checkedSet.value.has(r.id)));
 const someChecked = computed(() => !allChecked.value && props.rows.some((r) => checkedSet.value.has(r.id)));
-const minWidth = computed(() => props.columns.reduce((s, c) => s + (c.width || (c.type === 'longtext' ? 260 : 175)), 150));
+const widthOf = (c) => (dragWidth.value?.key === c.key ? dragWidth.value.width : props.widths[c.key] || c.width || (c.type === 'longtext' ? 260 : 175));
+const minWidth = computed(() => props.columns.reduce((s, c) => s + widthOf(c), 150));
+
+const leadStyle = (left) => (props.freeze > 0 ? { position: 'sticky', left: `${left}px`, zIndex: 3 } : null);
+function colStyle(c, i, head = false) {
+  const style = head ? { width: `${widthOf(c)}px` } : {};
+  if (i < props.freeze) {
+    const before = props.columns.slice(0, i).reduce((s, x) => s + widthOf(x), 0);
+    style.left = `${(props.checkable ? 40 : 0) + 68 + before}px`;
+  }
+  return style;
+}
+function startResize(e, c) {
+  const start = e.clientX;
+  const base = widthOf(c);
+  const move = (ev) => (dragWidth.value = { key: c.key, width: Math.max(60, Math.min(800, base + ev.clientX - start)) });
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    if (dragWidth.value) emit('resize', c.key, dragWidth.value.width);
+    dragWidth.value = null;
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+
+// ── nhóm dòng ──
+const groupId = (v) => (v === null || v === undefined ? '' : Array.isArray(v) ? JSON.stringify(v) : v === true ? '1' : String(v));
+function groupLabel(id, row) {
+  const c = props.groupColumn;
+  if (id === '') return 'Để trống';
+  if (c.type === 'checkbox') return 'Đã đánh dấu';
+  const value = row.data?.[c.key];
+  if (c.type === 'user') return [].concat(value).map((u) => dir.userName(u)).join(', ');
+  if (c.type === 'link') return (row.links?.[c.key] || []).map((l) => l.label || `#${l.id}`).join(', ');
+  if (c.type === 'date') return fmtDate(value);
+  return [].concat(value).join(', ');
+}
+const items = computed(() => {
+  const col = props.groupColumn;
+  if (!col) return props.rows.map((row) => ({ key: row.id, row }));
+  const counts = new Map(props.groups.map((g) => [groupId(g.value), g.count]));
+  const buckets = new Map();
+  for (const row of props.rows) {
+    const id = groupId(row.data?.[col.key]);
+    if (!buckets.has(id)) buckets.set(id, []);
+    buckets.get(id).push(row);
+  }
+  const out = [];
+  for (const [id, rows] of buckets) {
+    out.push({ key: `g:${id}`, group: true, id, label: groupLabel(id, rows[0]), count: counts.get(id) ?? rows.length });
+    if (!collapsed.value.has(id)) out.push(...rows.map((row) => ({ key: row.id, row })));
+  }
+  return out;
+});
+function toggleGroup(id) {
+  const next = new Set(collapsed.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  collapsed.value = next;
+}
+
+// ── tổng hợp cuối bảng ──
+const aggsFor = (c) => (isNumericColumn(c) ? AGGS : AGGS.slice(0, 1));
+function aggText(c) {
+  const v = props.summaryValues[c.key]?.value;
+  if (v === null || v === undefined) return '—';
+  if (props.summary[c.key] === 'count') return fmtNum(v, 0);
+  const o = c.value_options || c.options || {};
+  return `${fmtNum(v, props.summary[c.key] === 'avg' ? 2 : o.decimals)}${(c.value_type || c.type) === 'currency' ? ` ${o.unit || ''}` : ''}`;
+}
 
 const isSortable = (c) => !UNSORTABLE_TYPES.has(c.type);
-const canInlineEdit = (c) => props.editable && INLINE_TYPES.has(c.type);
+const canInlineEdit = (c) => props.editable && !c.readonly && INLINE_TYPES.has(c.type);
 const isEditing = (rid, key) => editing.value?.rid === rid && editing.value?.key === key;
 
 function sortArrow(key) {
@@ -319,6 +443,18 @@ function toggleCheckbox(row, col) {
 .ig-table tbody tr.selected td {
   background: var(--row-selected);
 }
+.ig-table thead th { overflow: visible; }
+.ig-resize { position: absolute; top: 0; right: 0; width: 7px; height: 100%; cursor: col-resize; touch-action: none; }
+.ig-resize:hover, .ig-resize:focus-visible { background: var(--accent); outline: none; }
+.ig-frozen { border-collapse: separate; border-spacing: 0; }
+.ig-table tbody td.ig-stick, .ig-table tfoot td.ig-stick { position: sticky; z-index: 1; background: var(--surface); }
+.ig-table thead th.ig-stick { z-index: 3; }
+.ig-frozen tbody td.ig-chk, .ig-frozen tbody td.ig-seq, .ig-frozen tfoot td.ig-chk, .ig-frozen tfoot td.ig-seq { background: var(--surface); }
+.ig-group td { background: var(--surface-2); padding: 4px 8px; }
+.ig-group-btn { border: 0; background: transparent; color: var(--ink); font: inherit; display: inline-flex; gap: 8px; cursor: pointer; position: sticky; left: 8px; }
+.ig-foot td { border-bottom: 0; }
+.ig-agg { width: 100%; border: 0; background: transparent; color: var(--ink-faint); font: inherit; font-size: 12px; cursor: pointer; }
+.ig-agg-val { font-weight: 700; }
 .ig-chk {
   width: 40px;
   text-align: center !important;

@@ -814,6 +814,10 @@ impl AutomationService {
                     if !val.is_empty() { values.insert(format!("c{}", to_int(v.get("col_id")).unwrap_or(0)), json!(val)); }
                 }
                 let cols = T::columns_of(&self.db, tid).await;
+                // Quyền cấp cột áp cả cho luật tự động: người lưu luật không ghi được cột mình bị khóa.
+                let role = T::role_of(&self.db, user, &tbl).await.unwrap_or("viewer");
+                let (hidden, readonly) = crate::tables_calc::restricted(&cols, role);
+                values.retain(|k, _| !k.trim_start_matches('c').parse::<i64>().is_ok_and(|id| hidden.contains(&id) || readonly.contains(&id)));
                 if let Err(r) = T::assert_capacity(&self.db, tid, 1).await { return Err(resp_msg(r).await); }
                 let data = match T::prepare(&self.db, Some(user), &cols, &Value::Object(values), T::PrepOpts { current: None, partial: false, lenient: true, skip_required: None }, None, None).await { Ok(d) => d, Err(r) => return Err(resp_msg(r).await) };
                 let note = format!("Tạo bởi luật tự động “{}”", scope.rule_name);

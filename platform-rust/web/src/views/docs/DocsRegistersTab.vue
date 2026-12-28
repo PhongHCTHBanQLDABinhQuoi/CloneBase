@@ -6,7 +6,7 @@
       <NDatePicker v-model:formatted-value="from" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" />
       <NDatePicker v-model:formatted-value="to" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" />
       <BaseButton variant="primary" size="sm" @click="load">Xem sổ</BaseButton>
-      <BaseButton variant="secondary" size="sm" @click="exportCsv">Xuất CSV</BaseButton>
+      <BaseButton variant="secondary" size="sm" @click="exportCsv">Xuất Excel</BaseButton>
       <BaseButton v-if="book !== 'tracking'" variant="secondary" size="sm" @click="exportDocx">Tải Word</BaseButton>
       <BaseButton variant="secondary" size="sm" :disabled="!rows.length" @click="printBook">In sổ</BaseButton>
     </div>

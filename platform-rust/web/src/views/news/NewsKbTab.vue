@@ -11,6 +11,12 @@
 
     <!-- Articles -->
     <template v-if="sub === 'articles'">
+      <div class="nkb-tags" role="group" aria-label="Kiểu xem">
+        <button type="button" :class="['nkb-tag', { active: !treeView }]" :aria-pressed="!treeView" @click="treeView = false; loadKb()">Danh sách</button>
+        <button type="button" :class="['nkb-tag', { active: treeView }]" :aria-pressed="treeView" @click="treeView = true">Dạng cây</button>
+      </div>
+      <NewsKbTree v-if="treeView" @open="openKb" />
+      <template v-else>
       <FilterBar v-model="q" placeholder="Tìm bài tri thức..." @update:model-value="loadKb()">
         <NSelect v-model:value="catId" :options="kbCats.map((c) => ({ value: c.id, label: c.name }))" clearable placeholder="Chuyên mục" style="width: 180px" @update:value="loadKb()" />
         <NCheckbox v-model:checked="onlyMine" @update:checked="loadKb()">Của tôi</NCheckbox>
@@ -38,6 +44,7 @@
         </div>
         <NPagination v-if="kbTotal > KB_SIZE" :page="kbPage" :page-size="KB_SIZE" :item-count="kbTotal" style="margin-top: 12px; justify-content: center" @update:page="loadKb" />
       </StateView>
+      </template>
     </template>
 
     <!-- Library -->
@@ -113,6 +120,7 @@
         <div v-if="kbDetail.tags?.length" class="nkb-tags" style="margin: 0"><span v-for="t in kbDetail.tags" :key="t" class="nkb-tag">{{ t }}</span></div>
         <div v-if="kbDetail.source_post" class="faint">Đúc kết từ câu hỏi <router-link :to="{ path: '/news', query: { post: kbDetail.source_post.id } }">{{ kbDetail.source_post.title }}</router-link></div>
         <div class="nkb-html" v-html="sanitizeHtml(kbDetail.body || '')" />
+        <NewsKbPlace :article-id="kbDetail.id" :version="kbDetail.version || 0" :can-edit="Boolean(kbDetail.perm?.edit)" />
         <details v-if="kbDetail.versions?.length" class="nkb-versions">
           <summary>Lịch sử phiên bản ({{ kbDetail.versions.length }})</summary>
           <ul>
@@ -168,6 +176,8 @@ import { newsApi } from '@/api/news';
 import { useToastStore } from '@/stores/toast';
 import { fmtDate, fmtDateTime, fmtSize, sanitizeHtml, todayIso } from '@/utils/format';
 import NewsKbCategories from './NewsKbCategories.vue';
+import NewsKbTree from './NewsKbTree.vue';
+import NewsKbPlace from './NewsKbPlace.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
@@ -198,6 +208,7 @@ const canManageKb = ref(false);
 const q = ref('');
 const catId = ref(null);
 const onlyMine = ref(false);
+const treeView = ref(false);
 const onlyDraft = ref(false);
 const onlyFollowing = ref(false);
 const KB_SIZE = 24;

@@ -67,3 +67,19 @@ async fn can_xac_nhan_chi_bai_quan_trong_nhin_thay_duoc_va_chua_xac_nhan() {
     sqlx::query("INSERT INTO news_reads (post_id, user_id, read_at, confirmed_at) VALUES (1,2,'2020-01-02','2020-01-02')").execute(&db).await.unwrap();
     assert!(posts::pending_confirm(&svc, &b).await.unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn tat_thong_bao_bai_thi_khong_nhan_nua() {
+    let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+    platform_core::migrate::run(&db).await.unwrap();
+    for sql in [
+        "INSERT INTO users (id, username, full_name, status) VALUES (1,'a','A','active'), (2,'b','B','active'), (3,'c','C','active')",
+        "INSERT INTO news_mutes (post_id, user_id, created_at) VALUES (7, 2, '2020-01-01')",
+    ] {
+        sqlx::query(sql).execute(&db).await.unwrap();
+    }
+    let svc = NewsService::new(db);
+    assert_eq!(svc.notify(&[2, 3], "news.reply", "t", None, "/news/7", ("news_post", 7), Some(1)).await, 1);
+    // Bài khác không bị ảnh hưởng.
+    assert_eq!(svc.notify(&[2, 3], "news.reply", "t", None, "/news/8", ("news_post", 8), Some(1)).await, 2);
+}

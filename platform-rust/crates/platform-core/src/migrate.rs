@@ -26,6 +26,8 @@
 //! Sau đó: 0101_goi1_portal.sql (gói 1: tùy chọn cá nhân của Cổng, lối tắt cơ quan).
 //! Sau đó: 0102_goi1_dashboard.sql (gói 1: lịch nhận tóm tắt bảng điều hành).
 //! Sau đó: 0103_goi1_chat.sql (gói 1: tiện ích tin nhắn).
+//! Sau đó: 0150_goi5_drive_sign.sql (gói 5: khóa trình ký cho tệp Tài liệu).
+//! Sau đó: 0151_goi5_news_social.sql (gói 5: cảm xúc, trả lời, cây tri thức).
 //! Sau đó: 0301_goi3_nhan_su.sql (gói 3: lộ trình học, khóa vòng tuyển dụng, duyệt quyết định, vi phạm, đổi email).
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.

@@ -111,6 +111,24 @@
       form.appendChild(wrap);
     });
 
+    // Trường có điều kiện: ẩn thì khóa luôn ô nhập (không gửi đi, không kiểm bắt buộc).
+    var shown = {};
+    function applyRules() {
+      cfg.fields.forEach(function (f) {
+        var ok = true;
+        if (f.show_if) {
+          ok = !!shown[f.show_if.name] && Array.prototype.some.call(form.querySelectorAll('[name="' + f.show_if.name + '"]'), function (x) {
+            return (x.type === 'checkbox' ? x.checked : true) && x.value === f.show_if.value;
+          });
+        }
+        shown[f.name] = ok;
+        var w = form.querySelector('[data-name="' + f.name + '"]');
+        w.hidden = !ok;
+        Array.prototype.forEach.call(w.querySelectorAll('input, select, textarea'), function (x) { x.disabled = !ok; });
+      });
+    }
+    form.addEventListener('change', applyRules);
+
     // Ô bẫy chống bot: ẩn khỏi người dùng và trình đọc màn hình
     form.appendChild(h('div', { className: 'pf-hp', 'aria-hidden': 'true' }, [
       h('label', { for: 'pf_website', text: 'Trang web (để trống)' }), h('input', { id: 'pf_website', type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off' }),
@@ -120,6 +138,7 @@
     var btn = h('button', { className: 'btn primary pf-submit', type: 'submit', text: 'Gửi' });
     form.appendChild(h('div', { className: 'pf-actions' }, [btn]));
     root.appendChild(form);
+    applyRules();
 
     function setErr(name, msg) {
       var w = form.querySelector('[data-name="' + name + '"]');
@@ -130,6 +149,7 @@
     function validate() {
       var first = null;
       cfg.fields.forEach(function (f) {
+        if (!shown[f.name]) { setErr(f.name, ''); return; }
         var msg = '';
         var els = form.querySelectorAll('[name="' + f.name + '"]');
         if (f.type === 'file') {
