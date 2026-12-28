@@ -10,6 +10,13 @@
     .\gate-mod.ps1 -Suites hrm -NodePort 8401 -RustPort 8402 -NodeControl   # ban doi chieu
     .\gate-mod.ps1 -Suites kpi,goals,dashboard -NodePort 8413 -RustPort 8414
 
+  CHAY MOI LAN MOT BO, DUNG DON NHIEU BO VAO MOT LUOT
+    Cac bo kiem KHONG doc lap voi nhau: bo chay truoc sua vai tro nguoi dung va lam
+    hong phep chon nguoi thu cua bo chay sau tren cung mot CSDL. Da do duoc 28/12:
+    chay 28 bo lien mot mach thi `hrm` chet voi "Thieu nguoi thu vai tro staff5",
+    nhung chay rieng tren CSDL sach thi `hrm` dat 275/0 tren Node. Moi lan goi script
+    nay tao mot CSDL tam moi, nen cu goi rieng tung bo thi so lieu moi dung.
+
   CACH DOC KET QUA
     Chay 2 lan: mot lan qua Rust, mot lan -NodeControl qua Node.
     Chi nhung ca Node DAT ma Rust HONG moi la LECH that cua ban port.
@@ -74,6 +81,20 @@ if (-not (Wait-Up "http://127.0.0.1:$NodePort/api/meta" $BootTimeoutSec 'Node'))
   $node | Stop-Process -Force -EA SilentlyContinue; exit 1
 }
 
+# ---- 1b. Bu du nhan vien thu cho personas(). PHAI chay o CA HAI che do va luon
+# nham vao NODE, de ban qua cong Rust va ban doi chieu Node co cung du lieu —
+# bu mot ben thoi thi so lieu het so sanh duoc. Ly do day du: xem dau tep
+# tests/contract/lib/prep-personas.mjs (bo gieo chi co 3 nguoi, bo kiem can 5).
+$env:QTDH_ADMIN_PW = $adminPw; $env:QTDH_DEFAULT_PW = $defPw; $env:QTDH_TEST_PW = $testPw
+$env:BASE = "http://127.0.0.1:$NodePort"
+Push-Location $Repo
+try { & node tests/contract/lib/prep-personas.mjs } finally { Pop-Location }
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "[gate] buoc chuan bi nguoi thu HONG — dung lai, vi chay tiep se ra so lieu sai"
+  $node | Stop-Process -Force -EA SilentlyContinue; exit 1
+}
+Remove-Item Env:BASE -EA SilentlyContinue
+
 $rust = $null
 $target = "http://127.0.0.1:$NodePort"
 if (-not $NodeControl) {
@@ -97,7 +118,6 @@ if (-not $NodeControl) {
 }
 
 # ---- 3. Chay bo doi chieu
-$env:QTDH_ADMIN_PW = $adminPw; $env:QTDH_DEFAULT_PW = $defPw; $env:QTDH_TEST_PW = $testPw
 $env:DB_PATH = (Join-Path $tmp 'app.db')   # cac buoc "db": true can bien nay
 Write-Host "[gate] ==== run.mjs $($Suites -join ' ') --base $target ===="
 Push-Location $Repo

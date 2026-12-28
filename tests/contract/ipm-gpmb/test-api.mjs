@@ -51,7 +51,11 @@ const uniq = Date.now().toString(36).slice(-5).toUpperCase();
 
 async function main() {
   const admin = new Client('admin');
-  await admin.login('admin', ADMIN_PW);
+  // Phai truyen NEWPW lam mat khau du phong: `lib/env.cjs` (rawLogin) doi mat khau admin
+  // sang QTDH_TEST_PW ngay lan dang nhap dau khi tai khoan con must_change_password. Nen
+  // ADMIN_PW chi con dung khi bo nay chay DAU TIEN; chay sau bat ky bo nao khac la hong
+  // voi "Ten dang nhap hoac mat khau khong dung". Loi co tren ca Node, khong phai do ban port.
+  await admin.login('admin', ADMIN_PW, NEWPW);
   const depts = (await admin.get('/api/directory/departments')).data;
   const dep = (code) => (depts.find((d) => d.code === code) || {}).id;
   // ---- Tài khoản thử
