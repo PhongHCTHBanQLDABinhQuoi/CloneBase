@@ -2,9 +2,13 @@
 <!--
   Đã đọc màn hình thật để dựng bản vẽ này:
   - web/src/views/OnboardingView.vue
-  - web/src/views/onboarding/onboardingShared.js, ProcessList.vue, ProcessDetail.vue
-  - web/src/views/onboarding/TemplateList.vue, TemplateDetail.vue, StartModal.vue, OnboardingImportModal.vue
-  - Lưu ý: Không CDN ngoài; dùng ngăn phông tự lưu; không dữ liệu cá nhân thật.
+  - web/src/views/onboarding/onboardingShared.js
+  - web/src/views/onboarding/ProcessList.vue, ProcessDetail.vue
+  - web/src/views/onboarding/TemplateList.vue, TemplateDetail.vue
+  - web/src/views/onboarding/StartModal.vue, OnboardingImportModal.vue
+  - web/src/views/onboarding/SelfFormModal.vue, ItemEditModal.vue
+  - web/src/views/onboarding/TemplateFormModal.vue, TemplateItemModal.vue, SettingsModal.vue
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
 -->
 <html lang="vi">
 <head>
@@ -12,113 +16,1170 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hội nhập – nghỉ việc — Mockup bql-platform</title>
   <style>
-    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-lg:14px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--focus-ring:0 0 0 3px rgba(3,105,161,.22);--backdrop:rgba(15,23,42,.45)}
-    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3);--backdrop:rgba(2,6,23,.65)}
-    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
-    button:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}.tabular{font-variant-numeric:tabular-nums}
-    .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh}
-    .brand-box{padding:0 8px 12px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
-    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
-    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
-    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
-    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:8px}
-    .tab-btn{min-height:44px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface);color:var(--ink-soft);font-size:13px;font-weight:600;cursor:pointer}
-    .tab-btn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:12px}
-    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600}
-    .badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.info{background:var(--info-soft);color:var(--info)}.badge.neutral{background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--border)}
-    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
-    table{width:100%;border-collapse:collapse;min-width:680px}
-    th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
-    th{background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:700}
-    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
-    .err-box{padding:16px;border-radius:var(--r);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
-    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
-    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, .12);
+      --brand-hover: rgba(255, 255, 255, .08);
+      --brand-active: rgba(255, 255, 255, .14);
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, .10);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, .22);
+      --backdrop: rgba(15, 23, 42, .45);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --surface-3: #334155;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, .16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, .16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, .16);
+      --danger: #f87171;
+      --danger-hover: #fca5a5;
+      --danger-soft: rgba(248, 113, 113, .16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, .16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, .3);
+      --backdrop: rgba(2, 6, 23, .65);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--ink-soft); }
+    .faint { color: var(--ink-faint); font-size: 12.5px; }
+    .ob-danger { color: var(--danger); font-weight: 600; }
+    .ob-ok { color: var(--ok); font-weight: 600; }
+    .ob-warn { color: var(--warn); font-weight: 600; }
+    .icon { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .icon.sm { width: 15px; height: 15px; }
+
+    /* Shell */
+    .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--brand-border); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; border-bottom: 1px solid var(--brand-border); margin-bottom: 6px; }
+    .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+    .brand-name { font-weight: 700; font-size: 14px; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--brand-ink-soft); padding: 10px 10px 4px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r-sm); color: var(--brand-ink-soft); font-size: 13.5px; min-height: 44px; border: 0; background: transparent; cursor: pointer; text-align: left; width: 100%; }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); text-decoration: none; }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); font-weight: 600; }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .topbar-title { font-weight: 700; font-size: 15px; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-demo { font-size: 11.5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+    .content { padding: 18px 20px 36px; max-width: 1400px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .page-head h1 { margin: 0; font-size: 22px; line-height: 1.25; }
+    .page-sub { color: var(--ink-soft); font-size: 13.5px; margin-top: 2px; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid transparent; font-weight: 600; font-size: 13.5px; cursor: pointer; background: var(--accent); color: var(--accent-ink); transition: background .15s; white-space: nowrap; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); border-color: transparent; }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.ok { background: var(--ok); color: #fff; }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.danger:hover { background: var(--danger-hover); }
+    .btn.sm { min-height: 44px; padding: 0 11px; font-size: 13px; }
+    .btn.active-toggle { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    /* State bar */
+    .state-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 12px; }
+    .state-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .tab-btn { min-height: 44px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .tab-btn:hover { color: var(--ink); background: var(--surface-2); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-count { font-size: 11.5px; padding: 1px 7px; border-radius: var(--r-pill); background: var(--surface-3); color: var(--ink-soft); }
+    .tab-btn.active .tab-count { background: var(--accent-soft); color: var(--accent); }
+
+    /* Cards & Tiles */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-1); }
+    .ob-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--sh-1); }
+    .stat-label { font-size: 12.5px; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; }
+    .stat-val { font-size: 26px; font-weight: 800; line-height: 1.15; }
+    .stat-sub { font-size: 12px; color: var(--ink-faint); }
+    .stat-tile.info .stat-val { color: var(--info); }
+    .stat-tile.ok .stat-val { color: var(--ok); }
+    .stat-tile.warn .stat-val { color: var(--warn); }
+
+    /* Filter bar */
+    .filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .input, .select, .textarea { min-height: 44px; padding: 8px 11px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-size: 13.5px; }
+    .input.search { flex: 1 1 240px; max-width: 360px; }
+    .select { min-width: 180px; }
+    .textarea { width: 100%; min-height: 76px; resize: vertical; }
+
+    /* Table */
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13.5px; }
+    th { background: var(--surface-2); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+    tbody tr { cursor: pointer; transition: background .12s; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .right { text-align: right; }
+
+    /* PersonChip & StatusChip */
+    .person { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 12px; flex-shrink: 0; }
+    .avatar.sm { width: 22px; height: 22px; font-size: 10.5px; }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .chip.info { background: var(--info-soft); color: var(--info); }
+    .chip.doing { background: var(--accent-soft); color: var(--accent); }
+    .chip.done { background: var(--ok-soft); color: var(--ok); }
+    .chip.warn { background: var(--warn-soft); color: var(--warn); }
+    .chip.danger { background: var(--danger-soft); color: var(--danger); }
+    .chip.todo, .chip.cancelled { background: var(--surface-3); color: var(--ink-soft); }
+
+    /* Progress bar */
+    .ob-bar { height: 7px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; margin-bottom: 4px; }
+    .ob-bar > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); }
+    .ob-bar.lg { height: 10px; flex: 1; margin: 0; }
+    .ob-progress { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+
+    /* Detail view */
+    .ob-head { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+    .ob-head h2 { margin: 0 0 2px; font-size: 19px; }
+    .ob-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
+    .ob-kv dt { font-size: 12px; color: var(--ink-faint); }
+    .ob-kv dd { margin: 2px 0 0; font-weight: 600; }
+    .ob-mile { display: flex; align-items: baseline; gap: 10px; margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 1px dashed var(--border-strong); }
+    .ob-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    .ob-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; }
+    .ob-item.ob-self { border-left: 4px solid var(--accent); }
+    .ob-struck { text-decoration: line-through; color: var(--ink-faint); }
+    .ob-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; color: var(--ink-soft); align-items: center; }
+    .ob-note { margin-top: 6px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--warn-soft); color: var(--warn); font-size: 13px; }
+    .ob-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; margin-top: 14px; align-items: start; }
+    .ob-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+    .comment-box { display: flex; flex-direction: column; gap: 10px; }
+    .comment-item { padding: 10px 12px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--border); }
+    .attach-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
+
+    /* States */
+    .skeleton-box { display: flex; flex-direction: column; gap: 10px; }
+    .skel { height: 18px; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .empty-box, .error-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r-lg); padding: 36px 20px; text-align: center; }
+    .error-box { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+    .empty-box h3, .error-box h3 { margin: 0 0 6px; font-size: 16px; }
+    .info-banner { padding: 10px 12px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--ink); border: 1px solid var(--border-strong); font-size: 13px; }
+    .warn-banner { padding: 10px 12px; border-radius: var(--r-sm); background: var(--warn-soft); color: var(--warn); font-size: 13px; }
+
+    /* Modals */
+    .modal-backdrop { position: fixed; inset: 0; background: var(--backdrop); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); width: 100%; max-width: 720px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: var(--sh-2); overflow: hidden; }
+    .modal.sm { max-width: 480px; }
+    .modal.lg { max-width: 820px; }
+    .modal-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-head h3 { margin: 0; font-size: 16.5px; }
+    .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; background: var(--surface-2); }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-group label { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+    .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .ob-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+    .check-row { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13.5px; }
+    .check-row input[type="checkbox"] { width: 18px; height: 18px; }
+    .ob-preview { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .ob-preview li { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 80; background: var(--brand); color: var(--brand-ink); padding: 12px 16px; border-radius: var(--r); box-shadow: var(--sh-2); font-weight: 600; font-size: 13.5px; }
+
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; overflow-x: auto; padding: 10px; align-items: center; }
+      .brand { border-bottom: 0; margin-bottom: 0; padding: 0 10px 0 0; }
+      .nav-label { display: none; }
+      .nav-item { width: auto; white-space: nowrap; }
+      .ob-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ob-cols { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .field-row, .ob-checks, .ob-tiles { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Hội nhập</div></div>
-    <button type="button" class="nav-item active" data-go="processes">Quy trình</button>
-    <button type="button" class="nav-item" data-go="templates">Mẫu quy trình</button>
-    <a class="nav-item" href="index.html">Mục lục Mockup</a>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <div><h1>Hội nhập – nghỉ việc</h1><div class="sub">Quy trình tiếp nhận nhân sự mới và thủ tục nghỉ việc, chuyển công tác</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn secondary" data-msg="Mở Nhập Excel (mô phỏng)">Nhập Excel</button>
-        <button type="button" class="btn" data-msg="Mở hộp Khởi tạo quy trình (mô phỏng)">Khởi tạo quy trình</button>
-        <button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button>
-      </div>
-    </header>
-    <main class="wrap">
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab-btn active" role="tab" data-tab="processes">Quy trình</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="templates">Mẫu quy trình</button>
-      </div>
-      <div class="d1-bar">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="faint" style="font-weight:700">Trạng thái:</span>
-          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
-          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
-          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
-          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ">
+      <div class="brand">
+        <div class="brand-mark">BQ</div>
+        <div>
+          <div class="brand-name">bql-platform</div>
+          <div class="brand-sub">Bản vẽ giao diện</div>
         </div>
-        <span class="faint">Khớp OnboardingView.vue · 2 thẻ Quy trình &amp; Mẫu quy trình</span>
       </div>
+      <div class="nav-label">Nhân sự &amp; Tổ chức</div>
+      <button type="button" class="nav-item active" data-nav="processes">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
+        Hội nhập – nghỉ việc
+      </button>
+      <a class="nav-item" href="training.html">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        Đào tạo
+      </a>
+      <a class="nav-item" href="recruit.html">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+        Tuyển dụng
+      </a>
+      <a class="nav-item" href="timeoff.html">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Nghỉ phép
+      </a>
+      <div class="nav-label">Khác</div>
+      <a class="nav-item" href="dashboard.html">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        Bảng điều hành
+      </a>
+    </aside>
 
-      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:40%"></div><div class="skel" style="width:100%"></div></div>
-      <div id="d1-empty" class="empty-box hidden"><strong>Chưa có quy trình hội nhập / nghỉ việc nào</strong><div class="faint" style="margin:6px 0 12px">Bấm Khởi tạo quy trình để bắt đầu.</div><button type="button" class="btn secondary" id="btnReset">Tải lại</button></div>
-      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được danh sách quy trình.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="topbar-title">Hội nhập – nghỉ việc</span>
+          <span class="pill-demo">Dữ liệu mẫu (không PII)</span>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn secondary sm" id="btnQuickSelfForm">Xem trước Biểu mẫu cá nhân</button>
+          <button type="button" class="btn secondary sm" id="btnTheme" aria-pressed="false">Chế độ tối</button>
+        </div>
+      </header>
 
-      <div id="d1-ready">
-        <section data-panel="processes" class="card">
-          <div class="table-wrap"><table><thead><tr><th>Nhân sự (mẫu)</th><th>Loại quy trình</th><th>Ngày bắt đầu</th><th>Tiến độ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-            <tbody>
-              <tr><td>Nguyễn Văn A</td><td>Tiếp nhận viên chức mới</td><td class="tabular">02/01/2027</td><td class="tabular">4 / 8 mục</td><td><span class="badge info">Đang thực hiện</span></td><td><button type="button" class="btn secondary" data-msg="Mở chi tiết quy trình (mô phỏng)">Chi tiết</button></td></tr>
-              <tr><td>Trần Thị B</td><td>Bàn giao chuyển công tác</td><td class="tabular">15/01/2027</td><td class="tabular">0 / 6 mục</td><td><span class="badge neutral">Đang chờ</span></td><td><button type="button" class="btn secondary" data-msg="Mở chi tiết quy trình (mô phỏng)">Chi tiết</button></td></tr>
-            </tbody>
-          </table></div>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1>Hội nhập – nghỉ việc</h1>
+            <div class="page-sub">Quy trình tiếp nhận nhân sự mới và thủ tục nghỉ việc, chuyển công tác</div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn secondary" id="btnOpenImport">
+              <svg class="icon sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Nhập Excel
+            </button>
+            <button type="button" class="btn" id="btnOpenStart">
+              <svg class="icon sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Khởi tạo quy trình
+            </button>
+          </div>
+        </div>
+
+        <!-- D1 state switcher -->
+        <div class="state-bar" role="region" aria-label="Chuyển trạng thái hiển thị">
+          <div class="faint">Trạng thái bản vẽ (D1):</div>
+          <div class="state-group">
+            <button type="button" class="btn ghost active-toggle" data-d1="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-d1="error">Lỗi</button>
+          </div>
+        </div>
+
+        <!-- Primary SubNav -->
+        <nav class="tabs" role="tablist" aria-label="Phân mục hội nhập">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="processes">Quy trình <span class="tab-count">6 (mẫu)</span></button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="templates">Mẫu quy trình <span class="tab-count">5 (mẫu)</span></button>
+        </nav>
+
+        <!-- Global D1 Loading / Error / Empty -->
+        <div id="state-loading" class="card skeleton-box hidden" aria-busy="true">
+          <div class="skel" style="width:32%;height:24px"></div>
+          <div class="skel" style="width:100%;height:60px"></div>
+          <div class="skel" style="width:100%;height:42px"></div>
+          <div class="skel" style="width:100%;height:42px"></div>
+          <div class="skel" style="width:85%;height:42px"></div>
+        </div>
+
+        <div id="state-error" class="error-box hidden" role="alert">
+          <h3>Không tải được dữ liệu hội nhập</h3>
+          <p style="margin:0 0 14px">Kết nối máy chủ gặp sự cố tạm thời (mô phỏng lỗi). Vui lòng thử lại.</p>
+          <button type="button" class="btn danger" id="btnRetry">Tải lại</button>
+        </div>
+
+        <div id="state-empty" class="empty-box hidden">
+          <h3 id="emptyTitle">Chưa có quy trình phù hợp</h3>
+          <p class="muted" id="emptyDesc" style="margin:0 0 14px">Bấm Khởi tạo quy trình hoặc Nhập Excel để bắt đầu.</p>
+          <button type="button" class="btn secondary" id="btnEmptyReset">Tải lại</button>
+        </div>
+
+        <!-- TAB 1: QUY TRÌNH -->
+        <section id="panel-processes" data-panel="processes">
+          <!-- Process List View -->
+          <div id="processListView" style="display:flex;flex-direction:column;gap:14px">
+            <div class="ob-tiles">
+              <div class="stat-tile">
+                <span class="stat-label"><svg class="icon sm" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>Đang thực hiện</span>
+                <span class="stat-val tabular">4</span>
+                <span class="stat-sub">Số liệu (mẫu)</span>
+              </div>
+              <div class="stat-tile info">
+                <span class="stat-label"><svg class="icon sm" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tôi phụ trách đầu mục</span>
+                <span class="stat-val tabular">3</span>
+                <span class="stat-sub">Số liệu (mẫu)</span>
+              </div>
+              <div class="stat-tile ok">
+                <span class="stat-label"><svg class="icon sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Quy trình của tôi</span>
+                <span class="stat-val tabular">1</span>
+                <span class="stat-sub">Số liệu (mẫu)</span>
+              </div>
+              <div class="stat-tile warn">
+                <span class="stat-label"><svg class="icon sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Nhân sự tôi quản lý</span>
+                <span class="stat-val tabular">2</span>
+                <span class="stat-sub">Số liệu (mẫu)</span>
+              </div>
+            </div>
+
+            <nav class="tabs" aria-label="Phạm vi quy trình">
+              <button type="button" class="tab-btn active" data-scope="all">Tất cả <span class="tab-count">6</span></button>
+              <button type="button" class="tab-btn" data-scope="mine">Đầu mục tôi phụ trách <span class="tab-count">3</span></button>
+              <button type="button" class="tab-btn" data-scope="me">Của tôi <span class="tab-count">1</span></button>
+              <button type="button" class="tab-btn" data-scope="team">Nhân sự tôi quản lý <span class="tab-count">2</span></button>
+            </nav>
+
+            <div class="filter-bar">
+              <input type="search" class="input search" id="procSearch" placeholder="Tìm theo tên nhân sự, mẫu quy trình..." aria-label="Tìm theo tên nhân sự, mẫu quy trình" />
+              <select class="select" id="procKind" aria-label="Loại quy trình">
+                <option value="">Hội nhập và nghỉ việc</option>
+                <option value="onboard">Hội nhập</option>
+                <option value="offboard">Nghỉ việc</option>
+              </select>
+              <select class="select" id="procStatus" aria-label="Trạng thái">
+                <option value="any">Mọi trạng thái</option>
+                <option value="active">Đang thực hiện</option>
+                <option value="done">Hoàn thành</option>
+                <option value="cancelled">Đã hủy</option>
+              </select>
+              <span class="faint tabular" id="procCount">6 quy trình</span>
+              <button type="button" class="btn ghost sm" id="btnExportCsv">
+                <svg class="icon sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                CSV
+              </button>
+            </div>
+
+            <div id="procScopeEmpty" class="empty-box hidden">
+              <h3 id="procScopeEmptyTitle">Chưa có quy trình phù hợp</h3>
+              <p class="muted" id="procScopeEmptyDesc" style="margin:0">Thử thay đổi bộ lọc hoặc chuyển sang phạm vi khác.</p>
+            </div>
+
+            <div class="table-wrap" id="procTableWrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nhân sự</th>
+                    <th>Loại</th>
+                    <th>Mẫu quy trình</th>
+                    <th>Bắt đầu</th>
+                    <th>Hạn dự kiến</th>
+                    <th>Tiến độ</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody id="procTbody"></tbody>
+              </table>
+            </div>
+            <div class="faint">Nhấn vào một dòng để mở màn hình chi tiết quy trình (ProcessDetail).</div>
+          </div>
+
+          <!-- Process Detail View (ProcessDetail.vue) -->
+          <div id="processDetailView" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+            <div>
+              <button type="button" class="btn ghost sm" id="btnBackToProcList">
+                <svg class="icon sm" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                Danh sách quy trình
+              </button>
+            </div>
+
+            <section class="card">
+              <div class="ob-head">
+                <div>
+                  <h2 id="pdTitle">Hội nhập: Nguyễn Văn A</h2>
+                  <div class="faint" id="pdSub">Hội nhập nhân sự mới khối dự án (mẫu) · khởi tạo bởi Trần Thị B</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                    <span class="chip doing" id="pdStatusChip">Đang thực hiện</span>
+                    <span class="chip danger" id="pdOverdueChip">1 đầu mục quá hạn</span>
+                  </div>
+                </div>
+                <div class="actions">
+                  <button type="button" class="btn ghost sm" id="btnPdReload">
+                    <svg class="icon sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    Tải lại
+                  </button>
+                  <button type="button" class="btn sm" id="btnPdAddItem">
+                    <svg class="icon sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Thêm đầu mục
+                  </button>
+                  <button type="button" class="btn secondary sm" id="btnPdNote">Ghi chú</button>
+                  <button type="button" class="btn secondary sm" id="btnPdProbation">Hạn thử việc</button>
+                  <button type="button" class="btn danger sm" id="btnPdCancel">Hủy quy trình</button>
+                </div>
+              </div>
+
+              <div class="ob-progress">
+                <div class="ob-bar lg"><span id="pdBar" style="width:57%"></span></div>
+                <b class="tabular" id="pdPct">57%</b>
+              </div>
+              <div class="faint" style="margin-top:6px" id="pdProgressText">
+                Hoàn thành 4/7 đầu mục, còn 3 chưa xong. Đầu mục có công việc liên kết tự hoàn thành khi công việc được báo cáo kết quả, duyệt hoàn thành.
+              </div>
+
+              <dl class="ob-kv">
+                <div><dt>Nhân sự</dt><dd id="pdEmp">Nguyễn Văn A</dd></div>
+                <div><dt>Phòng</dt><dd id="pdDept">Phòng Quản lý dự án 1</dd></div>
+                <div><dt>Chức danh</dt><dd>Chuyên viên kỹ thuật (mẫu)</dd></div>
+                <div><dt>Quản lý trực tiếp</dt><dd>Trần Thị B</dd></div>
+                <div><dt>Bắt đầu</dt><dd class="tabular" id="pdStart">02/01/2027</dd></div>
+                <div><dt>Hạn dự kiến</dt><dd class="tabular" id="pdEnd">02/02/2027</dd></div>
+                <div><dt>Hết thử việc</dt><dd class="tabular">02/03/2027</dd></div>
+              </dl>
+            </section>
+
+            <h3 style="margin:6px 0 0;font-size:15.5px">Đầu mục (<span id="pdItemCount">6</span>)</h3>
+
+            <ol class="ob-items" id="pdItemsList"></ol>
+
+            <div class="ob-cols">
+              <section class="card">
+                <h3 style="margin:0 0 12px;font-size:15px">Trao đổi</h3>
+                <div class="comment-box">
+                  <div class="comment-item">
+                    <div><strong>Trần Thị B</strong> <span class="faint">· 03/01/2027 09:15</span></div>
+                    <div>Đã bàn giao máy tính và tạo tài khoản thư điện tử nội bộ.</div>
+                  </div>
+                  <div class="comment-item">
+                    <div><strong>Nguyễn Văn A</strong> <span class="faint">· 04/01/2027 14:20</span></div>
+                    <div>Em đã đọc nội quy cơ quan và đang hoàn thiện biểu mẫu thông tin cá nhân.</div>
+                  </div>
+                  <textarea class="textarea" id="commentInput" placeholder="Nhập nội dung trao đổi..."></textarea>
+                  <div style="display:flex;justify-content:flex-end">
+                    <button type="button" class="btn secondary sm" id="btnSendComment">Gửi bình luận</button>
+                  </div>
+                </div>
+              </section>
+
+              <div style="display:flex;flex-direction:column;gap:14px">
+                <section class="card">
+                  <h3 style="margin:0 0 10px;font-size:15px">Hồ sơ, biên bản kèm theo</h3>
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    <div class="attach-item">
+                      <div><strong>QD-tiep-nhan-mau.pdf</strong><div class="faint">214 KB · 02/01/2027</div></div>
+                      <button type="button" class="btn ghost sm" onclick="toast('Đã mở bản xem trước tệp (mẫu)')">Xem</button>
+                    </div>
+                    <div class="attach-item">
+                      <div><strong>Bien-ban-ban-giao-thiet-bi.pdf</strong><div class="faint">128 KB · 03/01/2027</div></div>
+                      <button type="button" class="btn ghost sm" onclick="toast('Đã mở bản xem trước tệp (mẫu)')">Xem</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="card">
+                  <h3 style="margin:0 0 10px;font-size:15px">Lịch sử</h3>
+                  <ul class="ob-history">
+                    <li><div><strong>Trần Thị B</strong> đã hoàn thành đầu mục Cấp phát thiết bị</div><div class="faint tabular">03/01/2027 16:40</div></li>
+                    <li><div><strong>Nguyễn Văn A</strong> đã xác nhận đọc Nội quy cơ quan</div><div class="faint tabular">03/01/2027 10:12</div></li>
+                    <li><div><strong>Trần Thị B</strong> khởi tạo quy trình hội nhập</div><div class="faint tabular">02/01/2027 08:30</div></li>
+                  </ul>
+                </section>
+              </div>
+            </div>
+          </div>
         </section>
 
-        <section data-panel="templates" class="card hidden">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-size:16px">Mẫu quy trình</h2><button type="button" class="btn" data-msg="Thêm mẫu quy trình (mô phỏng)">Thêm mẫu</button></div>
-          <div class="table-wrap"><table><thead><tr><th>Tên mẫu</th><th>Số đầu mục</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
-            <tbody>
-              <tr><td><strong>Tiếp nhận viên chức mới (mẫu)</strong></td><td class="tabular">8 mục</td><td>Gồm đọc &amp; xác nhận quy chế, điền biểu mẫu</td><td><button type="button" class="btn secondary" data-msg="Mở chi tiết mẫu (mô phỏng)">Sửa</button></td></tr>
-              <tr><td><strong>Thủ tục nghỉ việc / chuyển công tác (mẫu)</strong></td><td class="tabular">6 mục</td><td>Gồm bàn giao hồ sơ, tài sản, tài khoản</td><td><button type="button" class="btn secondary" data-msg="Mở chi tiết mẫu (mô phỏng)">Sửa</button></td></tr>
-            </tbody>
-          </table></div>
+        <!-- TAB 2: MẪU QUY TRÌNH -->
+        <section id="panel-templates" data-panel="templates" class="hidden">
+          <!-- Template List View -->
+          <div id="templateListView" style="display:flex;flex-direction:column;gap:14px">
+            <div class="filter-bar">
+              <input type="search" class="input search" id="tplSearch" placeholder="Tìm mẫu quy trình..." aria-label="Tìm mẫu quy trình" />
+              <select class="select" id="tplKind" aria-label="Loại quy trình">
+                <option value="">Mọi loại</option>
+                <option value="onboard">Hội nhập</option>
+                <option value="offboard">Nghỉ việc</option>
+              </select>
+              <button type="button" class="btn secondary sm" id="btnOpenSettings">
+                <svg class="icon sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Cấu hình
+              </button>
+              <button type="button" class="btn secondary sm" id="btnRemindProbation">
+                <svg class="icon sm" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                Nhắc hết thử việc
+              </button>
+              <button type="button" class="btn sm" id="btnAddTemplate">
+                <svg class="icon sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Thêm mẫu
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mẫu quy trình</th>
+                    <th>Loại</th>
+                    <th class="right">Đầu mục</th>
+                    <th class="right">Đã dùng</th>
+                    <th>Tình trạng</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="tplTbody"></tbody>
+              </table>
+            </div>
+            <div class="faint">Nhấn vào một dòng mẫu quy trình để xem và sắp xếp danh sách đầu mục (TemplateDetail).</div>
+          </div>
+
+          <!-- Template Detail View (TemplateDetail.vue) -->
+          <div id="templateDetailView" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+            <div>
+              <button type="button" class="btn ghost sm" id="btnBackToTplList">
+                <svg class="icon sm" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                Danh sách mẫu
+              </button>
+            </div>
+            <section class="card ob-head">
+              <div>
+                <h2 id="tdName">Hội nhập nhân sự mới khối dự án (mẫu)</h2>
+                <div class="faint" id="tdMeta">Hội nhập · 5 đầu mục</div>
+                <div style="margin-top:8px"><span class="chip done" id="tdActive">Đang áp dụng</span></div>
+                <p class="muted" style="margin:8px 0 0" id="tdDesc">Áp dụng cho chuyên viên, kỹ sư tiếp nhận mới tại các phòng quản lý dự án.</p>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn secondary sm" id="btnTdEdit">Sửa mẫu</button>
+                <button type="button" class="btn sm" id="btnTdAddItem">
+                  <svg class="icon sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Thêm đầu mục
+                </button>
+              </div>
+            </section>
+            <ol class="ob-items" id="tdItemsList"></ol>
+          </div>
         </section>
-      </div>
-    </main>
+      </main>
+    </div>
   </div>
-</div>
-<div id="toast" class="toast hidden" role="status"></div>
-<script>
-  (function(){
-    var tEl=document.getElementById('toast');
-    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
-    function switchTab(k){ document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active',b.dataset.tab===k); }); document.querySelectorAll('.nav-item[data-go]').forEach(function(b){ b.classList.toggle('active',b.dataset.go===k); }); document.querySelectorAll('[data-panel]').forEach(function(p){ p.classList.toggle('hidden',p.dataset.panel!==k); }); }
-    document.querySelectorAll('.tab-btn').forEach(function(b){ b.onclick=function(){ switchTab(b.dataset.tab); }; });
-    document.querySelectorAll('.nav-item[data-go]').forEach(function(b){ b.onclick=function(){ switchTab(b.dataset.go); }; });
-    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ var st=b.dataset.d1; document.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active',x.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }; });
-    document.getElementById('btnRetry').onclick=document.getElementById('btnReset').onclick=function(){ document.querySelector('[data-d1="ready"]').click(); toast('Đã tải lại'); };
-    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(){ toast(b.dataset.msg); }; });
-    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
-  })();
-</script>
+
+  <!-- MODAL 1: StartModal.vue -->
+  <div id="startModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="startModalTitle">
+    <div class="modal lg">
+      <div class="modal-head">
+        <h3 id="startModalTitle">Khởi tạo quy trình hội nhập, nghỉ việc</h3>
+        <button type="button" class="btn ghost sm" data-close="startModal" aria-label="Đóng">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="stTemplate">Mẫu quy trình *</label>
+          <select class="select" id="stTemplate">
+            <option value="1">Hội nhập: Hội nhập nhân sự mới khối dự án (mẫu) (7 đầu mục)</option>
+            <option value="2">Hội nhập: Hội nhập chuyên viên văn phòng (mẫu) (5 đầu mục)</option>
+            <option value="3">Nghỉ việc: Thủ tục nghỉ việc, bàn giao chuẩn (mẫu) (6 đầu mục)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="stEmp">Nhân sự *</label>
+          <select class="select" id="stEmp">
+            <option>Nguyễn Văn A — Phòng Quản lý dự án 1</option>
+            <option>Trần Thị B — Phòng HCTH</option>
+            <option>Lê Văn C — Phòng Kế hoạch - Tài chính</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label for="stStart">Ngày bắt đầu *</label>
+            <input type="date" class="input" id="stStart" value="2027-01-15" />
+            <div class="faint">Hội nhập: ngày nhận việc. Nghỉ việc: ngày nhận đơn hoặc ngày có quyết định.</div>
+          </div>
+          <div class="field-group">
+            <label for="stProb">Ngày hết thử việc</label>
+            <input type="date" class="input" id="stProb" value="2027-03-15" />
+            <div class="faint">Hệ thống nhắc quản lý và Phòng HCTH trước ngày này.</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="stNote">Ghi chú</label>
+          <textarea class="textarea" id="stNote" placeholder="Ghi chú thêm cho các bộ phận phối hợp..."></textarea>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px">
+          <b>5 đầu mục (xem trước mẫu)</b>
+          <span class="ob-danger">1 đầu mục chưa xác định người phụ trách</span>
+        </div>
+        <ul class="ob-preview">
+          <li><div><b>1. Cấp phát máy tính, thẻ ra vào</b><div class="faint">Vai trò: Hành chính · Hạn 16/01/2027</div></div><span class="chip info">Trần Thị B</span></li>
+          <li><div><b>2. Tạo tài khoản hệ thống, thư điện tử nội bộ</b><div class="faint">Vai trò: Quản trị · Hạn 15/01/2027</div></div><span class="chip info">Lê Văn C</span></li>
+          <li><div><b>3. Đọc và xác nhận Nội quy cơ quan</b><div class="faint">Người mới đọc, xác nhận · Hạn 18/01/2027</div></div><span class="faint">Chính người mới</span></li>
+          <li><div><b>4. Khai báo thông tin cá nhân</b><div class="faint">Người mới điền biểu mẫu · Hạn 20/01/2027</div></div><span class="faint">Chính người mới</span></li>
+          <li><div><b>5. Hướng dẫn quy trình dự án tuần đầu</b><div class="faint">Quản lý trực tiếp · Hạn 22/01/2027</div></div><span class="chip danger">Chưa xác định</span></li>
+        </ul>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" data-close="startModal">Hủy</button>
+        <button type="button" class="btn" id="btnSubmitStart">Khởi tạo, giao việc</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: OnboardingImportModal.vue -->
+  <div id="importModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="importModalTitle">Nhập hội nhập hàng loạt từ Excel</h3>
+        <button type="button" class="btn ghost sm" data-close="importModal">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="margin:0">Tải tệp mẫu, điền mỗi người một dòng rồi chọn tệp để xem trước. Chỉ các dòng hợp lệ được khởi tạo.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn secondary sm" onclick="toast('Đã tải tệp mẫu Excel (mẫu)')">Tải tệp mẫu</button>
+          <input type="file" accept=".xlsx" aria-label="Tệp Excel cần nhập" />
+        </div>
+        <div class="info-banner"><b>2</b> dòng hợp lệ / 3 dòng (xem trước mẫu)</div>
+        <ul class="ob-preview">
+          <li><div><span class="faint">Dòng 2</span> <b>Nguyễn Văn A</b> · Hội nhập nhân sự mới</div><span class="ob-ok">— hợp lệ</span></li>
+          <li><div><span class="faint">Dòng 3</span> <b>Phạm Thị D</b> · Hội nhập chuyên viên văn phòng</div><span class="ob-ok">— hợp lệ</span></li>
+          <li><div><span class="faint">Dòng 4</span> <b>Võ Văn X</b> · Mẫu không tồn tại</div><span class="ob-danger">— không tìm thấy mẫu</span></li>
+        </ul>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" data-close="importModal">Đóng</button>
+        <button type="button" class="btn" id="btnCommitImport">Khởi tạo dòng hợp lệ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: SelfFormModal.vue -->
+  <div id="selfFormModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="selfFormTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="selfFormTitle">Thông tin cá nhân</h3>
+        <button type="button" class="btn ghost sm" data-close="selfFormModal">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="margin:0">Thông tin được gửi Phòng HCTH duyệt trước khi cập nhật vào Hồ sơ nhân sự.</p>
+        <div class="info-banner">Dữ liệu nhạy cảm (số CCCD, BHXH, mã số thuế, tài khoản ngân hàng) chỉ bạn và Phòng HCTH xem được.</div>
+        <h4 style="margin:4px 0 0;font-size:13.5px;color:var(--ink-soft)">Cá nhân, liên hệ</h4>
+        <div class="field-row">
+          <div class="field-group"><label>Nơi sinh</label><input class="input" placeholder="Nhập nơi sinh (mẫu)" /></div>
+          <div class="field-group"><label>Quê quán</label><input class="input" placeholder="Nhập quê quán (mẫu)" /></div>
+          <div class="field-group"><label>Người liên hệ khẩn cấp</label><input class="input" placeholder="Ví dụ: Nguyễn Văn B" /></div>
+          <div class="field-group"><label>Điện thoại khẩn cấp</label><input class="input" placeholder="0900000xxx" /></div>
+        </div>
+        <h4 style="margin:6px 0 0;font-size:13.5px;color:var(--ink-soft)">Giấy tờ tùy thân, BHXH, thuế, ngân hàng</h4>
+        <div class="field-row">
+          <div class="field-group"><label>Số CCCD <span class="faint">(bảo mật)</span></label><input class="input" placeholder="Để trống trong bản mẫu" /></div>
+          <div class="field-group"><label>Số BHXH <span class="faint">(bảo mật)</span></label><input class="input" placeholder="Để trống trong bản mẫu" /></div>
+          <div class="field-group"><label>Mã số thuế <span class="faint">(bảo mật)</span></label><input class="input" placeholder="Để trống trong bản mẫu" /></div>
+          <div class="field-group"><label>Số tài khoản ngân hàng <span class="faint">(bảo mật)</span></label><input class="input" placeholder="Để trống trong bản mẫu" /></div>
+        </div>
+        <h4 style="margin:6px 0 0;font-size:13.5px;color:var(--ink-soft)">Trình độ</h4>
+        <div class="field-row">
+          <div class="field-group"><label>Trình độ học vấn</label><input class="input" value="Đại học (mẫu)" /></div>
+          <div class="field-group"><label>Chuyên ngành</label><input class="input" value="Kỹ thuật xây dựng (mẫu)" /></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" data-close="selfFormModal">Đóng</button>
+        <button type="button" class="btn" id="btnSubmitSelfForm">Gửi Phòng HCTH</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: ItemEditModal.vue -->
+  <div id="itemEditModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="itemEditTitle">
+    <div class="modal sm">
+      <div class="modal-head">
+        <h3 id="itemEditTitle">Thêm đầu mục phát sinh</h3>
+        <button type="button" class="btn ghost sm" data-close="itemEditModal">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group"><label>Nội dung đầu mục *</label><input class="input" id="ieTitle" placeholder="Ví dụ: Bàn giao hồ sơ công trình..." /></div>
+        <div class="field-group"><label>Hướng dẫn</label><textarea class="textarea" id="ieDesc"></textarea></div>
+        <div class="field-group"><label>Người phụ trách</label>
+          <select class="select"><option>Trần Thị B — Phòng HCTH</option><option>Lê Văn C — Phòng KH-TC</option><option>Chưa xác định</option></select>
+        </div>
+        <div class="field-group"><label>Hạn *</label><input type="date" class="input" value="2027-01-20" /></div>
+        <label class="check-row"><input type="checkbox" /> Người khởi tạo duyệt kết quả công việc</label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" data-close="itemEditModal">Hủy</button>
+        <button type="button" class="btn" id="btnSaveItemEdit">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: TemplateFormModal.vue -->
+  <div id="tplFormModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tplFormTitle">
+    <div class="modal sm">
+      <div class="modal-head">
+        <h3 id="tplFormTitle">Thêm mẫu quy trình</h3>
+        <button type="button" class="btn ghost sm" data-close="tplFormModal">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group"><label>Loại quy trình *</label>
+          <select class="select"><option>Hội nhập</option><option>Nghỉ việc</option></select>
+        </div>
+        <div class="field-group"><label>Tên mẫu *</label><input class="input" id="tfName" placeholder="Nhập tên mẫu quy trình..." /></div>
+        <div class="field-group"><label>Phạm vi áp dụng, hướng dẫn</label><textarea class="textarea"></textarea></div>
+        <label class="check-row"><input type="checkbox" checked /> Đang áp dụng (hiện khi khởi tạo quy trình)</label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" data-close="tplFormModal">Hủy</button>
+        <button type="button" class="btn" id="btnSaveTplForm">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: TemplateItemModal.vue -->
+  <div id="tplItemModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tplItemTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="tplItemTitle">Thêm đầu mục mẫu</h3>
+        <button type="button" class="btn ghost sm" data-close="tplItemModal">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group"><label>Loại đầu mục *</label>
+          <select class="select" id="tiKind">
+            <option value="task">Giao công việc</option>
+            <option value="read_ack">Người mới đọc, xác nhận</option>
+            <option value="form">Người mới điền biểu mẫu</option>
+          </select>
+        </div>
+        <div class="field-group"><label>Nội dung đầu mục *</label><input class="input" placeholder="Ví dụ: Bàn giao thẻ ra vào và tài liệu nội bộ" /></div>
+        <div class="field-group"><label>Hướng dẫn thực hiện</label><textarea class="textarea"></textarea></div>
+        <div class="field-row">
+          <div class="field-group"><label>Người phụ trách *</label>
+            <select class="select"><option>Vai trò</option><option>Quản lý trực tiếp</option><option>Người cụ thể</option></select>
+          </div>
+          <div class="field-group"><label>Hạn (số ngày làm việc sau ngày bắt đầu)</label><input type="number" class="input" value="3" min="0" max="365" /></div>
+        </div>
+        <label class="check-row"><input type="checkbox" /> Người khởi tạo duyệt kết quả công việc trước khi hoàn thành</label>
+        <div class="field-group">
+          <label>Thông tin người mới cần khai báo (nếu chọn Điền biểu mẫu)</label>
+          <div class="ob-checks">
+            <label class="check-row"><input type="checkbox" checked /> Nơi sinh</label>
+            <label class="check-row"><input type="checkbox" checked /> Địa chỉ thường trú</label>
+            <label class="check-row"><input type="checkbox" checked /> Người liên hệ khẩn cấp</label>
+            <label class="check-row"><input type="checkbox" /> Trình độ học vấn</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" data-close="tplItemModal">Hủy</button>
+        <button type="button" class="btn" id="btnSaveTplItem">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: SettingsModal.vue -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal sm">
+      <div class="modal-head">
+        <h3 id="settingsTitle">Cấu hình hội nhập</h3>
+        <button type="button" class="btn ghost sm" data-close="settingsModal">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label for="cfgDays">Nhắc trước ngày hết thử việc (ngày)</label>
+          <input type="number" class="input" id="cfgDays" value="7" min="1" max="90" />
+        </div>
+        <div class="field-group">
+          <label for="cfgTpl">Mẫu hội nhập mặc định (khi Tuyển dụng khởi tạo cho người trúng tuyển)</label>
+          <select class="select" id="cfgTpl">
+            <option>Hội nhập nhân sự mới khối dự án (mẫu)</option>
+            <option>Hội nhập chuyên viên văn phòng (mẫu)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" data-close="settingsModal">Hủy</button>
+        <button type="button" class="btn" id="btnSaveSettings">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script>
+    const PROCESSES = [
+      { id: 1, name: 'Nguyễn Văn A', dept: 'Phòng QLDA 1', kind: 'onboard', kindLabel: 'Hội nhập', template: 'Hội nhập nhân sự mới khối dự án (mẫu)', start: '02/01/2027', end: '02/02/2027', pct: 57, done: 4, total: 7, overdue: 1, status: 'active', statusLabel: 'Đang thực hiện', tone: 'doing', scope: ['all', 'mine', 'team'] },
+      { id: 2, name: 'Trần Thị B', dept: 'Phòng HCTH', kind: 'onboard', kindLabel: 'Hội nhập', template: 'Hội nhập chuyên viên văn phòng (mẫu)', start: '05/01/2027', end: '05/02/2027', pct: 40, done: 2, total: 5, overdue: 0, status: 'active', statusLabel: 'Đang thực hiện', tone: 'doing', scope: ['all', 'me'] },
+      { id: 3, name: 'Lê Văn C', dept: 'Phòng KH-TC', kind: 'offboard', kindLabel: 'Nghỉ việc', template: 'Thủ tục nghỉ việc, bàn giao chuẩn (mẫu)', start: '10/01/2027', end: '31/01/2027', pct: 67, done: 4, total: 6, overdue: 0, status: 'active', statusLabel: 'Đang thực hiện', tone: 'doing', scope: ['all', 'mine', 'team'] },
+      { id: 4, name: 'Phạm Thị D', dept: 'Phòng QLDA 2', kind: 'onboard', kindLabel: 'Hội nhập', template: 'Hội nhập nhân sự mới khối dự án (mẫu)', start: '15/12/2026', end: '15/01/2027', pct: 100, done: 7, total: 7, overdue: 0, status: 'done', statusLabel: 'Hoàn thành', tone: 'done', scope: ['all'] },
+      { id: 5, name: 'Hoàng Văn E', dept: 'Phòng Kỹ thuật', kind: 'offboard', kindLabel: 'Nghỉ việc', template: 'Thủ tục nghỉ việc, bàn giao chuẩn (mẫu)', start: '20/12/2026', end: '10/01/2027', pct: 33, done: 2, total: 6, overdue: 2, status: 'active', statusLabel: 'Đang thực hiện', tone: 'doing', scope: ['all', 'mine'] },
+      { id: 6, name: 'Võ Thị F', dept: 'Phòng HCTH', kind: 'onboard', kindLabel: 'Hội nhập', template: 'Hội nhập chuyên viên văn phòng (mẫu)', start: '01/12/2026', end: '31/12/2026', pct: 20, done: 1, total: 5, overdue: 0, status: 'cancelled', statusLabel: 'Đã hủy', tone: 'cancelled', scope: ['all'] }
+    ];
+
+    const PROCESS_ITEMS = [
+      { id: 101, mile: 'Mốc T+1 · ngày đầu', title: 'Cấp phát máy tính, thẻ ra vào', desc: 'Lập biên bản bàn giao thiết bị và kích hoạt thẻ.', owner: 'Trần Thị B', due: '02/01/2027', status: 'done', statusLabel: 'Hoàn thành', tone: 'done', kind: 'task', task: 'Công việc #204 · Hoàn thành' },
+      { id: 102, mile: 'Mốc T+1 · ngày đầu', title: 'Tạo tài khoản hệ thống và thư điện tử nội bộ', desc: 'Phân quyền truy cập theo phòng ban.', owner: 'Lê Văn C', due: '02/01/2027', status: 'done', statusLabel: 'Hoàn thành', tone: 'done', kind: 'task', task: 'Công việc #205 · Hoàn thành' },
+      { id: 103, mile: 'Mốc T+3', title: 'Đọc và xác nhận Nội quy cơ quan', desc: 'Mở tài liệu quy chế làm việc và bấm xác nhận.', owner: 'Nguyễn Văn A', due: '05/01/2027', status: 'done', statusLabel: 'Hoàn thành', tone: 'done', kind: 'read_ack', doc: 'Noi-quy-co-quan-mau.pdf (420 KB)' },
+      { id: 104, mile: 'Mốc T+3', title: 'Khai báo thông tin cá nhân', desc: 'Điền thông tin liên hệ, trình độ và gửi Phòng HCTH duyệt.', owner: 'Nguyễn Văn A', due: '05/01/2027', status: 'open', statusLabel: 'Đang thực hiện', tone: 'doing', kind: 'form', overdue: true },
+      { id: 105, mile: 'Mốc T+7 · tuần đầu', title: 'Hoàn thành khóa học An toàn thông tin cơ bản', desc: 'Gắn kèm khóa học từ phân hệ Đào tạo.', owner: 'Nguyễn Văn A', due: '09/01/2027', status: 'pending', statusLabel: 'Chưa bắt đầu', tone: 'todo', kind: 'read_ack', course: true },
+      { id: 106, mile: 'Mốc T+30 · tháng đầu', title: 'Đánh giá mục tiêu thử việc tháng đầu', desc: 'Quản lý trực tiếp trao đổi và ghi nhận kết quả.', owner: 'Trần Thị B', due: '01/02/2027', status: 'pending', statusLabel: 'Chưa bắt đầu', tone: 'todo', kind: 'task', task: 'Chưa giao công việc' }
+    ];
+
+    const TEMPLATES = [
+      { id: 1, name: 'Hội nhập nhân sự mới khối dự án (mẫu)', desc: 'Áp dụng cho chuyên viên, kỹ sư tiếp nhận mới tại các phòng QLDA.', kind: 'onboard', kindLabel: 'Hội nhập', items: 7, used: 18, active: true },
+      { id: 2, name: 'Hội nhập chuyên viên văn phòng (mẫu)', desc: 'Áp dụng cho khối hành chính, tài chính, tổng hợp.', kind: 'onboard', kindLabel: 'Hội nhập', items: 5, used: 12, active: true },
+      { id: 3, name: 'Thủ tục nghỉ việc, bàn giao chuẩn (mẫu)', desc: 'Bàn giao công việc, tài sản, khóa tài khoản và thanh toán chế độ.', kind: 'offboard', kindLabel: 'Nghỉ việc', items: 6, used: 9, active: true },
+      { id: 4, name: 'Chuyển công tác nội bộ (mẫu)', desc: 'Điều chuyển giữa các phòng ban trong đơn vị.', kind: 'offboard', kindLabel: 'Nghỉ việc', items: 4, used: 5, active: true },
+      { id: 5, name: 'Hội nhập cộng tác viên ngắn hạn (mẫu)', desc: 'Phiên bản rút gọn tạm ngừng áp dụng.', kind: 'onboard', kindLabel: 'Hội nhập', items: 3, used: 2, active: false }
+    ];
+
+    const TEMPLATE_ITEMS = [
+      { title: 'Cấp phát máy tính, thẻ ra vào', owner: 'Vai trò: Hành chính', due: 'Ngày bắt đầu', extra: 'Có duyệt kết quả' },
+      { title: 'Tạo tài khoản hệ thống nội bộ', owner: 'Vai trò: Quản trị', due: 'Ngày bắt đầu', extra: '' },
+      { title: 'Đọc và xác nhận Nội quy cơ quan', owner: 'Người mới đọc, xác nhận', due: '3 ngày làm việc sau ngày bắt đầu', extra: '1 tệp, có đường dẫn' },
+      { title: 'Khai báo thông tin cá nhân', owner: 'Người mới điền biểu mẫu', due: '5 ngày làm việc sau ngày bắt đầu', extra: '12 trường khai báo' },
+      { title: 'Họp định hướng công việc tháng đầu', owner: 'Quản lý trực tiếp', due: '7 ngày làm việc sau ngày bắt đầu', extra: '' }
+    ];
+
+    const EMPTY_TEXT = {
+      processes: ['Chưa có quy trình phù hợp', 'Bấm Khởi tạo quy trình hoặc Nhập Excel để bắt đầu.'],
+      templates: ['Chưa có mẫu quy trình nào', 'Bấm Thêm mẫu để xây dựng danh mục đầu mục hội nhập hoặc nghỉ việc.']
+    };
+    const SCOPE_EMPTY = {
+      all: ['Chưa có quy trình phù hợp', 'Thử thay đổi từ khóa, loại quy trình hoặc trạng thái.'],
+      mine: ['Bạn không có đầu mục hội nhập, nghỉ việc nào đang phụ trách', 'Các đầu mục bạn được giao sẽ xuất hiện tại đây.'],
+      me: ['Bạn chưa có quy trình hội nhập hoặc nghỉ việc nào', 'Khi có quy trình áp dụng cho bạn, thông tin sẽ hiển thị ở đây.'],
+      team: ['Nhân sự bạn quản lý chưa có quy trình nào phù hợp', 'Danh sách này theo dõi nhân sự thuộc phạm vi bạn phụ trách.']
+    };
+
+    let activeTab = 'processes';
+    let activeScope = 'all';
+    let d1State = 'ready';
+
+    function initials(name) {
+      const p = name.trim().split(/\s+/);
+      return ((p[0] || '')[0] || '') + ((p[p.length - 1] || '')[0] || '');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function applyD1(st) {
+      d1State = st;
+      document.querySelectorAll('[data-d1]').forEach(b => b.classList.toggle('active-toggle', b.dataset.d1 === st));
+      document.getElementById('state-loading').classList.toggle('hidden', st !== 'loading');
+      document.getElementById('state-error').classList.toggle('hidden', st !== 'error');
+      document.getElementById('state-empty').classList.toggle('hidden', st !== 'empty');
+      document.getElementById('panel-processes').classList.toggle('hidden', st !== 'ready' || activeTab !== 'processes');
+      document.getElementById('panel-templates').classList.toggle('hidden', st !== 'ready' || activeTab !== 'templates');
+      if (st === 'empty') {
+        const pair = activeTab === 'processes' ? SCOPE_EMPTY[activeScope] : EMPTY_TEXT.templates;
+        document.getElementById('emptyTitle').textContent = pair[0];
+        document.getElementById('emptyDesc').textContent = pair[1];
+      }
+    }
+
+    function renderProcesses() {
+      const q = document.getElementById('procSearch').value.trim().toLowerCase();
+      const kind = document.getElementById('procKind').value;
+      const status = document.getElementById('procStatus').value;
+      const rows = PROCESSES.filter(r => {
+        if (!r.scope.includes(activeScope)) return false;
+        if (kind && r.kind !== kind) return false;
+        if (status !== 'any' && r.status !== status) return false;
+        if (q && !(r.name + ' ' + r.dept + ' ' + r.template).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById('procCount').textContent = `${rows.length} quy trình`;
+      const empty = document.getElementById('procScopeEmpty');
+      const wrap = document.getElementById('procTableWrap');
+      if (!rows.length) {
+        empty.classList.remove('hidden');
+        wrap.classList.add('hidden');
+        const pair = SCOPE_EMPTY[activeScope] || SCOPE_EMPTY.all;
+        document.getElementById('procScopeEmptyTitle').textContent = pair[0];
+        document.getElementById('procScopeEmptyDesc').textContent = pair[1];
+        return;
+      }
+      empty.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      document.getElementById('procTbody').innerHTML = rows.map(r => {
+        const barCol = r.status === 'done' ? 'var(--ok)' : (r.overdue && r.status === 'active' ? 'var(--danger)' : 'var(--accent)');
+        return `<tr data-proc="${r.id}">
+          <td><div class="person"><span class="avatar">${initials(r.name)}</span><div><b>${r.name}</b><div class="faint">${r.dept}</div></div></div></td>
+          <td><span class="chip ${r.kind === 'offboard' ? 'warn' : 'info'}">${r.kindLabel}</span></td>
+          <td>${r.template}</td>
+          <td class="tabular">${r.start}</td>
+          <td class="tabular">${r.end}</td>
+          <td style="min-width:170px">
+            <div class="ob-bar"><span style="width:${r.pct}%;background:${barCol}"></span></div>
+            <div class="faint tabular">${r.pct}% · ${r.done}/${r.total}${r.overdue && r.status === 'active' ? ` <span class="ob-danger">· ${r.overdue} quá hạn</span>` : ''}</div>
+          </td>
+          <td><span class="chip ${r.tone}">${r.statusLabel}</span></td>
+        </tr>`;
+      }).join('');
+      document.querySelectorAll('[data-proc]').forEach(tr => {
+        tr.addEventListener('click', () => openProcessDetail(Number(tr.dataset.proc)));
+      });
+    }
+
+    function openProcessDetail(id) {
+      const p = PROCESSES.find(x => x.id === id) || PROCESSES[0];
+      document.getElementById('pdTitle').textContent = `${p.kindLabel}: ${p.name}`;
+      document.getElementById('pdSub').textContent = `${p.template} · khởi tạo bởi Trần Thị B`;
+      document.getElementById('pdEmp').textContent = p.name;
+      document.getElementById('pdDept').textContent = p.dept;
+      document.getElementById('pdStart').textContent = p.start;
+      document.getElementById('pdEnd').textContent = p.end;
+      document.getElementById('pdPct').textContent = p.pct + '%';
+      document.getElementById('pdBar').style.width = p.pct + '%';
+      document.getElementById('pdBar').style.background = p.status === 'done' ? 'var(--ok)' : (p.overdue ? 'var(--danger)' : 'var(--accent)');
+      const sc = document.getElementById('pdStatusChip');
+      sc.textContent = p.statusLabel;
+      sc.className = 'chip ' + p.tone;
+      const oc = document.getElementById('pdOverdueChip');
+      oc.classList.toggle('hidden', !(p.overdue && p.status === 'active'));
+      oc.textContent = `${p.overdue} đầu mục quá hạn`;
+      document.getElementById('pdProgressText').textContent = `Hoàn thành ${p.done}/${p.total} đầu mục, còn ${p.total - p.done} chưa xong. Đầu mục có công việc liên kết tự hoàn thành khi công việc được báo cáo kết quả, duyệt hoàn thành.`;
+      renderProcessItems();
+      document.getElementById('processListView').classList.add('hidden');
+      document.getElementById('processDetailView').classList.remove('hidden');
+    }
+
+    function renderProcessItems() {
+      let lastMile = '';
+      document.getElementById('pdItemCount').textContent = PROCESS_ITEMS.length;
+      document.getElementById('pdItemsList').innerHTML = PROCESS_ITEMS.map((it, idx) => {
+        let mileHtml = '';
+        if (it.mile !== lastMile) {
+          lastMile = it.mile;
+          mileHtml = `<li class="ob-mile"><b>${it.mile}</b></li>`;
+        }
+        const self = it.kind !== 'task';
+        return mileHtml + `<li class="ob-item ${self ? 'ob-self' : ''}">
+          <div class="ob-head">
+            <div><b class="${it.status === 'done' ? 'ob-struck' : ''}">${idx + 1}. ${it.title}</b><div class="faint">${it.desc}</div></div>
+            <span class="chip ${it.tone}">${it.statusLabel}</span>
+          </div>
+          <div class="ob-meta">
+            <span>Phụ trách: <span class="person"><span class="avatar sm">${initials(it.owner)}</span><b>${it.owner}</b></span></span>
+            <span class="${it.overdue ? 'ob-danger' : ''}">Hạn ${it.due}${it.overdue ? ' (quá hạn)' : ''}</span>
+            ${it.task ? `<span>${it.task}</span>` : ''}
+            ${it.doc ? `<a href="#doc" onclick="event.preventDefault();toast('Mở tài liệu mẫu: ${it.doc}')">Mở tài liệu: ${it.doc}</a>` : ''}
+            ${it.course ? `<a href="training.html">Khóa học gắn kèm</a>` : ''}
+          </div>
+          <div class="actions" style="margin-top:10px">
+            ${it.status === 'pending' ? `<button type="button" class="btn sm" onclick="toast('Đã chuyển sang Đang thực hiện (mẫu)')">Bắt đầu</button>` : ''}
+            ${it.kind === 'read_ack' && it.status !== 'done' ? `<button type="button" class="btn ok sm" onclick="toast('Đã xác nhận đã đọc (mẫu)')">Tôi đã đọc và xác nhận</button>` : ''}
+            ${it.kind === 'form' && it.status !== 'done' ? `<button type="button" class="btn sm" onclick="openModal('selfFormModal')">Điền biểu mẫu</button>` : ''}
+            ${it.kind === 'task' && it.status !== 'done' ? `<button type="button" class="btn ok sm" onclick="toast('Đã hoàn thành đầu mục (mẫu)')">Hoàn thành</button>` : ''}
+            <button type="button" class="btn secondary sm" onclick="openItemEdit('assign', '${it.title}')">Giao / đổi hạn</button>
+            <button type="button" class="btn ghost sm" onclick="toast('Đã bỏ qua đầu mục (mẫu)')">Bỏ qua</button>
+            <button type="button" class="btn ghost sm" onclick="toast('Đã mở ô ghi chú (mẫu)')">Ghi chú</button>
+          </div>
+        </li>`;
+      }).join('');
+    }
+
+    function renderTemplates() {
+      const q = document.getElementById('tplSearch').value.trim().toLowerCase();
+      const kind = document.getElementById('tplKind').value;
+      const rows = TEMPLATES.filter(r => {
+        if (kind && r.kind !== kind) return false;
+        if (q && !(r.name + ' ' + r.desc).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById('tplTbody').innerHTML = rows.map(r => `<tr data-tpl="${r.id}">
+        <td><b>${r.name}</b><div class="faint">${r.desc}</div></td>
+        <td><span class="chip ${r.kind === 'offboard' ? 'warn' : 'info'}">${r.kindLabel}</span></td>
+        <td class="right tabular">${r.items}</td>
+        <td class="right tabular">${r.used}</td>
+        <td><span class="chip ${r.active ? 'done' : 'todo'}">${r.active ? 'Đang áp dụng' : 'Tạm ngừng'}</span></td>
+        <td class="right" onclick="event.stopPropagation()">
+          <button type="button" class="btn ghost sm" onclick="toast('Đã sao chép mẫu (đang tạm ngừng)')">Sao chép</button>
+          <button type="button" class="btn ghost sm" onclick="toast('Đã mở xác nhận xóa mẫu (mẫu)')">Xóa</button>
+        </td>
+      </tr>`).join('');
+      document.querySelectorAll('[data-tpl]').forEach(tr => {
+        tr.addEventListener('click', () => openTemplateDetail(Number(tr.dataset.tpl)));
+      });
+    }
+
+    function openTemplateDetail(id) {
+      const t = TEMPLATES.find(x => x.id === id) || TEMPLATES[0];
+      document.getElementById('tdName').textContent = t.name;
+      document.getElementById('tdMeta').textContent = `${t.kindLabel} · ${t.items} đầu mục`;
+      const chip = document.getElementById('tdActive');
+      chip.textContent = t.active ? 'Đang áp dụng' : 'Tạm ngừng';
+      chip.className = 'chip ' + (t.active ? 'done' : 'todo');
+      document.getElementById('tdDesc').textContent = t.desc;
+      document.getElementById('tdItemsList').innerHTML = TEMPLATE_ITEMS.map((it, i) => `<li class="ob-item">
+        <div class="ob-head">
+          <div><b>${i + 1}. ${it.title}</b></div>
+          <div class="actions">
+            <button type="button" class="btn ghost sm" onclick="toast('Đã chuyển lên (mẫu)')" aria-label="Chuyển lên">Lên</button>
+            <button type="button" class="btn ghost sm" onclick="toast('Đã chuyển xuống (mẫu)')" aria-label="Chuyển xuống">Xuống</button>
+            <button type="button" class="btn ghost sm" onclick="openModal('tplItemModal')">Sửa</button>
+            <button type="button" class="btn ghost sm" onclick="toast('Đã xác nhận xóa đầu mục (mẫu)')">Xóa</button>
+          </div>
+        </div>
+        <div class="ob-meta">
+          <span>${it.owner}</span>
+          <span>Hạn: ${it.due}</span>
+          ${it.extra ? `<span>${it.extra}</span>` : ''}
+        </div>
+      </li>`).join('');
+      document.getElementById('templateListView').classList.add('hidden');
+      document.getElementById('templateDetailView').classList.remove('hidden');
+    }
+
+    function openItemEdit(mode, title) {
+      document.getElementById('itemEditTitle').textContent = mode === 'add' ? 'Thêm đầu mục phát sinh' : 'Giao đầu mục, đổi hạn';
+      document.getElementById('ieTitle').value = title || '';
+      openModal('itemEditModal');
+    }
+
+    // Event bindings
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach(b => {
+          const on = b.dataset.tab === activeTab;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        applyD1(d1State);
+      });
+    });
+
+    document.querySelectorAll('[data-scope]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeScope = btn.dataset.scope;
+        document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('active', b.dataset.scope === activeScope));
+        renderProcesses();
+      });
+    });
+
+    document.querySelectorAll('[data-d1]').forEach(btn => btn.addEventListener('click', () => applyD1(btn.dataset.d1)));
+    document.getElementById('btnRetry').addEventListener('click', () => applyD1('ready'));
+    document.getElementById('btnEmptyReset').addEventListener('click', () => applyD1('ready'));
+
+    document.getElementById('btnTheme').addEventListener('click', (e) => {
+      const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      e.currentTarget.textContent = dark ? 'Chế độ sáng' : 'Chế độ tối';
+      e.currentTarget.setAttribute('aria-pressed', String(dark));
+    });
+
+    document.getElementById('procSearch').addEventListener('input', renderProcesses);
+    document.getElementById('procKind').addEventListener('change', renderProcesses);
+    document.getElementById('procStatus').addEventListener('change', renderProcesses);
+    document.getElementById('tplSearch').addEventListener('input', renderTemplates);
+    document.getElementById('tplKind').addEventListener('change', renderTemplates);
+
+    document.getElementById('btnBackToProcList').addEventListener('click', () => {
+      document.getElementById('processDetailView').classList.add('hidden');
+      document.getElementById('processListView').classList.remove('hidden');
+    });
+    document.getElementById('btnBackToTplList').addEventListener('click', () => {
+      document.getElementById('templateDetailView').classList.add('hidden');
+      document.getElementById('templateListView').classList.remove('hidden');
+    });
+
+    document.getElementById('btnOpenStart').addEventListener('click', () => openModal('startModal'));
+    document.getElementById('btnOpenImport').addEventListener('click', () => openModal('importModal'));
+    document.getElementById('btnQuickSelfForm').addEventListener('click', () => openModal('selfFormModal'));
+    document.getElementById('btnOpenSettings').addEventListener('click', () => openModal('settingsModal'));
+    document.getElementById('btnAddTemplate').addEventListener('click', () => {
+      document.getElementById('tplFormTitle').textContent = 'Thêm mẫu quy trình';
+      openModal('tplFormModal');
+    });
+    document.getElementById('btnTdEdit').addEventListener('click', () => {
+      document.getElementById('tplFormTitle').textContent = 'Sửa mẫu quy trình';
+      openModal('tplFormModal');
+    });
+    document.getElementById('btnTdAddItem').addEventListener('click', () => openModal('tplItemModal'));
+    document.getElementById('btnPdAddItem').addEventListener('click', () => openItemEdit('add', ''));
+    document.getElementById('btnPdReload').addEventListener('click', () => toast('Đã tải lại quy trình (mẫu)'));
+    document.getElementById('btnPdNote').addEventListener('click', () => toast('Đã mở ghi chú quy trình (mẫu)'));
+    document.getElementById('btnPdProbation').addEventListener('click', () => toast('Đã mở cập nhật ngày hết thử việc (mẫu)'));
+    document.getElementById('btnPdCancel').addEventListener('click', () => toast('Đã mở xác nhận hủy quy trình (mẫu)'));
+    document.getElementById('btnExportCsv').addEventListener('click', () => toast('Đã xuất danh sách CSV (mẫu)'));
+    document.getElementById('btnRemindProbation').addEventListener('click', () => toast('Đã gửi nhắc hết thử việc cho 2 quy trình (mẫu)'));
+    document.getElementById('btnSendComment').addEventListener('click', () => {
+      document.getElementById('commentInput').value = '';
+      toast('Đã gửi bình luận (mẫu)');
+    });
+
+    document.getElementById('btnSubmitStart').addEventListener('click', () => { closeModal('startModal'); toast('Đã khởi tạo: 5 đầu mục, giao 3 công việc (mẫu)'); });
+    document.getElementById('btnCommitImport').addEventListener('click', () => { closeModal('importModal'); toast('Đã khởi tạo 2 quy trình hợp lệ (mẫu)'); });
+    document.getElementById('btnSubmitSelfForm').addEventListener('click', () => { closeModal('selfFormModal'); toast('Đã gửi, chờ Phòng HCTH duyệt (mẫu)'); });
+    document.getElementById('btnSaveItemEdit').addEventListener('click', () => { closeModal('itemEditModal'); toast('Đã lưu đầu mục (mẫu)'); });
+    document.getElementById('btnSaveTplForm').addEventListener('click', () => { closeModal('tplFormModal'); toast('Đã lưu mẫu quy trình (mẫu)'); });
+    document.getElementById('btnSaveTplItem').addEventListener('click', () => { closeModal('tplItemModal'); toast('Đã lưu đầu mục mẫu (mẫu)'); });
+    document.getElementById('btnSaveSettings').addEventListener('click', () => { closeModal('settingsModal'); toast('Đã lưu cấu hình (mẫu)'); });
+
+    document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+    document.querySelectorAll('.modal-backdrop').forEach(bd => bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.add('hidden'); }));
+
+    renderProcesses();
+    renderTemplates();
+    applyD1('ready');
+  </script>
 </body>
 </html>
