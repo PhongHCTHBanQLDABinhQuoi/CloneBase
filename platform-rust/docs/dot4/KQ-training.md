@@ -158,7 +158,34 @@ nhất chạm tới là `core/api-test.mjs:349` đọc `data.user.department_id`
 cả 20 trường sẽ cần truy vấn phòng ban, chức danh, ảnh đại diện, 2FA — một việc của lane Nền, không
 phải của lane này, và làm ở đây thì vết sửa trong `auth.rs` to hẳn lên. Ghi lại, không làm.
 
-## 5. Ghi chú vận hành
+**Đừng đọc nhầm mấy cờ `twofa_*` thành lỗ hổng.** Thiếu ba trường `twofa_enabled`, `twofa_required`,
+`must_setup_2fa` trong phản hồi chỉ là thiếu trường **hiển thị**, không phải thiếu phép kiểm: cổng
+Rust vẫn chặn ở phía máy chủ trong `gate_decision` (`auth.rs:191`) — tài khoản còn nợ bật xác thực
+hai lớp thì mọi tuyến `/api/*` ngoài `/api/auth/*`, `/api/me/2fa/*` và `/api/me/security` đều bị từ
+chối, và có ca kiểm đơn vị cho đúng việc đó (`auth.rs:738-739`). Giao diện vì thế hỏi
+`/api/me/security` thay vì đọc cờ trong `/api/auth/me`. Cũng vậy với `must_change_password`: nó có
+trong phản hồi, nhưng phép chặn thật nằm ở cùng chỗ, không phụ thuộc giao diện có đọc cờ hay không.
+
+## 5. Một cảnh báo lỗi thời đã gạch ở `docs/HRM-H3.md`
+
+Lane 1 chỉ ra rằng `platform-rust/docs/HRM-H3.md` mục "Việc cần lane Nền xử lý" còn hai cảnh báo
+**lỗi thời** nói cổng Rust thiếu phép kiểm. Đọc cùng mục 4 của báo cáo này (liệt kê các cờ `twofa_*`
+chưa trả) thì hai chỗ cộng lại dễ ra kết luận sai hơn một chỗ — và đây là kho **công khai**. Tôi kiểm
+mã rồi gạch cả hai, không xóa dòng cũ mà để nguyên có gạch kèm lý do:
+
+- Mục 1 "đăng nhập qua cổng bỏ qua 2FA" — **sai hẳn**: `auth.rs:326-363` kiểm `users.totp_secret`, ghi
+  `login_challenges` và trả `{twofa_required, challenge}` thay vì mở phiên (WAVE 8.7).
+- Mục 2 "đổi mật khẩu bắt buộc" — **đúng một nửa**: login vẫn trả phẳng (còn thật, lane 1 đang xử lý),
+  nhưng vế "route Rust cũng không chặn" là sai: `gate_decision` (`auth.rs:188`) trả
+  `MUST_CHANGE_PASSWORD`. Chính nhánh ấy gây ra các ca 403 lane 1 gặp ở `hrm`/`ipm-gpmb`, tức có bằng
+  chứng đo được chứ không chỉ đọc mã.
+
+`HRM-H3.md` không thuộc lane nào trong đợt này và không nhánh lane nào đang sửa nó (đã kiểm bằng
+`git diff --name-only origin/main origin/gate/*`), nên sửa ở đây không chọi ai. Đây là **sửa tài liệu,
+không động mã**, và theo hướng an toàn: nói rằng phép kiểm **có** tồn tại. Mục 3 (migration trùng cột)
+tôi không đụng vì chưa kiểm.
+
+## 6. Ghi chú vận hành
 
 Ba cái vấp của lượt chạy, ghi lại cho lane sau:
 
