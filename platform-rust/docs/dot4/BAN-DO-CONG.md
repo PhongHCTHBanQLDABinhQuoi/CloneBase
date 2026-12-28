@@ -272,3 +272,38 @@ Thủ phạm là ba toán tử ba ngôi trong khối đó, ví dụ
 trước dấu hai chấm của toán tử ba ngôi nên regex lỏng đếm nó thành một trường. Bẫy này lặp lại ở
 **bất cứ** object literal JS nào có `? x : y`. Đếm trường kiểu này phải đếm tay hoặc phân tích cú
 pháp thật, đừng tin regex.
+
+## `PUT /api/requests/{id}/labels` — đo 11 loại đầu vào, và ba kết luận sai bị bác
+
+Phiên điều phối nghi báo cáo lane 2 sai chiều nên chặn lại trước khi gộp. Lane 2 **đo thật** —
+cặp Node+Rust riêng cổng, CSDL riêng, 11 loại đầu vào, đo **cả trước lẫn sau** khi vá (tạm đổi
+`set_labels` về `uniq_ints`, dựng lại, đo, rồi khôi phục):
+
+| `label_ids` | Node | Rust CŨ (`uniq_ints`) | Rust ĐÃ VÁ |
+|---|---|---|---|
+| `[hợp lệ]` | 200 → gắn | 200 → gắn | 200 → gắn |
+| `[nhãn nhóm khác]` | 400 | 400 | 400 |
+| `[null]` | **400** | **200 → không gắn gì** | **400** |
+| `[0]` · `[-1]` · `['']` | **400** | **200** | **400** |
+| `[true]` | 200 → **gắn nhãn 1** | 200 → **không gắn gì** | 200 → gắn nhãn 1 |
+| `[hợp lệ, 'x']` | 200 → gắn | 200 → gắn | 200 → gắn |
+| `['5']` chuỗi số | 200 → **gắn** | 200 → **gắn** | 200 → **gắn** |
+| `[99999999]` | 400 | 400 | 400 |
+| `[]` | 200 → xoá hết | 200 → xoá hết | 200 → xoá hết |
+
+**Ba kết luận bị số đo bác:**
+
+1. **Phiên điều phối đoán cơ chế đúng nhưng kết luận sai.** 400 của Node đúng là đến từ
+   `ok.length !== [...new Set(ids)].length` chứ không từ kiểm kiểu — nhưng `Number(null) === 0`
+   nên Node **đếm `0` vào `ids`** rồi rớt chính phép kiểm đó ⇒ 400; còn `uniq_ints` lọc sạch `0`
+   nên `ids` rỗng ⇒ 200. **Chiều lệch trong báo cáo lane 2 là ĐÚNG**: Rust lỏng hơn.
+2. **Phiên điều phối đoán sai chỗ "cùng 200 nhưng khác kết quả".** Đoán ở `['5']` — sai, cả hai
+   bên đều gắn nhãn, vì `requests/util.rs:64 to_int` có nhánh `Value::String(s) => s.trim().parse()`.
+   Loại lệch đó **có thật** nhưng nằm ở `[true]`: Node `Number(true) === 1` nên gắn nhãn 1, Rust cũ
+   vứt. Nỗi lo "bản vá tạo 400 mới" **không có cơ sở**: bản vá khớp Node 11/11 ca, vì `label_ids_of`
+   **mô phỏng `Number()` của JS** chứ không từ chối phần tử sai kiểu.
+3. **Báo cáo lane 2 quy công sai cho chính phát hiện này.** Lane 2 tự đo và tự bác: chạy
+   `requests-workflow` với bản **đã vá auth, chưa vá nhãn** ra **150/0**. Thứ làm bộ kiểm xanh là
+   nguyên nhân gốc **số 3** (khối `user`), không phải số 4 — ca `api-test.mjs:213` gửi `[otherLabel]`
+   mà `otherLabel` trước đó là `undefined` nên `JSON.stringify([undefined])` ra `[null]`. Bản vá
+   nhãn vẫn là một lệch có thật, nhưng **gỡ nó ra thì cổng vẫn 150/0**.

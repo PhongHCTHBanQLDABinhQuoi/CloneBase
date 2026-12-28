@@ -360,6 +360,11 @@ async fn login_2fa(State(st): State<AppState>, jar: CookieJar, h: HeaderMap, Jso
     // (`server/core/routes.js:41-54`) co 35 truong; khoi `profile` cua `me` co 15; buoc 2 sau `0eaffa2` co 7.
     // `is_admin` la truong DUY NHAT ban Rust co ma `publicUser` khong co, nen `me` giao 14 va thieu 21, buoc 2
     // giao 6 va thieu 29; 29 + `nav` (1 khoa + 6 khoa con) = 36 duong khoa, khop dung phep do cua lane 1.
+    //
+    // BAY khi dem lai: `publicUser` dem bang regex LONG (`[a-zA-Z_][a-zA-Z_0-9]*\s*:`) ra 36 chu khong phai
+    // 35, vi no bat nham chu `true` trong toan tu ba ngoi, vi du
+    // `hide_birth_date: u.hide_birth_date === undefined ? true : !!u.hide_birth_date`. Ai doc chu thich nay roi
+    // tu grep lai ngay tai cho se ra 36 va tuong chu thich sai. Dem tay hoac chay that `Object.keys(publicUser(u))`.
     // Phai vá mot the
     // cho ca ba, khong phai vá le tung tuyen.
     let (full_name, title) = crate::auth::load_profile(db, uid).await;
