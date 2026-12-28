@@ -31,9 +31,18 @@ Unit test `hrm`: 5/5.
 Để dựng được môi trường thử trên DB trống phải chỉnh **DB thử** (xem hai mục đầu dưới đây).
 
 ## Việc cần lane Nền xử lý
-1. ⚠️ **Đăng nhập qua cổng bỏ qua xác thực 2 lớp:** `auth.rs::login` không kiểm `users.totp_secret` (Node có bước 2).
-2. **Đổi mật khẩu bắt buộc:** login Rust trả đối tượng phẳng (Node trả `{user}` hoặc `{challenge}`), client không thấy
-   `must_change_password`; theo mã đọc được, route Rust cũng không chặn tài khoản còn cờ này.
+1. ~~**Đăng nhập qua cổng bỏ qua xác thực 2 lớp**~~ — **ĐÃ VÁ, gạch đi 29/12/2026 (lane 3 đợt 4, lane 1 chỉ ra).**
+   WAVE 8.7 đã làm: `auth.rs:326-363` kiểm `users.totp_secret`, ghi một dòng `login_challenges` (hạn 5 phút)
+   và trả `{twofa_required, challenge}` thay vì mở phiên; bước 2 ở `/api/auth/login/2fa`. Ngoài ra
+   `gate_decision` (`auth.rs:191`) còn chặn phía máy chủ: tài khoản còn nợ **bật** 2FA thì mọi tuyến `/api/*`
+   ngoài `/api/auth/*`, `/api/me/2fa/*` và `/api/me/security` đều bị từ chối (`MUST_SETUP_2FA`), có ca kiểm
+   đơn vị ở `auth.rs:738-739`.
+2. **Đổi mật khẩu bắt buộc — còn đúng MỘT NỬA.** `POST /api/auth/login` của Rust vẫn trả đối tượng **phẳng**
+   (Node trả `{user}` hoặc `{challenge}`), nên client đọc `data.user.must_change_password` không thấy cờ —
+   phần này còn thật, lane 1 đợt 4 đang xử lý. Nhưng vế **"route Rust cũng không chặn tài khoản còn cờ
+   này" là SAI, đã gạch 29/12/2026**: `gate_decision` (`auth.rs:188`) trả `MUST_CHANGE_PASSWORD` cho mọi tuyến
+   ngoài `/api/auth/*`. Chính nhánh này gây ra các ca 403 mà lane 1 đợt 4 gặp ở `hrm` và `ipm-gpmb`, nên
+   nó có bằng chứng đo được chứ không chỉ đọc mã. Đây là lệch **hình dạng phản hồi**, không phải thiếu phép kiểm.
 3. **Gateway không boot trên DB do Node mới tạo:** migration Rust `ADD COLUMN` trùng cột Node đã có
    (`duplicate column name: dep_mode`). Khi thử đã bỏ 39 cột trùng trên DB tạm trước khi bật gateway.
 
