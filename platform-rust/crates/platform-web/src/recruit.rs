@@ -11,6 +11,7 @@
 //! Chuyển tiếp sang Node: nhập tệp `.xlsx`, chuyển người trúng tuyển kèm khởi tạo hội nhập. Tác vụ ẩn danh hằng ngày
 //! (`recruit.retention`) và các hook summary/search/portal/handover vẫn do Node chạy trên cùng CSDL.
 
+mod approval;
 mod campaign;
 mod plan;
 
@@ -1010,6 +1011,8 @@ pub fn routes_with(svc: RecruitService) -> Router<crate::AppState> {
         .route("/api/recruit/campaigns/{id}/finalize", post(c::finalize))
         .route("/api/recruit/campaigns/{id}/result", get(c::result))
         .route("/api/recruit/campaigns/{id}/announce", post(c::announce))
+        .route("/api/recruit/campaigns/{id}/approve-result", post(approval::approve))
+        .route("/api/recruit/approval", get(approval::get_setting).put(approval::put_setting))
         .route("/api/recruit/candidates/{cid}", get(c::get_candidate).put(c::update_candidate).delete(c::delete_candidate))
         .route("/api/recruit/candidates/{cid}/move", post(c::move_candidate))
         .route("/api/recruit/candidates/{cid}/reject", post(c::reject_candidate))

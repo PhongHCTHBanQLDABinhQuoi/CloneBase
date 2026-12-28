@@ -12,6 +12,11 @@
         <BaseButton size="sm" :loading="busy === 'cfg'" @click="save('cfg', { cfg })">Lưu ngưỡng, thời hạn</BaseButton>
       </section>
 
+      <section v-if="approval" class="rc-sec" aria-label="Phê duyệt kết quả">
+        <div class="rc-sec-head"><span class="rc-sec-kicker">Phê duyệt kết quả</span></div>
+        <NCheckbox :checked="approval.enabled" :disabled="!approval.can_change || busy === 'approval'" @update:checked="saveApproval">Giám đốc phê duyệt kết quả trúng tuyển trước khi thông báo</NCheckbox>
+      </section>
+
       <section class="rc-sec" aria-label="Đối tượng ưu tiên">
         <div class="rc-sec-head">
           <span class="rc-sec-kicker">Đối tượng ưu tiên</span>
@@ -118,10 +123,19 @@ async function load() {
     templates.value = d.templates || {};
     vars.value = d.vars || {};
     cfg.value = d.cfg || {};
+    approval.value = await rc.get('/api/recruit/approval');
     await Promise.all([loadReasons(), loadRetention()]);
   } catch (e) {
     error.value = errText(e, 'Không tải được cấu hình');
   }
+}
+const approval = ref(null);
+async function saveApproval(enabled) {
+  busy.value = 'approval';
+  const r = await rc.mutate({ method: 'put', url: '/api/recruit/approval', body: { enabled }, ok: 'Đã lưu quy trình phê duyệt' });
+  busy.value = '';
+  rc.toastError(r);
+  if (r.ok) approval.value = { ...approval.value, enabled };
 }
 async function save(key, body) {
   busy.value = key;
