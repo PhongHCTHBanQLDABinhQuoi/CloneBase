@@ -74,7 +74,15 @@ r = await st.post('/api/timeoff/requests', { type_id: VS.id, from_date: D2, to_d
 ok(r.status === 200 && r.data.warnings.some((w) => /NỘP MUỘN|nộp/i.test(w)), 'Nộp muộn với loại “chỉ cảnh báo”: tạo được, có cảnh báo', r.data);
 const VS1 = r.data.id;
 r = await st.get(`/api/timeoff/requests/${VS1}`); ok(r.data.is_late === 1, 'Đơn được đánh dấu nộp muộn');
-r = await st.post('/api/timeoff/requests', { type_id: VS.id, from_date: nextWork(D2, 2), to_date: nextWork(D2, 2), reason: 'Lần 2' });
+// Giới hạn "tối đa 1 đơn mỗi tháng" chỉ kích hoạt khi CẢ HAI đơn nằm trong CÙNG MỘT tháng. Mốc thứ
+// hai trước đây là nextWork(D2, 2) cố định, nên vào những ngày cuối tháng nó rơi sang tháng sau và
+// máy chủ trả 200 thay vì 400 — hỏng trên CẢ Node lẫn Rust, tái diễn mỗi tháng một lần (bắt được
+// 29/12/2026: D2 = 30/12, nextWork(D2,2) = 04/01 vì 01/01 là lễ). Nay chọn ngày làm việc kế tiếp
+// còn NẰM TRONG tháng của D2; chỉ khi D2 đã là ngày làm việc cuối tháng mới lùi về trước.
+const inSameMonth = (a, b) => a.slice(0, 7) === b.slice(0, 7);
+let D2b = nextWork(D2, 2);
+if (!inSameMonth(D2b, D2)) { const n1 = nextWork(D2, 1); D2b = inSameMonth(n1, D2) ? n1 : prevWork(D2); }
+r = await st.post('/api/timeoff/requests', { type_id: VS.id, from_date: D2b, to_date: D2b, reason: 'Lần 2' });
 ok(r.status === 400 && /tối đa 1 đơn/.test(r.data.error), 'Vượt số đơn tối đa mỗi tháng bị chặn', r.data);
 r = await st.post('/api/timeoff/requests', { type_id: KL.id, from_date: TODAY, to_date: TODAY, from_part: 'pm', to_part: 'pm', reason: 'Muộn chặn' });
 ok(r.status === 400, 'Loại “chặn nộp muộn” không cho nộp muộn');
