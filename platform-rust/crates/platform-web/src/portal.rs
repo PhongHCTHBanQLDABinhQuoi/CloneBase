@@ -12,6 +12,7 @@
 //! khối chấm công tổng hợp công/đi muộn và kỳ nâng bậc lương (cần dịch vụ module tương ứng), thẻ `summary` thâm niên
 //! trên bảng tổng quan. Cổng Node không phát sự kiện nào nên bản Rust cũng KHÔNG gọi `events.emit`.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use crate::auth::AuthUser;
 use crate::goals::row_json;
 use crate::meetings::{add_days, guard_csrf, now_str, today_str, Out};

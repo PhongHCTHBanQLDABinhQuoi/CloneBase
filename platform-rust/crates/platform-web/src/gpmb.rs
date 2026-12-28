@@ -28,6 +28,7 @@
 //! (liệt kê phiếu quy trình bồi thường — lọc theo quyền xem của module Quy trình qua `WorkflowService::can_view`)
 //! và `report?format=xlsx` (dựng workbook báo cáo bằng `rust_xlsxwriter`, sao y cột/tiêu đề/định dạng số của Node).
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod cases;
 mod config;
 mod extra;

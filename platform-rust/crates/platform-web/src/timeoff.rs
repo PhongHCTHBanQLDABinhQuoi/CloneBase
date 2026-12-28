@@ -14,6 +14,7 @@
 //! Tác vụ nền (cộng dồn, nhắc duyệt), hook bàn giao, thẻ tổng quan/tìm kiếm vẫn do Node chạy trên cùng app.db.
 //! Sự kiện `timeoff.approved` phát qua cầu `events` (cần INTERNAL_EVENT_SECRET).
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 pub mod bal;
 pub mod fund;
 pub mod plan;

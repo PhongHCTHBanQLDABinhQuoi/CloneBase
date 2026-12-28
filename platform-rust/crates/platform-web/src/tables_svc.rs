@@ -1,5 +1,6 @@
 //! tables — dịch vụ: quyền (Quản lý/Biên tập/Xem), chuẩn hóa ô, công thức, truy vấn bản ghi. Khớp `service.js`.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use crate::goals::row_json;
 use crate::meetings::{bad, db_err, forbidden, into_resp};
 use crate::tables_calc as C;

@@ -11,6 +11,7 @@
 //! VẪN PROXY SANG NODE: thêm mẫu in (`POST .../print-templates` — cần kiểm/đọc tệp .docx tải lên ở Node).
 //! KHÔNG port: email theo mẫu quy trình (gửi ra ngoài).
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 #[macro_use]
 mod db_macros {
     /// Danh sách tham số SQL.

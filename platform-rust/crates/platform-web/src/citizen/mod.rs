@@ -8,6 +8,7 @@
 //!  * Per-object: `citizen_petition`, `citizen_reception`, `citizen_template` đăng ký vào `EntityRegistry` (admin không vượt).
 //! Bảng `ct_*` do migration `0029_citizen.sql` (đúng DDL Node, SQLite chung).
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 pub mod consts;
 mod files;
 mod petition;

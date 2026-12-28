@@ -8,6 +8,7 @@
 //! Thời gian thực + chuông đi qua cầu nội bộ sang Node (`chat.bridge`) vì Node giữ kết nối SSE; `/presence` để Node trả.
 //! Lịch nền (đồng bộ thành viên, bản tin sáng) vẫn do Node chạy trên cùng CSDL.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use crate::auth::AuthUser;
 use crate::meetings::{bad, db_err, forbidden, guard_csrf, into_resp, not_found, now_str, ok, Out, R};
 use crate::tables_svc::unaccent;

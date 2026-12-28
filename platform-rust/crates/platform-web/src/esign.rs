@@ -17,6 +17,7 @@
 //! `sign`/`approve`/`finalize` chạy đúng máy trạng thái và tạo "phiên bản" mới nhưng COPY NGUYÊN byte tệp cũ
 //! (`stamped: false` + cảnh báo). Bàn giao cả loạt khi nghỉ việc do module admin điều phối, chưa port (tự bàn giao từng lượt: `extra.rs`).
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use crate::auth::AuthUser;
 use crate::events::Events;
 use crate::goals::row_json;

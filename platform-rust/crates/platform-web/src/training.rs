@@ -12,6 +12,7 @@
 //! 07:30, tự nộp bài hết giờ) chạy trong `routes_with`. Xuất `format=xlsx` chuyển tiếp Node. Thẻ tổng quan, tìm kiếm,
 //! cổng nhân viên, bàn giao người chấm vẫn do Node (đọc chung CSDL).
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod http;
 mod validate;
 pub use http::{entities, routes_with};

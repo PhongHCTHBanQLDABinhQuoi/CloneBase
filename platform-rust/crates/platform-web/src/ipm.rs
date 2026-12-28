@@ -16,6 +16,7 @@
 //! Chuyển tiếp: lịch nhắc 07:40 hằng ngày, `summary`/`search`/`handover` (hook của Node) vẫn do Node chạy trên cùng
 //! CSDL; `POST /reminders/run` chạy bản Rust của cùng logic.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod catalogs;
 mod extra;
 mod finance;

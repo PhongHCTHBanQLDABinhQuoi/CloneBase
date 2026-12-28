@@ -13,6 +13,7 @@
 //! gỡ/khóa/xóa chính mình; vai trò hệ thống không xóa được; vai trò `admin` không sửa được tập quyền;
 //! tài khoản khách/dịch vụ không được mang vai trò admin. Admin KHÔNG vượt các ràng buộc này.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod platform;
 
 use crate::auth::{csrf_ok, err, AuthUser};

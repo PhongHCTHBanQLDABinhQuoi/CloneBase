@@ -7,6 +7,7 @@
 //! Phần ext (khóa kỳ, chia sẻ, đánh giá, bảng điểm, Excel, liên kết việc) ở `goals/ext.rs`.
 //! Nhắc check-in định kỳ vẫn do Node phục vụ (chung CSDL).
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod copy;
 mod ext;
 pub use ext::GoalEntity;

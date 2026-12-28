@@ -20,6 +20,7 @@
 //! Xuất .docx (`GET /docs/{id}/export`), lịch `drive.purge_trash` 02:40 (chạy từ `routes_with`), sự kiện A3 `drive.*`.
 //! NỢ: tải tệp lên `/api/files` (lõi), thông báo realtime ngoài bảng `notifications`.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::booking::{hours_between, shift_min};
 use crate::meetings::{now_str, today_str, add_days};

@@ -11,6 +11,7 @@
 //! Chuyển tiếp sang Node: nhập tệp `.xlsx`, chuyển người trúng tuyển kèm khởi tạo hội nhập. Tác vụ ẩn danh hằng ngày
 //! (`recruit.retention`) và các hook summary/search/portal/handover vẫn do Node chạy trên cùng CSDL.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod campaign;
 mod plan;
 

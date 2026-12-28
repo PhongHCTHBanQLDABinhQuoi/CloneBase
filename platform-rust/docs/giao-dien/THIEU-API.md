@@ -169,3 +169,8 @@ Nhánh gói 8 không sửa các phần này; chưa đối chiếu với bản d�
 | lõi (Node) | `PUT /api/me/profile` nhận ngày sinh không có thật (vd 30/02) và `avatar_color` là chuỗi bất kỳ ≤ 20 ký tự | Rust giữ kiểm tra chặt hơn đã có; chờ HCTH quyết |
 | lõi (Rust) | Tuyến do Rust phục vụ không nhận mã truy cập API (`Authorization: Bearer`), trả 401 | Lộ ra ở mục 4 của `tests/contract/core`; thuộc lane Nền |
 | lõi (Rust) | `?format=csv&as=xlsx` của meetings, delegation, booking, tasks không đạt ca "xuất .xlsx thật" (vẫn trả 200) | Mục 1 của `tests/contract/core`; ngoài gói w5 |
+## Ghi nhận của đợt 3, phiên w6 (28/12/2026)
+
+| Tuyến | Ghi nhận | Ghi chú |
+|---|---|---|
+| `GET /api/search` | Phạm vi nhìn thấy của một vài nguồn cần HCTH rà lại (cả Node và Rust giữ theo luật hiện có) | Chi tiết báo trực tiếp, không ghi vào kho công khai; xem `song-song/dot3/KQ-w6.md` |

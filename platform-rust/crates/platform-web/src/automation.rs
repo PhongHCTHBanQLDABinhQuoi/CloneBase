@@ -17,6 +17,7 @@
 //! Bộ nghe sự kiện vẫn ở Node (Rust phát sang qua `events.rs`) — KHÔNG nghe ở Rust để tránh chạy đôi.
 //! NỢ: `workflow` (cần `workflow.rs` mở hàm chuyển bước dùng chung) và webhook HTTPS (reqwest chưa bật TLS) → 400.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod schedule;
 mod watch;
 mod hooks;

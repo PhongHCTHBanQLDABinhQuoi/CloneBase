@@ -18,6 +18,7 @@
 //! VẪN rơi proxy Node: mọi `?format=xlsx`. Tác vụ hằng ngày
 //! (áp dụng quyết định 07:00, nhắc việc) do bộ lập lịch Node chạy.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod h3;
 mod h4;
 mod extra;

@@ -272,6 +272,31 @@ fn check_range(start: Option<&str>, end: Option<&str>) -> Result<(), Response> {
     }
 }
 
+/// Nhóm người dùng cho `/api/search` (Node: `ctx.groups.list(user, { q })`): khách chỉ thấy nhóm của mình.
+pub(crate) async fn search(db: &PgPool, u: &User, q: &str) -> Vec<Value> {
+    let mut wh = vec!["g.deleted_at IS NULL".to_string()];
+    let mut ps: Vec<P> = vec![];
+    if is_guest(db, u.id).await {
+        wh.push("EXISTS (SELECT 1 FROM user_group_members m WHERE m.group_id = g.id AND m.user_id = ?)".into());
+        ps.push(P::I(u.id));
+    }
+    let like = format!("%{q}%");
+    wh.push("(g.name LIKE ? OR g.code LIKE ?)".into());
+    ps.push(P::S(like.clone()));
+    ps.push(P::S(like));
+    let rows = all(db, &format!("SELECT g.* FROM user_groups g WHERE {} ORDER BY g.name", wh.join(" AND ")), &ps).await;
+    let mut out = vec![];
+    for g in rows {
+        let g = decorate(db, u, g).await;
+        out.push(json!({
+            "type": "Nhóm", "title": g["name"],
+            "subtitle": format!("{}, {} thành viên", g["kind_label"].as_str().unwrap_or(""), g["member_count"]),
+            "link": format!("/directory?tab=groups&group={}", g["id"]),
+        }));
+    }
+    out
+}
+
 // ── Tuyến ──────────────────────────────────────────────────────────────────────────────────
 async fn kinds(AuthUser(_u): AuthUser) -> Out {
     ok(Value::Array(KINDS.iter().map(|(v, l)| json!({ "value": v, "label": l })).collect()))

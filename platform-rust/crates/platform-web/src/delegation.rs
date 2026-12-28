@@ -2,6 +2,7 @@
 //! Bảng `dl_delegations` do Node sở hữu; nhắc hiệu lực (scheduler), thẻ tổng quan và `ctx.delegation`
 //! vẫn chạy ở Node. Tạo/hủy phát `delegation.created` / `delegation.cancelled` qua cầu A3. Xuất `?format=csv|xlsx` tự làm.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use crate::auth::AuthUser;
 use crate::meetings::{csv_response, guard_csrf, ok, Out};
 use crate::tables_svc::{all, insert_id, now_ts, one, run, vi, vs, P};
