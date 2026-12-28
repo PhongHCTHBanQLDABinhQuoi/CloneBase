@@ -150,3 +150,12 @@ Nhánh gói 8 không sửa các phần này; chưa đối chiếu với bản d�
 | `automation` / lõi | Luồng sự kiện (SSE) cho chỉ báo kết nối | Do Node phát, cổng chỉ chuyển tiếp; chờ quyết hướng bỏ Node |
 | bộ `ipm-gpmb`, `assets` | Chạy `run.mjs --base <cổng Rust>` trên dữ liệu trống thì dừng sớm | Đạt đủ (228/0, 143/0) khi bỏ yêu cầu đổi mật khẩu lần đầu trên dữ liệu thử; chưa tìm nguyên nhân |
 | bộ hợp đồng | Chạy nhiều bộ liền trên cùng một máy chủ có sẵn | Bộ trước làm khóa tài khoản của bộ sau; phải dùng máy chủ mới cho mỗi bộ |
+
+## Ghi nhận của đợt 3, phiên w5 (28/12/2026) — hồ sơ cá nhân
+
+| Phân hệ | Chỗ còn thiếu | Ghi chú |
+|---|---|---|
+| lõi (Node) | `PUT /api/me/profile` với `hide_phone`/`hide_email`/`hide_birth_date` = `null` hoặc `""` trả 500 (cột NOT NULL) | Rust trả 400, không ghi gì |
+| lõi (Node) | `PUT /api/me/profile` nhận ngày sinh không có thật (vd 30/02) và `avatar_color` là chuỗi bất kỳ ≤ 20 ký tự | Rust giữ kiểm tra chặt hơn đã có; chờ HCTH quyết |
+| lõi (Rust) | Tuyến do Rust phục vụ không nhận mã truy cập API (`Authorization: Bearer`), trả 401 | Lộ ra ở mục 4 của `tests/contract/core`; thuộc lane Nền |
+| lõi (Rust) | `?format=csv&as=xlsx` của meetings, delegation, booking, tasks không đạt ca "xuất .xlsx thật" (vẫn trả 200) | Mục 1 của `tests/contract/core`; ngoài gói w5 |
