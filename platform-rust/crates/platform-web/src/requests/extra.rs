@@ -96,6 +96,8 @@ pub(super) async fn consult(State(st): State<AppState>, AuthUser(u): AuthUser, P
             continue;
         }
         insert(db, "INSERT INTO req_consults (request_id, step_id, asker_id, user_id, question, created_at) VALUES (?, ?, ?, ?, ?, ?)", &[P::I(id), P::I(step), P::I(u.id), P::I(to), ps(question.clone()), ps(now_ts())]).await?;
+        // Bình luận và tệp đính kèm do Node phục vụ, Node chỉ biết người theo dõi: ghi người được hỏi vào đó.
+        exec(db, "INSERT OR IGNORE INTO req_followers (request_id, user_id) VALUES (?, ?)", &[P::I(id), P::I(to)]).await?;
         asked.push(to);
     }
     if asked.is_empty() {
