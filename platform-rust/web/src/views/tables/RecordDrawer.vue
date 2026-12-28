@@ -10,7 +10,7 @@
       </p>
 
       <form id="tbl-record-form" @submit.prevent="save">
-        <div v-for="c in table.columns" :key="c.id" class="field-group">
+        <div v-for="c in table.columns" :key="c.id" :ref="(el) => setFieldEl(c.key, el)" class="field-group" :class="{ invalid: missing.has(c.key) }">
           <label>{{ c.name }}<span v-if="c.required && canEdit" class="req"> *</span></label>
           <div v-if="c.type === 'formula' || !canEdit" class="ro">
             <CellValue v-if="record" :column="c" :record="record" />
@@ -24,6 +24,7 @@
             :files="record?.files?.[c.key] || []"
             @uploading="(v) => (uploading = v)"
           />
+          <small v-if="missing.has(c.key)" class="err" role="alert">“{{ c.name }}” là bắt buộc</small>
           <small v-if="c.description" class="faint">{{ c.description }}</small>
         </div>
       </form>
@@ -65,6 +66,7 @@ import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import StateView from '@/components/shared/StateView.vue';
 import CellInput from './CellInput.vue';
 import CellValue from './CellValue.vue';
+import { isEmptyValue } from './helpers';
 
 const ACTIONS = { create: 'tạo bản ghi', update: 'sửa', delete: 'chuyển vào thùng rác', restore: 'khôi phục' };
 
@@ -87,6 +89,9 @@ const saving = ref(false);
 const deleting = ref(false);
 const uploading = ref(false);
 const confirmOpen = ref(false);
+const missing = ref(new Set());
+const fieldEls = {};
+const setFieldEl = (key, el) => { if (el) fieldEls[key] = el; };
 
 const canEdit = computed(() => (record.value ? !!record.value.can_edit : !props.recordId && !!props.table.perm?.edit));
 const title = computed(() => (props.recordId ? record.value?.label || (record.value ? `Bản ghi ${record.value.seq}` : 'Bản ghi') : 'Thêm bản ghi'));
@@ -104,7 +109,24 @@ function fill(data) {
   }
 }
 
+// Cùng luật với máy chủ: công thức và ô đánh dấu không tính; khi sửa chỉ xét ô đã đổi.
+function missingRequired() {
+  const changed = record.value ? changes() : null;
+  return props.table.columns
+    .filter((c) => c.required && c.type !== 'formula' && c.type !== 'checkbox')
+    .filter((c) => !changed || c.key in changed)
+    .filter((c) => { const v = form[c.key]; return isEmptyValue(typeof v === 'string' ? v.trim() : v); })
+    .map((c) => c.key);
+}
+// Ô vừa được điền thì bỏ báo lỗi ngay.
+watch(form, () => {
+  if (!missing.value.size) return;
+  const still = new Set(missingRequired());
+  missing.value = new Set([...missing.value].filter((k) => still.has(k)));
+});
+
 async function load() {
+  missing.value = new Set();
   record.value = null;
   error.value = '';
   uploading.value = false;
@@ -140,6 +162,14 @@ function changes() {
 
 async function save() {
   if (!canEdit.value || saving.value) return;
+  const lack = missingRequired();
+  missing.value = new Set(lack);
+  if (lack.length) {
+    const el = fieldEls[lack[0]];
+    el?.scrollIntoView({ block: 'center' });
+    el?.querySelector('input, textarea, [tabindex]')?.focus();
+    return;
+  }
   saving.value = true;
   try {
     if (record.value) {
@@ -184,6 +214,9 @@ watch(() => [props.open, props.recordId], () => { if (props.open) load(); }, { i
 .meta { font-size: 12.5px; margin: 0 0 14px; }
 .req { color: #dc2626; }
 .ro { padding: 4px 0; }
+.err { display: block; color: var(--danger, #dc2626); }
+.invalid > label { color: var(--danger, #dc2626); }
+.invalid :deep(.n-input), .invalid :deep(.n-base-selection) { outline: 1px solid var(--danger, #dc2626); border-radius: 6px; }
 .note { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; }
 .hist { margin-top: 18px; font-size: 13px; }
 .h-item { padding: 8px 0; border-bottom: 1px solid var(--border); }

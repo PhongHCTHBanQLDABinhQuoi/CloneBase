@@ -398,7 +398,13 @@ pub(super) async fn create(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h
     }
     let year: i64 = received[..4].parse().unwrap_or_else(|_| this_year());
     let secret = secrecy != "normal";
-    let secret_until = if secret { date(&b, "secret_until", "Thời hạn bảo vệ bí mật")? } else { None };
+    let mut secret_until = if secret { date(&b, "secret_until", "Thời hạn bảo vệ bí mật")? } else { None };
+    if secret && secret_until.is_none() {
+        secret_until = super::ext::default_secret_until(&svc, &secrecy, doc_date.as_deref().unwrap_or(&received)).await;
+    }
+    let custom = super::ext::norm_custom(&svc, "in", &type_code, b.get("custom").filter(|v| !v.is_null()).unwrap_or(&json!({})), &json!({})).await?;
+    let marks = if secret { super::ext::norm_marks(&b) } else { None };
+    let tag_ids = ids(&b, "tag_ids");
     let viewer_ids = ids(&b, "viewer_ids");
     let leader_name = match leader {
         Some(l) => svc.name_of(l).await,
@@ -429,6 +435,8 @@ pub(super) async fn create(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h
             ("effective_date", effective.into()),
             ("expiry_date", expiry.into()),
             ("secret_until", secret_until.into()),
+            ("secret_marks", marks.into()),
+            ("custom_json", super::ext::stored_custom(&custom).into()),
             ("status", if leader.is_some() { "pending_direction" } else { "registered" }.into()),
             ("leader_id", leader.into()),
             ("submitted_at", leader.map(|_| t.clone()).into()),
@@ -444,6 +452,7 @@ pub(super) async fn create(State(svc): Svc, Ev(ev): Ev, AuthUser(u): AuthUser, h
     if secret {
         set_viewers(&mut tx, id, &viewer_ids).await.map_err(ise)?;
     }
+    super::ext::set_tags(&mut tx, "in", id, &tag_ids).await.map_err(ise)?;
     hist_on(&mut tx, "in", id, u.id, "register", &format!("vào sổ văn bản đến số {number}/{year}")).await.map_err(ise)?;
     if leader.is_some() {
         hist_on(&mut tx, "in", id, u.id, "submit", &format!("trình {leader_name} cho ý kiến chỉ đạo")).await.map_err(ise)?;
@@ -635,10 +644,35 @@ pub(super) async fn update_doc(State(svc): Svc, AuthUser(u): AuthUser, h: Header
         }
         set.push(("secrecy", v.into()));
     }
+    if secrecy != "normal" {
+        if let Some(m) = super::ext::norm_marks(&b) {
+            set.push(("secret_marks", m.into()));
+        }
+        match date(&b, "secret_until", "Thời hạn bảo vệ bí mật")? {
+            Some(v) => set.push(("secret_until", v.into())),
+            None if db::s(&d, "secret_until").is_empty() => {
+                let from = [text(&b, "doc_date", 10), Some(db::s(&d, "doc_date")), Some(db::s(&d, "received_date"))]
+                    .into_iter()
+                    .flatten()
+                    .find(|x| !x.is_empty())
+                    .unwrap_or_default();
+                set.push(("secret_until", super::ext::default_secret_until(&svc, &secrecy, &from).await.into()));
+            }
+            None => {}
+        }
+    }
+    if let Some(input) = b.get("custom") {
+        let type_code = text(&b, "type_code", 10).unwrap_or_else(|| db::s(&d, "type_code"));
+        let out = super::ext::norm_custom(&svc, "in", &type_code, input, &super::ext::custom_of(&d)).await?;
+        set.push(("custom_json", super::ext::stored_custom(&out).into()));
+    }
     let changed: Vec<&str> = set.iter().map(|(k, _)| *k).collect();
     set.push(("updated_at", now_str().into()));
     let mut tx = svc.begin().await?;
     db::update(&mut tx, "doc_incoming", id, set).await.map_err(ise)?;
+    if has("tag_ids") {
+        super::ext::set_tags(&mut tx, "in", id, &ids(&b, "tag_ids")).await.map_err(ise)?;
+    }
     if has("viewer_ids") && secrecy != "normal" {
         set_viewers(&mut tx, id, &ids(&b, "viewer_ids")).await.map_err(ise)?;
     }

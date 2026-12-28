@@ -13,7 +13,6 @@ export const newsApi = {
   like: (id) => api.post(`/api/news/${id}/like`, {}),
   unlike: (id) => api.del(`/api/news/${id}/like`),
   likes: (id) => api.get(`/api/news/${id}/likes`),
-  markRead: (id) => api.post(`/api/news/${id}/read`, {}),
   confirm: (id) => api.post(`/api/news/${id}/confirm`, {}),
   reads: (id) => api.get(`/api/news/${id}/reads`),
   viewers: (id) => api.get(`/api/news/${id}/viewers`),

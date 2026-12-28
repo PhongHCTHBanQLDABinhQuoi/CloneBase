@@ -18,6 +18,10 @@
       </template>
     </PageHeader>
 
+    <nav v-if="doc?.folder_link" class="drv-back" aria-label="Thư mục chứa">
+      <RouterLink :to="doc.folder_link">Tài liệu › {{ doc.location || 'Thư mục chứa' }}</RouterLink>
+    </nav>
+
     <StateView :state="state" :message="loadError" @retry="load">
       <div class="drv-status" role="status">
         <span v-if="saveError" class="drv-err">{{ saveError }}</span>
@@ -506,6 +510,7 @@ async function restore() {
 </script>
 
 <style scoped>
+.drv-back { font-size: 13px; margin-bottom: 8px; overflow-wrap: anywhere; }
 .drv-status { display: flex; align-items: center; gap: 10px; min-height: 28px; margin-bottom: 8px; font-size: 13px; }
 .drv-err { color: var(--danger); }
 .drv-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid #d98b1f; border-radius: 10px; padding: 9px 12px; margin-bottom: 10px; font-size: 13.5px; }

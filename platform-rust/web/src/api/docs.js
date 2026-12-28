@@ -10,7 +10,7 @@ export const docsApi = {
   inExport: (query) => api.download(api.withQuery('/api/docs/incoming', { ...query, format: 'csv' }), 'van-ban-den.csv'),
   inCounts: () => api.get('/api/docs/incoming/counts'),
   inIssuers: (q) => api.get('/api/docs/incoming/issuers', { query: { q } }),
-  inNextNumber: () => api.get('/api/docs/incoming/next-number'),
+  inNextNumber: (year) => api.get('/api/docs/incoming/next-number', { query: { year } }),
   inOptions: (q) => api.get('/api/docs/incoming/options', { query: { q } }),
   inDetail: (id) => api.get(`/api/docs/incoming/${id}`),
   inCreate: (body) => api.post('/api/docs/incoming', body),
@@ -86,6 +86,7 @@ export const docsApi = {
   arcReopen: (id, note) => api.post(`/api/docs/archive/${id}/reopen`, { note }),
   arcSubmit: (id, body) => api.post(`/api/docs/archive/${id}/submit`, body),
   arcAddItem: (id, body) => api.post(`/api/docs/archive/${id}/items`, body),
+  arcUpdateItem: (id, iid, body) => api.put(`/api/docs/archive/${id}/items/${iid}`, body),
   arcMoveItem: (id, iid, dir) => api.post(`/api/docs/archive/${id}/items/${iid}/move`, { dir }),
   arcDeleteItem: (id, iid) => api.del(`/api/docs/archive/${id}/items/${iid}`),
   arcLend: (id, body) => api.post(`/api/docs/archive/${id}/loans`, body),
@@ -123,10 +124,14 @@ export const docsApi = {
 
   customFields: (all = 1) => api.get('/api/docs/custom-fields', { query: { all } }),
   createCustomField: (body) => api.post('/api/docs/custom-fields', body),
+  updateCustomField: (tid, body) => api.put(`/api/docs/custom-fields/${tid}`, body),
   deleteCustomField: (tid) => api.del(`/api/docs/custom-fields/${tid}`),
 
   contacts: (q = '') => api.get('/api/docs/contacts', { query: { all: 1, q } }),
   createContact: (body) => api.post('/api/docs/contacts', body),
+  printDefault: (tpl) => api.download(`/api/docs/print/templates/${tpl}/default.docx`, `mau-${tpl}-mac-dinh.docx`),
+  printCurrent: (tpl) => api.download(`/api/docs/print/templates/${tpl}/current.docx`, `mau-${tpl}.docx`),
+  updateContact: (cid, body) => api.put(`/api/docs/contacts/${cid}`, body),
   deleteContact: (cid) => api.del(`/api/docs/contacts/${cid}`),
 
   sends: (query) => api.get('/api/docs/sends', { query }),

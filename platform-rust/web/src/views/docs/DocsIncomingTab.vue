@@ -10,51 +10,63 @@
     </div>
 
     <FilterBar v-model="q" placeholder="Tìm trích yếu, số ký hiệu, cơ quan, số đến..." @update:model-value="debouncedLoad">
+      <NSelect v-model:value="filters.year" :options="yearOpts" clearable placeholder="Năm sổ" style="width: 115px" @update:value="load" />
+      <NSelect v-model:value="filters.type_code" :options="typeOpts" clearable filterable placeholder="Loại văn bản" style="width: 160px" @update:value="load" />
       <NSelect v-model:value="filters.status" :options="statusOpts" clearable placeholder="Trạng thái" style="width: 155px" @update:value="load" />
       <NSelect v-model:value="filters.urgency" :options="urgencyOpts" clearable placeholder="Độ khẩn" style="width: 130px" @update:value="load" />
       <NCheckbox v-model:checked="filters.overdue" @update:checked="load">Quá hạn</NCheckbox>
+      <ColumnPicker :all="allCols" :selected="selected" @toggle="toggle" />
       <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
     </FilterBar>
+    <DocAdvancedSearch kind="in" :meta="meta" :value="adv" @apply="load" />
+    <div v-if="viewState === 'ready'" class="faint dt-total">{{ rows.length }} văn bản</div>
 
     <StateView :state="viewState" icon="file" title="Không có văn bản đến nào" :message="errorMsg" @retry="load">
-      <DataTable :columns="cols" :rows="rows" @row-click="(r) => router.push(`/docs/incoming/${r.id}`)">
+      <DataTable :columns="columns" :rows="tableRows" @row-click="(r) => router.push(`/docs/incoming/${r.id}`)">
         <template #cell-number="{ row }"><span class="mono">{{ row.number }}/{{ row.year }}</span></template>
         <template #cell-received_date="{ row }">{{ fmtDate(row.received_date) }}</template>
         <template #cell-summary="{ row }">
           <div>
             <StatusChip v-if="row.secrecy && row.secrecy !== 'normal'" tone="danger"><AppIcon name="lock" :size="11" /> {{ meta?.secrecy?.[row.secrecy] || row.secrecy }}</StatusChip>
             <b> {{ row.summary }}</b>
+            <span class="dt-chips">
+              <StatusChip v-if="row.urgency && row.urgency !== 'normal'" tone="review">{{ meta?.urgency?.[row.urgency] || row.urgency }}</StatusChip>
+              <StatusChip v-for="t in row.tags || []" :key="t" tone="info">{{ t }}</StatusChip>
+            </span>
             <div class="faint">{{ row.type_name || '' }}<span v-if="row.file_count"> · {{ row.file_count }} tệp</span></div>
           </div>
         </template>
         <template #cell-due_date="{ row }">
           <span :class="{ 'dt-late': row.overdue }">{{ fmtDate(row.due_date) }}</span>
+          <StatusChip v-if="row.overdue" tone="danger">Quá hạn</StatusChip>
         </template>
+        <template #cell-symbol="{ row }">
+          <div>{{ row.symbol || '—' }}</div>
+          <div v-if="row.doc_date" class="faint">{{ fmtDate(row.doc_date) }}</div>
+        </template>
+        <template #cell-main="{ row }">
+          <div>{{ row.main_dept_name || row.main_user_name || '—' }}</div>
+          <div v-if="row.main_dept_name && row.main_user_name" class="faint">{{ row.main_user_name }}</div>
+        </template>
+        <template #cell-urgency="{ row }">{{ meta?.urgency?.[row.urgency] || row.urgency }}</template>
+        <template #cell-secrecy="{ row }">{{ meta?.secrecy?.[row.secrecy] || row.secrecy }}</template>
+        <template #cell-effective_date="{ row }">{{ row.effective_date ? fmtDate(row.effective_date) : '—' }}</template>
+        <template #cell-validity="{ row }">{{ meta?.validity?.[row.validity] || '—' }}</template>
+        <template #cell-tags="{ row }">{{ (row.tags || []).join(', ') || '—' }}</template>
         <template #cell-status="{ row }">
           <StatusChip :tone="statusMeta(DOC_IN_STATUS, row.status).tone">{{ statusMeta(DOC_IN_STATUS, row.status).label }}</StatusChip>
         </template>
       </DataTable>
     </StateView>
 
-    <BaseModal :open="createOpen" title="Vào sổ văn bản đến" width="680px" @close="createOpen = false">
+    <BaseModal :open="createOpen" title="Vào sổ văn bản đến" width="720px" @close="createOpen = false">
+      <IncomingForm v-if="createOpen" :form="form" :meta="meta" show-next />
       <div class="field-row">
-        <div class="field-group"><label>Ngày đến *</label><NDatePicker v-model:formatted-value="form.received_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
-        <div class="field-group"><label>Số ký hiệu</label><NInput v-model:value="form.symbol" /></div>
-      </div>
-      <div class="field-row">
-        <div class="field-group"><label>Ngày văn bản</label><NDatePicker v-model:formatted-value="form.doc_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
-        <div class="field-group"><label>Loại văn bản *</label><NSelect v-model:value="form.type_code" :options="typeOpts" filterable /></div>
-      </div>
-      <div class="field-group"><label>Cơ quan ban hành *</label><NInput v-model:value="form.issuer" /></div>
-      <div class="field-group"><label>Trích yếu nội dung *</label><NInput v-model:value="form.summary" type="textarea" :rows="3" /></div>
-      <div class="field-row">
-        <div class="field-group"><label>Độ khẩn</label><NSelect v-model:value="form.urgency" :options="urgencyOpts" /></div>
-        <div class="field-group"><label>Độ mật</label><NSelect v-model:value="form.secrecy" :options="secrecyOpts" /></div>
-      </div>
-      <div class="field-row">
-        <div class="field-group"><label>Hạn xử lý</label><NDatePicker v-model:formatted-value="form.due_date" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" style="width: 100%" /></div>
         <div class="field-group"><label>Trình ngay cho lãnh đạo</label><UserSelect v-model="form.leader_id" :only-ids="meta?.leaderIds || null" /></div>
+        <div class="field-group"><label>Ghi chú trình</label><NInput v-model:value="form.submit_note" :disabled="!form.leader_id" /></div>
       </div>
+      <CustomFieldInputs v-model="form.custom" :fields="fieldsFor(meta, 'in', form.type_code)" />
+      <div v-if="meta?.tags?.length" class="field-group"><label>Nhãn</label><NSelect v-model:value="form.tag_ids" multiple filterable :options="tagOptions(meta)" /></div>
       <div class="field-group"><label>Tệp đính kèm</label><input type="file" multiple @change="onPickFiles" /></div>
       <template #footer>
         <BaseButton variant="ghost" @click="createOpen = false">Hủy</BaseButton>
@@ -65,9 +77,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCheckbox, NDatePicker, NInput, NSelect } from 'naive-ui';
+import { NCheckbox, NInput, NSelect } from 'naive-ui';
 import { api } from '@/api/client';
 import { docsApi } from '@/api/docs';
 import { useToastStore } from '@/stores/toast';
@@ -81,6 +93,12 @@ import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
+import DocAdvancedSearch from './DocAdvancedSearch.vue';
+import ColumnPicker from './ColumnPicker.vue';
+import IncomingForm from './IncomingForm.vue';
+import CustomFieldInputs from './CustomFieldInputs.vue';
+import { useDocColumns } from './useDocColumns';
+import { advQuery, fieldsFor, tagOptions } from './docsFields';
 
 const props = defineProps({ meta: { type: Object, default: null } });
 const router = useRouter();
@@ -92,16 +110,23 @@ const loading = ref(true);
 const errorMsg = ref('');
 const scope = ref('todo');
 const q = ref('');
-const filters = reactive({ status: null, urgency: null, overdue: false });
+const filters = reactive({ status: null, urgency: null, overdue: false, year: null, type_code: null });
+const thisYear = Number(todayIso().slice(0, 4));
+const yearOpts = Array.from({ length: 6 }, (_, i) => ({ value: thisYear - i, label: String(thisYear - i) }));
 const createOpen = ref(false);
 const saving = ref(false);
 const fileIds = ref([]);
 let timer = null;
 
-const form = reactive({
-  received_date: todayIso(), symbol: '', doc_date: todayIso(), type_code: 'CV',
-  issuer: '', summary: '', urgency: 'normal', secrecy: 'normal', due_date: null, leader_id: null
+const emptyForm = () => ({
+  received_date: todayIso(), channel: null, symbol: '', doc_date: todayIso(), type_code: 'CV', pages: null,
+  issuer: '', summary: '', urgency: 'normal', secrecy: 'normal', due_date: props.meta?.defaultDue || null, leader_id: null, submit_note: '',
+  effective_date: null, expiry_date: null, note: '', viewer_ids: [],
+  secret_until: null, secret_marks: [], custom: {}, tag_ids: []
 });
+const form = reactive(emptyForm());
+watch(createOpen, (o) => { if (o) { Object.assign(form, emptyForm()); fileIds.value = []; } });
+const adv = reactive({});
 
 const scopes = [
   { key: 'todo', label: 'Chờ tôi chỉ đạo/xử lý' },
@@ -111,21 +136,37 @@ const scopes = [
 ];
 const statusOpts = [{ value: 'open', label: 'Đang mở' }, ...Object.entries(DOC_IN_STATUS).map(([value, m]) => ({ value, label: m.label }))];
 const urgencyOpts = computed(() => Object.entries(props.meta?.urgency || { normal: 'Thường', urgent: 'Khẩn', very_urgent: 'Hỏa tốc' }).map(([value, label]) => ({ value, label })));
-const secrecyOpts = computed(() => Object.entries(props.meta?.secrecy || { normal: 'Thường', secret: 'Mật', top_secret: 'Tuyệt mật' }).map(([value, label]) => ({ value, label })));
 const typeOpts = computed(() => (props.meta?.types || []).map((t) => ({ value: t.code, label: t.name })));
-const cols = [
+const BASE_COLS = [
   { key: 'number', label: 'Số đến', width: 95 },
   { key: 'received_date', label: 'Ngày đến', width: 105 },
-  { key: 'symbol', label: 'Số ký hiệu', width: 130 },
+  { key: 'symbol', label: 'Số ký hiệu – ngày VB', width: 140 },
   { key: 'issuer', label: 'Cơ quan ban hành', width: 180 },
   { key: 'summary', label: 'Trích yếu', minWidth: 250 },
+  { key: 'main', label: 'Chủ trì xử lý', width: 160 },
   { key: 'due_date', label: 'Hạn xử lý', width: 105 },
   { key: 'status', label: 'Trạng thái', width: 135 }
 ];
+const allCols = computed(() => [
+  ...BASE_COLS,
+  { key: 'type_name', label: 'Loại', width: 130, optional: true },
+  { key: 'urgency', label: 'Độ khẩn', width: 95, optional: true },
+  { key: 'secrecy', label: 'Độ mật', width: 95, optional: true },
+  { key: 'effective_date', label: 'Ngày hiệu lực', width: 120, optional: true },
+  { key: 'validity', label: 'Hiệu lực', width: 120, optional: true },
+  { key: 'tags', label: 'Nhãn', width: 160, optional: true },
+  ...(props.meta?.customFields?.in || []).map((f) => ({ key: `cf_${f.code}`, label: f.label, width: 150, optional: true }))
+]);
+const { columns, selected, toggle } = useDocColumns('in', allCols);
+const tableRows = computed(() => rows.value.map((r) => {
+  const out = { ...r };
+  for (const [k, v] of Object.entries(r.custom || {})) out[`cf_${k}`] = v;
+  return out;
+}));
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !rows.value.length ? 'empty' : 'ready'));
 
 function queryObj() {
-  return { scope: scope.value === 'all' ? '' : scope.value, q: q.value.trim(), status: filters.status || '', urgency: filters.urgency || '', overdue: filters.overdue ? '1' : '' };
+  return { scope: scope.value === 'all' ? '' : scope.value, q: q.value.trim(), status: filters.status || '', urgency: filters.urgency || '', overdue: filters.overdue ? '1' : '', year: filters.year || '', type_code: filters.type_code || '', ...advQuery(adv) };
 }
 async function load() {
   loading.value = true; errorMsg.value = '';
@@ -163,5 +204,7 @@ onMounted(() => {
 .dt-scopes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
 .dt-chip { padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; }
 .dt-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+.dt-total { text-align: right; font-size: 12.5px; margin-bottom: 6px; }
+.dt-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
 .dt-late { color: var(--danger); font-weight: 600; }
 </style>

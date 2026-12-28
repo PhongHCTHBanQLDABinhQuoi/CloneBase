@@ -19,7 +19,7 @@ async fn setup() -> DocsService {
     for ddl in [
         "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT, updated_by INTEGER)",
         "CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, action TEXT NOT NULL, entity TEXT, entity_id INTEGER, summary TEXT, data TEXT, ip TEXT, created_at TEXT NOT NULL)",
-        "CREATE TABLE files (id INTEGER PRIMARY KEY AUTOINCREMENT, original_name TEXT, entity TEXT, entity_id INTEGER, deleted_at TEXT)",
+        "CREATE TABLE files (id INTEGER PRIMARY KEY AUTOINCREMENT, original_name TEXT, entity TEXT, entity_id INTEGER, uploaded_by INTEGER, deleted_at TEXT)",
     ] {
         sqlx::query(ddl).execute(&db).await.unwrap();
     }
@@ -250,6 +250,12 @@ mod vb_di {
         assert_eq!(code_of(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới" }))).await).await, 400);
         assert_eq!(good(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới", "reason": "đính chính" }))).await).await["version"], 1);
         assert_eq!(good(versions(st(&svc), me(VT), Path(id)).await).await[0]["changes"][0]["field"], "summary");
+        // Sửa nơi nhận nội bộ: lịch sử ghi tên phòng; tệp không thuộc người gọi không được tính là thay đổi
+        assert_eq!(code_of(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "tệp lạ", "file_ids": [999999] }))).await).await, 400);
+        good(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "thêm nơi nhận", "internal_dept_ids": [1, 2] }))).await).await;
+        let ch = good(versions(st(&svc), me(VT), Path(id)).await).await[0]["changes"][0].clone();
+        assert_eq!(ch["field"], "internal");
+        assert!(ch["before"].as_str().is_some_and(|x| !x.is_empty()) && ch["after"].as_str().is_some_and(|x| x.contains("; ")));
         // Số thứ hai tăng tiếp
         let id2 = tao(&svc, json!({})).await;
         ky(&svc, id2).await;
@@ -396,6 +402,10 @@ mod giu_so {
         // Số đã cấp: chỉ văn thư hủy
         assert_eq!(code_of(cancel(st(&svc), me(CV), hdr(), Path(id), Json(json!({}))).await).await, 403);
         good(cancel(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "đổi ý" }))).await).await;
+        // Văn thư đổi được năm khi duyệt; năm ngoài khoảng bị từ chối
+        let id3 = good(create(st(&svc), me(CV), hdr(), Json(req(json!({})))).await).await["id"].as_i64().unwrap();
+        assert_eq!(code_of(approve(st(&svc), me(VT), hdr(), Path(id3), Json(json!({ "year": 1900 }))).await).await, 400);
+        assert_eq!(good(approve(st(&svc), me(VT), hdr(), Path(id3), Json(json!({ "year": 2025, "number": 7 }))).await).await["year"], 2025);
     }
 
     /// WAVE 8.7 (DOC-5): phiếu giữ số của văn bản MẬT — quản trị (`*`) không xem/duyệt; danh sách che trích yếu.
@@ -482,6 +492,11 @@ mod noi_bo {
         assert_eq!(code_of(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới" }))).await).await, 400);
         assert_eq!(good(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "summary": "Mới", "reason": "đính chính", "reconfirm": true }))).await).await["version"], 2);
         assert_eq!(good(reads(st(&svc), me(VT), Path(id)).await).await["confirmed"], 0);
+        // Lịch sử sửa đổi ghi tên phòng nhận, không để trống
+        good(amend(st(&svc), me(VT), hdr(), Path(id), Json(json!({ "reason": "thêm phòng nhận", "recipient_dept_ids": [1, 2] }))).await).await;
+        let ch = good(versions(st(&svc), me(VT), Path(id)).await).await[0]["changes"][0].clone();
+        assert_eq!(ch["field"], "recipients");
+        assert!(ch["after"].as_str().is_some_and(|x| x.contains("; ")), "{ch}");
         assert_eq!(good(register(st(&svc), me(VT), q(&[])).await).await["rows"][0]["symbol"], "01/TB-BQLDA-HCTH-NB");
         assert_eq!(code_of(register(st(&svc), me(CV), q(&[])).await).await, 403);
         assert_eq!(code_of(remove(st(&svc), me(CV), hdr(), Path(id)).await).await, 403);
@@ -626,6 +641,32 @@ mod mo_rong {
         let v = good(custom_set(st(&svc), me(VT), hdr(), k(id), Json(json!({ "custom": { "so_tien": "12,5", "la": "bỏ" } }))).await).await;
         assert_eq!(v["custom"], json!({ "so_tien": 12.5 }));
         assert_eq!(good(fields(st(&svc), me(CV), q(&[("kind", "in")])).await).await.as_array().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn vao_so_kem_nhan_truong_tuy_chinh_va_dau_mat() {
+        let svc = setup().await;
+        let tag = good(tag_create(st(&svc), me(VT), hdr(), Json(json!({ "name": "Đầu tư" }))).await).await["id"].as_i64().unwrap();
+        good(field_create(st(&svc), me(VT), hdr(), Json(json!({ "kind": "in", "label": "Mã hồ sơ", "field_type": "text", "required": true }))).await).await;
+        let base = json!({ "received_date": "2026-03-10", "issuer": "Sở X", "summary": "Kèm trường" });
+        // Thiếu trường bắt buộc → không vào sổ
+        assert_eq!(code_of(den::create(st(&svc), ev(), me(VT), hdr(), Json(base.clone())).await).await, 400);
+        let mut b = base.clone();
+        b["custom"] = json!({ "ma_ho_so": "HS-77" });
+        b["tag_ids"] = json!([tag]);
+        b["secrecy"] = json!("confidential");
+        b["secret_marks"] = json!(["named", "bậy"]);
+        let id = good(den::create(st(&svc), ev(), me(VT), hdr(), Json(b)).await).await["id"].as_i64().unwrap();
+        let d = good(den::detail(st(&svc), me(VT), Path(id)).await).await;
+        assert_eq!(d["custom"]["ma_ho_so"], "HS-77");
+        assert_eq!(d["secret_until"], "2036-03-10");
+        assert_eq!(d["secret_marks"], json!(["named"]));
+        let count = |v: Value| v.as_array().unwrap().len();
+        assert_eq!(count(good(den::list(st(&svc), me(VT), q(&[("cf_ma_ho_so", "hs-7")])).await).await), 1);
+        assert_eq!(count(good(den::list(st(&svc), me(VT), q(&[("cf_ma_ho_so", "khác")])).await).await), 0);
+        assert_eq!(count(good(den::list(st(&svc), me(VT), q(&[("tag", &tag.to_string())])).await).await), 1);
+        // Người không liên quan: lọc theo giá trị không làm lộ văn bản mật
+        assert_eq!(count(good(den::list(st(&svc), me(LA), q(&[("cf_ma_ho_so", "HS-77")])).await).await), 0);
     }
 
     #[tokio::test]

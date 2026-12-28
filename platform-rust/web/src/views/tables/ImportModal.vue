@@ -27,6 +27,13 @@
           <NSelect :value="mapping[i] ?? null" :options="targets" clearable placeholder="Bỏ qua" size="small" style="width: 260px" @update:value="(v) => setMap(i, v)" />
         </div>
       </div>
+      <div class="preview" tabindex="0" aria-label="Xem trước dữ liệu">
+        <table>
+          <caption class="faint">Xem trước {{ Math.min(8, dataRows.length) }} dòng đầu</caption>
+          <thead><tr><th v-for="(h, i) in headers" :key="i">{{ h }}</th></tr></thead>
+          <tbody><tr v-for="(r, n) in dataRows.slice(0, 8)" :key="n"><td v-for="(h, i) in headers" :key="i">{{ r[i] }}</td></tr></tbody>
+        </table>
+      </div>
       <div class="opts">
         <NCheckbox v-model:checked="hasHeader">Dòng đầu tiên là tiêu đề cột</NCheckbox>
         <NCheckbox v-if="table.perm?.manage" v-model:checked="addChoices" @update:checked="report = null">Tự thêm lựa chọn mới</NCheckbox>
@@ -38,6 +45,8 @@
         <div v-for="(e, i) in report.errors" :key="i" class="err">Dòng {{ e.line }}: {{ e.error }}</div>
       </div>
     </template>
+
+    <p v-if="progress" class="faint" role="status">Đang nhập {{ progress.done }}/{{ progress.total }} dòng…</p>
 
     <template #footer>
       <BaseButton v-if="rows.length" variant="secondary" :disabled="busy" @click="reset">Chọn tệp khác</BaseButton>
@@ -80,6 +89,7 @@ const mapping = ref([]);
 const addChoices = ref(false);
 const skipErrors = ref(false);
 const report = ref(null);
+const progress = ref(null);
 
 // Bề rộng lấy theo 50 dòng đầu (khớp bản cũ): tệp Excel hay có dòng ngắn hơn hàng tiêu đề.
 const width = computed(() => Math.max(0, ...rows.value.slice(0, 50).map((r) => r.length)));
@@ -219,12 +229,16 @@ async function check() {
 async function run() {
   busy.value = true;
   let created = 0;
+  let skipped = 0;
+  progress.value = { done: 0, total: dataRows.value.length };
   try {
     for (const body of chunks()) {
       const res = await tablesApi.importRows(props.table.id, { ...body, skip_errors: skipErrors.value });
       created += res.created;
+      skipped += res.skipped || 0;
+      progress.value = { done: progress.value.done + body.rows.length, total: progress.value.total };
     }
-    toast.push(`Đã nhập ${created} bản ghi`, 'ok');
+    toast.push(`Đã nhập ${created} bản ghi${skipped ? `, bỏ qua ${skipped} dòng` : ''}`, 'ok');
     emit('imported');
     emit('close');
   } catch (e) {
@@ -232,6 +246,7 @@ async function run() {
     if (created) { emit('imported'); reset(); }
   } finally {
     busy.value = false;
+    progress.value = null;
   }
 }
 
@@ -247,7 +262,11 @@ watch(() => props.open, (o) => { if (o) { hasHeader.value = true; reset(); } });
 .map { max-height: 300px; overflow: auto; }
 .map-row { display: flex; gap: 10px; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .map-h { display: flex; flex-direction: column; max-width: 320px; overflow: hidden; white-space: nowrap; }
-.opts { display: flex; gap: 16px; margin: 12px 0; }
+.preview { max-height: 220px; overflow: auto; margin-top: 10px; }
+.preview table { border-collapse: collapse; font-size: 12px; }
+.preview caption { text-align: left; font-size: 12px; }
+.preview th, .preview td { border: 1px solid var(--border); padding: 3px 8px; white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.opts { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0; }
 .report { max-height: 200px; overflow: auto; font-size: 13px; }
 .err { color: #dc2626; }
 </style>

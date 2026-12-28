@@ -15,6 +15,11 @@
         <span v-else-if="dirty">Có thay đổi chưa lưu</span>
         <span v-else>Đã lưu · phiên bản {{ version }}</span>
       </div>
+      <div v-if="!banner && ro && file?.lock && !file.lock.mine" class="drv-banner">
+        <AppIcon name="lock" :size="15" />
+        <span>{{ file.lock.user_name }} đang giữ khóa sửa đến {{ fmtDateTime(file.lock.expires_at) }}.</span>
+      </div>
+      <p v-if="file?.can_edit && file.lock_minutes" class="faint">Khóa sửa tự hết hạn sau {{ file.lock_minutes }} phút không thao tác.</p>
       <div v-if="banner" class="drv-banner">
         <AppIcon name="lock" :size="15" />
         <span>{{ banner }}</span>
@@ -78,6 +83,7 @@ import BaseModal from '@/components/ui/BaseModal.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import { fmtDateTime } from '@/utils/format';
 import { fileUrl, parseCsv, triggerDownload } from './driveUtils';
 import { sendKeepalive, useSoftLock } from './useSoftLock';
 

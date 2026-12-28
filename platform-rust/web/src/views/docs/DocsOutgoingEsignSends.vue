@@ -70,8 +70,8 @@
       <div v-else class="faint">Chưa gửi cho nơi nhận bên ngoài.</div>
     </section>
 
-    <!-- Trình ký điện tử: dùng chung hộp thoại của phân hệ Ký số (đặt được vị trí chữ ký) -->
-    <EsignCreateModal :open="!!esignFile" :preset="esignPreset" @close="esignFile = null" @created="onEsignCreated" />
+    <!-- Trình ký bằng trình thuật sĩ của Ký số: đặt được vị trí chữ ký -->
+    <EsignCreateModal :open="!!preset" :meta="esignMeta" :preset="preset" @close="preset = null" @created="onEsignCreated" />
 
     <!-- Modal Gửi văn bản qua thư điện tử -->
     <BaseModal :open="sendOpen" :title="`Gửi văn bản ${doc?.symbol || ''} qua thư điện tử`" width="560px" @close="sendOpen = false">
@@ -136,7 +136,6 @@
 </template>
 
 <script setup>
-import EsignCreateModal from '@/views/esign/EsignCreateModal.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { NInput, NInputNumber, NSelect } from 'naive-ui';
@@ -150,6 +149,8 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
+import UserSelect from '@/components/shared/UserSelect.vue';
+import EsignCreateModal from '@/views/esign/EsignCreateModal.vue';
 
 const props = defineProps({
   doc: { type: Object, required: true }
@@ -165,8 +166,8 @@ const canStartEsign = computed(() => canEsign.value && ['draft', 'returned', 're
 const esignDocs = ref([]);
 const lockedFileIds = ref(new Set());
 const draftFiles = ref([]);
-const esignFile = ref(null);
-const esignPreset = ref(null);
+const preset = ref(null);
+const esignMeta = ref(null);
 
 const sendsInfo = ref({ can_send: false, mail_configured: false, link_days: 7, items: [] });
 const contacts = ref([]);
@@ -248,16 +249,18 @@ async function loadExtras() {
   await Promise.allSettled(tasks);
 }
 
-function openEsignModal(file) {
-  esignPreset.value = {
-    file_id: file.id, file_name: file.original_name, lockFile: true, title: props.doc?.summary || file.original_name,
-    source_type: 'doc_outgoing', source_id: props.doc.id, signers: props.doc?.signer_id ? [{ user_id: props.doc.signer_id, role: 'sign' }] : []
+async function openEsignModal(file) {
+  if (!esignMeta.value) {
+    try { esignMeta.value = await api.get('/api/esign/meta'); } catch (e) { toast.push(e.message, 'error'); return; }
+  }
+  preset.value = {
+    file_id: file.id, file_name: file.original_name, title: props.doc?.summary || file.original_name,
+    source_type: 'doc_outgoing', source_id: props.doc.id,
+    signers: props.doc?.signer_id ? [{ user_id: props.doc.signer_id, role: 'sign' }] : []
   };
-  esignFile.value = file;
 }
-
 async function onEsignCreated() {
-  esignFile.value = null;
+  preset.value = null;
   await loadExtras();
   emit('changed');
 }
@@ -329,4 +332,5 @@ watch(() => [props.doc?.id, props.doc?.status, props.doc?.draft_count, props.doc
 .does-pdf-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; }
 .does-pdf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .does-warn { padding: 8px 10px; border-radius: var(--r-sm); background: var(--danger-soft); border: 1px solid var(--danger-border); color: var(--danger); font-size: 12.5px; margin-bottom: 8px; }
+.does-signer-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
 </style>

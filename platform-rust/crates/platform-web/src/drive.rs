@@ -80,6 +80,10 @@ fn de(e: sqlx::Error) -> Response {
 fn bad<T>(m: &str) -> R<T> {
     Err(e_bad(m))
 }
+/// Lỗi thiếu trường bắt buộc: kèm `details` theo trường (khớp `validate` của Node).
+fn bad_field<T>(field: &str, m: &str) -> R<T> {
+    Err((StatusCode::BAD_REQUEST, Json(json!({ "error": m, "details": { field: m } }))).into_response())
+}
 fn forb<T>(m: &str) -> R<T> {
     Err(e_forb(m))
 }
@@ -1634,7 +1638,10 @@ impl DriveService {
         let q = self.quota_mb(scope, id).await;
         let used = self.used_bytes(scope, id).await;
         let pct = if q > 0 { ((used as f64 / (q * MB) as f64) * 1000.0).round() / 10.0 } else { 0.0 };
-        json!({"scope": scope, "id": id, "quota_mb": q, "quota_bytes": if q > 0 { q * MB } else { 0 }, "used": used, "unlimited": q == 0, "pct": pct.min(100.0)})
+        let pct = pct.min(100.0);
+        // Số tròn in không có phần thập phân (khớp JSON của Node).
+        let pct = if pct.fract() == 0.0 { json!(pct as i64) } else { json!(pct) };
+        json!({"scope": scope, "id": id, "quota_mb": q, "quota_bytes": if q > 0 { q * MB } else { 0 }, "used": used, "unlimited": q == 0, "pct": pct})
     }
     /// 413 nếu thêm `add` byte vào vị trí `c` làm vượt hạn mức. Không gian chung cơ quan không giới hạn.
     pub async fn check_quota(&self, c: &Cont, add: i64) -> R<()> {
@@ -2272,7 +2279,7 @@ async fn stats(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
 // ── Thư mục ──────────────────────────────────────────────────────────────────────────────────
 async fn folder_create(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
-    let Some(name) = body_str(&b, "name", 255, "Tên thư mục", true)?.filter(|n| !n.is_empty()) else { return bad("Tên thư mục là bắt buộc") };
+    let Some(name) = body_str(&b, "name", 255, "Tên thư mục", true)?.filter(|n| !n.is_empty()) else { return bad_field("name", "Tên thư mục là bắt buộc") };
     let desc = body_str(&b, "description", 2000, "Mô tả", true)?;
     let space = b.get("space").and_then(|x| x.as_str());
     if let Some(s) = space { if !SPACES.contains(&s) { return bad("Không gian lưu trữ không hợp lệ"); } }
@@ -2328,7 +2335,7 @@ async fn folder_update(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): St
 // ── Tệp ──────────────────────────────────────────────────────────────────────────────────────
 async fn files_create(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
-    let Some(arr) = b.get("file_ids").and_then(|x| x.as_array()) else { return bad("Tệp tải lên là bắt buộc") };
+    let Some(arr) = b.get("file_ids").and_then(|x| x.as_array()) else { return bad_field("file_ids", "Tệp tải lên là bắt buộc") };
     let fids: Vec<i64> = arr.iter().filter_map(|x| to_int(Some(x))).collect();
     if fids.len() != arr.len() { return bad("Tệp tải lên phải là danh sách số nguyên"); }
     if fids.is_empty() { return bad("Chưa chọn tệp tải lên"); }

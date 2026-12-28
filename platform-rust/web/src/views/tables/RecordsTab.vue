@@ -113,7 +113,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { NCheckbox, NDropdown, NInput, NPagination, NPopover, NSelect } from 'naive-ui';
 import { tablesApi } from '@/api/tables';
 import { useToastStore } from '@/stores/toast';
@@ -138,7 +138,7 @@ const WEEK = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const props = defineProps({ table: { type: Object, required: true } });
 const emit = defineEmits(['changed']);
 const toast = useToastStore();
-const { setQuery, getParam } = useUrlQuery();
+const { setQuery, getParam, route } = useUrlQuery();
 
 const defaultState = () => ({
   mode: 'grid', q: '', match: 'all', filters: [], sort: [], size: 50,
@@ -199,6 +199,56 @@ const queryParams = () => ({
   sort: state.sort.length ? JSON.stringify(state.sort) : ''
 });
 const config = () => JSON.parse(JSON.stringify({ ...state, filters: activeFilters() }));
+
+// Chế độ xem, kiểu hiển thị, từ khóa, bộ lọc và sắp xếp nằm trên địa chỉ để gửi được liên kết.
+const COL_KEYS = ['group_col', 'date_col', 'cover_col'];
+const snapshot = (s) => JSON.stringify([s.mode, s.match, s.filters.filter((f) => NO_VALUE_OPS.includes(f.op) || !isEmptyValue(f.value)), s.sort, ...COL_KEYS.map((k) => s[k] ?? null)]);
+const savedSnapshot = ref('');
+const ready = ref(false);
+const urlState = computed(() => {
+  const base = defaultState();
+  const onlyView = viewId.value && snapshot(state) === savedSnapshot.value;
+  // Đang đứng trên chế độ xem đã lưu mà sửa khác đi thì phải ghi đủ (kể cả danh sách rỗng) để ghi đè.
+  const put = (value, isDefault) => (onlyView || (!viewId.value && isDefault) ? '' : value);
+  const filters = activeFilters();
+  const out = {
+    view: viewId.value || '',
+    q: state.q.trim(),
+    mode: put(state.mode, state.mode === base.mode),
+    match: put(state.match, state.match === base.match),
+    f: put(JSON.stringify(filters), !filters.length),
+    sort: put(JSON.stringify(state.sort), !state.sort.length)
+  };
+  for (const k of COL_KEYS) out[k] = put(state[k] || '', !state[k]);
+  return out;
+});
+watch(urlState, (patch) => { if (ready.value) setQuery(patch); }, { flush: 'post' });
+
+function parseList(raw) {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+function applyUrl() {
+  const known = new Set([...props.table.columns, ...SYS_COLS].map((c) => c.key));
+  const mode = getParam('mode');
+  if (MODES.some((m) => m.value === mode)) state.mode = mode;
+  if (['all', 'any'].includes(getParam('match'))) state.match = getParam('match');
+  state.q = getParam('q');
+  const filters = parseList(getParam('f'));
+  if (filters) state.filters = filters.filter((f) => f && known.has(f.col) && typeof f.op === 'string').slice(0, 30);
+  const sort = parseList(getParam('sort'));
+  if (sort) state.sort = sort.filter((x) => x && known.has(x.col) && ['asc', 'desc'].includes(x.dir)).slice(0, 3);
+  for (const k of COL_KEYS) {
+    const id = Number(getParam(k));
+    if (props.table.columns.some((c) => c.id === id)) state[k] = id;
+  }
+  if (filters?.length || sort?.length) panelOpen.value = true;
+}
 
 async function load() {
   const n = ++seq;
@@ -266,6 +316,10 @@ async function loadViews() {
   }
 }
 function selectView(id) {
+  applyView(id);
+  setMode(state.mode);
+}
+function applyView(id) {
   viewId.value = id;
   const cfg = views.value.find((v) => v.id === id)?.config;
   Object.assign(state, defaultState(), cfg ? JSON.parse(JSON.stringify(cfg)) : {});
@@ -279,7 +333,7 @@ function selectView(id) {
     return { ...f, value: f.value || null };
   });
   state.sort = state.sort.filter((x) => typeOf(x.col));
-  setMode(state.mode);
+  savedSnapshot.value = snapshot(state);
 }
 function openViewModal(view) {
   viewModal.view = view;
@@ -289,6 +343,7 @@ async function onViewSaved(id) {
   viewModal.open = false;
   await loadViews();
   viewId.value = id;
+  savedSnapshot.value = snapshot(state);
 }
 
 const lanes = computed(() => {
@@ -401,9 +456,14 @@ async function doConfirm() {
   }
 }
 
-onMounted(() => {
-  load();
-  loadViews();
+onMounted(async () => {
+  const wanted = Number(route.query.view) || null;
+  await loadViews();
+  if (wanted && views.value.some((v) => v.id === wanted)) applyView(wanted);
+  else if (wanted) toast.push('Chế độ xem trong liên kết không còn hoặc không dành cho bạn', 'danger');
+  applyUrl();
+  ready.value = true;
+  setMode(state.mode);
   const rid = Number(getParam('record'));
   if (rid > 0) openRecord(rid);
 });

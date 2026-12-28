@@ -260,7 +260,7 @@ pub(crate) async fn reserve_number(svc: &DocsService, u: &User, b: &Value) -> Re
     drop(conn);
     svc.audit(u.id, "doc_number.request", "doc_number", id, "Yêu cầu giữ số").await;
     if immediate {
-        allocate(svc, u, id, db::id_of(b, "number"), None).await
+        allocate(svc, u, id, db::id_of(b, "number"), None, None).await
     } else {
         get_res(svc, id).await
     }
@@ -323,7 +323,7 @@ pub(super) async fn get_res(svc: &DocsService, id: i64) -> Result<Value, Respons
 }
 
 /// Duyệt cấp số trong MỘT giao dịch: kiểm lại trạng thái → chọn số → ghi → cập nhật bộ đếm.
-pub(super) async fn allocate(svc: &DocsService, u: &User, id: i64, chosen: Option<i64>, note: Option<String>) -> Result<Value, Response> {
+pub(super) async fn allocate(svc: &DocsService, u: &User, id: i64, chosen: Option<i64>, chosen_year: Option<i64>, note: Option<String>) -> Result<Value, Response> {
     let cfg = config(svc).await;
     let mut tx = svc.begin().await?;
     let r = db::one(&mut tx, "SELECT * FROM doc_number_reservations WHERE id = ? AND deleted_at IS NULL", &p![id])
@@ -333,7 +333,11 @@ pub(super) async fn allocate(svc: &DocsService, u: &User, id: i64, chosen: Optio
     if db::s(&r, "status") != "pending" {
         return Err(bad("Yêu cầu không ở trạng thái chờ duyệt"));
     }
-    let year = db::id_of(&r, "year").unwrap_or_else(this_year);
+    let year = match chosen_year {
+        Some(y) if !(2000..=2100).contains(&y) => return Err(bad("Năm không hợp lệ")),
+        Some(y) => y,
+        None => db::id_of(&r, "year").unwrap_or_else(this_year),
+    };
     let (series, suggested, _) = next_free(&mut tx, &cfg, &r, year).await.map_err(ise)?;
     let n = match chosen {
         Some(n) if !(1..=999_999).contains(&n) => return Err(bad("Số không hợp lệ")),
@@ -501,7 +505,7 @@ pub(super) async fn approve(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     if !res_issuer(&u, &r) {
         return Err(deny("Chỉ văn thư được duyệt cấp số"));
     }
-    let out = allocate(&svc, &u, id, db::id_of(&b, "number"), text(&b, "note", 1000)).await?;
+    let out = allocate(&svc, &u, id, db::id_of(&b, "number"), db::id_of(&b, "year"), text(&b, "note", 1000)).await?;
     reply(decorate(out, &u))
 }
 
