@@ -150,3 +150,9 @@ Nhánh gói 8 không sửa các phần này; chưa đối chiếu với bản d�
 | `automation` / lõi | Luồng sự kiện (SSE) cho chỉ báo kết nối | Do Node phát, cổng chỉ chuyển tiếp; chờ quyết hướng bỏ Node |
 | bộ `ipm-gpmb`, `assets` | Chạy `run.mjs --base <cổng Rust>` trên dữ liệu trống thì dừng sớm | Đạt đủ (228/0, 143/0) khi bỏ yêu cầu đổi mật khẩu lần đầu trên dữ liệu thử; chưa tìm nguyên nhân |
 | bộ hợp đồng | Chạy nhiều bộ liền trên cùng một máy chủ có sẵn | Bộ trước làm khóa tài khoản của bộ sau; phải dùng máy chủ mới cho mỗi bộ |
+
+## Ghi nhận của đợt 3, phiên w6 (28/12/2026)
+
+| Tuyến | Ghi nhận | Ghi chú |
+|---|---|---|
+| `GET /api/search` | Phạm vi nhìn thấy của một vài nguồn cần HCTH rà lại (cả Node và Rust giữ theo luật hiện có) | Chi tiết báo trực tiếp, không ghi vào kho công khai; xem `song-song/dot3/KQ-w6.md` |

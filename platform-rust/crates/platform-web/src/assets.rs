@@ -6,6 +6,7 @@
 //! NỢ: routes `/api/assets/*` (danh mục, sổ, biến động, kiểm kê, báo cáo, CSV, QR), đăng ký entity,
 //! thông báo/audit, chốt hao mòn cuối năm.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use platform_core::{PgPool, User};
 use std::collections::HashMap;
 

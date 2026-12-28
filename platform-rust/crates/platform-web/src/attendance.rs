@@ -6,6 +6,7 @@
 //! Kiểm quyền 2 lớp: (1) per-request — `User::can(attendance.*)`; (2) per-object — `Svc::can_view_user`,
 //! `can_schedule_group`, người duyệt (`approver_id`) của từng đề xuất; admin KHÔNG vượt quyền người duyệt được chỉ định.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 pub mod engine;
 pub mod svc;
 mod r_core;

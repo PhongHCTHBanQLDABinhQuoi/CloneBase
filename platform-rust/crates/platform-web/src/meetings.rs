@@ -12,6 +12,7 @@
 //! thống kê, mẫu, in, xuất, gửi kết luận `meetings/extra.rs`. Còn ở Node: tải mẫu .docx lên, xuất Word,
 //! gửi thư khách mời (cần crate zip/SMTP), tác vụ định kỳ (nhắc họp, sinh chuỗi).
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod ext;
 mod extra;
 mod goi6;

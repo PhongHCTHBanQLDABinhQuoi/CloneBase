@@ -4,6 +4,7 @@
 //! trực tiếp). Mỗi request chạy trong một giao dịch (`cx::Cx`), sự kiện phát sau COMMIT.
 //! Nhắc hạn, cảnh báo quá hạn, lịch việc lặp và bàn giao vẫn do tiến trình Node chạy trên CSDL chung.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod core;
 mod cx;
 mod dates;

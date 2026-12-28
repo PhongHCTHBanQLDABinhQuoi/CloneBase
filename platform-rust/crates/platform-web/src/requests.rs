@@ -6,6 +6,7 @@
 //! Toàn bộ tuyến đã native. Lịch SLA / nhắc hạn, bàn giao, thẻ tổng quan, tìm kiếm, tệp và bình luận
 //! vẫn do Node chạy.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use crate::AppState;
 use async_trait::async_trait;
 use axum::extract::DefaultBodyLimit;

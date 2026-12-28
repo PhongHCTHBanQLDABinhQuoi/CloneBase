@@ -1,0 +1,4 @@
+{"method": "GET", "path": "/api/home/summary", "headers": {}}
+{"method": "GET", "path": "/api/home/summary", "headers": {"Cookie": "qtdh_sid=khong-hop-le"}}
+{"method": "GET", "path": "/api/home/summary", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}
+{"method": "GET", "path": "/api/home/summary?x=1", "headers": {"Cookie": "qtdh_sid=__TOKEN__"}}

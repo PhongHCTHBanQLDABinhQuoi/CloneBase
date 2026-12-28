@@ -22,6 +22,9 @@ mod ip_guard;
 mod invites;
 mod security_log;
 mod auth;
+mod core_home; // Đợt 3 (w6): /api/home/summary
+mod core_overview;
+mod core_search; // Đợt 3 (w6): /api/search
 mod docgen; // WAVE 8.1: tiện ích xuất/nhập Excel dùng chung cho các lane
 mod events;
 mod proxy;
@@ -481,6 +484,15 @@ async fn main() -> anyhow::Result<()> {
             .merge(booking::routes_with(booking_svc.clone()))
             .merge(booking::routes_rest(booking_svc));
         tracing::info!("phân hệ 'booking' BẬT — /api/booking/*");
+    }
+
+    if cfg.is_core_ported("search") {
+        app = app.merge(core_search::routes());
+        tracing::info!("tuyến lõi 'search' BẬT — /api/search");
+    }
+    if cfg.is_core_ported("home") {
+        app = app.merge(core_home::routes());
+        tracing::info!("tuyến lõi 'home' BẬT — /api/home/summary");
     }
 
     // Phục vụ bản giao diện mới (Vue + Vite build ra web/dist) tại /ui — SPA fallback cho vue-router.

@@ -12,6 +12,7 @@
 //! quy trình) thay thế phần lớn nhu cầu này.
 //! Đầu mục `form` (khai báo thông tin cá nhân) đi qua `HrmService` để tạo đề xuất cập nhật hồ sơ chờ duyệt.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use crate::hrm::HrmService;
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::meetings::csv_response;

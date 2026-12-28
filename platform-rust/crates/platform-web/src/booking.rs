@@ -11,6 +11,7 @@
 //! thuộc admin) và email theo thông báo (hạ tầng Node).
 //! `GET /rules`, `POST /bookings/batch` nằm ở [`routes_rest`], `main.rs` merge cùng [`routes_with`].
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use crate::auth::AuthUser;
 use crate::meetings::series::Calendar;
 use crate::meetings::{

@@ -6,6 +6,7 @@
 //! toán thuế, chuyển khoản) do Node dựng sau khi Rust đã kiểm quyền 2 lớp.
 //! Bảng `pr_*` (migration 0032). Thẻ tổng quan/cổng/tìm kiếm vẫn ở Node.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 pub mod cfg;
 pub mod formula;
 mod r_extra;

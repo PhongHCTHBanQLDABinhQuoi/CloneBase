@@ -14,6 +14,7 @@
 //!
 //! CHƯA port: tệp đính kèm/dấu chìm văn bản mật, tạo công việc liên kết, thông báo trong ứng dụng.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 pub(crate) mod db;
 pub mod archive;
 mod csv;

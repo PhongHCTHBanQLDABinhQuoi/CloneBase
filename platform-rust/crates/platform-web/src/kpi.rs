@@ -11,6 +11,7 @@
 //! Còn chuyển tiếp Node: nhập danh mục sản phẩm từ Excel. Tác vụ nhắc 08:00 vẫn do Node chạy trên cùng app.db.
 //! Mọi thay đổi dữ liệu phát sự kiện `kpi.*` qua cầu A3.
 
+pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 use crate::auth::AuthUser;
 use crate::meetings::series::Calendar;
 use crate::AppState;

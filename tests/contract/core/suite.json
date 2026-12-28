@@ -12,6 +12,9 @@
       "file": "api-test.mjs"
     },
     {
+      "file": "search-home-test.mjs"
+    },
+    {
       "file": "inproc-test.js",
       "local": true
     }
