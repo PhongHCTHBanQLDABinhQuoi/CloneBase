@@ -182,8 +182,18 @@ function createComments(db, entities, notify, audit, loadUser = null) {
       db.run(`UPDATE files SET entity = 'comment', entity_id = ? WHERE uploaded_by = ? AND entity IS NULL AND id IN (${fileIds.map(() => '?').join(',')})`,
         cid, user.id, ...fileIds);
     }
-    const def = entities.get(type);
     const comment = db.get('SELECT * FROM comments WHERE id = ?', cid);
+    notifyAdded(user, comment);
+    // Nhật ký chỉ ghi mã bình luận: nội dung thuộc về đối tượng (có thể là văn bản mật, bảng riêng…) mà người đọc
+    // nhật ký chưa chắc được xem.
+    audit.log(req, 'comment', type, id, `Bình luận #${comment.id}`);
+    return comment;
+  }
+  /** Thông báo cho một bình luận vừa ghi. Cổng Rust ghi bình luận rồi gọi qua `/_internal/events`. */
+  function notifyAdded(user, comment) {
+    const { entity: type, entity_id: id } = comment;
+    const body = comment.body || '';
+    const def = entities.get(type);
     // Thông báo cho người liên quan (+ người được nhắc @username)
     try {
       // Người theo dõi cũng chỉ được báo khi họ xem được đối tượng (như người được nhắc tên bên dưới): trích đoạn
@@ -219,10 +229,6 @@ function createComments(db, entities, notify, audit, loadUser = null) {
       }
       if (def && def.onComment) def.onComment(user, id, comment);
     } catch (e) { console.error('[comments]', e.message); }
-    // Nhật ký chỉ ghi mã bình luận: nội dung thuộc về đối tượng (có thể là văn bản mật, bảng riêng…) mà người đọc
-    // nhật ký chưa chắc được xem.
-    audit.log(req, 'comment', type, id, `Bình luận #${comment.id}`);
-    return comment;
   }
   /** Người dùng còn xem được đối tượng của bình luận không (thực thể không đăng ký ⇒ theo `entities.canView`). */
   const canSeeEntity = (user, c) => { try { return !!entities.canView(user, c.entity, c.entity_id); } catch (_) { return false; } };
@@ -244,7 +250,7 @@ function createComments(db, entities, notify, audit, loadUser = null) {
     db.run('UPDATE comments SET body = ?, updated_at = ? WHERE id = ?', String(body || '').trim(), now(), cid);
   }
   const count = (type, id) => db.value('SELECT COUNT(*) FROM comments WHERE entity = ? AND entity_id = ? AND deleted_at IS NULL', type, id);
-  return { list, add, remove, update, count };
+  return { list, add, remove, update, count, notifyAdded };
 }
 
 /**

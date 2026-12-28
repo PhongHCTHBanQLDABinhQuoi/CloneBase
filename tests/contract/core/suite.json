@@ -20,6 +20,9 @@
       "db": true
     },
     {
+      "file": "comments-test.mjs"
+    },
+    {
       "file": "inproc-test.js",
       "local": true
     }

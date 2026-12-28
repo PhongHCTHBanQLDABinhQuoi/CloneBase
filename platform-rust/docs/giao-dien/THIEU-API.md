@@ -14,7 +14,7 @@ bản Rust chưa port, đi qua proxy. Danh sách trả về **KHÔNG có cờ `c
 | METHOD đường dẫn | Trả gì (tóm tắt) | Thiếu | Cần cho chức năng nào |
 |---|---|---|---|
 | `GET /api/files?entity=&entity_id=` | `id, original_name, mime, size, created_at, uploaded_by, uploaded_by_name` | **`can_delete`** (và cờ khóa trình ký) theo từng tệp | `AttachmentsPanel.vue` hiện/ẩn nút xóa đúng người |
-| `GET /api/comments?entity=&entity_id=` | `c.* , user_name, avatar_color, files[]` | **`can_delete`** theo từng bình luận | `CommentsPanel.vue` hiện/ẩn nút xóa đúng người |
+| `GET /api/comments?entity=&entity_id=` | `c.* , user_name, avatar_color, files[]` | **`can_delete`** theo từng bình luận. *Đã có ở bản Rust, nhóm `comments` (kèm `can_edit`); bản Node chưa có, nên khi cờ tắt vẫn thiếu; `CommentsPanel.vue` chưa đọc cờ* | `CommentsPanel.vue` hiện/ẩn nút xóa đúng người |
 
 Luật xóa THẬT nằm ở máy chủ (`server/core/files.js` `softDelete`, `server/core/services.js` `comments.remove`) và
 phụ thuộc per-object: thực thể khai `canDeleteFile` thì **chính nó** quyết (quản trị `*` không vượt — vd `citizen`/`chat`
@@ -156,3 +156,8 @@ Nhánh gói 8 không sửa các phần này; chưa đối chiếu với bản d�
 | `automation` / lõi | Luồng sự kiện (SSE) cho chỉ báo kết nối | Do Node phát, cổng chỉ chuyển tiếp; chờ quyết hướng bỏ Node |
 | bộ `ipm-gpmb`, `assets` | Chạy `run.mjs --base <cổng Rust>` trên dữ liệu trống thì dừng sớm | Đạt đủ (228/0, 143/0) khi bỏ yêu cầu đổi mật khẩu lần đầu trên dữ liệu thử; chưa tìm nguyên nhân |
 | bộ hợp đồng | Chạy nhiều bộ liền trên cùng một máy chủ có sẵn | Bộ trước làm khóa tài khoản của bộ sau; phải dùng máy chủ mới cho mỗi bộ |
+
+## Bình luận — hành vi Node phát hiện khi port (Rust giữ nguyên, chờ HCTH quyết)
+
+- `PUT /api/comments/{id}` không kiểm nội dung: sửa thành rỗng và dài quá 10.000 ký tự đều được, trong khi `POST` chặn cả hai.
+- `POST /api/comments` với nội dung trống và `file_ids` không gắn được tệp nào vẫn tạo một bình luận rỗng.

@@ -23,6 +23,7 @@ mod ip_guard;
 mod invites;
 mod security_log;
 mod auth;
+mod core_comments; // Bình luận dùng chung (PORTED_CORE=comments).
 mod docgen; // WAVE 8.1: tiện ích xuất/nhập Excel dùng chung cho các lane
 mod events;
 mod proxy;
@@ -488,6 +489,10 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_core_ported("files") {
         app = app.merge(core_files::routes(pg.clone()));
         tracing::info!("lõi 'files' BẬT — /api/files*");
+    }
+    if cfg.is_core_ported("comments") {
+        app = app.merge(core_comments::routes());
+        tracing::info!("lõi 'comments' BẬT — /api/comments*");
     }
 
     // Phục vụ bản giao diện mới (Vue + Vite build ra web/dist) tại /ui — SPA fallback cho vue-router.
