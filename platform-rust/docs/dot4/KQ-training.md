@@ -213,14 +213,29 @@ ghi chú chung — không ai chạy nó tự động. Nên câu ở trên vẫn 
 
 ### `publicUser` của Node còn **21 trường** cổng Rust chưa trả ở `/api/auth/me` — **không vá**
 
-Lúc đầu tôi ghi "~20 trường". Nay đếm chính xác từ mã nguồn: `publicUser` (`server/core/routes.js:41-54`)
-có **35 trường**; khối `profile` của `me` trong `auth.rs` trả **15**, giao nhau **14** (`is_admin` là
-trường duy nhất Rust có mà Node không có), nên còn thiếu **21**:
+Lúc đầu tôi ghi "~20 trường". Nay đếm chính xác: `publicUser` (`server/core/routes.js:41-54`) có
+**35 trường**; khối `profile` của `me` trong `auth.rs` trả **15**, giao nhau **14** (`is_admin` là trường duy
+nhất Rust có mà Node không có), nên còn thiếu **21**:
 
 `account_type`, `avatar_color`, `avatar_url`, `birth_date`, `department_name`, `email`, `guest_org`,
 `hide_birth_date`, `hide_email`, `hide_phone`, `job_group`, `last_login_at`, `manager_id`,
 `must_setup_2fa`, `phone`, `position_id`, `position_name`, `roleNames`, `roles`, `twofa_enabled`,
 `twofa_required`.
+
+**Cách đếm 35 cho đúng — đừng đếm bằng `grep`.** Con số 35 ở trên lấy bằng cách **chạy thật**
+`publicUser` với một đối tượng giả rồi `Object.keys`. Ai đếm bằng regex quét `tên:` sẽ ra **36**, vì bắt
+nhầm chữ `true` trong `hide_birth_date: ... === undefined ? true : ...`. Bẫy này lặp ở bất cứ khối JS nào
+có toán tử ba ngôi. Hai chuyện đáng ghi kèm, vì chúng làm cảnh báo này có sức nặng:
+
+- Lần đầu **lane 1 đếm đúng kiểu đó và ra 36**. Giữ tên ở đây là cố ý: cái bẫy bắt được cả một phiên
+  đang chủ ý đo đạc cẩn thận, nên nó đáng sợ chứ không đáng chê.
+- Regex đầu tiên của **chính tôi** thoát bẫy **chỉ vì tình cờ** đòi phải có `{` hoặc `,` đứng ngay trước
+  tên khoá — **may chứ không phải cẩn thận**. Một quy tắc đếm đúng vì tình cờ thì lần sau viết lỏng hơn
+  một chút là sai.
+
+Chú thích trong `account.rs` có con số đúng nhưng **không có cái bẫy này**; ai đếm lại ngay tại đó bằng
+`grep` vẫn sẽ ra 36 và tưởng chú thích sai. Đó là tệp của lane Nền nên không sửa ở đây — ghi lại tại chỗ này
+để ai gặp lại còn có chỗ đối chiếu.
 
 Lần ghi trước sót `manager_id`. **Đừng nhầm con số này với 29 trường của bước 2** ở mục trên: cùng một
 nhóm `publicUser`, nhưng hai bề mặt khác nhau — `me` trả 15 trường nên thiếu 21, `login_2fa` trả 7 nên
