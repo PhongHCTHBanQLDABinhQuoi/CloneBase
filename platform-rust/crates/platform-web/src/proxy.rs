@@ -33,7 +33,17 @@ const SKIP_HEADERS: &[&str] = &[
 ];
 
 const GATEWAY_PREFIX: &str = "x-gateway-";
-const MAX_BODY: usize = 50 * 1024 * 1024; // 50 MB — đủ cho upload tài liệu.
+
+/// Giới hạn thân yêu cầu khi chuyển tiếp sang Node — khớp `UPLOAD_MAX_MB` (mặc định 50 MB)
+/// **cộng overhead multipart**, giống [`crate::citizen::files::body_limit`].
+///
+/// Trước đây để cứng 50 MB cho CẢ thân yêu cầu, nên tệp sát 50 MB gửi qua cổng Rust bị 413
+/// trong khi gọi thẳng Node thì được: phần bao multipart (boundary + header từng phần) ăn lẹm
+/// vào hạn mức. Node giới hạn 50 MB cho **từng tệp** (`server/config.js`, `uploadMaxMb`).
+fn max_body() -> usize {
+    let mb: usize = std::env::var("UPLOAD_MAX_MB").ok().and_then(|x| x.parse().ok()).unwrap_or(50);
+    (mb + 8) * 1024 * 1024
+}
 
 fn skip(name: &HeaderName) -> bool {
     let n = name.as_str();
@@ -105,7 +115,7 @@ pub async fn proxy_handler(State(st): State<AppState>, req: Request) -> Response
         .unwrap_or("/");
     let url = format!("{}{}", st.node_upstream.trim_end_matches('/'), path_q);
 
-    let body_bytes = match axum::body::to_bytes(body, MAX_BODY).await {
+    let body_bytes = match axum::body::to_bytes(body, max_body()).await {
         Ok(b) => b,
         Err(_) => return (StatusCode::PAYLOAD_TOO_LARGE, "body quá lớn").into_response(),
     };
@@ -185,7 +195,17 @@ fn is_event_stream(h: &HeaderMap) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::is_api_path_variant;
+    use super::{is_api_path_variant, max_body};
+
+    /// Giới hạn thân phải CHỪA chỗ cho phần bao multipart, nếu không tệp đúng hạn mức
+    /// (`UPLOAD_MAX_MB`) gửi qua cổng Rust sẽ bị 413 trong khi gọi thẳng Node thì được.
+    /// Không đặt biến môi trường ở đây (test chạy song song, `set_var` không an toàn): chỉ kiểm mặc định.
+    #[test]
+    fn han_muc_than_chua_cho_phan_bao_multipart() {
+        let mb = std::env::var("UPLOAD_MAX_MB").ok().and_then(|x| x.parse::<usize>().ok()).unwrap_or(50);
+        assert_eq!(max_body(), (mb + 8) * 1024 * 1024);
+        assert!(max_body() > mb * 1024 * 1024, "phai lon hon dung luong moi tep");
+    }
 
     #[test]
     fn canonical_api_paths_are_forwarded() {

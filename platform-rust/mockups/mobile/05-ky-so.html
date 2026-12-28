@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ký số (375px) — Mockup di động bql-platform</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --ink: #0f172a; --ink-soft: #475569; --ink-faint: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1; --brand: #0f172a; --brand-ink: #f8fafc;
+      --accent: #0369a1; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7; --danger: #b91c1c; --danger-soft: #fee2e2;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px; --sh-1: 0 1px 2px rgba(15,23,42,.06); --sh-2: 0 4px 12px rgba(15,23,42,.08);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif; --focus-ring: 0 0 0 3px rgba(3,105,161,.22);
+      --backdrop: rgba(15,23,42,.48);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #0f172a; --surface-2: #1e293b; --ink: #f8fafc; --ink-soft: #cbd5e1; --ink-faint: #94a3b8;
+      --border: #334155; --border-strong: #475569; --brand: #020617; --brand-ink: #f8fafc;
+      --accent: #38bdf8; --accent-ink: #0f172a; --accent-soft: rgba(56,189,248,.16);
+      --ok: #34d399; --ok-soft: rgba(52,211,153,.16); --warn: #fbbf24; --warn-soft: rgba(251,191,36,.16); --danger: #f87171; --danger-soft: rgba(248,113,113,.16);
+      --focus-ring: 0 0 0 3px rgba(56,189,248,.3); --backdrop: rgba(2,6,23,.68);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+    button, input { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .stage { max-width: 440px; margin: 0 auto; padding: 12px 12px 24px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .ctrl-bar { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; }
+    .ctrl-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ctrl-btn { min-height: 44px; padding: 0 11px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; }
+    .ctrl-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .phone { width: 375px; max-width: 100%; min-height: 700px; border: 2px solid var(--ink); border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--sh-2); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .m-head { background: var(--brand); color: var(--brand-ink); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+    .m-head h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .m-sub { font-size: 11.5px; color: #94a3b8; }
+    .m-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border-bottom: 1px solid var(--border); }
+    .m-tab-top { min-height: 44px; border: none; border-bottom: 2px solid transparent; background: transparent; color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .m-tab-top.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .m-body { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; box-shadow: var(--sh-1); display: flex; flex-direction: column; gap: 8px; }
+    .badge { display: inline-flex; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700; }
+    .badge.info { background: var(--accent-soft); color: var(--accent); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .act-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn { min-height: 44px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid transparent; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); }
+    .btn.danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+    .btn.secondary { background: var(--surface-2); color: var(--ink); border-color: var(--border-strong); }
+    .input { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+    .skel { height: 14px; border-radius: 4px; background: var(--border); margin-bottom: 8px; }
+    .state-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r); padding: 24px 16px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .state-box.err { border-style: solid; border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+    .sheet-bg { position: absolute; inset: 0; background: var(--backdrop); display: flex; align-items: flex-end; z-index: 30; }
+    .sheet { width: 100%; background: var(--surface); border-top-left-radius: var(--r-lg); border-top-right-radius: var(--r-lg); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .m-nav { background: var(--surface); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px 2px max(6px, env(safe-area-inset-bottom)); }
+    .m-nav a { min-height: 48px; color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; font-weight: 600; border-radius: var(--r-sm); }
+    .m-nav .active { color: var(--accent); background: var(--accent-soft); }
+    .toast { position: absolute; left: 12px; right: 12px; bottom: 68px; background: var(--ink); color: var(--surface); padding: 10px 12px; border-radius: var(--r-sm); font-size: 12.5px; text-align: center; z-index: 40; }
+    @media (max-width: 400px) { .stage { padding: 0; } .ctrl-bar { border-radius: 0; } .phone { width: 100%; border: none; border-radius: 0; min-height: 100vh; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="ctrl-bar">
+      <div class="ctrl-group">
+        <button type="button" class="ctrl-btn active" data-state="ready">Đủ dữ liệu</button>
+        <button type="button" class="ctrl-btn" data-state="loading">Đang tải</button>
+        <button type="button" class="ctrl-btn" data-state="empty">Rỗng</button>
+        <button type="button" class="ctrl-btn" data-state="error">Lỗi</button>
+      </div>
+      <div class="ctrl-group">
+        <a class="ctrl-btn" href="../index.html">Mục lục</a>
+        <button type="button" class="ctrl-btn" id="themeBtn">Tối</button>
+      </div>
+    </div>
+
+    <div class="phone" aria-label="Màn ký điện tử nội bộ 375px">
+      <header class="m-head">
+        <div><h1>Ký số</h1><div class="m-sub">Ký điện tử nội bộ · 375px</div></div>
+      </header>
+
+      <div class="m-tabs" role="tablist">
+        <button type="button" class="m-tab-top active" role="tab" aria-selected="true">Đến lượt ký (2)</button>
+        <button type="button" class="m-tab-top" role="tab" aria-selected="false">Xác nhận (1)</button>
+        <button type="button" class="m-tab-top" role="tab" aria-selected="false">Đã ký</button>
+      </div>
+
+      <section class="m-body">
+        <div id="st-loading" class="hidden" aria-busy="true">
+          <div class="card"><div class="skel" style="width:45%"></div><div class="skel" style="width:92%"></div><div class="skel" style="width:100%;height:44px"></div></div>
+        </div>
+        <div id="st-empty" class="state-box hidden">
+          <strong>Không có hồ sơ nào đến lượt bạn ký</strong>
+          <span style="font-size:12.5px;color:var(--ink-soft)">Mọi tài liệu cần ký đã hoàn tất.</span>
+          <button type="button" class="btn secondary" id="btnBackReady">Xem danh sách mẫu</button>
+        </div>
+        <div id="st-error" class="state-box err hidden" role="alert">
+          <strong>Không tải được bản xem trước PDF</strong>
+          <span style="font-size:12.5px">Vui lòng thử lại hoặc mở tệp trong thẻ mới.</span>
+          <button type="button" class="btn secondary" id="btnRetry">Tải lại</button>
+        </div>
+
+        <div id="st-ready" style="display:flex;flex-direction:column;gap:10px">
+          <button type="button" class="btn primary" id="btnBulkSign">Ký 2 hồ sơ đã chọn</button>
+
+          <article class="card">
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="badge info">KS-2026-058</span><span class="badge warn">Ký nháy</span><span class="badge ok">Đến lượt bạn</span></div>
+            <strong>Tờ trình kế hoạch quý I — Phòng Kỹ thuật</strong>
+            <div style="font-size:12px;color:var(--ink-soft)">Người trình: Nguyễn Văn A · Nơi ký: Văn bản</div>
+            <div class="act-row">
+              <button type="button" class="btn primary" data-sign="KS-2026-058">Ký nháy</button>
+              <button type="button" class="btn danger" data-rej="KS-2026-058">Từ chối</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="badge info">KS-2026-056</span><span class="badge warn">Ký</span><span class="badge ok">Đến lượt bạn</span></div>
+            <strong>Biên bản bàn giao hồ sơ mẫu</strong>
+            <div style="font-size:12px;color:var(--ink-soft)">Người trình: Trần Thị B · Nơi ký: Ký điện tử</div>
+            <div class="act-row">
+              <button type="button" class="btn primary" data-sign="KS-2026-056">Ký</button>
+              <button type="button" class="btn danger" data-rej="KS-2026-056">Từ chối</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <nav class="m-nav" aria-label="Điều hướng chính">
+        <a href="02-viec-cua-toi.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Việc</span></a>
+        <a href="01-duyet-de-xuat.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Đề xuất</span></a>
+        <a class="active" href="05-ky-so.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Ký số</span></a>
+        <a href="07-thong-bao.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Thông báo</span></a>
+        <a href="10-tra-van-ban.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span>Khác</span></a>
+      </nav>
+
+      <div id="signSheet" class="sheet-bg hidden" role="dialog" aria-modal="true" aria-labelledby="signTitle">
+        <div class="sheet">
+          <h2 id="signTitle" style="margin:0;font-size:15px">Xác thực ký điện tử</h2>
+          <label for="pwInp" style="font-size:12.5px;font-weight:600">Mật khẩu đăng nhập (xác thực) *</label>
+          <input id="pwInp" class="input" type="password" placeholder="Nhập mật khẩu..." />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button type="button" class="btn secondary" id="cancelSign">Đóng</button>
+            <button type="button" class="btn primary" id="confirmSign">Ký tất cả</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast hidden" role="status"></div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var toastEl = document.getElementById('toast');
+      function toast(m) { toastEl.textContent = m; toastEl.classList.remove('hidden'); clearTimeout(toastEl._t); toastEl._t = setTimeout(function () { toastEl.classList.add('hidden'); }, 2200); }
+      function setState(st) {
+        document.querySelectorAll('.ctrl-btn[data-state]').forEach(function (b) { b.classList.toggle('active', b.dataset.state === st); });
+        ['ready', 'loading', 'empty', 'error'].forEach(function (k) { document.getElementById('st-' + k).classList.toggle('hidden', k !== st); });
+      }
+      function openSign(title, btnText) {
+        document.getElementById('signTitle').textContent = title;
+        document.getElementById('confirmSign').textContent = btnText;
+        document.getElementById('pwInp').value = '';
+        document.getElementById('signSheet').classList.remove('hidden');
+      }
+      document.querySelectorAll('[data-sign]').forEach(function (b) { b.addEventListener('click', function () { openSign('Ký ' + b.dataset.sign, b.textContent); }); });
+      document.querySelectorAll('[data-rej]').forEach(function (b) { b.addEventListener('click', function () { toast('Mở hộp nhập Lý do từ chối ' + b.dataset.rej + ' (mô phỏng)'); }); });
+      document.getElementById('btnBulkSign').addEventListener('click', function () { openSign('Ký 2 hồ sơ đã chọn', 'Ký tất cả'); });
+      document.getElementById('cancelSign').addEventListener('click', function () { document.getElementById('signSheet').classList.add('hidden'); });
+      document.getElementById('confirmSign').addEventListener('click', function () {
+        if (!document.getElementById('pwInp').value) { toast('Vui lòng nhập mật khẩu đăng nhập.'); return; }
+        document.getElementById('pwInp').value = '';
+        document.getElementById('signSheet').classList.add('hidden');
+        toast('Đã xác thực ký (mô phỏng)');
+      });
+      document.querySelectorAll('.ctrl-btn[data-state]').forEach(function (b) { b.addEventListener('click', function () { setState(b.dataset.state); }); });
+      document.querySelectorAll('.m-tab-top').forEach(function (t) {
+        t.addEventListener('click', function () {
+          document.querySelectorAll('.m-tab-top').forEach(function (x) { x.classList.remove('active'); x.setAttribute('aria-selected', 'false'); });
+          t.classList.add('active'); t.setAttribute('aria-selected', 'true');
+        });
+      });
+      document.getElementById('btnBackReady').addEventListener('click', function () { setState('ready'); });
+      document.getElementById('btnRetry').addEventListener('click', function () { setState('loading'); setTimeout(function () { setState('ready'); toast('Đã tải lại'); }, 350); });
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        var r = document.documentElement; var dark = r.getAttribute('data-theme') !== 'dark';
+        r.setAttribute('data-theme', dark ? 'dark' : 'light'); this.textContent = dark ? 'Sáng' : 'Tối';
+      });
+    })();
+  </script>
+</body>
+</html>

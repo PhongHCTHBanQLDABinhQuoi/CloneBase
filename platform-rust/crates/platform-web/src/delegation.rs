@@ -71,6 +71,8 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/delegation/{id}/cancel", post(cancel))
         .route_layer(from_fn(gate))
         .layer(Extension(DlDb(db)))
+        // Handler chỉ đọc `format`; giao diện lõi cũ gửi `format=csv&as=xlsx` (xem `docs::csv::as_xlsx`).
+        .layer(from_fn(crate::docs::csv::as_xlsx))
 }
 
 fn fail(code: StatusCode, msg: impl Into<String>) -> axum::response::Response {
