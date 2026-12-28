@@ -161,14 +161,41 @@ nhưng **không có bản Node để đối chiếu**.
 
 ## 5. Việc đã sửa ở file lõi dùng chung — 6 lane đọc kỹ chỗ này
 
-Đã sửa **một** file lõi: `platform-rust/crates/platform-web/src/auth.rs`, **hai chỗ**, không đổi logic quyền:
+Đã sửa **một** file lõi: `platform-rust/crates/platform-web/src/auth.rs`, **đúng một chỗ** —
+hàm `login()` — không đổi logic quyền: bọc thêm khoá `user` (lồng) cạnh các trường phẳng đang có,
+qua hàm phụ `with_user_key(flat: Value) -> Value`. **Giữ nguyên toàn bộ trường phẳng** vì giao diện Vue
+của bản Rust đọc phẳng (`web/src/stores/auth.js` đặt `user.value = me`, và bản đã dựng sẵn trong
+`web/dist` cũng vậy) — phản hồi mới là **tập cha** của Node, không phá giao diện.
+Không đụng `main.rs`, `rbac.rs`, `scope.rs` hay phần đăng ký thực thể.
 
-1. `login()` — bọc thêm khoá `user` (lồng) cạnh các trường phẳng đang có.
-2. `me()` — như trên; `nav` vẫn nằm **cạnh** `user` đúng như Node.
+### `/api/auth/me` do lane 3 vá — lane 1 đã RÚT phần chồng lấn
 
-Thêm một hàm phụ `with_user_key(flat: Value) -> Value` làm việc bọc đó. **Giữ nguyên toàn bộ trường phẳng**
-vì giao diện Vue của bản Rust đọc phẳng (`user.value = me`) — phản hồi mới là **tập cha** của Node,
-không phá giao diện. Không đụng `main.rs`, `rbac.rs`, `scope.rs` hay phần đăng ký thực thể.
+Bản đầu của lane 1 vá **cả** `login` lẫn `me`. Sau đó lane 3 (`gate/training`, commit `d7965dd`) báo là họ
+cũng đã vá `me` theo đúng cách tập cha, và bản của họ **phong phú hơn**: thêm 4 trường `publicUser` mà
+`platform_core::User` đã sẵn có (`department_id`, `is_manager`, `managedDeptIds`, `directReportIds`).
+Hai nhánh cùng sửa một khối mã thì gộp chắc chắn xung đột, nên **lane 1 đã rút hẳn thay đổi ở `me`**,
+trả khối đó về nguyên bản, giữ lại duy nhất phần `login` mà lane 3 không đụng.
+
+Kết quả: diff của `gate/hrm-ipm` so với `main` ở `auth.rs` còn **đúng một hunk** (quanh dòng 406, hàm
+`login`), còn `gate/training` **đúng một hunk** ở `me` (quanh dòng 543). **Hai nhánh không chồng lấn**,
+gộp theo thứ tự nào cũng sạch — đã thử gộp khan để xác nhận (xem §5.1).
+
+Đã đo lại toàn bộ sau khi rút, vì đây là file lõi: xem cột cuối §1 và bảng dưới.
+
+| | Kết quả sau khi rút thay đổi ở `me` |
+|---|---|
+| `hrm` qua cổng Rust | **275 đạt / 0 lỗi** (32,3 s) |
+| `ipm-gpmb` qua cổng Rust | **228 đạt / 0 lỗi** (24,5 s) |
+| `core` qua cổng Rust (hồi quy — bộ này có đọc `/api/auth/me`) | **404 đạt / 0 lỗi** (42,2 s) |
+| `build.ps1 build -p platform-web -j 2` | xanh (56,9 s) |
+| `build.ps1 test -j 2` | xanh — 26 + 417 đạt, 0 lỗi |
+
+Hai bộ của lane 1 **không gọi `/api/auth/me`**, và `core` vốn đã 404/0 từ trước mọi thay đổi ở `me`, nên
+việc rút không làm xấu con số nào. Nếu nhánh của lane 3 vì lý do gì đó không gộp, `/api/auth/me` chỉ quay
+về đúng trạng thái mà 17 bộ sạch đã được đo — không có hồi quy.
+
+**Việc dọn sau khi gộp (không gấp):** `login` dùng `with_user_key`, còn `me` của lane 3 nội tuyến cùng một
+phép bọc. Gộp xong nên cho `me` dùng lại hàm đó cho khỏi hai lối làm một việc.
 
 ### Bản vá này nhiều khả năng gỡ luôn cho các lane khác
 
