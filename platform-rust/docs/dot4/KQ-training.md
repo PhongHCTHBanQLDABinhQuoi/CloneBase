@@ -156,7 +156,7 @@ Lúc đầu tôi ghi mục này là "chưa kiểm". Nay đã kiểm — lane 1 t
   (`account.rs:263-342`) tự `create_session` (dòng 329), ghi `login_history`, ghi kiểm toán;
   `main.rs:410` gộp `account::routes()` **không kèm cờ nào**. Hễ cổng Rust đứng trước thì bước 2 không
   bao giờ rơi xuống Node.
-- **Lệch gì:** Node trả `{user: publicUser(...), nav, backup_remaining}`; Rust trả
+- **Lệch gì (hình dạng TRƯỚC bản vá `0eaffa2`):** Node trả `{user: publicUser(...), nav, backup_remaining}`; Rust trả
   `{id, username, perms}` + `backup_remaining` (chỉ khi dùng mã dự phòng). Thiếu khoá `user` lồng, thiếu
   `nav`, thiếu `full_name`/`title`/`is_admin`/`must_change_password` — **dù bước 1 của chính Rust có trả
   sau bản vá của lane 1**. Chiều lệch là Rust **ít hơn** Node, cùng chiều với phát hiện `publicUser` ở trên.
@@ -183,16 +183,52 @@ Phần vẫn đúng và cần giữ: **bề mặt này nằm ngoài mọi con s�
 kiểm nào, nên bản vá `0eaffa2` cũng **chưa được bộ kiểm hợp đồng nào xác nhận** — không phải chê, chỉ là
 nói đúng phạm vi: 351 ca của lane này và 404 ca của `core` đều không chạm tới nó.
 
-### `publicUser` của Node còn ~20 trường cổng Rust chưa trả — **không vá**
+### Và nay thì bề mặt ấy **đã có số đo** — vẫn thiếu 29 trường
 
-Trường `user` của Node còn `email`, `phone`, `department_name`, `position_id`, `position_name`,
-`job_group`, `avatar_color`, `avatar_url`, `roles`, `roleNames`, `last_login_at`, `hide_phone`,
-`hide_email`, `birth_date`, `hide_birth_date`, `twofa_enabled`, `twofa_required`, `must_setup_2fa`,
-`account_type`, `guest_org`. Cổng Rust chưa trả.
+Lane 1 dựng một phép đo riêng cho đúng tuyến không bộ kiểm nào chạm (`buoc2-do.mjs`, chạy qua
+`dc-harness.ps1`): Node và cổng Rust trên **cùng một CSDL tạm**, cùng người thử, cùng một bí mật 2 lớp
+sinh bằng chính `server/core/security.js`. Kết quả: bước 1 và bước 2 đều 200 ở cả hai bên; phản hồi bước 2
+của Node có **43 đường khoá**, của Rust **15**; Rust **thiếu 36**; **0** trường nào Node che mà Rust lộ.
+
+**Tôi tự đếm lại từ mã nguồn, không lấy theo lời**, và ra đúng cùng con số. `publicUser`
+(`server/core/routes.js:41-54`) có **35 trường**; `login_2fa` sau `0eaffa2`
+(`platform-rust/crates/platform-web/src/account.rs`) trả **7** — `id`, `username`, `full_name`, `title`,
+`is_admin`, `perms`, `must_change_password` — bọc trong `with_user_key`. Giao **6** trường (`is_admin`
+là trường duy nhất Rust có mà `publicUser` không có), nên **29 trường của Node còn thiếu**; cộng `nav`
+(Node lấy từ `navFor`, Rust không trả ở bước 2) và 6 khoá con của nó là **36 đường khoá**, khớp phép đo.
+
+Hai điều cần nói cho đúng phạm vi:
+
+- **Bản vá đóng đúng cái nó nhắm.** `user.must_change_password` nay có ở **cả hai bên**, nên client đọc
+  `data.user.must_change_password` sau bước 2 đã thấy cờ. Lớp lệch từng gây 403 hàng loạt ở bước 1 nay
+  đóng ở cả bước 2, và khoá `user` lồng đã có mặt.
+- **Nhưng "trả đúng hình dạng Node" là nói quá.** Còn thiếu `roles`, `roleNames`, `department_id`,
+  `department_name`, `managedDeptIds`, `is_manager`, `must_setup_2fa`, `twofa_enabled`, `twofa_required`,
+  `email`, `phone` và phần còn lại của nhóm `publicUser`, cùng toàn bộ `nav`. Cùng **một lớp lệch** với
+  nhóm `publicUser` ở mục ngay dưới đây, chỉ khác là ở bước 2 nó rộng hơn.
+
+Phép đo này **không phải cổng gate**: nó là một phép đo thủ công, lặp lại được, dụng cụ nằm trong thư mục
+ghi chú chung — không ai chạy nó tự động. Nên câu ở trên vẫn giữ nguyên: `0eaffa2` chưa được bộ kiểm hợp
+đồng nào xác nhận. Cái đổi là "chưa ai đo" đã hết đúng.
+
+### `publicUser` của Node còn **21 trường** cổng Rust chưa trả ở `/api/auth/me` — **không vá**
+
+Lúc đầu tôi ghi "~20 trường". Nay đếm chính xác từ mã nguồn: `publicUser` (`server/core/routes.js:41-54`)
+có **35 trường**; khối `profile` của `me` trong `auth.rs` trả **15**, giao nhau **14** (`is_admin` là
+trường duy nhất Rust có mà Node không có), nên còn thiếu **21**:
+
+`account_type`, `avatar_color`, `avatar_url`, `birth_date`, `department_name`, `email`, `guest_org`,
+`hide_birth_date`, `hide_email`, `hide_phone`, `job_group`, `last_login_at`, `manager_id`,
+`must_setup_2fa`, `phone`, `position_id`, `position_name`, `roleNames`, `roles`, `twofa_enabled`,
+`twofa_required`.
+
+Lần ghi trước sót `manager_id`. **Đừng nhầm con số này với 29 trường của bước 2** ở mục trên: cùng một
+nhóm `publicUser`, nhưng hai bề mặt khác nhau — `me` trả 15 trường nên thiếu 21, `login_2fa` trả 7 nên
+thiếu 29. Chiều lệch ở cả hai đều là Rust trả **ít hơn** Node.
 
 Không ca nào của ba bộ đã đo (`recruit-training`, `training`, `core`) đòi các trường này — chỗ duy
 nhất chạm tới là `core/api-test.mjs:349` đọc `data.user.department_id`, và trường đó nay đã có. Thêm
-cả 20 trường sẽ cần truy vấn phòng ban, chức danh, ảnh đại diện, 2FA — một việc của lane Nền, không
+cả 21 trường sẽ cần truy vấn phòng ban, chức danh, ảnh đại diện, 2FA — một việc của lane Nền, không
 phải của lane này, và làm ở đây thì vết sửa trong `auth.rs` to hẳn lên. Ghi lại, không làm.
 
 **Đừng đọc nhầm mấy cờ `twofa_*` thành lỗ hổng.** Thiếu ba trường `twofa_enabled`, `twofa_required`,
