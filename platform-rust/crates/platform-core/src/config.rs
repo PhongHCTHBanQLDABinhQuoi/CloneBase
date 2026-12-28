@@ -29,6 +29,13 @@ pub struct Config {
     /// module nào, mọi `/api/<module>/*` proxy sang Node (an toàn: tránh nuốt nhầm tuyến / 405 khi một
     /// phân hệ mới port MỘT PHẦN). Chỉ thêm tên khi đã phủ ĐỦ mọi tuyến + `tests/contract/<m>` 100% qua cổng.
     pub ported_modules: Vec<String>,
+    /// Danh sách NHÓM TUYẾN LÕI nền tảng (`/api/*` không thuộc module) đã port đủ — gateway mới
+    /// mount route Rust cho chúng. Biến `PORTED_CORE`, phân tách bằng dấu phẩy, ví dụ
+    /// `PORTED_CORE=directory,comments`. Mặc định RỖNG ⇒ KHÔNG mount nhóm lõi nào, mọi tuyến lõi
+    /// proxy sang Node (an toàn: tuyến lõi LUÔN bật cho mọi người dùng, không có cờ module để tắt).
+    /// Tên nhóm dùng trong mã: `directory`, `avatars`, `comments`, `files`, `me`, `search`,
+    /// `home`, `notifications`. Chỉ thêm tên khi `tests/contract/core` 100% qua cổng cho nhóm đó.
+    pub ported_core: Vec<String>,
 }
 
 impl Config {
@@ -51,12 +58,24 @@ impl Config {
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
                 .collect(),
+            ported_core: env::var("PORTED_CORE")
+                .unwrap_or_default()
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect(),
         })
     }
 
     /// Phân hệ `module` đã được bật (port đủ) để gateway mount route Rust? (xem `ported_modules`).
     pub fn is_ported(&self, module: &str) -> bool {
         self.ported_modules.iter().any(|m| m == module)
+    }
+
+    /// Nhóm tuyến LÕI `group` đã được bật (port đủ + qua cổng) để gateway mount route Rust?
+    /// (xem `ported_core`). Rỗng ⇒ false ⇒ proxy sang Node như trước.
+    pub fn is_core_ported(&self, group: &str) -> bool {
+        self.ported_core.iter().any(|g| g == group)
     }
 }
 
