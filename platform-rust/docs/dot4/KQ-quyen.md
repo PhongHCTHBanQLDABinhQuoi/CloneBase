@@ -7,12 +7,26 @@
 
 ## 1. Số thật — cả hai bộ, cả hai chiều, trước và sau khi vá
 
-| Bộ | Node (đối chiếu) | Rust **trước** khi vá | Rust **sau** khi vá |
-|---|---|---|---|
-| `hrm` | **275 đạt / 0 lỗi** (5,4 s) | **1 đạt / 2 lỗi** | **275 đạt / 0 lỗi** (20,2 s) |
-| `ipm-gpmb` | **228 đạt / 0 lỗi** (4,4 s) | **2 đạt / 2 lỗi** | **228 đạt / 0 lỗi** (17,1 s) |
+| Bộ | Node (đối chiếu) | Rust **trước** khi vá | Rust **sau** khi vá | Rust **đo lại** sau bản vá `UPLOAD_DIR` của lane 6 |
+|---|---|---|---|---|
+| `hrm` | **275 đạt / 0 lỗi** (5,4 s) | **1 đạt / 2 lỗi** | **275 đạt / 0 lỗi** (20,2 s) | **275 đạt / 0 lỗi** (27,3 s) |
+| `ipm-gpmb` | **228 đạt / 0 lỗi** (4,4 s) | **2 đạt / 2 lỗi** | **228 đạt / 0 lỗi** (17,1 s) | **228 đạt / 0 lỗi** (28,4 s) |
 
 **Cả hai bộ đã đạt mục tiêu: khớp Node từng ca qua cổng Rust.**
+
+### Đã đo lại sau bản vá `UPLOAD_DIR` (`gate-mod.ps1`, commit `37e76c0` của lane 6)
+
+Lane 6 phát hiện `gate-mod.ps1` không đặt `UPLOAD_DIR` cho tiến trình Rust, nên Rust ghi tệp tải lên vào
+`platform-rust/../data/uploads` (thư mục `data/` của chính worktree) trong khi Node đọc theo `DATA_DIR=$tmp`.
+Ba cột đầu của bảng trên đo bằng script **chưa vá**. Đã `git pull --rebase` lấy bản vá và **đo lại cả hai bộ**:
+con số **không đổi** — cột cuối. Nghĩa là lỗi đó **không ăn vào `hrm` và `ipm-gpmb`**; kết luận ở §2 giữ nguyên.
+
+Xác nhận độc lập rằng bản vá có tác dụng: sau hai lượt đo lại, `data/uploads` trong worktree **vẫn đúng 30 tệp**
+(không ghi thêm gì), còn 17 tệp tải lên của lượt `hrm` mới nằm trong `%TEMP%\qtdh-gate-f99faf6e\uploads`.
+
+30 tệp kia là rác của các lượt đo **trước** bản vá, nằm ở `CloneBase-g1\data\uploads` — thư mục đã bị
+`.gitignore` bỏ qua nên **không có gì lọt vào repo**, và **không phải** `data/` của hệ thật
+(`D:\code banqlda\CloneBase\data`). Lane 1 để nguyên, không tự xoá.
 
 Kiểm thêm để chắc bản vá (chạm file lõi) không phá chỗ khác:
 
