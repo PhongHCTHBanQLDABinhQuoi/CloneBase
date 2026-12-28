@@ -232,6 +232,8 @@ function milestone(it) {
   return 'Sau 30 ngày';
 }
 const groupBy = ref('milestone');
+// Quy trình nghỉ việc/chuyển công tác không có mốc ngày: mặc định không nhóm.
+watch(() => p.value?.kind, (k) => { if (k) groupBy.value = k === 'onboard' ? 'milestone' : ''; }, { immediate: true });
 function groupOf(it) {
   if (groupBy.value === 'dept') return it.owner_id ? directory.dept(directory.user(it.owner_id)?.department_id)?.name || 'Chưa thuộc phòng' : 'Chưa xác định người phụ trách';
   return groupBy.value === 'milestone' ? milestone(it) : '';

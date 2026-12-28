@@ -27,6 +27,20 @@
 
       <SubNav :model-value="section" :tabs="sections" aria-label="Phần của đợt tuyển dụng" @update:model-value="goSection" />
 
+      <section v-if="section === 'info' && c.approval?.pending" class="rc-sec" aria-label="Chờ phê duyệt">
+        <div class="rc-round">
+          <div class="rc-round-head"><div class="rc-round-name">Đề xuất trúng tuyển – chờ giám đốc phê duyệt</div></div>
+          <div v-if="c.approval.can_approve" class="rc-list">
+            <div v-for="x in c.approval.proposed" :key="x.id" class="rc-item">
+              <div class="rc-item-main" style="padding: 8px 0">
+                <span class="rc-item-title">{{ x.full_name }}</span>
+                <span class="faint" style="display: block">{{ x.position_name || '—' }}<template v-if="x.total_score !== null && x.total_score !== undefined"> · {{ x.total_score }} điểm</template></span>
+              </div>
+            </div>
+            <div v-if="!c.approval.proposed.length" class="rc-muted-note">Không có người đủ điều kiện trúng tuyển.</div>
+          </div>
+        </div>
+      </section>
       <template v-if="section === 'info'">
       <div class="rc-kv-list">
         <div class="rc-kv"><span class="rc-kv-k">Năm</span><span class="rc-kv-v tabular">{{ c.year }}</span></div>
@@ -182,19 +196,6 @@
         <div v-if="rc.candsDenied" class="info-banner" role="status" style="margin-bottom: 10px">
           <AppIcon name="shield" :size="16" />
           <span>{{ rc.candsDenied }}</span>
-        </div>
-
-        <div v-if="c.approval?.pending" class="rc-round">
-          <div class="rc-round-head"><div class="rc-round-name">Đề xuất trúng tuyển – chờ giám đốc phê duyệt</div></div>
-          <div class="rc-list">
-            <div v-for="x in proposed" :key="x.id" class="rc-item">
-              <button type="button" class="rc-item-btn rc-item-main" @click="rc.openCandidate(x.id)">
-                <span class="rc-item-title">{{ x.full_name }}</span>
-                <span class="faint" style="display: block">{{ x.position_name || '—' }}</span>
-              </button>
-            </div>
-            <div v-if="!proposed.length" class="rc-muted-note">Không có người đủ điều kiện trúng tuyển.</div>
-          </div>
         </div>
 
         <div v-if="!roundsView.length" class="rc-muted-note">Đợt chưa cấu hình vòng xét chọn.</div>
@@ -416,7 +417,6 @@ function canScore(x, r) {
   return r.scoring === 'sheet' && !!a.value.score && SCORING_OPEN.includes(status.value) && mySheet(x, r)?.status !== 'submitted';
 }
 
-const proposed = computed(() => items.value.filter((x) => x.result === 'passed'));
 const primary = computed(() => {
   const acc = a.value;
   switch (status.value) {

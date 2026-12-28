@@ -21,11 +21,20 @@ pub(super) async fn state(svc: &RecruitService, u: &User, c: &Value) -> Option<V
     }
     let r = one(&svc.db, "SELECT approved_at, approved_by FROM rc_campaigns WHERE id = ?", &[P::I(vi(c, "id"))]).await.unwrap_or_default();
     let approved = !vs(&r, "approved_at").is_empty();
+    let pending = vs(c, "status") == "finalized" && !approved;
+    let can_approve = pending && svc.is_leader(u).await;
+    // Người duyệt phải thấy đang duyệt ai: chỉ họ tên, vị trí, điểm — không thông tin liên hệ, không mở hồ sơ.
+    let proposed = if can_approve {
+        all(&svc.db, "SELECT x.id, x.full_name, p.position_name, x.total_score FROM rc_candidates x LEFT JOIN rc_campaign_positions p ON p.id = x.cpos_id WHERE x.campaign_id = ? AND x.deleted_at IS NULL AND x.result = 'passed' ORDER BY p.position_name, x.rank_no, x.full_name", &[P::I(vi(c, "id"))]).await
+    } else {
+        Vec::new()
+    };
     Some(json!({
+        "proposed": proposed,
         "approved_at": r["approved_at"],
         "approved_by_name": svc.name_of(r["approved_by"].as_i64()).await,
-        "pending": vs(c, "status") == "finalized" && !approved,
-        "can_approve": vs(c, "status") == "finalized" && !approved && svc.is_leader(u).await,
+        "pending": pending,
+        "can_approve": can_approve,
     }))
 }
 
