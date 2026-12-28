@@ -81,3 +81,25 @@ pub(super) async fn approve(Extension(svc): Extension<RecruitService>, AuthUser(
     svc.audit(u.id, "recruit.result.approve", "rc_campaign", Some(cid), &format!("Phê duyệt kết quả đợt {}", vs(&c, "title"))).await;
     ok(json!({ "ok": true }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn bat_phe_duyet_thi_chan_cong_bo_va_quyen_sao_khong_duyet_thay() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        sqlx::query("INSERT INTO rc_campaigns (id, title, year, status) VALUES (1, 'đợt thử', 2026, 'finalized')").execute(&db).await.unwrap();
+        let svc = RecruitService::new(db);
+        assert!(require(&svc, 1).await.is_ok(), "mặc định tắt thì không chặn");
+        svc.set_setting(KEY, &json!(true), 1).await.unwrap();
+        assert!(require(&svc, 1).await.is_err());
+        let admin = User { id: 1, username: "qt".into(), perms: ["*".to_string()].into_iter().collect(), is_admin: true, department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] };
+        assert!(!svc.is_leader(&admin).await);
+        sqlx::query("UPDATE rc_campaigns SET approved_at = '2026-12-28 10:00:00' WHERE id = 1").execute(&svc.db).await.unwrap();
+        assert!(require(&svc, 1).await.is_ok());
+        clear(&svc, 1).await.unwrap();
+        assert!(require(&svc, 1).await.is_err(), "kết quả đổi thì phải phê duyệt lại");
+    }
+}

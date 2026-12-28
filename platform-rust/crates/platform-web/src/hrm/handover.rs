@@ -414,6 +414,17 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn dem_viec_mo_chi_khi_dang_nghi_viec_va_thu_kem_tep() {
+        let svc = setup().await;
+        assert_eq!(offboard_pending(&svc.db, 2).await.unwrap(), 0, "không có quy trình nghỉ việc thì không chặn");
+        sqlx::query("INSERT INTO ob_processes (id, kind, template_name, employee_id, start_date, status) VALUES (1, 'offboard', 'Nghỉ việc', 2, '2026-12-01', 'active')").execute(&svc.db).await.unwrap();
+        assert!(offboard_pending(&svc.db, 2).await.unwrap() > 0);
+        svc.queue_mail("a@example.invalid", 2, "hrm.document", "Thử", "Nội dung", &[("hd.pdf".into(), b"%PDF".to_vec())]).await.unwrap();
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM email_attachments a JOIN email_queue q ON q.id = a.mail_id").fetch_one(&svc.db).await.unwrap();
+        assert_eq!(n, 1);
+    }
+
+    #[tokio::test]
     async fn moi_cau_sql_chay_duoc_tren_luoc_do() {
         let svc = setup().await;
         for c in CATS {
