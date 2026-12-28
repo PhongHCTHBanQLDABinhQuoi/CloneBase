@@ -12,6 +12,8 @@
 
 ## 2. Bảng chức năng (theo giao diện cũ)
 
+> Chấm lại 28/12/2026 11:50 (gói 2): các dòng dưới vẫn đúng với giao diện hiện tại; trạng thái các mục mới ở §4.
+
 ### A. Danh sách đề xuất (`/requests`)
 
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
@@ -151,17 +153,17 @@
 
 Tài liệu đối chiếu Base (nhóm B) cho thấy các nhóm chức năng của ứng dụng đề xuất bên Base đều đã có ở máy chủ. Khoảng trống còn lại chủ yếu đến từ đặc tả kiểu Lark (`docs/lark/requests-approval.md`):
 
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| **Duyệt nhanh ngay trong thông báo / thẻ tin nhắn** (Duyệt · Từ chối · Xem), tóm tắt 3–5 trường chính | Lark Approval | Cao | `/ui` đã có "Xử lý nhanh" (Duyệt · Từ chối · tóm tắt) ngay trong màn Thông báo (`NotificationQuickAction.vue`). Còn thiếu: thẻ tin nhắn trong Trò chuyện. |
-| **Nhắc duyệt thủ công** từ người lập / người theo dõi (có giới hạn tần suất) | Lark Approval | Cao | Hiện chỉ có nhắc tự động khi quá hạn và nút "Kiểm tra quá hạn" của quản trị. |
-| Nhắc **sắp đến hạn** (trước khi quá SLA) và **leo thang** lên cấp trên khi quá hạn lâu | Lark Approval | Vừa | Hiện mới đánh dấu và nhắc khi đã quá hạn. |
-| SLA tính theo **lịch làm việc cơ quan** có ngày lễ nửa ngày, ngày làm bù | Lark Approval | Vừa | Hiện tính theo giờ làm việc; cần kiểm lại mức hỗ trợ ngày lễ (cần kiểm). |
-| **Xin ý kiến** ngoài luồng (người được hỏi chỉ góp ý, không quyết định); chèn người duyệt **trước / sau** mình | Lark Approval | Vừa | Hiện có chuyển tiếp, bổ sung người cùng bước, giao hẳn bước — chưa có "xin ý kiến" và chèn trước/sau. |
-| Người nhận bản sao (đồng kính gửi) **theo mốc**: khi gửi / khi tới bước X / khi duyệt xong; ghi nhận đã xem | Lark Approval | Thấp | Hiện có người theo dõi mặc định, do người lập chọn, và theo điều kiện — đều nhận từ lúc gửi. |
-| Trình dựng luồng dạng **cây rẽ nhánh** Nếu / Ngược lại, khối song song lồng nhau | Lark Approval | Thấp | Hiện là chuỗi bước tuyến tính có điều kiện bỏ qua — đủ cho cơ quan nhỏ. |
-| **Bước ký điện tử nằm trong luồng** (tự đẩy tệp sang ký, tự khóa tệp, hiện tiến độ ký trong dòng thời gian) | Lark Approval | Vừa | Hiện ký điện tử là khối riêng thao tác tay + "Ký và chấp thuận". |
-| Hộp thư hợp nhất 4 góc nhìn kèm cờ "duyệt thay ai", trạng thái SLA trong một lời gọi | Lark Approval | Thấp | Giao diện tự ghép được từ các `scope` hiện có. |
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Trạng thái (28/12/2026 11:50) |
+|---|---|---|---|---|
+| **Duyệt nhanh ngay trong thông báo / thẻ tin nhắn** (Duyệt · Từ chối · Xem), tóm tắt 3–5 trường chính | Lark Approval | Cao | `/ui` đã có "Xử lý nhanh" (Duyệt · Từ chối · tóm tắt) ngay trong màn Thông báo (`NotificationQuickAction.vue`). Còn thiếu: thẻ tin nhắn trong Trò chuyện. | **Một phần** — Trong thông báo đã có sẵn; thẻ duyệt trong tin nhắn chưa làm (phân hệ chat thuộc phiên khác) |
+| **Nhắc duyệt thủ công** từ người lập / người theo dõi (có giới hạn tần suất) | Lark Approval | Cao | Hiện chỉ có nhắc tự động khi quá hạn và nút "Kiểm tra quá hạn" của quản trị. | **Xong** — Giới hạn 4 giờ mỗi người, 3 lượt/ngày mỗi phiếu |
+| Nhắc **sắp đến hạn** (trước khi quá SLA) và **leo thang** lên cấp trên khi quá hạn lâu | Lark Approval | Vừa | Hiện mới đánh dấu và nhắc khi đã quá hạn. | **Một phần** — Có tác vụ 15 phút và kiểm thử; chưa bấm thử trên bản mẫu |
+| SLA tính theo **lịch làm việc cơ quan** có ngày lễ nửa ngày, ngày làm bù | Lark Approval | Vừa | Hiện tính theo giờ làm việc; cần kiểm lại mức hỗ trợ ngày lễ (cần kiểm). | **Xong** — Đã có sẵn (ngày lễ, nửa ngày, làm bù), thêm kiểm thử |
+| **Xin ý kiến** ngoài luồng (người được hỏi chỉ góp ý, không quyết định); chèn người duyệt **trước / sau** mình | Lark Approval | Vừa | Hiện có chuyển tiếp, bổ sung người cùng bước, giao hẳn bước — chưa có "xin ý kiến" và chèn trước/sau. | **Một phần** — Đã bấm thử cả xin ý kiến và chèn bước; thiếu kiểm thử đơn vị riêng |
+| Người nhận bản sao (đồng kính gửi) **theo mốc**: khi gửi / khi tới bước X / khi duyệt xong; ghi nhận đã xem | Lark Approval | Thấp | Hiện có người theo dõi mặc định, do người lập chọn, và theo điều kiện — đều nhận từ lúc gửi. | **Một phần** — Chọn mốc trong trình sửa loại, hiện người đã xem; chưa bấm thử cấu hình mốc, thiếu kiểm thử |
+| Trình dựng luồng dạng **cây rẽ nhánh** Nếu / Ngược lại, khối song song lồng nhau | Lark Approval | Thấp | Hiện là chuỗi bước tuyến tính có điều kiện bỏ qua — đủ cho cơ quan nhỏ. | **Chưa làm** — Phải đổi mô hình luồng duyệt, chờ HCTH quyết |
+| **Bước ký điện tử nằm trong luồng** (tự đẩy tệp sang ký, tự khóa tệp, hiện tiến độ ký trong dòng thời gian) | Lark Approval | Vừa | Hiện ký điện tử là khối riêng thao tác tay + "Ký và chấp thuận". | **Một phần** — Bước bắt buộc ký và tự khóa tệp; chưa tự tạo hồ sơ ký, chưa hiện tiến độ trên dòng thời gian; chưa bấm thử ở đề xuất, thiếu kiểm thử |
+| Hộp thư hợp nhất 4 góc nhìn kèm cờ "duyệt thay ai", trạng thái SLA trong một lời gọi | Lark Approval | Thấp | Giao diện tự ghép được từ các `scope` hiện có. | **Xong** — Đã có sẵn (cờ duyệt thay, hạn trên danh sách) |
 
 ## 5. Thứ tự làm đề nghị
 

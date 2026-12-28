@@ -16,7 +16,7 @@
       <DeptSelect v-model="filters.dept_id" placeholder="Phòng soạn" style="width: 170px" @update:model-value="load" />
       <NSelect v-model:value="status" :options="statusOpts" clearable placeholder="Trạng thái" style="width: 170px" @update:value="load" />
       <ColumnPicker :all="allCols" :selected="selected" @toggle="toggle" />
-      <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
+      <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>Excel</span></BaseButton>
     </FilterBar>
     <DocAdvancedSearch kind="out" :meta="meta" :value="adv" @apply="load" />
 

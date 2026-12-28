@@ -33,15 +33,17 @@ pub(crate) async fn list_where(db: &mut Db, u: &User, q: &HashMap<String, String
     let uid = u.id;
     match get("scope").unwrap_or("") {
         "mine" => {
-            let ps = db.principals.clone();
-            if ps.is_empty() {
-                wh.push("j.assignee_id = ?".into());
-                binds.push(json!(uid));
-            } else {
-                wh.push(format!("(j.assignee_id = ? OR (j.status = 'active' AND j.assignee_id IN ({}) AND IFNULL(j.created_by, 0) <> ?))", marks(ps.len())));
-                binds.push(json!(uid));
-                binds.extend(vals(&ps));
-                binds.push(json!(uid));
+            match engine::behalf_sql(db) {
+                None => {
+                    wh.push("j.assignee_id = ?".into());
+                    binds.push(json!(uid));
+                }
+                Some((cond, more)) => {
+                    wh.push(format!("(j.assignee_id = ? OR ({cond} AND IFNULL(j.created_by, 0) <> ?))"));
+                    binds.push(json!(uid));
+                    binds.extend(more);
+                    binds.push(json!(uid));
+                }
             }
         }
         "created" => {
@@ -882,4 +884,30 @@ pub async fn set_tags(w: Wf, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path
     db.audit(&u, "workflow_job.tags", "workflow_job", jid, &format!("Gắn nhãn phiếu {}", st(&j, "code"))).await?;
     w.commit(db).await?;
     ok(json!({ "ok": true, "tags": tags }))
+}
+
+/// Mã QR mở đúng phiếu này (cho bản in). Cần đăng nhập và được xem phiếu mới mở được nội dung.
+pub async fn qr(w: Wf, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap) -> Out {
+    let mut db = w.read(&u).await?;
+    let j = load_job(&mut db, &u, &id).await?;
+    let jid = n(&j, "id").unwrap_or(0);
+    let mut base = super::extras::setting_str(&mut db, "mail.app_url", "").await?;
+    if base.is_empty() {
+        let host = h.get("host").and_then(|v| v.to_str().ok()).unwrap_or_default();
+        let proto = h.get("x-forwarded-proto").and_then(|v| v.to_str().ok()).filter(|v| *v == "https").unwrap_or("http");
+        base = format!("{proto}://{host}");
+    }
+    let url = format!("{}/ui/workflow?job={jid}", base.trim_end_matches('/'));
+    let code = qrcodegen::QrCode::encode_text(&url, qrcodegen::QrCodeEcc::Medium).map_err(|_| bad("Không tạo được mã QR"))?;
+    let size = code.size();
+    let mut path = String::new();
+    for y in 0..size {
+        for x in 0..size {
+            if code.get_module(x, y) {
+                path.push_str(&format!("M{},{}h1v1h-1z", x + 2, y + 2));
+            }
+        }
+    }
+    let svg = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {0} {0}\" shape-rendering=\"crispEdges\"><rect width=\"100%\" height=\"100%\" fill=\"#fff\"/><path d=\"{path}\"/></svg>", size + 4);
+    ok(json!({ "url": url, "svg": svg }))
 }

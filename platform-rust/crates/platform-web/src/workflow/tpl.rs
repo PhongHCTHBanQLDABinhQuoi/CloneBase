@@ -37,7 +37,7 @@ fn pct(a: usize, b: usize) -> Value {
 /// Đã cấu hình máy chủ thư hay chưa — CHỈ báo trạng thái, không bật và không gửi gì.
 /// Khớp `isConfigured()` của Node (`server/core/mail.js`): có `mail.host` VÀ có địa chỉ gửi
 /// (`mail.from_addr`, hoặc `mail.user` nếu nó là một địa chỉ thư hợp lệ).
-async fn mail_configured(db: &mut Db) -> R<bool> {
+pub(super) async fn mail_configured(db: &mut Db) -> R<bool> {
     let host = super::extras::setting_str(db, "mail.host", "").await?;
     let mut from = super::extras::setting_str(db, "mail.from_addr", "").await?;
     if from.is_empty() {
@@ -338,6 +338,11 @@ async fn norm_step_config(db: &mut Db, cfg: &Value, flds: &[Value], name: &str, 
     if !sla.is_empty() {
         out.insert("sla_rules".into(), json!(sla));
     }
+    // Bắt buộc ký thì đương nhiên được phép trình ký.
+    if truthy(cfg.get("require_sign")) {
+        out.insert("require_sign".into(), json!(true));
+        out.insert("esign".into(), json!(true));
+    }
     let cl: Vec<String> = kit::options_of(cfg.get("checklist"), &['\n'])
         .into_iter()
         .map(|x| x.trim().chars().take(300).collect::<String>())
@@ -374,7 +379,7 @@ fn norm_options(o: &Value, keys: &HashSet<String>) -> R<Value> {
             out.insert("auto_archive_days".into(), json!(d));
         }
     }
-    // Mẫu email được lưu để giữ cấu hình; việc gửi thư ra ngoài không thực hiện ở Rust.
+    // Thư được xếp hàng ở `mail.rs` khi phiếu vào bước / kết thúc / quá hạn.
     let mut rules = vec![];
     for (i, r) in list(o, "email_rules").iter().take(20).enumerate() {
         let at = format!("Mẫu email thứ {}", i + 1);

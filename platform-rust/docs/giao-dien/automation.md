@@ -78,6 +78,33 @@
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
+### Khảo sát trực tiếp Base Process, 28/12/2026 — P1 đến P6
+
+Nguồn: `docs/07-KHAO-SAT-BO-SUNG-5-UNG-DUNG.md` (xem trên trình duyệt, chỉ đọc).
+Base Process đang chạy thật: **36 người dùng, 13 quy trình**, gồm việc lõi của cơ quan
+(dự toán bồi thường, giải ngân vốn, phân bổ dự toán, trình ký văn bản, thanh toán hợp đồng).
+Bản vẽ và đặc tả cho P1–P4 đã có: `mockups/automation-builder.html`,
+`automation-runs.html`, `automation-steps.html`, `docs/lark/automation-flow-builder.md`.
+
+| Mục | Chỗ thiếu | Mức cần | Trạng thái |
+|---|---|---|---|
+| **P1** | Trình dựng luồng dạng đồ thị khối, kéo thả, nối cổng ra sang cổng vào | **Cao** | Đã có bản vẽ + đặc tả, chưa viết mã. `auto_rules` chưa có chỗ lưu tọa độ khối và cạnh nối |
+| **P2** | Sự kiện "chuyển tiếp việc" (`workflow.forwarded`) — Base có cổng `jobForwarded` | Vừa | Chưa có |
+| **P3** | Thẻ **Luồng thất bại** riêng, lọc theo luồng và trạng thái | Vừa | Hiện chỉ có danh sách chạy chung; đây là màn người quản trị mở hằng ngày |
+| **P4** | Theo dõi **từng bước** thực thi, xem dữ liệu vào / ra của mỗi bước | Vừa | Kết quả bước nằm trong mảng JSON `auto_runs.results`, chưa lọc và phân trang được |
+| **P5** | Gửi dữ liệu ra hệ thống ngoài ("Service đầu ra" của Base) | — | **Đã có**: hành động `webhook` gọi webhook ngoài, ký HMAC-SHA256 |
+| **P6** | Khối Công việc làm nguồn kích hoạt | — | **Đã có**: `task.created`, `task.done` |
+
+
+### Chấm lại 28/12/2026 11:02
+
+| Mục | Trạng thái | Ghi chú |
+|---|---|---|
+| T2 – kịch bản liên ứng dụng | **Xong** | Đã bấm cả 11 mẫu tới trình sửa; 8 mẫu lưu ngay, 3 mẫu đòi chọn người, kênh hoặc địa chỉ webhook rồi mới lưu. |
+| T3 – dùng kết quả bước trước | **Xong** | Đã chạy thật luật theo lịch: bước 2 nhận đúng số, liên kết, thông báo của bước 1. Chỉ luật do Rust thực thi. |
+
+*Bảng bên dưới là bản đối chiếu cũ, giữ để tra cứu.*
+
 > Gói 8 (25/12/2026): phần lớn mục dưới đây đã làm. Xem bảng "Trạng thái gói 8" trong `BASE-LARK-CON-THIEU.md`; bảng cũ bên dưới giữ để đối chiếu.
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |

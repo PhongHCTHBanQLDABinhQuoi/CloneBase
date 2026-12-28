@@ -253,83 +253,87 @@ impl Data {
 
 pub(crate) fn validate(body: &Value, schema: &[Field], partial: bool) -> R<Data> {
     let mut out = Vec::new();
-    for &(key, ty, required, label) in schema {
-        let label = if label.is_empty() { key } else { label };
-        let need = || bad(format!("{label} là bắt buộc"));
-        let Some(v) = body.get(key) else {
-            if !partial && required {
-                return Err(need());
-            }
-            continue;
-        };
-        if v.is_null() || (!matches!(ty, T::Str(_)) && v.as_str() == Some("")) {
-            if required {
-                return Err(need());
-            }
-            out.push((key, P::N));
-            continue;
-        }
-        let text = match v {
-            Value::String(x) => x.clone(),
-            other => other.to_string(),
-        };
-        let number = || v.as_f64().or_else(|| text.trim().parse::<f64>().ok()).filter(|n| n.is_finite());
-        let p = match ty {
-            T::Str(max) => {
-                let x = text.trim().to_string();
-                if required && x.is_empty() {
-                    return Err(need());
-                }
-                if x.chars().count() > max {
-                    return Err(bad(format!("{label} tối đa {max} ký tự")));
-                }
-                P::S(x)
-            }
-            T::Int(lo, hi) => {
-                let n = number().filter(|n| n.fract() == 0.0).ok_or_else(|| bad(format!("{label} phải là số nguyên")))? as i64;
-                if n < lo {
-                    return Err(bad(format!("{label} tối thiểu {lo}")));
-                }
-                if n > hi {
-                    return Err(bad(format!("{label} tối đa {hi}")));
-                }
-                P::I(n)
-            }
-            T::Num(lo, hi) => {
-                let n = number().ok_or_else(|| bad(format!("{label} phải là số")))?;
-                if n < lo {
-                    return Err(bad(format!("{label} tối thiểu {lo}")));
-                }
-                if n > hi {
-                    return Err(bad(format!("{label} tối đa {hi}")));
-                }
-                P::R(n)
-            }
-            T::Bool => P::I((v.as_bool() == Some(true) || ["1", "true", "on"].contains(&text.as_str())) as i64),
-            T::Date => {
-                let d: String = text.chars().take(10).collect();
-                if parse_date(&d).is_none() || d.len() != 10 {
-                    return Err(bad(format!("{label} không phải ngày hợp lệ")));
-                }
-                P::S(d)
-            }
-            T::DateTime => P::S(norm_datetime(&text).map_err(bad)?),
-            T::Enum(tbl) => {
-                if !tbl.iter().any(|(c, _)| *c == text) {
-                    return Err(bad(format!("{label} không hợp lệ")));
-                }
-                P::S(text)
-            }
-            T::OneOf(list) => {
-                if !list.contains(&text.as_str()) {
-                    return Err(bad(format!("{label} không hợp lệ")));
-                }
-                P::S(text)
-            }
-        };
-        out.push((key, p));
+    for &field in schema {
+        out.extend(validate_message(body, field, partial).map_err(bad)?);
     }
     Ok(Data(out))
+}
+
+/// Kiểm một trường: `None` = không gửi, giữ nguyên; `Err` = câu báo lỗi của trường.
+pub(crate) fn validate_message(body: &Value, (key, ty, required, label): Field, partial: bool) -> Result<Option<(&'static str, P)>, String> {
+    let label = if label.is_empty() { key } else { label };
+    let need = || format!("{label} là bắt buộc");
+    let Some(v) = body.get(key) else {
+        if !partial && required {
+            return Err(need());
+        }
+        return Ok(None);
+    };
+    if v.is_null() || (!matches!(ty, T::Str(_)) && v.as_str() == Some("")) {
+        if required {
+            return Err(need());
+        }
+        return Ok(Some((key, P::N)));
+    }
+    let text = match v {
+        Value::String(x) => x.clone(),
+        other => other.to_string(),
+    };
+    let number = || v.as_f64().or_else(|| text.trim().parse::<f64>().ok()).filter(|n| n.is_finite());
+    let p = match ty {
+        T::Str(max) => {
+            let x = text.trim().to_string();
+            if required && x.is_empty() {
+                return Err(need());
+            }
+            if x.chars().count() > max {
+                return Err(format!("{label} tối đa {max} ký tự"));
+            }
+            P::S(x)
+        }
+        T::Int(lo, hi) => {
+            let n = number().filter(|n| n.fract() == 0.0).ok_or_else(|| format!("{label} phải là số nguyên"))? as i64;
+            if n < lo {
+                return Err(format!("{label} tối thiểu {lo}"));
+            }
+            if n > hi {
+                return Err(format!("{label} tối đa {hi}"));
+            }
+            P::I(n)
+        }
+        T::Num(lo, hi) => {
+            let n = number().ok_or_else(|| format!("{label} phải là số"))?;
+            if n < lo {
+                return Err(format!("{label} tối thiểu {lo}"));
+            }
+            if n > hi {
+                return Err(format!("{label} tối đa {hi}"));
+            }
+            P::R(n)
+        }
+        T::Bool => P::I((v.as_bool() == Some(true) || ["1", "true", "on"].contains(&text.as_str())) as i64),
+        T::Date => {
+            let d: String = text.chars().take(10).collect();
+            if parse_date(&d).is_none() || d.len() != 10 {
+                return Err(format!("{label} không phải ngày hợp lệ"));
+            }
+            P::S(d)
+        }
+        T::DateTime => P::S(norm_datetime(&text).map_err(|e| e.to_string())?),
+        T::Enum(tbl) => {
+            if !tbl.iter().any(|(c, _)| *c == text) {
+                return Err(format!("{label} không hợp lệ"));
+            }
+            P::S(text)
+        }
+        T::OneOf(list) => {
+            if !list.contains(&text.as_str()) {
+                return Err(format!("{label} không hợp lệ"));
+            }
+            P::S(text)
+        }
+    };
+    Ok(Some((key, p)))
 }
 
 // ── SQL: tham số, ghi trong giao dịch ─────────────────────────────────────────────────────────

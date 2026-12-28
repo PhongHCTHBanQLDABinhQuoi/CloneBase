@@ -56,7 +56,13 @@
       </template>
       <template #cell-status="{ row }">
         <div class="tl-status">
-          <StatusChip :tone="statusMeta(TASK_STATUS, row.status).tone">{{ statusMeta(TASK_STATUS, row.status).label }}</StatusChip>
+          <span @click.stop @keydown.stop>
+            <NDropdown trigger="click" :options="statusActions(row)" @select="(k) => changeStatus(row, k)">
+              <button type="button" class="tl-chip-btn" :aria-label="`Đổi trạng thái: ${statusMeta(TASK_STATUS, row.status).label}`">
+                <StatusChip :tone="statusMeta(TASK_STATUS, row.status).tone">{{ statusMeta(TASK_STATUS, row.status).label }} ▾</StatusChip>
+              </button>
+            </NDropdown>
+          </span>
           <StatusChip v-if="row.overdue" tone="danger">Quá hạn</StatusChip>
         </div>
       </template>
@@ -66,12 +72,15 @@
 
 <script setup>
 import { computed } from 'vue';
+import { NDropdown } from 'naive-ui';
+import { tasksApi } from '@/api/tasks';
+import { useToastStore } from '@/stores/toast';
 import { useDirectoryStore } from '@/stores/directory';
 import { fmtDate } from '@/utils/format';
 import { labelColorStyle, statusMeta } from '@/utils/status';
 import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
-import { ALL_TASK_COLUMNS, groupTasks, isDueSoon, TASK_PRIORITY, TASK_STATUS } from './tasksShared';
+import { ALL_TASK_COLUMNS, groupTasks, isDueSoon, showWarnings, TASK_PRIORITY, TASK_STATUS } from './tasksShared';
 
 const props = defineProps({
   tasks: { type: Array, default: () => [] },
@@ -80,7 +89,25 @@ const props = defineProps({
   labels: { type: Array, default: () => [] },
   checked: { type: Array, default: () => [] }
 });
-const emit = defineEmits(['open', 'update:checked']);
+const emit = defineEmits(['open', 'update:checked', 'changed']);
+const toast = useToastStore();
+
+/** Chỉ đổi thẳng giữa Chưa làm ↔ Đang làm; báo cáo, duyệt cần nhập nội dung nên mở chi tiết. */
+function statusActions(t) {
+  const open = { label: 'Mở để báo cáo / duyệt', key: 'open' };
+  if (t.status === 'todo') return [{ label: 'Bắt đầu làm', key: 'doing' }, open];
+  if (t.status === 'doing') return [{ label: 'Chuyển về Chưa làm', key: 'todo' }, open];
+  return [open];
+}
+async function changeStatus(t, key) {
+  if (key === 'open') return emit('open', t);
+  try {
+    showWarnings(toast, key === 'doing' ? await tasksApi.start(t.id) : await tasksApi.move(t.id, { status: key }));
+    emit('changed');
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+}
 const dir = useDirectoryStore();
 
 const columns = computed(() => ALL_TASK_COLUMNS.filter((c) => props.cols.includes(c.id)));
@@ -101,6 +128,7 @@ function merge(g, keys) {
 .tl-head { margin: 0 0 6px; font-size: 13.5px; }
 .tl-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tl-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.tl-chip-btn { border: 0; background: transparent; padding: 0; cursor: pointer; }
 .tl-status { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
 .tl-late { color: var(--danger); font-weight: 600; }
 .tl-soon { color: var(--warn); font-weight: 600; }

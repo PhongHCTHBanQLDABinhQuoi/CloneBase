@@ -15,7 +15,7 @@
 //! NỢ KỸ THUẬT (ghi rõ, không giả lập): chưa có thư viện PDF trong Rust. Phần "đóng dấu chữ ký + chữ + trang
 //! xác nhận cuối + mã QR", bước "Cấp số, ngày ban hành" (`/{id}/number`) và biên bản PDF (`record.pdf`) CHƯA port —
 //! `sign`/`approve`/`finalize` chạy đúng máy trạng thái và tạo "phiên bản" mới nhưng COPY NGUYÊN byte tệp cũ
-//! (`stamped: false` + cảnh báo). Bàn giao người ký (`handover`) do module admin điều phối, chưa port.
+//! (`stamped: false` + cảnh báo). Bàn giao cả loạt khi nghỉ việc do module admin điều phối, chưa port (tự bàn giao từng lượt: `extra.rs`).
 
 use crate::auth::AuthUser;
 use crate::events::Events;
@@ -40,6 +40,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 mod ext;
+mod extra;
 pub(crate) mod pdf; // WAVE 8.4C: engine PDF dùng chung (esign/docs/workflow) — lopdf
 #[cfg(test)]
 mod tests;
@@ -448,6 +449,7 @@ async fn complete(svc: &EsignService, core: &Core, u: &User, c: &Client, doc_id:
     let cur = svc.file_row(i_of(&d, "current_file_id")).await?;
     let bytes = svc.read_bytes(&cur).await?;
     let t = now_str();
+    let bytes = extra::apply_marks(svc, c.host.as_deref(), c.proto.as_deref(), &d, bytes, &t).await?;
     let out = ext::build_certificate(svc, c.host.as_deref(), c.proto.as_deref(), &d, &bytes, &t).await?;
     let orig = svc.file_row(i_of(&d, "original_file_id")).await?;
     let base = s_of(&orig, "original_name").trim_end_matches(".pdf").trim_end_matches(".PDF").to_string();
@@ -613,6 +615,10 @@ fn list_where(svc: &EsignService, u: &User, q: &HashMap<String, String>) -> (Str
         "following" => { wh.push("EXISTS (SELECT 1 FROM esign_watchers w WHERE w.doc_id = d.id AND w.user_id = ?)".into()); ps.push(P::I(u.id)); }
         _ => {}
     }
+    if let Some(r) = q.get("role").filter(|r| ROLE.iter().any(|(c, _)| *c == r.as_str())) {
+        wh.push(format!("{mine} AND s.role = ?)"));
+        ps.extend([P::I(u.id), P::S(r.clone())]);
+    }
     if let Some(st) = q.get("status").filter(|s| STATUS.iter().any(|(c, _)| *c == s.as_str())) {
         wh.push("d.status = ?".into());
         ps.push(P::S(st.clone()));
@@ -753,6 +759,7 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: Heade
         "verify_url": ext::verify_url(&svc, &h, &d).await, "disclaimer": ext::disclaimer(&svc).await,
         "replaces": refs[0], "replaced_by": refs[1], "provider_name": "Chữ ký điện tử nội bộ", "sla_hours": ext::jnum(ext::sla_hours_of(&svc, &d).await),
         "perm": {
+            "handover": pending && mine.as_ref().is_some_and(|m| ["pending", "waiting"].contains(&s_of(m, "status").as_str()) && s_of(m, "role") != "number"),
             "sign": my_turn && !["approve", "number"].contains(&my_role.as_str()),
             "number": my_turn && my_role == "number",
             "replace": creator && !replaced && ["pending", "rejected", "completed", "voided"].contains(&status.as_str()),
@@ -1014,6 +1021,11 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
         signers.push((uid, role, if order == "parallel" { 1 } else { i as i64 + 1 }, json!(placements).to_string(), auto));
     }
     number_step_last(&mut signers)?;
+    let marks = extra::norm_marks(b.get("marks"), max_page)?;
+    // Bước cấp số do Node hoàn tất hồ sơ nên chưa đóng được khung ở bước đó.
+    if marks.is_some() && signers.iter().any(|s| s.1 == "number") {
+        return Err(fail(StatusCode::BAD_REQUEST, "Khung mã QR / ngày ký chưa dùng được cùng bước cấp số"));
+    }
     let watchers: Vec<i64> = b.get("watchers").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
     let mut active_watchers = vec![];
     for w in watchers {
@@ -1070,6 +1082,9 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
         .await.map_err(server_err)?;
     if let Some(h) = sla_hours {
         qx(&svc.db, "UPDATE esign_docs SET sla_hours = CAST(? AS REAL) WHERE id = ?", &[P::S(h.to_string()), P::I(doc_id)]).await.map_err(server_err)?;
+    }
+    if let Some(m) = &marks {
+        qx(&svc.db, "UPDATE esign_docs SET marks = ? WHERE id = ?", &[P::S(m.to_string()), P::I(doc_id)]).await.map_err(server_err)?;
     }
     qx(&svc.db, "UPDATE files SET entity = 'esign_doc', entity_id = ? WHERE id = ?", &[P::I(doc_id), P::I(orig_id)]).await.map_err(server_err)?;
     qx(&svc.db, "INSERT INTO esign_versions (doc_id, version, file_id, sha256, kind, user_id, created_at) VALUES (?, 1, ?, ?, 'original', ?, ?)",
@@ -1494,6 +1509,9 @@ pub fn routes_with(svc: EsignService) -> Router<crate::AppState> {
         .route("/api/esign/verify", post(verify_file).layer(DefaultBodyLimit::max(30 * 1024 * 1024)))
         .route("/api/esign/verify/{code}", get(verify_by_code))
         .route("/api/esign/counts", get(counts))
+        .route("/api/esign/drafts", get(extra::draft_list).post(extra::draft_create))
+        .route("/api/esign/drafts/{id}", put(extra::draft_update).delete(extra::draft_delete))
+        .route("/api/esign/{id}/handover", get(extra::handover_options).post(extra::handover))
         .route("/api/esign/source-files", get(source_files))
         .route("/api/esign/by-source", get(by_source))
         .route("/api/esign", get(list).post(create))

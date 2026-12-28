@@ -17,6 +17,7 @@ export const kpiApi = {
   bulkApprove: (ids) => api.post(`${B}/bulk-approve`, { ids }),
 
   evaluation: (id) => api.get(`${B}/evaluations/${id}`),
+  evidence: (id) => api.get(`${B}/evaluations/${id}/evidence`),
   saveScores: (id, body) => api.put(`${B}/evaluations/${id}/scores`, body),
   evalAction: (id, action, body = {}) => api.post(`${B}/evaluations/${id}/${action}`, body),
   deleteEvaluation: (id, reason) => api.del(`${B}/evaluations/${id}`, { reason }),

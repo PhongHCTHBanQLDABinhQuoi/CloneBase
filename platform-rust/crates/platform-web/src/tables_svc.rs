@@ -2,6 +2,7 @@
 
 use crate::goals::row_json;
 use crate::meetings::{bad, db_err, forbidden, into_resp};
+use crate::tables_calc as C;
 use crate::tables_formula as F;
 use crate::tables_formula::{js_num, js_round};
 use axum::response::Response;
@@ -27,6 +28,8 @@ pub(crate) const TYPES: &[(&str, &str)] = &[
     ("formula", "Công thức"),
     ("link", "Liên kết bảng khác"),
 ];
+/// Kiểu chỉ có ở bản Rust: không đưa vào `TYPES` để `/api/tables/meta` giữ nguyên dạng của Node.
+const EXTRA_TYPES: &[(&str, &str)] = &[("lookup", "Tra cứu"), ("rollup", "Tổng hợp")];
 pub(crate) const ROLES: &[(&str, &str)] = &[("manager", "Quản lý"), ("editor", "Biên tập"), ("viewer", "Xem")];
 pub(crate) const CHOICE_COLORS: &[&str] = &["blue", "green", "orange", "red", "violet", "cyan", "gray"];
 pub(crate) const PUBLIC_FORM_TYPES: &[&str] = &["text", "longtext", "number", "currency", "date", "select", "multiselect", "checkbox", "file"];
@@ -49,7 +52,7 @@ pub(crate) fn de(e: sqlx::Error) -> Response {
     into_resp(db_err(e))
 }
 pub(crate) fn type_label(t: &str) -> &'static str {
-    TYPES.iter().find(|(k, _)| *k == t).map(|(_, v)| *v).unwrap_or("")
+    TYPES.iter().chain(EXTRA_TYPES).find(|(k, _)| *k == t).map(|(_, v)| *v).unwrap_or("")
 }
 pub(crate) fn key(id: i64) -> String {
     format!("c{id}")
@@ -212,6 +215,8 @@ pub(crate) struct Col {
     pub description: Option<String>,
     pub width: Option<i64>,
     pub options: Map<String, Value>,
+    /// Chỉ cho cột Tra cứu/Tổng hợp, gắn bởi `tables_calc::resolve` theo người đọc.
+    pub calc: Option<Box<C::Calc>>,
 }
 impl Col {
     fn from_json(v: &Value) -> Col {
@@ -225,6 +230,7 @@ impl Col {
             description: v.get("description").and_then(|x| x.as_str()).map(String::from),
             width: v.get("width").and_then(|x| x.as_i64()),
             options: obj_of(parse_json(v.get("options").and_then(|x| x.as_str()), json!({}))),
+            calc: None,
         }
     }
     pub fn opt_i(&self, k: &str) -> Option<i64> {
@@ -463,6 +469,31 @@ pub(crate) async fn norm_options(db: &SqlitePool, u: &platform_core::User, cols:
                 Some(x) => x.as_bool() == Some(true) || x.as_i64().map_or(false, |n| n != 0),
             };
             json!({ "table_id": tid, "multi": multi, "lookup_cols": lookups })
+        }
+        "lookup" | "rollup" => {
+            let link = o.get("link_col").and_then(|x| x.as_i64()).unwrap_or(0);
+            let Some(lc) = cols.iter().find(|c| c.id == link && c.ty == "link") else { return bd("Cần chọn cột Liên kết của bảng này") };
+            let tid = lc.opt_i("table_id").unwrap_or(0);
+            let Some(lt) = get_table(db, tid).await else { return bd("Bảng được liên kết không còn") };
+            let Some(role) = role_of(db, u, &lt).await else { return fb("Bạn không có quyền xem bảng được liên kết") };
+            let lcols = columns_of(db, tid).await;
+            let (hidden, _) = C::restricted(&lcols, role);
+            let want = o.get("target_col").and_then(|x| x.as_i64()).unwrap_or(0);
+            let target = lcols.iter().find(|c| c.id == want && C::can_be_target(&c.ty) && !hidden.contains(&c.id));
+            if ty == "lookup" {
+                let Some(t) = target else { return bd("Cần chọn cột của bảng được liên kết để tra cứu") };
+                return Ok(json!({ "link_col": link, "target_col": t.id }));
+            }
+            let agg = o.get("agg").and_then(|x| x.as_str()).filter(|a| C::AGGS.contains(a)).unwrap_or("count");
+            if agg == "count" {
+                return Ok(json!({ "link_col": link, "agg": agg, "decimals": 0 }));
+            }
+            let Some(t) = target else { return bd("Cần chọn cột của bảng được liên kết để tổng hợp") };
+            let numeric = matches!(t.ty.as_str(), "number" | "currency" | "formula");
+            if !numeric && !(t.ty == "date" && matches!(agg, "min" | "max")) {
+                return bd(format!("Không tính được trên cột \"{}\" ({}); chỉ dùng cột Số, Tiền, Công thức (Ngày chỉ lấy nhỏ nhất, lớn nhất)", t.name, type_label(&t.ty)));
+            }
+            json!({ "link_col": link, "target_col": t.id, "agg": agg, "decimals": dec_of(&o, t.opt_i("decimals").unwrap_or(2)) })
         }
         _ => json!({}),
     })
@@ -1248,7 +1279,7 @@ pub(crate) async fn prepare(db: &SqlitePool, user: Option<&platform_core::User>,
             None if po.lenient => by_name.get(unaccent(k).trim()).copied(),
             None => None,
         };
-        let Some(col) = col.filter(|c| c.ty != "formula") else { continue };
+        let Some(col) = col.filter(|c| !C::is_computed(&c.ty)) else { continue };
         let v = clean_value(db, col, raw, &mut opts).await?;
         touched.insert(col.id);
         if col.ty == "file" {
@@ -1280,7 +1311,7 @@ pub(crate) async fn prepare(db: &SqlitePool, user: Option<&platform_core::User>,
         }
     }
     for c in cols {
-        if !c.required || c.ty == "formula" || c.ty == "checkbox" {
+        if !c.required || C::is_computed(&c.ty) || c.ty == "checkbox" {
             continue;
         }
         if po.partial && !touched.contains(&c.id) {
@@ -1317,7 +1348,7 @@ pub(crate) async fn sync_files(db: &SqlitePool, user: Option<&platform_core::Use
 pub(crate) async fn diff(db: &SqlitePool, cols: &[Col], before: &Data, after: &Data) -> Vec<Value> {
     let mut out = vec![];
     for c in cols {
-        if c.ty == "formula" {
+        if C::is_computed(&c.ty) {
             continue;
         }
         let a = before.get(&key(c.id)).cloned().unwrap_or(Value::Null);
@@ -1446,7 +1477,7 @@ fn ref_id(s: &str) -> Option<i64> {
     if all_digits(t) { t.parse().ok() } else { None }
 }
 type Frag = (String, Vec<P>);
-fn filter_sql(f: &Value, cols: &HashMap<i64, &Col>, uid: i64) -> R<Option<Frag>> {
+pub(crate) fn filter_sql(f: &Value, cols: &HashMap<i64, &Col>, uid: i64) -> R<Option<Frag>> {
     let op = f.get("op").map(js_str).unwrap_or_default();
     let val = f.get("value").cloned().unwrap_or(Value::Null);
     let colk = f.get("col").map(js_str).unwrap_or_default();
@@ -1457,6 +1488,9 @@ fn filter_sql(f: &Value, cols: &HashMap<i64, &Col>, uid: i64) -> R<Option<Frag>>
             Some(c) => col = Some(c),
             None => return Ok(None),
         }
+    }
+    if let Some(c) = col.filter(|c| C::is_virtual(&c.ty)) {
+        return C::filter(c, f, uid);
     }
     let ty: &str = match (&sys, col) {
         (Some((t, _)), _) => t,
@@ -1609,6 +1643,13 @@ fn sort_sql(s: &Value, cols: &HashMap<i64, &Col>) -> Option<Frag> {
         return Some((format!("{e} {dir}"), vec![]));
     }
     let col = *cols.get(&ref_id(&colk)?)?;
+    let (ex, ps) = if C::is_virtual(&col.ty) { C::sort_expr(col)? } else { sort_expr(col) };
+    let mut all_ps = ps.clone();
+    all_ps.extend(ps);
+    Some((format!("({ex} IS NULL) ASC, {ex} {dir}"), all_ps))
+}
+/// Biểu thức SQL (trên bản ghi `r`) để sắp xếp theo một cột thường.
+pub(crate) fn sort_expr(col: &Col) -> Frag {
     let mut ps: Vec<P> = vec![];
     let ex = match col.ty.as_str() {
         "text" | "longtext" => col_expr(col, "sdata"),
@@ -1629,9 +1670,7 @@ fn sort_sql(s: &Value, cols: &HashMap<i64, &Col>) -> Option<Frag> {
         "user" => format!("(SELECT u.full_name FROM users u WHERE u.id = {})", if col.opt_b("multi") { format!("json_extract(r.data, '$.{}[0]')", key(col.id)) } else { col_expr(col, "data") }),
         _ => col_expr(col, "data"),
     };
-    let mut all_ps = ps.clone();
-    all_ps.extend(ps);
-    Some((format!("({ex} IS NULL) ASC, {ex} {dir}"), all_ps))
+    (ex, ps)
 }
 pub(crate) struct Built {
     pub where_: String,
@@ -1716,7 +1755,12 @@ pub(crate) async fn decorate(db: &SqlitePool, user: Option<&platform_core::User>
         }
         let lcols = if ok { columns_of(db, tid).await } else { vec![] };
         let want = c.options.get("lookup_cols").map(id_list).unwrap_or_default();
-        let lookups: Vec<&Col> = lcols.iter().filter(|x| want.contains(&x.id)).collect();
+        // Chú giải ô Liên kết cũng phải theo quyền cấp cột của bảng nguồn.
+        let secret = match (&lt, user) {
+            (Some(t), Some(u)) => role_of(db, u, t).await.map(|role| C::restricted(&lcols, role).0).unwrap_or_default(),
+            _ => HashSet::new(),
+        };
+        let lookups: Vec<&Col> = lcols.iter().filter(|x| want.contains(&x.id) && !secret.contains(&x.id)).collect();
         let mut map = HashMap::new();
         for part in ids.chunks(500) {
             let mut ps = vec![P::I(tid)];
@@ -1777,6 +1821,7 @@ pub(crate) async fn decorate(db: &SqlitePool, user: Option<&platform_core::User>
             r.insert("files".into(), Value::Object(m));
         }
     }
+    C::fill(db, cols, &mut recs).await;
     recs.into_iter().map(Value::Object).collect()
 }
 
@@ -1811,7 +1856,7 @@ mod tests {
     use super::*;
 
     fn col(id: i64, ty: &str) -> Col {
-        Col { id, name: format!("c{id}"), ty: ty.into(), required: false, is_primary: id == 1, hidden: false, description: None, width: None, options: Map::new() }
+        Col { id, name: format!("c{id}"), ty: ty.into(), required: false, is_primary: id == 1, hidden: false, description: None, width: None, options: Map::new(), calc: None }
     }
 
     #[test]

@@ -175,6 +175,22 @@
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
+### Khảo sát trực tiếp Base HRM, 28/12/2026
+
+Nguồn: `docs/07-KHAO-SAT-BO-SUNG-5-UNG-DUNG.md`. Base HRM của cơ quan **đang dùng thật**.
+Bốn khung nhìn thấy trên thanh điều hướng mà bảng đối chiếu này chưa ghi
+(chưa mở vào trong, chỉ thấy tên — cần khảo sát kỹ trước khi làm):
+
+| Khung nhìn trên Base | Hệ thống có chưa | Ghi chú |
+|---|---|---|
+| Phát triển sự nghiệp | Chưa | Lộ trình thăng tiến của từng người. Gần với `goals` và `training`, cần xem kỹ ranh giới trước khi thêm vào `hrm` |
+| Tài sản trí tuệ | Chưa | Sáng kiến, giải pháp của cán bộ. Cơ quan có xét sáng kiến hằng năm nên có thể dùng được |
+| Cột mốc | Chưa | Mốc trong quá trình công tác (vào ngành, bổ nhiệm, nâng lương) |
+| Bảng xếp hạng | Chưa | Xếp hạng nội bộ. **Cân nhắc kỹ**: cơ quan nhà nước xếp hạng cán bộ công khai là việc nhạy cảm, để HCTH quyết |
+
+> "Bàn giao nghiệp vụ" đã có trong bảng này (xem các dòng nhắc *Bàn giao*).
+
+
 Nguồn: `docs/song-song/doi-chieu-base-A-hr.md` mục `hrm` (ánh xạ Base HRM, ước lượng Rust ≈ 88% so với Node) + `docs/HRM-H3.md`.
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |

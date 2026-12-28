@@ -3,20 +3,20 @@
     <div>
       <b>Cột bắt buộc:</b> Tên tài sản, Loại tài sản.<br />
       <b>Cột tùy chọn:</b> Mã tài sản, Quy cách, Số seri, Nước sản xuất, Năm sản xuất, Ngày mua, Ngày đưa vào sử dụng, Nguyên giá, Nguồn hình thành, Số lượng, Đơn vị tính, Phòng sử dụng, Người sử dụng, Địa điểm, Tình trạng, Tỷ lệ hao mòn, Hao mòn lũy kế, Năm số dư hao mòn, Số chứng từ, Nhà cung cấp, Chu kỳ bảo dưỡng, Ghi chú.<br />
-      Ngày ghi dạng <b>dd/mm/yyyy</b>. Trong Excel chọn <b>Lưu dạng → CSV UTF-8</b>.
+      Ngày ghi dạng <b>dd/mm/yyyy</b>. Nhận tệp Excel (.xlsx, đọc trang đầu) hoặc CSV UTF-8.
     </div>
   </div>
   <div class="bar">
     <BaseButton variant="secondary" size="sm" :loading="busy" @click="run(() => assetsApi.importTemplate(false))">Tải tệp mẫu CSV</BaseButton>
     <BaseButton variant="ghost" size="sm" :loading="busy" @click="run(() => assetsApi.importTemplate(true))">Mẫu Excel</BaseButton>
-    <label class="pick">Chọn tệp CSV (UTF-8)
-      <input type="file" accept=".csv,.txt,text/csv" @change="pick" />
+    <label class="pick">Chọn tệp Excel hoặc CSV
+      <input type="file" accept=".xlsx,.csv,.txt,text/csv" @change="pick" />
     </label>
   </div>
   <div class="bar">
     <NCheckbox v-model:checked="createLocations" @update:checked="result = null">Tự tạo địa điểm chưa có</NCheckbox>
     <NCheckbox v-model:checked="skipErrors">Bỏ qua dòng lỗi</NCheckbox>
-    <BaseButton size="sm" variant="secondary" :disabled="!csv" :loading="busy" @click="check">Kiểm tra</BaseButton>
+    <BaseButton size="sm" variant="secondary" :disabled="!source" :loading="busy" @click="check">Kiểm tra</BaseButton>
     <BaseButton size="sm" :disabled="!canImport" :loading="busy" @click="confirming = true">Nhập {{ result?.valid || 0 }} tài sản</BaseButton>
   </div>
 
@@ -47,7 +47,7 @@ import { useAction } from './assetsShared';
 
 const emit = defineEmits(['changed']);
 const { busy, run, toast } = useAction();
-const csv = ref('');
+const source = ref(null); // { csv } hoặc { xlsx_b64 }
 const result = ref(null);
 const confirming = ref(false);
 const createLocations = ref(false);
@@ -64,15 +64,25 @@ const cols = [
 async function pick(e) {
   const file = e.target.files?.[0];
   result.value = null;
-  csv.value = '';
+  source.value = null;
   if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    toast.push('Tệp tối đa 5 MB', 'danger');
+    return;
+  }
+  if (/\.xlsx$/i.test(file.name)) {
+    const reader = new FileReader();
+    reader.onload = () => (source.value = { xlsx_b64: String(reader.result).split(',')[1] || '' });
+    reader.readAsDataURL(file);
+    return;
+  }
   try {
-    csv.value = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+    source.value = { csv: new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()) };
   } catch {
     toast.push('Tệp không phải UTF-8 — trong Excel chọn "CSV UTF-8".', 'danger');
   }
 }
-const body = (dry) => ({ csv: csv.value, dry_run: dry, create_locations: createLocations.value, skip_errors: skipErrors.value });
+const body = (dry) => ({ ...source.value, dry_run: dry, create_locations: createLocations.value, skip_errors: skipErrors.value });
 async function check() {
   const res = await run(() => assetsApi.importCsv(body(true)));
   if (res) result.value = res;
@@ -82,7 +92,7 @@ async function doImport() {
   const res = await run(() => assetsApi.importCsv(body(false)), 'Đã nhập tài sản');
   if (!res) return;
   result.value = res;
-  csv.value = '';
+  source.value = null;
   emit('changed');
 }
 </script>

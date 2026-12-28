@@ -58,7 +58,7 @@
   </BaseModal>
 
   <ConfirmModal
-    :open="!!confirmAct"
+    :open="!!confirmAct && !confirmAct.oneTap"
     :title="confirmAct?.confirmTitle || 'Xác nhận thao tác'"
     :message="confirmMessage"
     :ok-text="confirmAct?.label || 'Xác nhận'"
@@ -198,8 +198,9 @@ const summaryRows = computed(() => {
     const place = d.room_name || d.location;
     if (place) rows.push({ label: 'Địa điểm', value: place });
     if (d.chair_name) rows.push({ label: 'Chủ trì', value: d.chair_name });
+    if (d.participants_label) rows.push({ label: 'Thành phần', value: d.participants_label });
     if (d.my_response) {
-      const rMap = { pending: 'Chưa phản hồi', accept: 'Đã xác nhận tham dự', decline: 'Đã báo không tham dự' };
+      const rMap = { pending: 'Chưa phản hồi', accept: 'Đã xác nhận tham dự', decline: 'Đã báo không tham dự', tentative: 'Có thể tham dự' };
       rows.push({ label: 'Phản hồi của bạn', value: rMap[d.my_response] || d.my_response });
     }
   } else if (k === 'workflow') {
@@ -208,7 +209,7 @@ const summaryRows = computed(() => {
     if (d.assignee_name) rows.push({ label: 'Người xử lý', value: d.assignee_name });
     if (d.step_due_at) rows.push({ label: 'Hạn bước', value: fmtDateTime(d.step_due_at) });
   }
-  return rows.slice(0, 5);
+  return rows.slice(0, 6);
 });
 
 const availableActions = computed(() => {
@@ -236,7 +237,8 @@ const availableActions = computed(() => {
   if (k === 'meetings' && d.perm?.respond) {
     return [
       { key: 'decline', label: 'Không dự', variant: 'danger', danger: true, reasonMode: 'required', reasonLabel: 'Lý do không tham dự', confirmTitle: 'Xác nhận báo không tham dự' },
-      { key: 'accept', label: 'Tham dự', variant: 'primary', danger: false, reasonMode: 'none', reasonLabel: '', confirmTitle: 'Xác nhận tham dự cuộc họp' }
+      { key: 'tentative', label: 'Có thể dự', variant: 'secondary', oneTap: true },
+      { key: 'accept', label: 'Tham dự', variant: 'primary', oneTap: true }
     ];
   }
   if (k === 'workflow' && d.perm?.handle) {
@@ -283,6 +285,8 @@ watch(() => [props.open, props.target?.kind, props.target?.id], ([isOpen]) => {
 
 function askConfirm(act) {
   confirmAct.value = act;
+  // Phản hồi tham dự làm ngay một chạm, đổi lại được bất cứ lúc nào trước khi họp.
+  if (act.oneTap) { executeAction(''); return; }
 }
 
 async function executeAction(noteText) {
@@ -320,6 +324,9 @@ async function executeAction(noteText) {
       if (act.key === 'accept') {
         await meetingsApi.respond(t.id, { response: 'accept' });
         msg = 'Đã xác nhận tham dự cuộc họp.';
+      } else if (act.key === 'tentative') {
+        await meetingsApi.respond(t.id, { response: 'tentative' });
+        msg = 'Đã ghi nhận có thể tham dự.';
       } else {
         await meetingsApi.respond(t.id, { response: 'decline', note: noteText });
         msg = 'Đã ghi nhận không tham dự.';

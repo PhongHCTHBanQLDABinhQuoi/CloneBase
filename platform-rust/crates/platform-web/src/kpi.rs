@@ -686,6 +686,7 @@ macro_rules! a {
     ($($x:expr),* $(,)?) => { vec![$(Arg::from($x)),*] };
 }
 mod annual;
+mod evidence;
 mod products;
 mod quarter;
 mod util;
@@ -1053,6 +1054,10 @@ impl KpiService {
         if vs(ev, "status") == "approved" {
             if let Some(mut snap) = ev.get("result_json").and_then(|x| x.as_str()).and_then(|s| serde_json::from_str::<Value>(s).ok()) {
                 snap["frozen"] = json!(true);
+                // Danh sách căn cứ chỉ trả qua /evidence (phải lọc theo người xem).
+                if let Some(o) = snap.as_object_mut() {
+                    o.remove("evidence");
+                }
                 return Ok(snap);
             }
         }
@@ -1391,7 +1396,8 @@ impl KpiService {
         let selfc = calc["columns"]["self"].clone();
         let self_ok = selfc.get("complete").and_then(|x| x.as_bool()).unwrap_or(false);
         let t = now_str();
-        let snapshot = json!({"deductions": calc["deductions"], "flags": calc["flags"], "columns": calc["columns"], "latest": "final", "violations": calc["violations"],
+        let evidence = self.raw_evidence(vi(ev, "user_id"), vs(period, "from_date"), vs(period, "to_date")).await?;
+        let snapshot = json!({"evidence": evidence, "deductions": calc["deductions"], "flags": calc["flags"], "columns": calc["columns"], "latest": "final", "violations": calc["violations"],
             "suggestions": {"workDays": sug["workDays"], "nonWorkingDays": sug["nonWorkingDays"], "actualDays": sug["actualDays"], "stats": sug["stats"], "items": sug["items"], "notes": sug["notes"]}, "approvedAt": t});
         let comment = body.get("comment").map(|v| v.as_str().unwrap_or("").chars().take(5000).collect::<String>()).or_else(|| ev.get("director_comment").and_then(|v| v.as_str()).map(String::from));
         self.exec(
@@ -2240,6 +2246,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/kpi/periods/{id}/unlock", post(period_unlock))
         .route("/api/kpi/periods/{id}/sync-users", post(period_sync))
         .route("/api/kpi/evaluations/{id}", get(eval_get).delete(eval_delete))
+        .route("/api/kpi/evaluations/{id}/evidence", get(evidence::evidence_get))
         .route("/api/kpi/evaluations/{id}/scores", put(eval_scores))
         .route("/api/kpi/evaluations/{id}/submit", post(eval_submit))
         .route("/api/kpi/evaluations/{id}/forward", post(eval_forward))

@@ -132,6 +132,21 @@
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
+### Chấm lại 28/12/2026 11:02
+
+| Mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Nhập tài sản từ | **Xong** | Rust tự đọc .xlsx/CSV và phát tệp mẫu Excel. |
+| Xuất Excel (.xlsx) | **Xong** | Nút "Excel" trong Báo cáo; Rust tự dựng tệp. |
+| Lịch bảo dưỡng định kỳ | **Xong** | Thông báo nhắc 07:45 hằng ngày. |
+| Đề xuất mua sắm tài sản | **Xong** | Chọn đề xuất đã duyệt khi ghi tăng để điền số chứng từ (không lập liên kết cấu trúc). |
+| Quét mã bằng | **Xong** | Nút "Quét bằng máy ảnh" trong đợt kiểm kê. Chưa thử trên điện thoại thật; trình duyệt không hỗ trợ thì báo gõ mã. |
+| Linh kiện, vật tư tiêu hao | **Không làm** | Ngoài phạm vi đã chốt. |
+| Hành động tùy chỉnh | **Không làm** | Chưa cần: 6 nghiệp vụ hiện có đủ dùng. |
+| Trường dữ liệu tùy biến | **Xong** | Đã có sẵn trước đợt này; chỉ chấm lại. |
+
+*Bảng bên dưới là bản đối chiếu cũ, giữ để tra cứu.*
+
 Theo `docs/song-song/doi-chieu-base-D-nentang.md` (mục `assets`, ánh xạ **Base Asset**), máy chủ Rust đã đạt ≈ 92% so với Base — chỉ còn nhập Excel và ghi cấu hình đi qua Node. Các mục dưới đây là phần Base/Lark có mà **cả Node lẫn Rust đều chưa có**, cộng vài mục suy ra từ đặc tả kiểu Lark.
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |

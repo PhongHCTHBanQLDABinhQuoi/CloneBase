@@ -11,6 +11,7 @@ mod ext;
 mod input;
 mod project;
 mod recurring;
+mod score;
 mod service;
 mod xlsx;
 pub(crate) use xlsx::inflate;
@@ -223,5 +224,5 @@ pub async fn seed_perms(pg: &PgPool) -> Result<(), sqlx::Error> {
 // ── Routes ───────────────────────────────────────────────────────────────────────────────────
 // axum 0.8: đoạn tĩnh ưu tiên hơn {id} nên không xung đột với /api/tasks/{id}.
 pub fn routes() -> Router<AppState> {
-    core::routes().merge(ext::routes()).merge(project::routes()).merge(recurring::routes())
+    core::routes().merge(ext::routes()).merge(project::routes()).merge(recurring::routes()).merge(score::routes())
 }

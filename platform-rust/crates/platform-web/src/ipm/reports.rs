@@ -2,7 +2,7 @@
 //! và cấu hình (danh mục, tham số nhắc/giải ngân, cột báo cáo giám sát).
 
 use super::*;
-use crate::recruit::{validate, Field, T};
+use crate::recruit::{Field, T};
 use axum::extract::{Path, Query};
 use axum::http::HeaderMap;
 use axum::Json;

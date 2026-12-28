@@ -10,6 +10,7 @@ pub mod cfg;
 pub mod formula;
 mod r_extra;
 mod r_main;
+mod reauth;
 pub mod src;
 pub mod svc;
 pub mod taxs;
@@ -320,7 +321,9 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/payroll/periods/{id}/remind", post(x::remind))
         .route("/api/payroll/periods/{id}/bank-check", get(x::bank_check))
         .route("/api/payroll/periods/{id}/bank-file", get(x::bank_file))
+        .route("/api/payroll/reauth", get(reauth::status).post(reauth::confirm).put(reauth::setting_put))
         .route("/api/payroll/slips", get(m::slips_list))
+        .route("/api/payroll/slips/{pid}/pdf", get(m::slip_pdf))
         .route("/api/payroll/slips/{pid}", get(m::slip_mine))
         .route("/api/payroll/slips/{pid}/confirm", post(m::slip_confirm))
         .route("/api/payroll/slips/{pid}/inquiry", post(m::slip_inquiry))

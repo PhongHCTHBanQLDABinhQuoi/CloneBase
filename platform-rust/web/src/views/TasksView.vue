@@ -69,6 +69,10 @@
 
     <TaskBulkBar v-if="viewMode === 'list'" :ids="checkedIds" :projects="projects" :labels="labels" @clear="checkedIds = []" @done="onBulkDone" />
 
+    <form v-if="viewMode === 'list' && canCreate" class="tk-quick" @submit.prevent="quickAdd">
+      <NInput v-model:value="quickTitle" :maxlength="500" :disabled="quickSaving" placeholder="Gõ tên việc rồi nhấn Enter — giao cho chính bạn" aria-label="Thêm nhanh công việc" />
+    </form>
+
     <!-- Lịch tự tải theo tháng đang xem nên nằm ngoài StateView (không bị dựng lại khi danh sách tải). -->
     <TaskCalendarView v-if="viewMode === 'calendar'" :query="calendarQuery" @open="(t) => router.push(`/tasks/${t.id}`)" @pick-day="filterByDay" />
 
@@ -79,9 +83,10 @@
 
       <TaskKanbanBoard v-if="viewMode === 'kanban'" :tasks="tasks" @open="(t) => router.push(`/tasks/${t.id}`)" @moved="load" />
       <TaskGanttView v-else-if="viewMode === 'gantt'" :tasks="tasks" :milestones="allMilestones" @open="(t) => router.push(`/tasks/${t.id}`)" @export="doExportGantt" @milestone-changed="loadMilestones" />
-      <TaskListTable v-else v-model:checked="checkedIds" :tasks="tasks" :cols="cols" :group-by="groupBy" :labels="labels" @open="(t) => router.push(`/tasks/${t.id}`)" />
+      <TaskListTable v-else v-model:checked="checkedIds" :tasks="tasks" :cols="cols" :group-by="groupBy" :labels="labels" @open="(t) => (quickId = t.id)" @changed="onBulkDone" />
     </StateView>
 
+    <TaskQuickDrawer :task-id="quickId" @close="quickId = null" @full="(id) => router.push(`/tasks/${id}`)" @changed="onBulkDone" />
     <TaskFormModal :open="formOpen" :projects="projects" :labels="labels" @close="formOpen = false" @saved="(id) => { formOpen = false; if (id) router.push(`/tasks/${id}`); else load(); }" />
 
     <!-- Labels manager modal -->
@@ -141,6 +146,7 @@ import TaskBulkBar from './tasks/TaskBulkBar.vue';
 import TaskListTable from './tasks/TaskListTable.vue';
 import TaskViewsMenu from './tasks/TaskViewsMenu.vue';
 import TaskFormModal from './tasks/TaskFormModal.vue';
+import TaskQuickDrawer from './tasks/TaskQuickDrawer.vue';
 import TaskKanbanBoard from './tasks/TaskKanbanBoard.vue';
 import TaskGanttView from './tasks/TaskGanttView.vue';
 import TaskCalendarView from './tasks/TaskCalendarView.vue';
@@ -202,6 +208,23 @@ function restore(src) {
 restore(route.query);
 
 const formOpen = ref(false);
+const quickId = ref(null);
+const quickTitle = ref('');
+const quickSaving = ref(false);
+async function quickAdd() {
+  const title = quickTitle.value.trim();
+  if (!title || quickSaving.value) return;
+  quickSaving.value = true;
+  try {
+    await tasksApi.create({ title, assignee_id: auth.user?.id });
+    quickTitle.value = '';
+    await onBulkDone();
+  } catch (e) {
+    toast.push(e.message, 'error');
+  } finally {
+    quickSaving.value = false;
+  }
+}
 const labelsOpen = ref(false);
 const configOpen = ref(false);
 const editingLabelId = ref(null);
@@ -433,6 +456,7 @@ onMounted(async () => {
 .tk-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .tk-cnt { font-size: 11px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--surface-3); color: var(--ink); }
 .tk-tab.active .tk-cnt { background: rgba(255, 255, 255, 0.25); color: #fff; }
+.tk-quick { margin-bottom: 10px; max-width: 560px; }
 .tk-mode-switch { display: inline-flex; gap: 2px; border: 1px solid var(--border); border-radius: var(--r-sm); padding: 2px; background: var(--surface); }
 .tk-listbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .tk-note { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }

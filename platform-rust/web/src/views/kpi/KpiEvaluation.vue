@@ -22,6 +22,7 @@
           <StatTile label="Điểm chính thức" :value="latest?.complete ? num(latest.official) : '—'" icon="check" tone="ok" :hint="d.calc.frozen ? 'Đã chốt' : 'Tạm tính'" />
           <StatTile label="Xếp loại" :value="rankLabel(latest?.classification?.rank)" icon="star" tone="info" :hint="latest?.classification ? `Mức chi TNTT ${latest.classification.tntt}%` : ''" />
         </div>
+        <p v-if="strip" class="faint">Đã phê duyệt kỳ này: <b>{{ num(strip.value) }}</b> điểm<template v-if="strip.delta != null">, {{ signed(strip.delta) }} so với kỳ trước</template><template v-if="strip.dept != null">; bình quân phòng {{ num(strip.dept) }}</template>.</p>
         <p v-if="d.calc.latest" class="faint">Kết quả theo cột: {{ COLS.find((c) => c.key === d.calc.latest)?.label }} · thang {{ num(d.form?.total) }} điểm</p>
         <BaseCard v-if="hasGrounds" class="kpi-block">
           <h3 class="kpi-warn">Căn cứ điều chỉnh từ sổ theo dõi vi phạm</h3>
@@ -63,6 +64,7 @@
                     <td class="kpi-crit">
                       <div>{{ cr.no }}. {{ cr.label }}</div>
                       <div class="faint">{{ cr.ref }}</div>
+                      <button v-if="isMonth" type="button" class="kpi-link" :aria-label="`Xem căn cứ tiêu chí ${cr.no}`" @click="openEvidence(cr)">Xem căn cứ</button>
                       <div v-if="deducted(cr.key)" class="kpi-warn">Đã trừ theo sổ vi phạm: {{ num(deducted(cr.key)) }}</div>
                       <div v-if="d.suggestions?.items?.[cr.key]?.note" class="faint">Gợi ý: {{ num(d.suggestions.items[cr.key].value) }} — {{ d.suggestions.items[cr.key].note }}
                         <button v-if="column && usable(cr, d.suggestions.items[cr.key].value)" type="button" class="kpi-link" :aria-label="`Dùng gợi ý cho tiêu chí ${cr.no}`" @click="scores[cr.key] = d.suggestions.items[cr.key].value">Dùng gợi ý</button>
@@ -80,7 +82,8 @@
                         <input v-else v-model.number="scores[cr.key]" type="number" min="0" :max="cr.max" step="0.5" class="kpi-score" :aria-label="`Điểm tiêu chí ${cr.no}`" />
                       </template>
                       <template v-else>
-                        {{ num(d.calc.columns?.[c.key]?.items?.[cr.key]?.effective) }}
+                        <button v-if="isMonth && d.calc.columns?.[c.key]?.items?.[cr.key]?.effective != null" type="button" class="kpi-link" :aria-label="`Căn cứ của điểm ${c.label}, tiêu chí ${cr.no}`" @click="openEvidence(cr)">{{ num(d.calc.columns[c.key].items[cr.key].effective) }}</button>
+                        <template v-else>{{ num(d.calc.columns?.[c.key]?.items?.[cr.key]?.effective) }}</template>
                         <div v-if="d.calc.columns?.[c.key]?.items?.[cr.key]?.capped" class="faint">nhập {{ num(d.calc.columns[c.key].items[cr.key].entered) }}</div>
                       </template>
                     </td>
@@ -134,7 +137,13 @@
         </div>
 
         <BaseCard v-if="d.suggestions" class="kpi-block">
-          <h3>Dữ liệu gợi ý</h3>
+          <div class="kpi-bar">
+            <h3>Dữ liệu gợi ý</h3>
+            <span class="kpi-spacer" />
+            <BaseButton v-if="isMonth" variant="secondary" size="sm" @click="openEvidence(null)">Xem toàn bộ căn cứ</BaseButton>
+            <BaseButton v-if="!d.calc.frozen" variant="ghost" size="sm" :loading="recalc" @click="refresh">Tính lại gợi ý</BaseButton>
+          </div>
+          <p class="faint" aria-live="polite">{{ d.calc.frozen ? 'Số liệu chốt khi phê duyệt.' : `Tính lúc ${fmtDateTime(computedAt)}. Điểm đang nhập chưa lưu được giữ nguyên.` }}</p>
           <template v-if="d.suggestions.stats">
             <dl class="kpi-info">
               <dt>Công việc có hạn trong kỳ</dt><dd>{{ d.suggestions.stats.total }}</dd>
@@ -205,12 +214,13 @@
       </template>
     </BaseModal>
     <KpiConfirm ref="confirm" />
+    <KpiEvidence :open="evidenceOpen" :evaluation-id="id" :criterion="evidenceCriterion" :violations="d?.calc?.violations || []" @close="evidenceOpen = false" />
     <KpiEvalPrint :open="printOpen" :data="d" @close="printOpen = false" />
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseCard from '@/components/ui/BaseCard.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -222,6 +232,7 @@ import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import KpiConfirm from './KpiConfirm.vue';
 import KpiEvalPrint from './KpiEvalPrint.vue';
+import KpiEvidence from './KpiEvidence.vue';
 import { kpiApi } from '@/api/kpi';
 import { fmtDate, fmtDateTime } from '@/utils/format';
 import { EVAL_TONES, num, rankLabel, rankOptions, useKpiNav, useLoad, useRun } from './kpiShared';
@@ -250,12 +261,59 @@ const comment = ref('');
 const override = ref('');
 const overrideReason = ref('');
 const printOpen = ref(false);
+const evidenceOpen = ref(false);
+const evidenceCriterion = ref(null);
+function openEvidence(cr) {
+  evidenceCriterion.value = cr;
+  evidenceOpen.value = true;
+}
 
+const computedAt = ref(new Date().toISOString());
 const { data: d, view, load } = useLoad(async () => {
   const r = await kpiApi.evaluation(props.id);
+  computedAt.value = new Date().toISOString();
   fill(r);
   return r;
 });
+const isMonth = computed(() => d.value?.period?.kind === 'month');
+// So sánh với kỳ trước và bình quân phòng: số đã phê duyệt, máy chủ tự che phần người xem không được thấy.
+const strip = ref(null);
+watch(
+  () => (isMonth.value ? `${d.value.evaluation.user_id}|${d.value.period.year}|${d.value.period.month}` : ''),
+  async (key) => {
+    strip.value = null;
+    if (!key) return;
+    const [userId, year, month] = key.split('|').map(Number);
+    try {
+      const r = await kpiApi.compare({ scope: 'user', kind: 'month', user_id: userId, from_year: year, to_year: year });
+      const periodKey = `${year}-${String(month).padStart(2, '0')}`;
+      const at = (k) => r.series?.find((s) => s.key === k)?.points?.find((p) => p.key === periodKey);
+      const mine = at('user');
+      const dept = at('dept');
+      const next = {
+        value: mine?.value ?? null,
+        delta: mine?.delta ?? null,
+        dept: dept && !dept.suppressed ? dept.value : null
+      };
+      strip.value = next.value == null ? null : next;
+    } catch {
+      strip.value = null;
+    }
+  },
+  { immediate: true }
+);
+const signed = (n) => `${n > 0 ? '+' : ''}${num(n)}`;
+// Chỉ thay phần gợi ý, không nạp lại cả phiếu để không mất điểm đang nhập.
+const recalc = ref(false);
+async function refresh() {
+  recalc.value = true;
+  await run(async () => {
+    const r = await kpiApi.evaluation(props.id);
+    d.value = { ...d.value, suggestions: r.suggestions, calc: r.calc };
+    computedAt.value = new Date().toISOString();
+  }, 'Đã tính lại gợi ý.');
+  recalc.value = false;
+}
 const ev = computed(() => d.value?.evaluation || {});
 const a = computed(() => d.value?.actions || {});
 const columnOf = (act) => (act?.editSelf ? 'self' : act?.editDept ? 'dept' : act?.editHr ? 'hr' : act?.editFinal ? 'final' : null);

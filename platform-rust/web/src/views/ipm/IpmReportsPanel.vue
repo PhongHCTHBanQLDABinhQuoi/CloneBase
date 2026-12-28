@@ -14,6 +14,10 @@
         <AppIcon name="external" :size="15" />
         <span>Xuất Excel</span>
       </BaseButton>
+      <BaseButton v-if="type === 'monitoring'" variant="secondary" size="sm" @click="exportDocx">
+        <AppIcon name="external" :size="15" />
+        <span>Xuất Word</span>
+      </BaseButton>
       <BaseButton variant="secondary" size="sm" :disabled="!data || loading" @click="printing = true">
         <AppIcon name="printer" :size="15" />
         <span>In báo cáo</span>
@@ -59,6 +63,7 @@
 </template>
 
 <script setup>
+import { useToastStore } from '@/stores/toast';
 import { computed, inject, ref, watch } from 'vue';
 import { NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -76,6 +81,7 @@ import { useIpmQuery } from './useIpmQuery';
 import { catalogOptions, enumOptions, errText, fmtDate, fmtMoney, fmtPct, todayStr } from './ipmUtil';
 
 const ipm = inject('ipmCtx');
+const toast = useToastStore();
 const { patch, param } = useIpmQuery();
 
 const MONEY = ['initial', 'adjust', 'supplement', 'plan', 'disbursed', 'remain'];
@@ -244,4 +250,12 @@ watch(() => JSON.stringify([type.value, query.value]), () => {
   load();
 }, { immediate: true });
 watch(() => ipm.version.value, load);
+
+async function exportDocx() {
+  try {
+    await ipmApi.exportMonitoringDocx(query.value);
+  } catch (e) {
+    toast.push(errText(e, 'Không xuất được báo cáo'), 'danger', 5000);
+  }
+}
 </script>

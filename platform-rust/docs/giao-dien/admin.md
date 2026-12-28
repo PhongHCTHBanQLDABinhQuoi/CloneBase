@@ -239,6 +239,15 @@
 
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 
+### Chấm lại 28/12/2026 11:02
+
+| Mục | Trạng thái | Ghi chú |
+|---|---|---|
+| A9 – chỉ báo kết nối, xử lý nhanh | **Một phần** | Đã có sẵn trên giao diện; luồng sự kiện vẫn do Node phát, chờ HCTH quyết hướng bỏ Node. |
+| A10 – cây phòng ban, gộp / tách | **Xong** | Thêm "Tách đơn vị này": đơn vị mới, chuyển người và đơn vị trực thuộc đã chọn. |
+
+*Bảng bên dưới là bản đối chiếu cũ, giữ để tra cứu.*
+
 > Gói 8 (25/12/2026): phần lớn mục dưới đây đã làm. Xem bảng "Trạng thái gói 8" trong `BASE-LARK-CON-THIEU.md`; bảng cũ bên dưới giữ để đối chiếu.
 
 Nguồn: `docs/song-song/doi-chieu-base-D-nentang.md` (mục `admin`, ánh xạ **Base Account**) và các đặc tả Lark `d15-auth-states`, `d17-admin-shell`, `d18-notifications`, `d20-command-palette`, `notifications-search`.

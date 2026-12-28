@@ -151,6 +151,7 @@
                   <NInputNumber v-model:value="s.max" size="small" :min="1" :max="20" placeholder="Tối đa" style="width: 100px" />
                   <NCheckbox v-model:checked="s.required">Bắt buộc chọn</NCheckbox>
                 </template>
+                <NCheckbox :checked="Boolean(s.require_sign)" @update:checked="(v) => s.require_sign = v">Bắt buộc ký điện tử</NCheckbox>
                 <NInput v-model:value="s.note" size="small" placeholder="Ghi chú bước (tùy chọn)" style="flex: 1; min-width: 160px" />
               </div>
               <div class="te-row-extra" style="padding-top: 6px; border-top: 1px dashed var(--border)">
@@ -202,6 +203,10 @@
               </div>
               <span v-if="!cf.cond" class="faint">Chưa đặt điều kiện — người bên dưới được thêm vào mọi đề xuất của loại này.</span>
               <ConditionTreeEditor :model-value="cf.cond || null" :fields="form.fields" add-label="Thêm điều kiện" @update:model-value="(v) => cf.cond = v" />
+              <div class="te-row-extra">
+                <span class="faint" style="font-size: 12px">Gửi bản sao:</span>
+                <NSelect :value="cf.at || 'submit'" :options="milestoneOpts" size="small" style="min-width: 240px" @update:value="(v) => cf.at = v === 'submit' ? undefined : v" />
+              </div>
               <div class="te-row-extra">
                 <span class="faint">thì thêm người theo dõi:</span>
                 <UserSelect v-model="cf.user_ids" multiple placeholder="Người theo dõi" style="flex: 1; min-width: 200px" />
@@ -436,6 +441,12 @@ async function load() {
     loading.value = false;
   }
 }
+
+const milestoneOpts = computed(() => [
+  { value: 'submit', label: 'Ngay khi gửi đề xuất' },
+  ...form.steps.filter((s) => s.key).map((s) => ({ value: `step:${s.key}`, label: `Khi tới bước “${s.name}”` })),
+  { value: 'approved', label: 'Khi đề xuất được duyệt xong' }
+]);
 
 async function save() {
   if (!form.name.trim()) {

@@ -14,6 +14,7 @@
       <NDatePicker v-model:formatted-value="from" type="date" clearable value-format="yyyy-MM-dd" format="dd/MM/yyyy" placeholder="Từ ngày" style="width: 135px" />
       <NDatePicker v-model:formatted-value="to" type="date" clearable value-format="yyyy-MM-dd" format="dd/MM/yyyy" placeholder="Đến ngày" style="width: 135px" />
       <NSelect v-model:value="limit" :options="limitOptions" style="width: 115px" aria-label="Số dòng tối đa" />
+      <BaseButton variant="ghost" size="sm" @click="exportExcel">Xuất Excel</BaseButton>
     </FilterBar>
 
     <StateView
@@ -153,8 +154,26 @@ async function load() {
   loading.value = true;
   errorMsg.value = '';
   try {
+    const r = await bookingApi.list(filterQuery());
+    if (my === seq) rows.value = Array.isArray(r) ? r : [];
+  } catch (e) {
+    if (my === seq) errorMsg.value = e.message;
+  } finally {
+    if (my === seq) loading.value = false;
+  }
+}
+
+async function exportExcel() {
+  try {
+    await bookingApi.exportList(filterQuery());
+  } catch (e) {
+    toast.push(e.message, 'danger');
+  }
+}
+
+function filterQuery() {
     const [resKind, resId] = resourceKey.value ? resourceKey.value.split(':') : [];
-    const r = await bookingApi.list({
+    return {
       scope: scope.value,
       kind: resKind || kind.value,
       resource_id: resId || undefined,
@@ -164,13 +183,7 @@ async function load() {
       from: from.value,
       to: to.value,
       limit: limit.value
-    });
-    if (my === seq) rows.value = Array.isArray(r) ? r : [];
-  } catch (e) {
-    if (my === seq) errorMsg.value = e.message;
-  } finally {
-    if (my === seq) loading.value = false;
-  }
+    };
 }
 
 function setScope(key) {

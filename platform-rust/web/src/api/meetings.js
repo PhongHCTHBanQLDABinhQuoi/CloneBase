@@ -11,6 +11,12 @@ export const meetingsApi = {
   exportWeek: (query) => api.download(api.withQuery(`${M}/week`, { ...query, format: 'csv' }), 'lich-cong-tac-tuan.csv'),
   check: (body) => api.post(`${M}/check`, body),
 
+  availability: (query) => api.get(`${M}/availability`, { query }),
+  extras: (id) => api.get(`${M}/${id}/extras`),
+  ics: (id) => api.download(`${M}/${id}/ics`, `cuoc-hop-${id}.ics`),
+  carryOver: (id) => api.get(`${M}/${id}/carry-over`),
+  live: (id, body) => api.post(`${M}/${id}/live`, body),
+  setOnline: (id, link) => api.put(`${M}/${id}/online`, { link }),
   detail: (id) => api.get(`${M}/${id}`),
   create: (body) => api.post(M, body),
   update: (id, body) => api.put(`${M}/${id}`, body),

@@ -41,6 +41,19 @@
       </div>
       <p class="faint">Người và đơn vị trực thuộc chuyển sang đơn vị nhận; đơn vị này bị xóa. Hồ sơ cũ vẫn ghi theo đơn vị cũ.</p>
     </div>
+    <details v-if="isDept && editing && canMerge" class="field-group" style="margin-top: 10px">
+      <summary>Tách đơn vị này</summary>
+      <label>Tên đơn vị mới</label>
+      <NInput v-model:value="split.name" :maxlength="200" />
+      <label>Mã (tùy chọn)</label>
+      <NInput v-model:value="split.code" :maxlength="30" />
+      <label>Người chuyển sang đơn vị mới</label>
+      <NSelect v-model:value="split.user_ids" multiple filterable :options="memberOptions" />
+      <label>Đơn vị trực thuộc chuyển theo</label>
+      <NSelect v-model:value="split.child_ids" multiple filterable :options="childOptions" />
+      <p class="faint">Đơn vị mới ngang cấp, cùng loại. Trưởng, phó đơn vị chưa được đặt; vai trò và hồ sơ cũ không đổi.</p>
+      <BaseButton variant="secondary" :loading="busy" :disabled="!split.name.trim() || !(split.user_ids.length || split.child_ids.length)" @click="doSplit">Tách</BaseButton>
+    </details>
     <template #footer>
       <BaseButton v-if="editing" variant="danger" @click="remove">Xóa</BaseButton>
       <BaseButton variant="ghost" @click="open = false">Hủy</BaseButton>
@@ -71,6 +84,9 @@ const dir = useDirectoryStore();
 const canManage = computed(() => auth.hasPerm('admin.departments.manage'));
 const canMerge = computed(() => canManage.value && auth.hasPerm('admin.users.manage'));
 const mergeInto = ref(null);
+const split = reactive({ name: '', code: '', user_ids: [], child_ids: [] });
+const memberOptions = computed(() => dir.activeUsers.filter((u) => u.department_id === editing.value?.id).map((u) => ({ label: u.full_name, value: u.id })));
+const childOptions = computed(() => (list.data?.departments || []).filter((d) => d.parent_id === editing.value?.id).map((d) => ({ label: d.name, value: d.id })));
 const list = useLoader(async () => {
   const [d, p] = await Promise.all([adminApi.departments(), adminApi.positions()]);
   return { departments: listOf(d), positions: listOf(p) };
@@ -111,6 +127,7 @@ function openForm(k, row) {
   kind.value = k;
   editing.value = row;
   mergeInto.value = null;
+  Object.assign(split, { name: '', code: '', user_ids: [], child_ids: [] });
   for (const key of keys()) f[key] = row?.[key] ?? null;
   open.value = true;
 }
@@ -151,6 +168,20 @@ function merge() {
     okText: 'Gộp',
     action: async () => {
       if (await run(() => adminApi.mergeDept(row.id, into.id), 'Đã gộp')) {
+        open.value = false;
+        reload();
+      }
+    }
+  });
+}
+function doSplit() {
+  const row = editing.value;
+  confirm.ask({
+    title: 'Xác nhận tách đơn vị',
+    message: `Lập đơn vị "${split.name.trim()}" và chuyển ${split.user_ids.length} người, ${split.child_ids.length} đơn vị trực thuộc từ "${row.name}" sang?`,
+    okText: 'Tách',
+    action: async () => {
+      if (await run(() => adminApi.splitDept(row.id, { ...split }), 'Đã tách đơn vị')) {
         open.value = false;
         reload();
       }

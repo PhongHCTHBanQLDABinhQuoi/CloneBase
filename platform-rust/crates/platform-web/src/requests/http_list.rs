@@ -35,12 +35,7 @@ pub(super) async fn list_query(st: &AppState, user: &User, q: &Qm) -> R<(String,
     let mut p: Vec<P> = Vec::new();
     match get("scope").unwrap_or("") {
         "todo" => {
-            let pr = principals_of(db, uid).await;
-            let extra = if pr.is_empty() {
-                String::new()
-            } else {
-                format!(" OR (r.requester_id <> {uid} AND a.user_id IN ({}))", flow::csv_ids(&pr))
-            };
+            let extra = format!(" OR (r.requester_id <> {uid} AND {})", behalf_sql(uid, "a.user_id", "r.type_id"));
             w.push(format!(
                 "r.status = 'pending' AND EXISTS (SELECT 1 FROM req_approvers a JOIN req_steps s ON s.id = a.step_id \
                  WHERE a.step_id = r.current_step_id AND a.status = 'pending' AND s.status = 'pending' AND (a.user_id = {uid}{extra}))"
@@ -170,7 +165,7 @@ pub(super) async fn list(State(st): State<AppState>, AuthUser(user): AuthUser, Q
     let mut rows = all(&st.pg, &sql, &p).await;
     let now = now_ts();
     let stars: HashSet<i64> = ids(&st.pg, "SELECT request_id FROM req_stars WHERE user_id = ?", &[P::I(user.id)]).await.into_iter().collect();
-    let pr = principals_of(&st.pg, user.id).await;
+    let mut by_type: std::collections::HashMap<i64, Vec<i64>> = std::collections::HashMap::new();
     let split = |v: &Value| -> Vec<i64> {
         match v {
             Value::String(s) => s.split(',').filter_map(|x| x.parse().ok()).collect(),
@@ -181,6 +176,11 @@ pub(super) async fn list(State(st): State<AppState>, AuthUser(user): AuthUser, Q
         let cur = split(&x["current_approver_ids"]);
         let pending = vs(x, "status") == "pending";
         let due = vs(x, "step_due_at");
+        let type_id = vi(x, "type_id");
+        if !by_type.contains_key(&type_id) {
+            by_type.insert(type_id, principals_for(&st.pg, user.id, type_id).await);
+        }
+        let pr = &by_type[&type_id];
         let behalf: Vec<i64> = if pending && vi(x, "requester_id") != user.id && !cur.contains(&user.id) {
             cur.iter().copied().filter(|i| pr.contains(i)).collect()
         } else {

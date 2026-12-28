@@ -16,12 +16,20 @@
       <NSelect v-model:value="filters.urgency" :options="urgencyOpts" clearable placeholder="Độ khẩn" style="width: 130px" @update:value="load" />
       <NCheckbox v-model:checked="filters.overdue" @update:checked="load">Quá hạn</NCheckbox>
       <ColumnPicker :all="allCols" :selected="selected" @toggle="toggle" />
-      <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
+      <BaseButton variant="ghost" size="sm" @click="exportCsv"><AppIcon name="download" :size="14" /><span>Excel</span></BaseButton>
     </FilterBar>
     <DocAdvancedSearch kind="in" :meta="meta" :value="adv" @apply="load" />
     <div v-if="viewState === 'ready'" class="faint dt-total">{{ rows.length }} văn bản</div>
 
     <StateView :state="viewState" icon="file" title="Không có văn bản đến nào" :message="errorMsg" @retry="load">
+      <!-- Màn hình hẹp: văn bản chờ bút phê thành thẻ; quyền bút phê do trang chi tiết (máy chủ) quyết. -->
+      <ul v-if="waiting.length" class="dt-cards" aria-label="Văn bản chờ bút phê">
+        <li v-for="r in waiting" :key="r.id" class="dt-card">
+          <b>{{ r.summary }}</b>
+          <div class="faint">Số đến {{ r.number }}/{{ r.year }}<template v-if="r.issuer"> · {{ r.issuer }}</template><template v-if="r.due_date"> · hạn {{ fmtDate(r.due_date) }}</template></div>
+          <BaseButton variant="primary" @click="router.push({ path: `/docs/incoming/${r.id}`, query: { act: 'direct' } })">Xem và bút phê</BaseButton>
+        </li>
+      </ul>
       <DataTable :columns="columns" :rows="tableRows" @row-click="(r) => router.push(`/docs/incoming/${r.id}`)">
         <template #cell-number="{ row }"><span class="mono">{{ row.number }}/{{ row.year }}</span></template>
         <template #cell-received_date="{ row }">{{ fmtDate(row.received_date) }}</template>
@@ -163,6 +171,7 @@ const tableRows = computed(() => rows.value.map((r) => {
   for (const [k, v] of Object.entries(r.custom || {})) out[`cf_${k}`] = v;
   return out;
 }));
+const waiting = computed(() => rows.value.filter((r) => r.status === 'pending_direction').slice(0, 20));
 const viewState = computed(() => (loading.value ? 'loading' : errorMsg.value ? 'error' : !rows.value.length ? 'empty' : 'ready'));
 
 function queryObj() {
@@ -207,4 +216,10 @@ onMounted(() => {
 .dt-total { text-align: right; font-size: 12.5px; margin-bottom: 6px; }
 .dt-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
 .dt-late { color: var(--danger); font-weight: 600; }
+.dt-cards { display: none; }
+@media (max-width: 768px) {
+  .dt-cards { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0 0 12px; padding: 0; }
+  .dt-card { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); padding: 12px; }
+  .dt-card > button { min-height: 44px; }
+}
 </style>

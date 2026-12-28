@@ -409,18 +409,16 @@ pub(super) fn upload_path(stored: &str) -> Option<std::path::PathBuf> {
     safe.then(|| std::path::PathBuf::from(std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "../data/uploads".into())).join(rel))
 }
 
-/// Trích chữ để tìm trong nội dung. Hiện chỉ .xlsx; PDF/Word/PowerPoint chờ crate do lane Nền bổ sung.
+/// Trích chữ để tìm trong nội dung (xem `text.rs`).
 async fn index(svc: &NewsService, id: i64) -> Result<bool, sqlx::Error> {
     let Some(f) = svc.one("SELECT f.original_name, f.stored_path FROM news_library l JOIN files f ON f.id = l.file_id WHERE l.id = ?", &p![id]).await? else {
         return Ok(false);
     };
-    if ext_of(&s(&f, "original_name")) != "xlsx" {
-        return Ok(false);
-    }
+    let ext = ext_of(&s(&f, "original_name"));
     let Some(path) = upload_path(&s(&f, "stored_path")) else { return Ok(false) };
     let Ok(bytes) = tokio::fs::read(path).await else { return Ok(false) };
-    let Ok(rows) = crate::docgen::read_xlsx(&bytes) else { return Ok(false) };
-    let text = rows.into_iter().flatten().filter(|c| !c.is_empty()).collect::<Vec<_>>().join(" ");
+    // Giải nén, đọc PDF chạy ở luồng riêng; thư viện đọc tệp hỏng có hoảng loạn thì chỉ mất chỉ mục.
+    let Ok(Some(text)) = tokio::task::spawn_blocking(move || super::text::extract(&ext, &bytes)).await else { return Ok(false) };
     let text: String = unaccent(&text).chars().take(500_000).collect();
     svc.update("news_library", id, vec![("content_text", text.into()), ("indexed_at", now_str().into())]).await?;
     Ok(true)

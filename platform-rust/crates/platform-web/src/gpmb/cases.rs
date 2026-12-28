@@ -382,12 +382,11 @@ fn search_clause(a: &Access, q: &str) -> (String, Vec<P>) {
 }
 
 // ── DANH SÁCH ─────────────────────────────────────────────────────────────────────────────────
-pub(super) async fn list_cases(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
-    let a = svc.access(&u).await;
-    view_guard(&a)?;
+/// Hồ sơ khớp bộ lọc của danh sách kèm tiến độ và tổng đã chi — dùng chung cho danh sách và xuất Excel.
+pub(super) async fn filtered(svc: &GpmbService, a: &Access, uid: i64, q: &HashMap<String, String>) -> Vec<(Value, Value, i64)> {
     let mut w: Vec<String> = vec!["c.deleted_at IS NULL".into()];
     let mut ps: Vec<P> = vec![];
-    if let Some(p) = int_q(&q, "project_id") {
+    if let Some(p) = int_q(q, "project_id") {
         w.push("c.project_id = ?".into());
         ps.push(P::I(p));
     }
@@ -412,10 +411,10 @@ pub(super) async fn list_cases(Extension(svc): Svc, AuthUser(u): AuthUser, Query
     }
     if q.get("officer").map(String::as_str) == Some("me") {
         w.push("c.officer_id = ?".into());
-        ps.push(P::I(u.id));
+        ps.push(P::I(uid));
     }
     if let Some(s) = q.get("q").map(|s| s.trim()).filter(|s| !s.is_empty()) {
-        let (sql, qps) = search_clause(&a, s);
+        let (sql, qps) = search_clause(a, s);
         w.push(sql);
         ps.extend(qps);
     }
@@ -447,6 +446,14 @@ pub(super) async fn list_cases(Extension(svc): Svc, AuthUser(u): AuthUser, Query
     if q.get("overdue").map(String::as_str) == Some("1") {
         rows.retain(|(c, _, paid)| payment_overdue(c, *paid, &opts));
     }
+    rows
+}
+
+pub(super) async fn list_cases(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
+    let a = svc.access(&u).await;
+    view_guard(&a)?;
+    let (cats, opts) = (svc.cats().await, svc.options().await);
+    let rows = filtered(&svc, &a, u.id, &q).await;
     let size = int_q(&q, "size").unwrap_or(50).clamp(10, 500) as usize;
     let page = int_q(&q, "page").unwrap_or(1).max(1) as usize;
     let total = rows.len();
@@ -540,6 +547,10 @@ pub(super) async fn get_case(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id
     out["created_by_name"] = json!(svc.user_name(c["created_by"].as_i64()).await);
     out["owners"] = json!(owners);
     out["steps"] = json!(steps_for_viewer(&steps, &done, &notes, pii));
+    let alerts = super::extra::deadlines(&c, &pr["milestones"], &steps, paid, &opts, &today_str());
+    if !alerts.is_empty() {
+        out["deadlines"] = json!(alerts);
+    }
     out["progress"] = pr;
     out["overdue_payment"] = json!(payment_overdue(&c, paid, &opts));
     out["perms"] = json!({ "edit": a.can_edit(&c), "pii": pii, "money": money_ok, "pay": a.can_pay(&c) });

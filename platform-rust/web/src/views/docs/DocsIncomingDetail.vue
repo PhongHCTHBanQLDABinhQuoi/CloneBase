@@ -308,6 +308,8 @@ async function load() {
     const [m, d] = await Promise.all([docsApi.meta().catch(() => null), docsApi.inDetail(route.params.id)]);
     meta.value = m; doc.value = d;
     submitForm.leader_id = m?.directorId || null;
+    // Mở từ thẻ duyệt nhanh trên điện thoại.
+    if (route.query.act === 'direct' && d.perm?.doDirect) directModal.value = true;
   } catch (e) { errStatus.value = e.status || 0; errorMsg.value = e.message || 'Không tải được văn bản.'; }
   finally { loading.value = false; }
 }

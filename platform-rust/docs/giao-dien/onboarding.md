@@ -136,6 +136,12 @@
 | Nối **Đào tạo**: xác nhận đã đọc quy chế / bài kiểm tra tính vào hoàn tất hội nhập | Lark (Learning) | Thấp | **Xong** (28/12/2026 10:40). Trước đó: Hiện `read_ack` là bước xác nhận duy nhất, không gắn với khóa học hay chứng nhận. |
 | Gắn móc **tìm kiếm chung, tóm tắt trang chủ, Cổng nhân viên** cho quy trình | Chuẩn Node | Thấp | **Chưa làm: màn trang chủ / cổng nhân viên thuộc phiên w6** (28/12/2026 10:40). Trước đó: Ghi trong `MODULE-ONBOARDING.md` là chưa port. |
 
+> **Hạ ưu tiên (28/12/2026).** Khảo sát trực tiếp Base Onboard cho thấy ứng dụng này
+> **chưa từng dùng**: màn hình báo "Không có dữ liệu — Hãy thêm quy trình", không một quy trình
+> tiếp nhận nào được dựng. Phân hệ `onboarding` của hệ thống đã có 68 chức năng, tức là đã
+> **vượt** nhu cầu đang có. Mọi mục còn lại ở đây để sau cùng, trừ khi HCTH yêu cầu khác.
+> Nguồn: `docs/07-KHAO-SAT-BO-SUNG-5-UNG-DUNG.md`.
+
 ## 5. Thứ tự làm đề nghị
 
 1. **Trả lại ảnh đại diện + tên phòng cho người** ở bảng danh sách (cột Nhân sự), khối thông tin chi tiết (Nhân sự, Quản lý trực tiếp) và từng đầu mục (Người phụ trách) — đây là khác biệt người dùng thấy đầu tiên.

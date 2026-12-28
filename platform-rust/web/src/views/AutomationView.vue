@@ -168,6 +168,16 @@ watch(() => [route.query.rule, route.query.run], ([r, x]) => {
 onMounted(() => {
   dir.load();
   load();
+  // Mở từ trình thiết kế quy trình: soạn sẵn luật cho đúng sự kiện và đúng quy trình.
+  const event = getParam('newEvent');
+  if (event) {
+    const tpl = Number(getParam('template'));
+    setQuery({ newEvent: '', template: '' });
+    openEditor(null, {
+      event,
+      conditions: tpl ? { match: 'all', groups: [{ match: 'all', items: [{ source: 'payload', field: 'template_id', op: 'eq', value: String(tpl) }] }] } : undefined
+    });
+  }
 });
 </script>
 

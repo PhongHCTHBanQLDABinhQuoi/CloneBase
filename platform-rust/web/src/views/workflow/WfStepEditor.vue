@@ -23,7 +23,8 @@
     <div class="field-group"><label>Việc cần làm mặc định (mỗi dòng một việc)</label><NInput v-model:value="step.checklistText" type="textarea" :autosize="{ minRows: 2, maxRows: 8 }" /></div>
     <div class="field-group">
       <NCheckbox :checked="!!step.config.checklist_required" @update:checked="step.config.checklist_required = $event">Phải hoàn thành việc cần làm mới được chuyển bước</NCheckbox>
-      <NCheckbox :checked="!!step.config.esign" @update:checked="step.config.esign = $event">Cho phép trình ký điện tử ở bước này</NCheckbox>
+      <NCheckbox :checked="!!step.config.esign || !!step.config.require_sign" :disabled="!!step.config.require_sign" @update:checked="step.config.esign = $event">Cho phép trình ký điện tử ở bước này</NCheckbox>
+      <NCheckbox :checked="!!step.config.require_sign" @update:checked="step.config.require_sign = $event">Bắt buộc ký điện tử trước khi chuyển bước</NCheckbox>
     </div>
 
     <h5>Giao người theo điều kiện</h5>

@@ -192,6 +192,61 @@ async fn approve(State(st): State<AppState>, svc: Svc, u: AuthUser, h: HeaderMap
     r.into_response()
 }
 
+/// Duyệt nhiều đơn một lần. Từng đơn đi đúng đường duyệt lẻ (kiểm quyền, quỹ, nhật ký, thông báo);
+/// đơn nào không duyệt được thì báo lý do, không chặn đơn khác.
+async fn bulk_approve(State(st): State<AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Response {
+    if let Err(e) = crate::meetings::guard_csrf(&h) {
+        return e.into_response();
+    }
+    let ids = bulk_ids(&b);
+    if ids.is_empty() || ids.len() > BULK_APPROVE_MAX {
+        return crate::meetings::into_resp(crate::meetings::bad(format!("Chọn từ 1 đến {BULK_APPROVE_MAX} đơn"))).into_response();
+    }
+    let note = b.get("note").cloned().unwrap_or(Value::Null);
+    let r = bulk_run(&svc, &u, &h, ids, note).await;
+    for id in &r.approved {
+        emit_approved(&st, &svc.0, *id, u.id).await;
+    }
+    Json(serde_json::json!({"approved": r.approved, "failed": r.failed, "warnings": r.warnings})).into_response()
+}
+#[derive(Default)]
+struct BulkResult {
+    approved: Vec<i64>,
+    failed: Vec<Value>,
+    warnings: Vec<Value>,
+}
+/// Duyệt lần lượt qua đúng đường duyệt từng đơn, nên mọi kiểm quyền và trừ quỹ giữ nguyên;
+/// đơn lỗi không kéo theo đơn khác.
+async fn bulk_run(svc: &TimeoffSvc, u: &platform_core::User, h: &HeaderMap, ids: Vec<i64>, note: Value) -> BulkResult {
+    let mut out = BulkResult::default();
+    for id in ids {
+        let body = Some(Json(serde_json::json!({ "note": note })));
+        match req::approve(Extension(svc.clone()), AuthUser(u.clone()), h.clone(), Path(id), body).await {
+            Ok(res) => {
+                if let Some(w) = response_json(res.into_response()).await["warning"].as_str() {
+                    out.warnings.push(serde_json::json!({"id": id, "warning": w}));
+                }
+                out.approved.push(id);
+            }
+            Err(e) => {
+                let reason = response_json(e.into_response()).await["error"].as_str().unwrap_or("Không duyệt được").to_string();
+                out.failed.push(serde_json::json!({"id": id, "error": reason}));
+            }
+        }
+    }
+    out
+}
+const BULK_APPROVE_MAX: usize = 50;
+/// Mã đơn hợp lệ, bỏ trùng, giữ thứ tự người dùng chọn.
+fn bulk_ids(b: &Value) -> Vec<i64> {
+    let mut seen = std::collections::HashSet::new();
+    b.get("ids").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).filter(|x| *x > 0 && seen.insert(*x)).collect()).unwrap_or_default()
+}
+async fn response_json(r: Response) -> Value {
+    let bytes = axum::body::to_bytes(r.into_body(), 64 * 1024).await.unwrap_or_default();
+    serde_json::from_slice(&bytes).unwrap_or(Value::Null)
+}
+
 // ── Routes ────────────────────────────────────────────────────────────────────────────────────
 pub fn routes() -> Router<crate::AppState> {
     Router::new()
@@ -201,6 +256,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/timeoff/preview", get(req::preview))
         .route("/api/timeoff/requests", get(list).post(create))
         .route("/api/timeoff/requests/bulk", post(bulk))
+        .route("/api/timeoff/requests/bulk-approve", post(bulk_approve))
         .route("/api/timeoff/requests/counts", get(req::counts))
         .route("/api/timeoff/requests/{id}", get(req::detail).put(req::update))
         .route("/api/timeoff/requests/{id}/approve", post(approve))
@@ -230,4 +286,14 @@ pub fn routes() -> Router<crate::AppState> {
 }
 pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
     routes().layer(Extension(TimeoffSvc(db)))
+}
+
+/// Tên đơn nếu người dùng được xem chính đơn đó — cho nhật ký ủy quyền.
+pub(crate) async fn title_if_visible(db: &SqlitePool, user: &User, id: i64) -> Option<String> {
+    let env = fund::Env::load(db).await;
+    let r = util::one(db, "SELECT * FROM to_requests WHERE id = ? AND deleted_at IS NULL", &[util::B::I(id)]).await.ok()??;
+    if !env.can_view(user, &r).await {
+        return None;
+    }
+    Some(format!("{} {} – {}", util::s_of(&r, "type_name"), util::s_of(&r, "from_date"), util::s_of(&r, "to_date")))
 }

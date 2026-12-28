@@ -145,3 +145,13 @@ Báo cáo thuế TNCN năm 2026: mọi chỉ số **0**, số lao động đóng
 2. **Hạ ưu tiên `onboarding`** — 68 chức năng cho một ứng dụng cơ quan chưa dùng ngày nào.
 3. **Giữ VSS/PIT ở mức tối thiểu** — chưa có số liệu thật, chưa cần đua tính năng.
 4. **Đối chiếu lại `hrm.md`** với 5 mục nêu ở phần HRM, nhất là khung nhìn tự thêm.
+
+### Đã làm, 28/12/2026 (sau đợt gộp 6 gói)
+
+| # | Kết quả |
+|---|---|
+| 1 | **Xong.** `automation.md` §4 có mục "Khảo sát trực tiếp Base Process" với bảng P1–P6. Đồng thời đã có bản vẽ `mockups/automation-builder.html`, `automation-runs.html`, `automation-steps.html` và đặc tả `docs/lark/automation-flow-builder.md`. Đối chiếu mã cho thấy **P5 và P6 đã có sẵn** (hành động `webhook` ký HMAC-SHA256; sự kiện `task.created` / `task.done`), nên chỉ còn P1–P4 |
+| 2 | **Xong.** `onboarding.md` §5 có ghi chú hạ ưu tiên, nêu rõ Base Onboard chưa dựng quy trình nào |
+| 3 | **Xong, không phải làm gì.** Hệ thống không có phân hệ bảo hiểm xã hội hay thuế thu nhập cá nhân; không mở việc mới cho hai mục này |
+| 4 | **Xong.** `hrm.md` §4 ghi 4 khung nhìn chưa có (Phát triển sự nghiệp, Tài sản trí tuệ, Cột mốc, Bảng xếp hạng); "Bàn giao nghiệp vụ" đã có sẵn trong bảng. Riêng **Bảng xếp hạng** để HCTH quyết, vì xếp hạng cán bộ công khai là việc nhạy cảm ở cơ quan nhà nước |
+

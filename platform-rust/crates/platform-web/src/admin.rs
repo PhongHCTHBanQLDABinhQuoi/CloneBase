@@ -585,6 +585,7 @@ pub fn routes_with(st: AppState) -> Router<AppState> {
         .route("/api/admin/departments", post(dept_create).fallback(proxy::proxy_handler))
         .route("/api/admin/departments/{id}", put(dept_update).delete(dept_delete).fallback(proxy::proxy_handler))
         .route("/api/admin/departments/{id}/merge", post(dept_merge))
+        .route("/api/admin/departments/{id}/split", post(dept_split))
         .route("/api/admin/positions", post(pos_create).fallback(proxy::proxy_handler))
         .route("/api/admin/positions/{id}", put(pos_update).delete(pos_delete).fallback(proxy::proxy_handler))
         // Vai trò, quyền
@@ -960,6 +961,61 @@ async fn dept_merge(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id):
     ok(json!({ "ok": true, "users": users, "children": children }))
 }
 
+/// Tách một đơn vị: lập đơn vị mới ngang cấp (cùng cha, cùng loại) rồi chuyển đúng những người và đơn vị trực thuộc
+/// được chọn từ `src` sang. Chọn sai (người hay đơn vị không thuộc `src`) thì không đổi gì cả.
+async fn split_department(db: &PgPool, src: i64, name: &str, code: Option<&str>, users: &[i64], children: &[i64], at: &str) -> Result<i64, String> {
+    let fail = |e: sqlx::Error| {
+        tracing::error!("dept split: {e}");
+        "Không tách được phòng ban (kiểm tra tên, mã không trùng)".to_string()
+    };
+    let name = name.trim();
+    if name.is_empty() || name.chars().count() > 200 {
+        return Err("Nhập tên đơn vị mới (tối đa 200 ký tự)".into());
+    }
+    if users.is_empty() && children.is_empty() {
+        return Err("Chọn người hoặc đơn vị trực thuộc cần chuyển sang đơn vị mới".into());
+    }
+    let mut tx = db.begin().await.map_err(fail)?;
+    let new_id = sqlx::query("INSERT INTO departments (name, code, parent_id, kind, created_at, updated_at) SELECT ?1, ?2, parent_id, kind, ?3, ?3 FROM departments WHERE id = ?4 AND deleted_at IS NULL")
+        .bind(name).bind(code.map(str::trim).filter(|c| !c.is_empty())).bind(at).bind(src).execute(&mut *tx).await.map_err(fail)?;
+    if new_id.rows_affected() == 0 {
+        return Err("Phòng ban không tồn tại".into());
+    }
+    let new_id = new_id.last_insert_rowid();
+    for u in users {
+        let n = sqlx::query("UPDATE users SET department_id = ?1, updated_at = ?2 WHERE id = ?3 AND department_id = ?4 AND deleted_at IS NULL")
+            .bind(new_id).bind(at).bind(u).bind(src).execute(&mut *tx).await.map_err(fail)?.rows_affected();
+        if n != 1 {
+            return Err("Có người không thuộc đơn vị đang tách".into());
+        }
+    }
+    for c in children {
+        let n = sqlx::query("UPDATE departments SET parent_id = ?1, updated_at = ?2 WHERE id = ?3 AND parent_id = ?4 AND deleted_at IS NULL")
+            .bind(new_id).bind(at).bind(c).bind(src).execute(&mut *tx).await.map_err(fail)?.rows_affected();
+        if n != 1 {
+            return Err("Có đơn vị không trực thuộc đơn vị đang tách".into());
+        }
+    }
+    tx.commit().await.map_err(fail)?;
+    Ok(new_id)
+}
+async fn dept_split(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    csrf(&h)?;
+    need(&u, DEPTS)?;
+    need(&u, "admin.users.manage")?;
+    let ids = |k: &str| {
+        let mut v: Vec<i64> = b[k].as_array().map(|l| l.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
+        v.sort_unstable();
+        v.dedup();
+        v
+    };
+    let (users, children) = (ids("user_ids"), ids("child_ids"));
+    let name = b["name"].as_str().unwrap_or("");
+    let new_id = split_department(&st.pg, id, name, b["code"].as_str(), &users, &children, &now_ts()).await.map_err(bad)?;
+    audit(&st.pg, u.id, "department.split", "department", Some(id), &format!("Tách phòng ban #{id} thành #{new_id}: {} người, {} đơn vị trực thuộc", users.len(), children.len()), None).await;
+    ok(json!({ "ok": true, "id": new_id, "users": users.len(), "children": children.len() }))
+}
+
 #[cfg(test)]
 mod merge_tests {
     use super::*;
@@ -981,6 +1037,24 @@ mod merge_tests {
         assert!(merge_departments(&db, 91, 92, "t").await.is_err(), "đơn vị đã xóa");
         let parent: i64 = sqlx::query_scalar("SELECT parent_id FROM departments WHERE id = 93").fetch_one(&db).await.unwrap();
         assert_eq!(parent, 92);
+    }
+
+    #[tokio::test]
+    async fn tach_chi_chuyen_dung_nguoi_duoc_chon() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        for sql in [
+            "INSERT INTO departments (id, name, created_at, updated_at) VALUES (91,'A','x','x'), (92,'B','x','x')",
+            "INSERT INTO users (id, username, full_name, department_id, status, password_hash) VALUES (91,'u91','U',91,'active','x'), (92,'u92','V',92,'active','x')",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        assert!(split_department(&db, 91, "Mới", None, &[91, 92], &[], "t").await.is_err(), "người đơn vị khác");
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM departments WHERE name = 'Mới'").fetch_one(&db).await.unwrap();
+        assert_eq!(n, 0, "lỗi thì không đổi gì");
+        let id = split_department(&db, 91, "Mới", None, &[91], &[], "t").await.unwrap();
+        let d: i64 = sqlx::query_scalar("SELECT department_id FROM users WHERE id = 91").fetch_one(&db).await.unwrap();
+        assert_eq!(d, id);
     }
 }
 

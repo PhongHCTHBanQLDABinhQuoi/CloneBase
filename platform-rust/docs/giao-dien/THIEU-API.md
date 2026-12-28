@@ -115,7 +115,8 @@ Các mục sau cần máy chủ mở rộng/bổ sung tuyến (giao diện khôn
 | `portal` | Kho ứng dụng theo vai trò | Chưa có tuyến trả danh mục phân hệ được cấp quyền |
 | `portal` | Ghim lối tắt phân hệ cá nhân | Chưa có bảng `rs_portal_user_prefs` và tuyến `PUT /api/portal/prefs` |
 | `portal` | Trung tâm "Cần bạn xử lý" tách khỏi số liệu tham khảo | Đề nghị `GET /api/portal/summary` phân biệt `kind: action` / `info` |
-| `requests` | Nhắc duyệt thủ công từ người lập / theo dõi | Chưa có tuyến nhắc thủ công có giới hạn tần suất |
+| `chat` | Thẻ duyệt đề xuất ngay trong tin nhắn | Gói 2 (28/12/2026): thuộc phân hệ `chat`, chưa làm |
+| `requests` · `workflow` | Trình bước ký tự tạo hồ sơ ký và hiện tiến độ ký trên dòng thời gian | Mới có bước bắt buộc ký (28/12/2026) |
 | `tables` | Cột Tra cứu (Lookup) thành cột thật | Mới hiển thị trong chú giải ô Liên kết |
 | `tables` | Cột Tổng hợp (Rollup) | Chưa có ở máy chủ lẫn giao diện |
 | `tables` | Thanh tổng hợp cuối bảng (Đếm/Tổng/TB) | Chưa có tuyến trả số tổng hợp |
@@ -134,3 +135,18 @@ Nhánh gói 8 không sửa các phần này; chưa đối chiếu với bản d�
 | hrm | Bộ `tests/contract/hrm` | Dừng ở ca đầu (`r.data.every is not a function`) |
 | admin | SSO với hệ thống định danh | Chưa có ở cả hai bản |
 
+
+## booking — người quản lý nhóm tài nguyên (gói 6, 28/12/2026)
+
+| METHOD đường dẫn | Hiện trạng | Cần cho chức năng nào |
+|---|---|---|
+| `GET /api/files`, `GET /api/comments` với `entity=booking` | Node phục vụ và chưa biết bảng nhóm tài nguyên (bảng riêng của Rust) nên người chỉ liên quan qua vai trò **quản lý nhóm** bị 403. Người này vẫn xem và duyệt lượt đặt được; `/ui` ẩn hai khối tệp và trao đổi (`can.files = false`). | Đính kèm, trao đổi cho người quản lý nhóm — cần port hai tuyến chung sang Rust |
+| Thư và nhắc việc của bản Node (tiến trình nền) | Không gửi cho người quản lý nhóm; thông báo do tuyến Rust tạo thì có | Nhắc lượt đặt chờ duyệt |
+## Ghi nhận của đợt 2, phiên w7 (28/12/2026)
+
+| Phân hệ | Chỗ còn thiếu | Ghi chú |
+|---|---|---|
+| `ipm` | Ô tổng hợp trang chủ, bàn giao dự án khi cán bộ nghỉ việc | Vẫn do lõi Node phục vụ; cổng Rust chưa có tuyến |
+| `automation` / lõi | Luồng sự kiện (SSE) cho chỉ báo kết nối | Do Node phát, cổng chỉ chuyển tiếp; chờ quyết hướng bỏ Node |
+| bộ `ipm-gpmb`, `assets` | Chạy `run.mjs --base <cổng Rust>` trên dữ liệu trống thì dừng sớm | Đạt đủ (228/0, 143/0) khi bỏ yêu cầu đổi mật khẩu lần đầu trên dữ liệu thử; chưa tìm nguyên nhân |
+| bộ hợp đồng | Chạy nhiều bộ liền trên cùng một máy chủ có sẵn | Bộ trước làm khóa tài khoản của bộ sau; phải dùng máy chủ mới cho mỗi bộ |

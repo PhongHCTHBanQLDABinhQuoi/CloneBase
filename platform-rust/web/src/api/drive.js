@@ -24,6 +24,10 @@ export const driveApi = {
   text: (id) => api.get(`/api/drive/files/${id}/text`),
   saveText: (id, body) => api.put(`/api/drive/files/${id}/text`, body),
 
+  sendToEsign: (id) => api.post(`/api/drive/files/${id}/send-to-esign`),
+  exportList: (query) => api.download(api.withQuery('/api/drive/export', query), 'kiem-ke-tai-lieu.xlsx'),
+  zip: (items) => api.download(api.withQuery('/api/drive/zip', { items: items.map((x) => `${x.type}:${x.id}`).join(',') }), 'tai-lieu.zip'),
+
   move: (body) => api.post('/api/drive/move', body),
   copy: (body) => api.post('/api/drive/copy', body),
   trash: (items) => api.post('/api/drive/trash', { items }),

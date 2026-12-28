@@ -11,6 +11,14 @@
           <AppIcon name="refresh" :size="15" />
           <span>Tải lại</span>
         </BaseButton>
+        <BaseButton v-if="meta && tab === 'cases'" variant="secondary" size="sm" @click="alertsOpen = true">
+          <AppIcon name="clock" :size="15" />
+          <span>Cảnh báo hạn</span>
+        </BaseButton>
+        <BaseButton v-if="meta && tab === 'cases'" variant="secondary" size="sm" :loading="exportingList" :disabled="!list.total" @click="exportList">
+          <AppIcon name="external" :size="15" />
+          <span>Xuất danh sách</span>
+        </BaseButton>
         <template v-if="meta && tab === 'report'">
           <BaseButton variant="secondary" size="sm" :loading="exporting" @click="exportReport">
             <AppIcon name="external" :size="15" />
@@ -104,7 +112,12 @@
         </EmptyState>
 
         <template v-else>
-          <DataTable :columns="columns" :rows="rows" :pagination="false" :selected-key="drawerOpen ? selectedId : null" @row-click="openDetail">
+          <div v-if="checked.length" class="alert-row" role="status">
+            <span class="tabular">Đã chọn {{ checked.length }} hồ sơ</span>
+            <BaseButton size="sm" @click="openBulk">Thao tác hàng loạt</BaseButton>
+            <BaseButton variant="ghost" size="sm" @click="checked = []">Bỏ chọn</BaseButton>
+          </div>
+          <DataTable v-model:checked-keys="checked" :checkable="canManage" :scroll-x="1260" :columns="columns" :rows="rows" :pagination="false" :selected-key="drawerOpen ? selectedId : null" @row-click="openDetail">
             <template #cell-code="{ row }">
               <div class="cell-primary mono">{{ row.code }}</div>
               <div class="faint cell-sub">{{ row.project_code || `Dự án #${row.project_id}` }}</div>
@@ -197,6 +210,21 @@
       @deleted="onDeleted"
     />
 
+    <GpmbAlertsModal
+      :open="alertsOpen"
+      :project-id="filters.project_id === 'all' ? null : filters.project_id"
+      @close="alertsOpen = false"
+      @pick="pickAlert"
+    />
+    <GpmbBulkModal
+      :open="bulkOpen"
+      :ids="checked"
+      :meta="meta"
+      :users="users"
+      @close="bulkOpen = false"
+      @done="onBulkDone"
+    />
+
     <GpmbCaseForm
       :open="formOpen"
       :meta="meta"
@@ -230,6 +258,8 @@ import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
+import GpmbAlertsModal from './gpmb/GpmbAlertsModal.vue';
+import GpmbBulkModal from './gpmb/GpmbBulkModal.vue';
 import GpmbCaseDrawer from './gpmb/GpmbCaseDrawer.vue';
 import GpmbCaseForm from './gpmb/GpmbCaseForm.vue';
 import GpmbImportTab from './gpmb/GpmbImportTab.vue';
@@ -318,8 +348,8 @@ const teamFilterOptions = computed(() => {
 
 const columns = [
   { key: 'code', label: 'Mã hồ sơ', width: '150px', sortable: false },
-  { key: 'owners_text', label: 'Chủ sử dụng', sortable: false },
-  { key: 'map_sheet', label: 'Thửa đất, địa chỉ giải tỏa', sortable: false },
+  { key: 'owners_text', label: 'Chủ sử dụng', width: '200px', sortable: false },
+  { key: 'map_sheet', label: 'Thửa đất, địa chỉ giải tỏa', width: '220px', sortable: false },
   { key: 'recover_area', label: 'Thu hồi', width: '150px', sortable: false },
   { key: 'team_name', label: 'Tổ, cán bộ', width: '150px', sortable: false },
   { key: 'pct', label: 'Tiến trình', width: '190px', sortable: false },
@@ -523,6 +553,40 @@ async function exportReport() {
     exporting.value = false;
   }
 }
+
+// ── Cảnh báo hạn, xuất danh sách, thao tác hàng loạt ──────────────────────────────────────────
+const alertsOpen = ref(false);
+function pickAlert(id) {
+  alertsOpen.value = false;
+  openDetail({ id });
+}
+const exportingList = ref(false);
+async function exportList() {
+  exportingList.value = true;
+  try {
+    const { page: _p, size: _s, ...query } = caseQuery();
+    await gpmbApi.exportCases(query);
+  } catch (e) {
+    toast.push(errText(e, 'Không xuất được tệp'), 'danger', 4500);
+  } finally {
+    exportingList.value = false;
+  }
+}
+const checked = ref([]);
+const bulkOpen = ref(false);
+function openBulk() {
+  bulkOpen.value = true;
+  ensureUsers();
+}
+function onBulkDone() {
+  bulkOpen.value = false;
+  checked.value = [];
+  refreshData();
+}
+// Đổi trang hay bộ lọc thì bỏ chọn, tránh thao tác lên hồ sơ không còn thấy trên màn hình.
+watch(rows, () => {
+  checked.value = [];
+});
 
 // ── Danh mục, tham số ─────────────────────────────────────────────────────────────────────────
 const settingsRef = ref(null);

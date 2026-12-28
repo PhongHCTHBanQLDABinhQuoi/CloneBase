@@ -10,6 +10,7 @@
         <template v-else>
           <div class="faint">Đầu {{ krAmount(k.start_value, k) }}, đích {{ krAmount(k.target_value, k) }}</div>
           <NInputNumber v-model:value="values[k.id]" placeholder="Giá trị hiện tại" />
+          <TablePull @use="(v) => (values[k.id] = v)" />
         </template>
       </div>
       <p v-if="!krs.length" class="faint">Mục tiêu chưa có kết quả then chốt; check-in ghi nhận mức tự tin và ghi chú.</p>
@@ -39,6 +40,7 @@ import { goalsApi } from '@/api/goals';
 import { useToastStore } from '@/stores/toast';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import TablePull from './TablePull.vue';
 import { CONFIDENCE, krAmount, krValueText, pct, toOptions } from './goalsShared';
 
 const props = defineProps({

@@ -257,7 +257,7 @@ function goPage(p) {
 function quickTarget(n) {
   if (!n?.link) return null;
   // Hiển thị nút Xử lý nhanh cho thông báo cần xử lý hoặc thư mời họp khớp tuyến thật.
-  if (!n.action && !/^meeting\./.test(n.type || '')) return null;
+  if (!n.action && !/^meeting(\.|$)/.test(n.type || '')) return null;
   const clean = String(n.link).replace(/^#/, '').split('?')[0];
   let m = clean.match(/^\/?requests\/(\d+)$/);
   if (m) return { kind: 'requests', id: Number(m[1]), link: clean, notifId: n.id };

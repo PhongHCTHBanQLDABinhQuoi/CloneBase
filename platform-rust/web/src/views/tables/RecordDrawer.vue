@@ -12,7 +12,7 @@
       <form id="tbl-record-form" @submit.prevent="save">
         <div v-for="c in table.columns" :key="c.id" :ref="(el) => setFieldEl(c.key, el)" class="field-group" :class="{ invalid: missing.has(c.key) }">
           <label>{{ c.name }}<span v-if="c.required && canEdit" class="req"> *</span></label>
-          <div v-if="c.type === 'formula' || !canEdit" class="ro">
+          <div v-if="isComputed(c) || c.readonly || !canEdit" class="ro">
             <CellValue v-if="record" :column="c" :record="record" />
             <span v-else class="faint">Tự tính sau khi lưu</span>
           </div>
@@ -54,6 +54,7 @@
 </template>
 
 <script setup>
+import { isComputed } from './helpers';
 import { computed, reactive, ref, watch } from 'vue';
 import { tablesApi } from '@/api/tables';
 import { useDirectoryStore } from '@/stores/directory';
@@ -101,7 +102,7 @@ function fill(data) {
   for (const k of Object.keys(form)) delete form[k];
   original = {};
   for (const c of props.table.columns) {
-    if (c.type === 'formula') continue;
+    if (isComputed(c) || c.readonly) continue;
     let v = data?.[c.key] ?? null;
     if (c.type === 'checkbox') v = !!v;
     form[c.key] = clone(v);
@@ -113,7 +114,7 @@ function fill(data) {
 function missingRequired() {
   const changed = record.value ? changes() : null;
   return props.table.columns
-    .filter((c) => c.required && c.type !== 'formula' && c.type !== 'checkbox')
+    .filter((c) => c.required && !isComputed(c) && !c.readonly && c.type !== 'checkbox')
     .filter((c) => !changed || c.key in changed)
     .filter((c) => { const v = form[c.key]; return isEmptyValue(typeof v === 'string' ? v.trim() : v); })
     .map((c) => c.key);

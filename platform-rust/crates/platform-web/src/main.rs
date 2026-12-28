@@ -40,6 +40,7 @@ mod docs;
 // attendance 0018, automation 0020, workflow 0021, kpi 0022, dashboard 0023, portal 0024,
 // onboarding 0025, training 0026). esign (0019) chưa viết → chừa trống số.
 mod drive;
+mod drive_sign;
 mod chat;
 mod timeoff;
 mod attendance;
@@ -59,6 +60,7 @@ mod recruit;
 mod citizen;
 mod gpmb;
 mod ipm;
+mod jobs;
 mod payroll;
 // Lane B (porter) — 6 phân hệ đã port Rust: tiện ích nền `meetings` + goals/assets(5)/tables(3)/booking/delegation.
 mod meetings;
@@ -66,9 +68,12 @@ mod goals;
 mod assets;
 mod assets_custom;
 mod assets_http;
+mod assets_import;
 mod assets_moves;
 mod assets_audits;
 mod assets_reports;
+mod assets_xlsx;
+mod tables_calc;
 mod tables_formula;
 mod tables_http;
 mod tables_svc;
@@ -403,6 +408,7 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("phân hệ 'tasks' BẬT — mount route Rust /api/tasks/*");
     }
     if cfg.is_ported("requests") {
+        requests::spawn_jobs(pg.clone());
         app = app.merge(requests::routes());
         tracing::info!("phân hệ 'requests' BẬT — mount route Rust /api/requests/*");
     }
@@ -430,8 +436,16 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("recruit") { app = app.merge(recruit::routes_with(recruit_svc)); tracing::info!("phân hệ 'recruit' BẬT — /api/recruit/*"); }
     if cfg.is_ported("admin") { app = app.merge(admin::routes_with(state.clone())); tracing::info!("phân hệ 'admin' BẬT — /api/admin/*"); }
     if cfg.is_ported("citizen") { app = app.merge(citizen::routes_with(citizen_svc.clone())); tracing::info!("phân hệ 'citizen' BẬT — /api/citizen/*"); }
-    if cfg.is_ported("gpmb") { app = app.merge(gpmb::routes_with(gpmb_svc)); tracing::info!("phân hệ 'gpmb' BẬT — /api/gpmb/*"); }
-    if cfg.is_ported("ipm") { app = app.merge(ipm::routes_with(ipm_svc)); tracing::info!("phân hệ 'ipm' BẬT — /api/ipm/*"); }
+    if cfg.is_ported("gpmb") {
+        let s = gpmb_svc.clone();
+        jobs::daily(s.db.clone(), "gpmb.reminders", "07:50", move || { let s = s.clone(); async move { s.run_reminders().await; } });
+        app = app.merge(gpmb::routes_with(gpmb_svc)); tracing::info!("phân hệ 'gpmb' BẬT — /api/gpmb/*");
+    }
+    if cfg.is_ported("ipm") {
+        let s = ipm_svc.clone();
+        jobs::daily(s.db.clone(), "ipm.reminders", "07:40", move || { let s = s.clone(); async move { s.run_reminders().await; } });
+        app = app.merge(ipm::routes_with(ipm_svc)); tracing::info!("phân hệ 'ipm' BẬT — /api/ipm/*");
+    }
     if cfg.is_ported("payroll") { app = app.merge(payroll::routes_with(pg.clone())); tracing::info!("phân hệ 'payroll' BẬT — /api/payroll/*"); }
     // ---- Lane B (porter): 6 phân hệ. Tuyến đơn-đoạn Node chưa port đẩy thẳng sang Node
     // (nếu không `{id}` nuốt GET / 405 POST → không rơi fallback).
@@ -451,6 +465,8 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("phân hệ 'tables' BẬT — /api/tables/*");
     }
     if cfg.is_ported("assets") {
+        let s = assets_svc.clone();
+        jobs::daily(s.db.clone(), "assets.maintenance", "07:45", move || { let s = s.clone(); async move { assets_reports::remind_maintenance(&s).await; } });
         app = app.merge(assets_http::routes_with(assets_svc));
         tracing::info!("phân hệ 'assets' BẬT — /api/assets/*");
     }

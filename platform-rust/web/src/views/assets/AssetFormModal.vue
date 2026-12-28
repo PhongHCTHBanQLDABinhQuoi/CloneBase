@@ -18,6 +18,7 @@
 import { computed, ref, watch } from 'vue';
 import FieldsModal from './FieldsModal.vue';
 import { assetsApi } from '@/api/assets';
+import { requestsApi } from '@/api/requests';
 import { moneyToWords, todayIso } from '@/utils/format';
 import { compact, fmtMoney, opts, rowOpts, uploadPending, useAction } from './assetsShared';
 
@@ -42,6 +43,8 @@ watch(() => props.open, async (open) => {
   custom.value = [];
   const mine = ++ticket;
   if (!open) return;
+  approved.value = [];
+  if (!props.asset) loadApproved(mine);
   try {
     const r = props.asset ? (await assetsApi.customValues(props.asset.id))?.fields : await assetsApi.customFields();
     if (mine !== ticket) return;
@@ -52,6 +55,18 @@ watch(() => props.open, async (open) => {
   }
   ready.value = true;
 }, { immediate: true });
+
+// Đề xuất đã duyệt (chỉ những phiếu người dùng được xem): chọn để điền sẵn số chứng từ khi ghi tăng.
+const approved = ref([]);
+async function loadApproved(mine) {
+  try {
+    const res = await requestsApi.list({ status: 'approved' });
+    const rows = Array.isArray(res) ? res : res?.items || [];
+    if (mine === ticket) approved.value = rows;
+  } catch {
+    // Không xem được đề xuất thì bỏ ô này.
+  }
+}
 
 function customInput(c) {
   // Khi sửa: chỉ chặn để trống nếu trước đó đã có giá trị, để tài sản cũ vẫn sửa được.
@@ -87,6 +102,9 @@ const fields = computed(() => {
     { name: 'in_use_date', label: 'Ngày đưa vào sử dụng', type: 'date', hint: 'Căn cứ tính hao mòn' },
     { name: 'original_cost', label: 'Nguyên giá (đồng)', type: 'money', hint: (form) => words(form.original_cost) || 'Tổng giá trị (cả số lượng)' },
     { name: 'source_id', label: 'Nguồn hình thành', type: 'select', options: rowOpts(m.sources) },
+    ...(isNew && approved.value.length
+      ? [{ name: 'request_ref', label: 'Từ đề xuất đã duyệt', type: 'select', full: true, options: approved.value.map((r) => ({ value: r.code, label: `${r.code} — ${r.title}` })), hint: 'Chọn để điền số chứng từ theo mã đề xuất' }]
+      : []),
     { name: 'voucher_no', label: 'Số chứng từ / hóa đơn', max: 100 },
     { name: 'voucher_date', label: 'Ngày chứng từ', type: 'date' },
     { name: 'supplier', label: 'Nhà cung cấp', max: 200 },
@@ -140,13 +158,20 @@ const initial = computed(() => ({
 }));
 
 function onChange(name, value, form) {
+  if (name === 'request_ref') {
+    const r = approved.value.find((x) => x.code === value);
+    if (!r) return;
+    form.voucher_no = r.code;
+    if (!form.name) form.name = r.title;
+    return;
+  }
   if (name !== 'category_id' || props.asset) return;
   const unit = catOf(form)?.unit;
   if (unit && !form.unit) form.unit = unit;
 }
 
 async function save(body) {
-  const { photo, files, ...data } = body;
+  const { photo, files, request_ref: _ref, ...data } = body;
   // Tách trường tùy biến: lưu bằng tuyến riêng, chỉ gửi ô đã đổi
   const values = {};
   const changedLabels = [];

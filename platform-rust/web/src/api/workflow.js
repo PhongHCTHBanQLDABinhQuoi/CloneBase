@@ -37,6 +37,7 @@ export const workflowApi = {
   handlerStats: (query) => api.get('/api/workflow/stats/handlers', { query }),
   exportHandlerStats: (query, format) => api.download(api.withQuery('/api/workflow/stats/handlers', { ...query, format }), `nguoi-xu-ly.${format}`),
   job: (id) => api.get(`${J}/${id}`),
+  qr: (id) => api.get(`${J}/${id}/qr`),
   createJob: (body) => api.post(J, body),
   updateJob: (id, body) => api.put(`${J}/${id}`, body),
   // forward | back | reassign | complete | cancel | fail | reopen | transfer | archive

@@ -41,6 +41,7 @@
           <NRadio value="broken">Hỏng</NRadio>
         </NRadioGroup>
         <BaseButton :loading="busy" @click="scan">Ghi nhận</BaseButton>
+        <BaseButton variant="secondary" size="sm" @click="camera = true">Quét bằng máy ảnh</BaseButton>
         <BaseButton variant="secondary" size="sm" @click="modal = 'surplus'">Thêm tài sản thừa</BaseButton>
       </div>
       <div v-if="lastScan" :class="lastScan.ok ? 'info-banner' : 'error-banner'" role="status">{{ lastScan.text }}</div>
@@ -83,6 +84,7 @@
     </template>
   </StateView>
 
+  <CameraScanModal :open="camera && canWork" :last="lastScan?.text || ''" @close="camera = false" @code="scanFromCamera" />
   <FieldsModal :open="!!item" title="Kết quả kiểm kê" :fields="itemFields" :initial="item" :loading="busy" @close="item = null" @submit="saveItem" />
   <FieldsModal :open="modal === 'surplus'" title="Thêm tài sản thừa (chưa có trên sổ)" :fields="surplusFields" :loading="busy" @close="modal = ''" @submit="addSurplus" />
   <FieldsModal :open="modal === 'edit'" title="Sửa đợt kiểm kê" :fields="editFields" :initial="editInitial" :loading="busy" @close="modal = ''" @submit="saveAudit" />
@@ -104,6 +106,7 @@ import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import AstTable from './AstTable.vue';
 import AuditPrint from './AuditPrint.vue';
+import CameraScanModal from './CameraScanModal.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import FieldsModal from './FieldsModal.vue';
@@ -193,8 +196,17 @@ const closeFields = computed(() => {
   return f;
 });
 
+const camera = ref(false);
+function scanFromCamera(text) {
+  scanCode.value = text;
+  scan();
+}
+
 async function scan() {
-  const code = scanCode.value.trim();
+  // Tem QR chứa đường dẫn `…/#/assets/code/<mã>`: lấy phần mã.
+  const raw = scanCode.value.trim();
+  const inUrl = raw.match(/assets\/code\/([^/?#]+)/);
+  const code = inUrl ? decodeURIComponent(inUrl[1]) : raw;
   if (!code) return;
   const res = await run(() => assetsApi.scan(au.value.id, { code, result: scanResult.value }));
   if (!res) {

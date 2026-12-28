@@ -18,7 +18,7 @@
       <div v-else-if="!rows.length" class="cp-muted">Chưa có trao đổi nào.</div>
 
       <div v-else class="cp-list">
-        <article v-for="c in rows" :key="c.id" class="cp-item">
+        <article v-for="c in thread" :key="c.id" class="cp-item" :style="c.depth ? { marginLeft: `${Math.min(c.depth, 4) * 24}px` } : null">
           <span class="cp-avatar" :style="{ background: c.avatar_color || 'var(--accent)' }">
             {{ userInitials(c.user_name) }}
           </span>
@@ -26,6 +26,7 @@
             <div class="cp-meta">
               <b>{{ c.user_name || 'Người dùng' }}</b>
               <span class="cp-time">· {{ relTime(c.created_at) }}<template v-if="c.updated_at"> (đã sửa)</template></span>
+              <button v-if="repliesUrl && canComment" type="button" class="cp-link" @click="replyTo = c">Trả lời</button>
               <button
                 v-if="canDeleteComment(c)"
                 type="button"
@@ -58,6 +59,10 @@
       <div v-if="canComment" class="cp-composer">
         <span class="cp-avatar self">{{ userInitials(auth.user?.full_name || auth.user?.username) }}</span>
         <div class="cp-input-wrap">
+          <div v-if="replyTo" class="cp-muted">
+            Đang trả lời <b>{{ replyTo.user_name }}</b>
+            <button type="button" class="cp-link" @click="replyTo = null">Hủy</button>
+          </div>
           <NInput
             v-model:value="draft"
             type="textarea"
@@ -76,7 +81,7 @@
             </span>
           </div>
           <div class="cp-composer-foot">
-            <label class="cp-attach-btn" :class="{ disabled: uploading }">
+            <label v-if="!replyTo" class="cp-attach-btn" :class="{ disabled: uploading }">
               <AppIcon name="paperclip" :size="14" />
               <span>{{ uploading ? 'Đang tải...' : 'Đính kèm' }}</span>
               <input type="file" multiple hidden :disabled="uploading" @change="onPickFiles" />
@@ -119,7 +124,9 @@ const props = defineProps({
   entityId: { type: [Number, String], required: true },
   canComment: { type: Boolean, default: true },
   title: { type: String, default: 'Trao đổi' },
-  disabledMessage: { type: String, default: '' }
+  disabledMessage: { type: String, default: '' },
+  /** Đường dẫn trả lời lồng nhau (GET: quan hệ cha – con, POST: gửi trả lời). Bỏ trống = danh sách phẳng. */
+  repliesUrl: { type: String, default: '' }
 });
 
 const emit = defineEmits(['posted']);
@@ -135,6 +142,29 @@ const uploading = ref(false);
 const sending = ref(false);
 const deleting = ref(false);
 const confirmDel = ref(null);
+const parents = ref({});
+const replyTo = ref(null);
+
+/** Xếp trả lời ngay dưới bình luận cha; cha đã xóa thì hiện ở gốc. */
+const thread = computed(() => {
+  if (!props.repliesUrl) return rows.value;
+  const ids = new Set(rows.value.map((c) => c.id));
+  const kids = new Map();
+  for (const c of rows.value) {
+    const p = ids.has(parents.value[c.id]) ? parents.value[c.id] : 0;
+    if (!kids.has(p)) kids.set(p, []);
+    kids.get(p).push(c);
+  }
+  const out = [];
+  const walk = (p, depth) => {
+    for (const c of kids.get(p) || []) {
+      out.push({ ...c, depth });
+      walk(c.id, depth + 1);
+    }
+  };
+  walk(0, 0);
+  return out;
+});
 
 const canSend = computed(() => draft.value.trim().length > 0 || pendingFiles.value.length > 0);
 
@@ -152,6 +182,10 @@ async function load() {
   errorMsg.value = '';
   try {
     const res = await api.get('/api/comments', { query: { entity: props.entity, entity_id: props.entityId } });
+    if (props.repliesUrl) {
+      const links = await api.get(props.repliesUrl);
+      parents.value = Object.fromEntries((links.items || []).map((l) => [l.comment_id, l.parent_id]));
+    }
     rows.value = Array.isArray(res) ? res : [];
   } catch (e) {
     errorMsg.value = e.message || 'Không tải được bình luận.';
@@ -185,7 +219,10 @@ async function send() {
   if (!canSend.value || sending.value) return;
   sending.value = true;
   try {
-    await api.post('/api/comments', {
+    if (replyTo.value) {
+      await api.post(props.repliesUrl, { parent_id: replyTo.value.id, body: draft.value.trim() });
+      replyTo.value = null;
+    } else await api.post('/api/comments', {
       entity: props.entity,
       entity_id: Number(props.entityId),
       body: draft.value.trim(),

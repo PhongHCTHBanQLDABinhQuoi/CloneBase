@@ -4,12 +4,14 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 52 · `/ui` đã Có: 52 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 12:01
+- Số chức năng (dòng bảng mục 2): 52 · `/ui` đã Có: 52 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 28/12/2026 11:50
 - **Bước "Cấp số, ngày ban hành" đã giao được khi trình ký** (dòng 14, 20). Riêng thao tác điền số (`POST /esign/{id}/number`) vẫn do Node phục vụ; khi tắt hẳn Node (`NODE_UPSTREAM` rỗng) máy chủ từ chối bước này ngay lúc tạo.
 - **Trình ký đã dùng chung** cho đề xuất, quy trình và văn bản đi (dòng 22).
 - **Điểm tốt**: toàn bộ lõi ký đã chạy thật — trình xem PDF nhiều trang (pdf.js, tọa độ tương đối 0–1), đặt ô chữ ký bằng cách bấm lên trang, hộp thoại Ký / Ký nháy / Xác nhận có chọn mẫu chữ ký kèm ảnh + nhập lại mật khẩu, tạo mẫu chữ ký bằng vẽ tay hoặc tải ảnh, ký hàng loạt, 9 hộp có số đếm, lọc và phân trang phía máy chủ, phiên bản + mã băm SHA-256, biên bản ký (xem / in / tải PDF), xác minh theo mã và theo tệp tải lên, báo cáo ký kèm xuất Excel/CSV, thiết lập phân hệ, tự làm mới theo sự kiện đẩy `qtdh:esign`.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
+
+> Chấm lại 28/12/2026 11:50 (gói 2): các dòng dưới vẫn đúng với giao diện hiện tại; trạng thái các mục mới ở §4.
 
 Quy ước: đường dẫn có tiền tố `/api`. "Node (proxy)" = tuyến do Node phục vụ qua cổng. `meta` = `GET /esign/meta`. Trường mật khẩu trong các hộp thoại ký là ô người dùng **tự gõ mỗi lần**; giao diện không được lưu, không điền sẵn.
 
@@ -88,15 +90,15 @@ Thành phần dùng chung cần dựng: trình xem PDF nhiều trang có lớp p
 
 Nguồn: `docs/song-song/doi-chieu-base-D-nentang.md` (mục esign → Base Sign), `docs/song-song/ESIGN.md`, `docs/lark/drive-esign.md`. Lưu ý: bảng đối chiếu Base ghi "đóng dấu PDF, biên bản ký, cấp số, ký hàng loạt, SLA, mẫu hiển thị = Thiếu ở Rust", nhưng mã Rust hiện đã có `esign/pdf.rs`, `esign/ext.rs` với các tuyến tương ứng — **không còn thiếu ở máy chủ** (riêng cấp số và ghi thiết lập vẫn chuyển tiếp sang Node).
 
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| Ký số bằng chứng thư CA thật (nhà cung cấp dịch vụ chứng thực) | Base Sign | Thấp (đã chốt ngoài phạm vi) | Máy chủ chỉ có điểm cắm `providers` với mục `ca` ở trạng thái chưa cấu hình. Giao diện vẫn nên hiện mục này ở dạng mờ. |
-| Gửi trình ký một chạm từ tệp trong kho Tài liệu | Lark Drive + Sign | Vừa | Máy chủ chỉ nhận nguồn từ đề xuất, quy trình, văn bản đi/đến; tệp Drive chưa là nguồn hợp lệ. Tạm thời: tải tệp về rồi tải lên trình ký. |
-| Đặt khung mã QR xác minh và khung "ngày ký" ở vị trí tùy chọn trên trang | Lark Sign | Thấp | Hiện mã QR nằm ở trang xác nhận cuối tài liệu do máy chủ tự sinh. |
-| Lưu vị trí chữ ký ở trạng thái nháp rồi mới gửi trình | Lark Sign | Thấp | Hiện tạo là trình ngay, không có trạng thái nháp. |
-| Lọc hộp chờ ký theo loại lượt (ký nháy / ký / xác nhận) | Lark Sign | Thấp | Máy chủ có `my_role` trên từng dòng → có thể lọc phía giao diện. |
-| Bàn giao lượt ký cho người được ủy quyền | Base Sign | Vừa | Giao diện cũ có hiển thị "Nhận bàn giao từ …" nhưng mã Rust của esign chưa trả trường này (cần kiểm với phân hệ ủy quyền). |
-| Cấp số trong luồng ký xử lý ngay trên Rust | Base Sign | Vừa | Riêng thao tác điền số còn chuyển tiếp sang Node; phụ thuộc Node còn chạy. |
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Trạng thái (28/12/2026 11:50) |
+|---|---|---|---|---|
+| Ký số bằng chứng thư CA thật (nhà cung cấp dịch vụ chứng thực) | Base Sign | Thấp (đã chốt ngoài phạm vi) | Máy chủ chỉ có điểm cắm `providers` với mục `ca` ở trạng thái chưa cấu hình. Giao diện vẫn nên hiện mục này ở dạng mờ. | **Xong** — Mục "chưa cấu hình" đã hiện mờ; ký bằng CA thật ngoài phạm vi |
+| Gửi trình ký một chạm từ tệp trong kho Tài liệu | Lark Drive + Sign | Vừa | Máy chủ chỉ nhận nguồn từ đề xuất, quy trình, văn bản đi/đến; tệp Drive chưa là nguồn hợp lệ. Tạm thời: tải tệp về rồi tải lên trình ký. | **Xong** — Máy chủ đã có sẵn tuyến chép tệp; thêm bộ chọn trong hộp trình ký |
+| Đặt khung mã QR xác minh và khung "ngày ký" ở vị trí tùy chọn trên trang | Lark Sign | Thấp | Hiện mã QR nằm ở trang xác nhận cuối tài liệu do máy chủ tự sinh. | **Xong** — Chưa dùng cùng bước cấp số (bước đó do Node hoàn tất) |
+| Lưu vị trí chữ ký ở trạng thái nháp rồi mới gửi trình | Lark Sign | Thấp | Hiện tạo là trình ngay, không có trạng thái nháp. | **Xong** — Bản nháp riêng của người soạn, chưa gửi cho ai |
+| Lọc hộp chờ ký theo loại lượt (ký nháy / ký / xác nhận) | Lark Sign | Thấp | Máy chủ có `my_role` trên từng dòng → có thể lọc phía giao diện. | **Xong** |
+| Bàn giao lượt ký cho người được ủy quyền | Base Sign | Vừa | Giao diện cũ có hiển thị "Nhận bàn giao từ …" nhưng mã Rust của esign chưa trả trường này (cần kiểm với phân hệ ủy quyền). | **Xong** — Chỉ cho người đang được ủy quyền và tự xem được mục nguồn |
+| Cấp số trong luồng ký xử lý ngay trên Rust | Base Sign | Vừa | Riêng thao tác điền số còn chuyển tiếp sang Node; phụ thuộc Node còn chạy. | **Chưa làm** — Cố ý để ở Node (ghi chú trong esign.rs) |
 
 ## 5. Thứ tự làm đề nghị
 

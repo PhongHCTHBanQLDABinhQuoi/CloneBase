@@ -31,6 +31,8 @@ use serde_json::{json, Map, Value};
 use sqlx::{QueryBuilder, Sqlite, SqlitePool};
 use std::collections::BTreeSet;
 
+mod extra;
+
 pub const PERM_MANAGE: &str = "booking.manage";
 pub const KINDS: &[(&str, &str)] = &[("vehicle", "Xe công"), ("equipment", "Thiết bị"), ("room", "Phòng họp")];
 pub const STATUS: &[(&str, &str)] = &[
@@ -161,6 +163,9 @@ pub struct Resource {
     pub created_at: Option<String>,
     pub updated_at: Option<String>,
     pub deleted_at: Option<String>,
+    /// Người quản lý nhóm chứa tài nguyên (gói 6).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_manager_id: Option<i64>,
 }
 impl Resource {
     pub fn label(&self) -> String {
@@ -201,6 +206,7 @@ impl From<ResRow> for Resource {
             driver_name: r.driver_name, odometer: r.odometer, category: r.category, location: r.location, description: r.description,
             asset_code: r.asset_code, manager_id: r.manager_id, require_approval: r.require_approval, active: r.active, sort_order: r.sort_order,
             created_by: r.created_by, created_at: r.created_at, updated_at: r.updated_at, deleted_at: r.deleted_at,
+            group_manager_id: None,
         }
     }
 }
@@ -347,7 +353,8 @@ impl BookingService {
                     .bind(id)
                     .fetch_optional(&self.db)
                     .await?;
-            return Ok(r.map(|(id, name, cap, loc, eq, active, so)| room_res(id, name, cap, loc, eq, active, so, need)));
+            let gm = self.group_managers().await.get(&("room".to_string(), id)).copied();
+            return Ok(r.map(|(id, name, cap, loc, eq, active, so)| Resource { group_manager_id: gm, ..room_res(id, name, cap, loc, eq, active, so, need) }));
         }
         if !KINDS.iter().any(|(c, _)| *c == kind) {
             return Ok(None);
@@ -357,7 +364,8 @@ impl BookingService {
             .bind(kind)
             .fetch_optional(&self.db)
             .await?;
-        Ok(r.map(Into::into))
+        let gm = self.group_managers().await.get(&(kind.to_string(), id)).copied();
+        Ok(r.map(|r| Resource { group_manager_id: gm, ..r.into() }))
     }
     pub async fn list_resources(&self, kind: Option<&str>, active_only: bool) -> Result<Vec<Resource>, sqlx::Error> {
         let mut out: Vec<Resource> = vec![];
@@ -381,6 +389,10 @@ impl BookingService {
             .fetch_all(&self.db)
             .await?;
             out.extend(rows.into_iter().map(|(id, name, cap, loc, eq, active, so)| room_res(id, name, cap, loc, eq, active, so, need)));
+        }
+        let managers = self.group_managers().await;
+        for r in &mut out {
+            r.group_manager_id = managers.get(&(r.kind.clone(), r.id)).copied();
         }
         Ok(out)
     }
@@ -413,12 +425,15 @@ impl BookingService {
     /// Quản lý tài nguyên: `booking.manage` hoặc người được giao riêng. Phòng họp: chỉ `booking.manage`.
     pub fn is_approver_of(&self, user: &User, res: Option<&Resource>) -> bool {
         match res {
-            Some(r) => user.can(PERM_MANAGE) || (r.manager_id.is_some() && r.manager_id == Some(user.id)),
+            Some(r) => user.can(PERM_MANAGE) || r.manager_id == Some(user.id) || r.group_manager_id == Some(user.id),
             None => false,
         }
     }
     pub async fn is_any_approver(&self, user: &User) -> Result<bool, sqlx::Error> {
         if user.can(PERM_MANAGE) {
+            return Ok(true);
+        }
+        if self.group_managers().await.values().any(|m| *m == user.id) {
             return Ok(true);
         }
         Ok(sqlx::query_scalar::<_, i64>("SELECT 1 FROM bk_resources WHERE manager_id = ? AND deleted_at IS NULL LIMIT 1").bind(user.id).fetch_optional(&self.db).await?.is_some())
@@ -582,6 +597,7 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 // ── Routes ───────────────────────────────────────────────────────────────────────────────────
 pub fn routes() -> Router<crate::AppState> {
     Router::new()
+        .merge(extra::routes())
         .route("/api/booking/meta", get(meta))
         .route("/api/booking/resources", get(resources).post(resource_create))
         .route("/api/booking/resources/{rid}", put(resource_update).delete(resource_delete))
@@ -896,6 +912,7 @@ struct ListQ {
     to: Option<String>,
     q: Option<String>,
     limit: Option<String>,
+    format: Option<String>,
 }
 fn push_where(qb: &mut QueryBuilder<Sqlite>, user: &User, p: &ListQ) {
     qb.push(" WHERE b.deleted_at IS NULL");
@@ -903,7 +920,7 @@ fn push_where(qb: &mut QueryBuilder<Sqlite>, user: &User, p: &ListQ) {
     match p.scope.as_deref() {
         Some("approve") => {
             if !user.can(PERM_MANAGE) {
-                qb.push(" AND (b.resource_kind <> 'room' AND EXISTS (SELECT 1 FROM bk_resources x WHERE x.id = b.resource_id AND x.kind = b.resource_kind AND x.manager_id = ").push_bind(uid).push("))");
+                qb.push(" AND ((b.resource_kind <> 'room' AND EXISTS (SELECT 1 FROM bk_resources x WHERE x.id = b.resource_id AND x.kind = b.resource_kind AND x.manager_id = ").push_bind(uid).push(")) OR EXISTS (SELECT 1 FROM bk_resource_groups rg JOIN bk_groups g ON g.id = rg.group_id AND g.deleted_at IS NULL WHERE rg.kind = b.resource_kind AND rg.resource_id = b.resource_id AND g.manager_id = ").push_bind(uid).push("))");
             }
             qb.push(" AND b.status = 'pending'");
         }
@@ -965,7 +982,16 @@ async fn bookings(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Query<Li
     let limit = p.limit.as_deref().and_then(|x| x.parse::<i64>().ok()).filter(|n| *n > 0).unwrap_or(300).min(1000);
     qb.push(if p.scope.as_deref() == Some("approve") { " ORDER BY b.start_at ASC" } else { " ORDER BY b.start_at DESC" }).push(" LIMIT ").push_bind(limit);
     let rows = q(qb.build_query_as::<BookingList>().fetch_all(&svc.db).await)?;
-    ok(json!(decorate(&svc, rows, &u).await?))
+    let out = decorate(&svc, rows, &u).await?;
+    if let Some(fmt @ ("xlsx" | "csv")) = p.format.as_deref() {
+        let headers = ["Loại", "Tài nguyên", "Mục đích", "Bắt đầu", "Kết thúc", "Người sử dụng", "Phòng ban", "Điểm đến", "Trạng thái", "Người duyệt"];
+        let lines = out.iter().map(|v| {
+            let c = |k: &str| cell(&v[k]);
+            vec![kind_label(&c("resource_kind")).to_string(), c("resource_label"), c("title"), c("start_at"), c("end_at"), c("requester_name"), c("department_name"), c("destination"), status_label(&c("status")).to_string(), c("decided_by_name")]
+        }).collect();
+        return export(fmt, "danh-sach-dat-cho", &headers, lines);
+    }
+    ok(json!(out))
 }
 async fn counts(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     let count = |p: ListQ| {
@@ -1047,6 +1073,7 @@ async fn booking_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     if let Some(m) = q(svc.rule_problem(&resource, &start, &end, requester_id, is_approver, 0).await)? {
         return Err(into_resp(bad(m)));
     }
+    let custom = svc.custom_of(&kind, &b).await?;
     let auto = resource.require_approval == 0 || is_approver;
     let t = now_str();
     let _lock = BOOK_LOCK.lock().await;
@@ -1067,6 +1094,7 @@ async fn booking_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     q(sqlx::query("INSERT INTO bk_history (booking_id, user_id, action, text, created_at) VALUES (?, ?, 'create', ?, ?)").bind(bid).bind(u.id)
         .bind(format!("đăng ký {} {}{}", kind_label(&kind).to_lowercase(), resource.label(), if auto { " (tự động duyệt)" } else { "" })).bind(&t).execute(&mut *tx).await)?;
     q(tx.commit().await)?;
+    q(svc.save_custom(bid, &custom).await)?;
     let files: Vec<i64> = b.get("file_ids").and_then(Value::as_array).map(|a| a.iter().filter_map(to_i64).collect()).unwrap_or_default();
     for f in files {
         q(sqlx::query("UPDATE files SET entity = 'booking', entity_id = ? WHERE id = ? AND uploaded_by = ? AND entity IS NULL AND deleted_at IS NULL").bind(bid).bind(f).bind(u.id).execute(&svc.db).await)?;
@@ -1084,6 +1112,7 @@ async fn booking_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
         svc.notify(&ap, Note { typ: "booking.pending", title: format!("{my_name} đăng ký {klow}: {label}"), body: body_txt, bid, actor: Some(u.id) }).await;
     }
     let status = if auto { "approved" } else { "pending" };
+    svc.notify_watchers(&kind, rid, &[Some(requester_id), resource.driver_id], Note { typ: "booking.watch", title: format!("Lượt đặt mới: {label}"), body: Some(fmt_booking(&title, &start, &end)), bid, actor: Some(u.id) }).await;
     svc.audit(u.id, "booking.create", "booking", Some(bid), &format!("Đặt {label}: {title}"), Some(&json!({"start_at": start, "end_at": end, "status": status}))).await;
     ok(json!({"id": bid, "status": if auto { "approved" } else { "pending" }}))
 }
@@ -1144,6 +1173,12 @@ async fn booking_detail(Extension(svc): Svc, AuthUser(me): AuthUser, Path(id): P
             "change_resource": open && b.picked_up_at.is_none() && (is_approver || (is_owner && b.end_at > t)),
             "group_cancel": b.group_id.is_some() && (is_owner || is_approver),
         }));
+        // Tệp và trao đổi do bản Node phục vụ, Node chưa biết nhóm tài nguyên: báo giao diện ẩn hai khối đó.
+        let group_only = res.as_ref().is_some_and(|r| r.group_manager_id == Some(me.id) && r.manager_id != Some(me.id))
+            && !me.can(PERM_MANAGE) && !is_owner && !is_driver && !participants.contains(&me.id);
+        if group_only {
+            o["can"]["files"] = json!(false);
+        }
     }
     ok(out)
 }
@@ -1177,6 +1212,10 @@ async fn booking_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
     if b.resource_kind == "vehicle" && matches!(val_of(&d, "destination"), Some(Val::Str(s)) if s.is_empty()) {
         return Err(into_resp(bad("Cần nhập điểm đến khi đặt xe")));
     }
+    let custom = match body.get("custom") {
+        Some(_) => Some(svc.custom_of(&b.resource_kind, &body).await?),
+        None => None,
+    };
     let back_to_pending = b.status == "approved" && !svc.is_approver_of(&u, Some(&target));
     let _lock = BOOK_LOCK.lock().await;
     let mut tx = q(svc.db.begin().await)?;
@@ -1205,6 +1244,9 @@ async fn booking_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap
         .bind(format!("cập nhật lượt đặt: {}{}", describe_range(&start, &end), if rid != b.resource_id { format!(", đổi sang {}", target.label()) } else { String::new() }))
         .bind(now_str()).execute(&mut *tx).await)?;
     q(tx.commit().await)?;
+    if let Some(v) = &custom {
+        q(svc.save_custom(b.id, v).await)?;
+    }
     if !is_owner {
         let my_name = svc.name_of(Some(u.id)).await;
         svc.notify(&[Some(b.requester_id)], Note { typ: "booking.updated", title: format!("{my_name} cập nhật lượt đặt: {}", b.title), body: Some(describe_range(&start, &end)), bid: b.id, actor: Some(u.id) }).await;
@@ -1262,6 +1304,7 @@ async fn decide(svc: &BookingService, u: &User, id: i64, body: &Value, how: Deci
             } else {
                 let to = svc.parties(&b, res.as_ref()).await;
                 let body = format!("{}{}", fmt_booking(&b.title, &b.start_at, &b.end_at), note.map(|n| format!(". {n}")).unwrap_or_default());
+                svc.notify_watchers(&b.resource_kind, b.resource_id, &to, Note { typ: "booking.watch", title: format!("Đã duyệt lượt đặt: {label}"), body: Some(body.clone()), bid: b.id, actor: Some(u.id) }).await;
                 svc.notify(&to, Note { typ: "booking.approved", title: format!("Đã duyệt lịch {}: {label}", kind_label(&b.resource_kind).to_lowercase()), body: Some(body), bid: b.id, actor: Some(u.id) }).await;
                 svc.audit(u.id, "booking.approve", "booking", Some(b.id), &format!("Duyệt lượt đặt: {}", b.title), None).await;
             }
@@ -1285,6 +1328,7 @@ async fn decide(svc: &BookingService, u: &User, id: i64, body: &Value, how: Deci
             } else if is_owner { approvers } else { vec![Some(b.requester_id), b.created_by] };
             let my_name = svc.name_of(Some(u.id)).await;
             let label = res.as_ref().map(Resource::label).unwrap_or_default();
+            svc.notify_watchers(&b.resource_kind, b.resource_id, &to, Note { typ: "booking.watch", title: format!("Hủy lượt đặt: {label}"), body: Some(describe_range(&b.start_at, &b.end_at)), bid: b.id, actor: Some(u.id) }).await;
             svc.notify(&to, Note { typ: "booking.cancelled", title: format!("{my_name} đã hủy lượt đặt: {}", b.title),
                 body: Some(format!("{label}, {}. Lý do: {reason}", describe_range(&b.start_at, &b.end_at))), bid: b.id, actor: Some(u.id) }).await;
             svc.audit(u.id, "booking.cancel", "booking", Some(b.id), &format!("Hủy lượt đặt: {}", b.title), Some(&json!({"reason": reason}))).await;
@@ -1708,8 +1752,10 @@ impl BookingService {
     }
     /// Người duyệt của tài nguyên: người được giao riêng, hoặc những người có `booking.manage`.
     async fn approver_ids(&self, res: &Resource) -> Vec<Option<i64>> {
-        if let Some(m) = res.manager_id {
-            return vec![Some(m)];
+        let mut own: Vec<Option<i64>> = [res.manager_id, res.group_manager_id].into_iter().flatten().map(Some).collect();
+        own.dedup();
+        if !own.is_empty() {
+            return own;
         }
         for sql in [
             "SELECT DISTINCT ur.user_id FROM user_roles ur JOIN role_permissions rp ON rp.role_id = ur.role_id JOIN users u ON u.id = ur.user_id \
@@ -2014,6 +2060,14 @@ async fn batch_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
             return Err(into_resp(conflict_err(format!("Các lượt trong cùng yêu cầu đè nhau với {}", r.label()))));
         }
     }
+    let mut custom = std::collections::HashMap::new();
+    for it in &good {
+        let k = p.resources[it.res].kind.clone();
+        if !custom.contains_key(&k) {
+            let v = svc.custom_of(&k, &b).await?;
+            custom.insert(k, v);
+        }
+    }
     let group = group_code();
     let t = now_str();
     let parts: Vec<i64> = p.participants.iter().copied().filter(|x| *x != p.requester.0).collect();
@@ -2039,6 +2093,13 @@ async fn batch_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
         ids.push(bid);
     }
     q(tx.commit().await)?;
+    for (it, bid) in good.iter().zip(&ids) {
+        let r = &p.resources[it.res];
+        if let Some(v) = custom.get(&r.kind) {
+            q(svc.save_custom(*bid, v).await)?;
+        }
+        svc.notify_watchers(&r.kind, r.id, &[Some(p.requester.0)], Note { typ: "booking.watch", title: format!("Lượt đặt mới: {}", r.label()), body: Some(fmt_booking(&p.title, &it.start, &it.end)), bid: *bid, actor: Some(u.id) }).await;
+    }
     // Thông báo gộp theo người duyệt.
     let pending = good.iter().filter(|x| !x.auto).count();
     let mut by: std::collections::BTreeMap<i64, i64> = Default::default();
@@ -2299,6 +2360,9 @@ fn start_reminders(svc: BookingService) {
         let mut n: u64 = 0;
         loop {
             tick.tick().await;
+            if let Err(e) = extra::sla_tick(&svc, &now_str()).await {
+                tracing::error!("booking.sla: {e}");
+            }
             if let Err(e) = remind_tick(&svc, false).await {
                 tracing::error!("booking.remind: {e}");
             }

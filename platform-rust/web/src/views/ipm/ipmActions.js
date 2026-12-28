@@ -228,6 +228,13 @@ export function createActions({ meta, perms, lists, thisYear, toast, openForm, a
         run: (body) => ipmApi.createReview(c.contractor_id, body)
       });
     },
+    editReview(v) {
+      const f = reviewForm(meta.value, [], todayStr(meta.value));
+      openForm({
+        title: `Sửa đánh giá ngày ${fmtDate(v.review_date)}`, mode: 'edit', fields: f.fields.filter((x) => x.key !== 'contract_id'), initial: v, okText: 'Đã lưu đánh giá',
+        run: (body) => ipmApi.updateReview(v.id, body)
+      });
+    },
     deleteReview(v) {
       remove('Xóa đánh giá', `Xóa đánh giá ngày ${fmtDate(v.review_date)}?`, '', () => ipmApi.deleteReview(v.id));
     },
@@ -293,9 +300,19 @@ export function createActions({ meta, perms, lists, thisYear, toast, openForm, a
     },
 
     // ── Vốn, giải ngân ──
-    addDisbursement(preset = {}) {
+    async addDisbursement(preset = {}) {
       if (!needProjects()) return;
       const f = disbursementForm(meta.value, lists, todayStr(meta.value));
+      // Phiếu đề xuất đã duyệt làm căn cứ: tùy chọn, hoặc bắt buộc nếu Phòng KH–TC bật quy định này.
+      try {
+        const [rule, list] = await Promise.all([ipmApi.paymentApproval(), ipmApi.paymentRequests()]);
+        const options = (list.items || []).map((r) => ({ label: `${r.code} — ${r.title}`, value: r.id }));
+        if (options.length || rule.required) {
+          f.fields.push({ key: 'request_id', label: 'Phiếu đề xuất đã duyệt (căn cứ)', type: 'select', full: true, required: !!rule.required, options, hint: rule.required ? 'Bắt buộc: chỉ liệt kê phiếu đã duyệt, chưa dùng cho lần giải ngân khác.' : undefined });
+        }
+      } catch {
+        // Không đọc được danh sách phiếu thì vẫn mở biểu mẫu; máy chủ kiểm lại khi lưu.
+      }
       openForm({
         title: 'Ghi nhận giải ngân', fields: f.fields, initial: { ...f.defaults, ...preset }, validate: f.validate, submitLabel: 'Ghi nhận', okText: 'Đã ghi nhận giải ngân',
         note: 'Số liệu giải ngân dùng để tính tỷ lệ so với kế hoạch vốn và cảnh báo chậm giải ngân — kiểm tra kỹ số tiền trước khi lưu.',

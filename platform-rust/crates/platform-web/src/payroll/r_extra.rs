@@ -12,6 +12,7 @@ use crate::tables_svc::{all, days_from_civil, one, run, unaccent, vi, vs, P};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, Query, Request, State};
 use axum::http::HeaderMap;
+use axum_extra::extract::CookieJar;
 use serde_json::{json, Value};
 use sqlx::SqlitePool;
 use std::collections::HashMap;
@@ -100,7 +101,8 @@ pub async fn tax_export(State(st): State<crate::AppState>, AuthUser(u): AuthUser
 }
 
 // ═══════════════════════════ THU NHẬP NĂM CỦA TÔI ═══════════════════════════
-pub async fn my_income(Extension(db): Db, AuthUser(u): AuthUser, Query(q): Q) -> Out {
+pub async fn my_income(Extension(db): Db, AuthUser(u): AuthUser, jar: CookieJar, Query(q): Q) -> Out {
+    super::reauth::require(&db.0, u.id, &jar).await?;
     let year = year_of(&q)?;
     let data = taxs::settlement(&db.0, year, Some(u.id), true).await;
     let me = data["rows"].as_array().and_then(|a| a.first()).cloned();

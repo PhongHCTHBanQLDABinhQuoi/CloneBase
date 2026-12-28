@@ -19,6 +19,13 @@
           </div>
         </div>
       </div>
+      <div v-if="!repeat && mode !== 'series' && f.date" class="field-group">
+        <NCheckbox v-model:checked="showGrid">Tìm giờ trống (xem lịch bận của người được mời)</NCheckbox>
+        <FreeBusyGrid
+          v-if="showGrid" :date="f.date" :user-ids="gridUsers" :room-id="f.room_id" :exclude-id="meeting?.id || null"
+          :start="f.start_time" :end="f.end_time" @pick="pickStart"
+        />
+      </div>
       <div class="field-row">
         <div class="field-group"><label>Phòng họp</label><NSelect v-model:value="f.room_id" clearable :options="roomOpts" placeholder="Không dùng phòng" /></div>
         <div class="field-group"><label>Địa điểm khác</label><NInput v-model:value="f.location" maxlength="300" :disabled="!!f.room_id" placeholder="Khi không dùng phòng họp" /></div>
@@ -116,6 +123,7 @@ import { meetingsApi } from '@/api/meetings';
 import { useToastStore } from '@/stores/toast';
 import { fmtDate, fmtDateTime, todayIso } from '@/utils/format';
 import BaseModal from '@/components/ui/BaseModal.vue';
+import FreeBusyGrid from './FreeBusyGrid.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import UserSelect from '@/components/shared/UserSelect.vue';
 import DeptSelect from '@/components/shared/DeptSelect.vue';
@@ -142,6 +150,12 @@ const blank = () => ({
 });
 const f = reactive(blank());
 const repeat = ref(false);
+const showGrid = ref(false);
+const gridUsers = computed(() => [...new Set([f.chair_id, f.secretary_id, ...f.member_ids].filter(Boolean))]);
+function pickStart(t) {
+  f.start_time = t;
+  onStartTimeChange();
+}
 const files = ref([]);
 const check = ref(null);
 const preview = ref(null);

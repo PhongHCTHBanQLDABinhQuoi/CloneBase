@@ -4,7 +4,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 84 · `/ui` đã Có: 84 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 12:01
+- Số chức năng (dòng bảng mục 2): 84 · `/ui` đã Có: 84 · Một phần: 0 · Thiếu: 0 → mức phủ ≈ 100% (Có = 1, Một phần = 0,5) — chấm lại 28/12/2026 11:10
 - **Đây là phân hệ được dựng lại đầy đủ nhất.** Toàn bộ 24 tuyến `/api/booking/*` mà giao diện cũ dùng đều đã có trong Rust và **đều được `/ui` mới gọi**, kể cả các việc khó: đặt lặp lại + đặt nhiều tài nguyên (batch + xem trước), nhóm lượt đặt (xem / duyệt cả nhóm / hủy từ lượt này), đổi tài nguyên, nhận (pickup) và trả kèm nhật ký nhiên liệu, quy định đặt, báo cáo tháng và hai kiểu xuất Excel.
 - Điều hướng đã đủ: bộ lọc Danh sách nằm trên địa chỉ, nút Lùi đóng chi tiết, lọc được theo một tài nguyên, trang Tài nguyên có nút **Lịch**.
 - Bản cũ cũng không dùng hết máy chủ: Rust có `GET /api/booking/rules` (bảng quy định toàn hệ thống) mà cả hai giao diện đều chưa dùng.
@@ -171,17 +171,17 @@
 
 Lấy từ `docs/song-song/doi-chieu-base-C-office.md` (mục `booking`) — các dòng Base có mà hệ thống ghi "Thiếu" / "Một phần"; đã bỏ các dòng nay đã làm xong (quy định đặt, đặt định kỳ + batch, nhóm lượt / đổi tài nguyên / nhận xe đều đã native).
 
-| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
-|---|---|---|---|
-| **Nhóm tài nguyên** và phân quyền theo nhóm (vd "Xe công", "Thiết bị hội trường") thay vì từng tài nguyên một | Base Booking | Vừa | Hiện mỗi tài nguyên có một người quản lý riêng (`manager_id`), ngoài ra là quyền quản lý chung. Cơ quan nhỏ còn chịu được, nhưng nhiều thiết bị thì khai báo mệt. |
-| **Trường tùy chỉnh theo mục đích sử dụng** (ví dụ số quyết định công tác, tên đoàn khách) | Base Booking | Vừa | Hiện chỉ có mục đích, ghi chú, khách ngoài. Có thể mượn cách làm trường động của phân hệ Đề xuất. |
-| **Thời hạn (SLA) cho người duyệt lượt đặt** + nhắc trước hạn, leo thang | Base Booking | Vừa | Máy chủ mới có nhắc tự động khi lượt đang chờ và khi quá hạn trả, chưa có hạn xử lý theo bước. |
-| **Người theo dõi tài nguyên** (nhận thông báo mọi lượt đặt của tài nguyên đó) | Base Booking | Thấp | Hiện mới có người đi cùng, lái xe và người quản lý nhận thông báo. |
-| **Xuất Excel danh sách đơn đăng ký** (không phải báo cáo tháng) | Base Booking | Vừa | Báo cáo tháng đã có 2 kiểu xuất, nhưng không xuất được đúng danh sách đang lọc ở tab Danh sách. Nên thêm `GET /api/booking/bookings?format=xlsx` dùng lại hàm `export` sẵn có. |
-| **Tạo công việc từ lượt đặt** (giao việc chuẩn bị xe, thiết bị) | Base Booking (Wework) | Thấp | Chưa có cả ở máy chủ. |
-| **Lưới thời gian ngang theo giờ** trong ngày cho từng tài nguyên (không chỉ theo ngày) | Lark (`docs/lark/booking.md`) | Vừa | Hiện mỗi ô là một ngày, xếp chồng các lượt; lịch dày thì khó nhìn ra khoảng trống. |
-| **Duyệt nhanh ngay trong thẻ thông báo / trên điện thoại** (Duyệt · Từ chối · Xem) | Lark | Cao | Lãnh đạo hay duyệt xe trên điện thoại. Tuyến duyệt hiện có dùng được, chỉ thiếu giao diện. |
-| Trạng thái **409 Conflict** hiển thị thành màn lỗi riêng có gợi ý đổi giờ / đổi tài nguyên | Lark (đặc tả D1) | Vừa | `/ui` hiện chỉ hiện thông báo nổi với nguyên văn thông điệp máy chủ. |
+| Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Tình trạng (chấm lại 28/12/2026 11:10) |
+|---|---|---|---|---|
+| **Nhóm tài nguyên** và phân quyền theo nhóm (vd "Xe công", "Thiết bị hội trường") thay vì từng tài nguyên một | Base Booking | Vừa | Hiện mỗi tài nguyên có một người quản lý riêng (`manager_id`), ngoài ra là quyền quản lý chung. Cơ quan nhỏ còn chịu được, nhưng nhiều thiết bị thì khai báo mệt. | **Một phần** — Nhóm tài nguyên, người quản lý nhóm duyệt được. Tệp và trao đổi (Node phục vụ) chưa mở cho người quản lý nhóm — xem THIEU-API.md |
+| **Trường tùy chỉnh theo mục đích sử dụng** (ví dụ số quyết định công tác, tên đoàn khách) | Base Booking | Vừa | Hiện chỉ có mục đích, ghi chú, khách ngoài. Có thể mượn cách làm trường động của phân hệ Đề xuất. | **Xong** — Trường khai thêm theo loại tài nguyên, bắt buộc hoặc không |
+| **Thời hạn (SLA) cho người duyệt lượt đặt** + nhắc trước hạn, leo thang | Base Booking | Vừa | Máy chủ mới có nhắc tự động khi lượt đang chờ và khi quá hạn trả, chưa có hạn xử lý theo bước. | **Xong** — Hạn duyệt theo giờ, nhắc ở 3/4 hạn, quá hạn báo người quản lý đặt chỗ. Nhắc/leo thang mới kiểm bằng kiểm thử, chưa chờ chạy thật |
+| **Người theo dõi tài nguyên** (nhận thông báo mọi lượt đặt của tài nguyên đó) | Base Booking | Thấp | Hiện mới có người đi cùng, lái xe và người quản lý nhận thông báo. | **Xong** — Ô "Theo dõi tài nguyên này"; việc gửi thông báo cho người theo dõi chưa bấm xem |
+| **Xuất Excel danh sách đơn đăng ký** (không phải báo cáo tháng) | Base Booking | Vừa | Báo cáo tháng đã có 2 kiểu xuất, nhưng không xuất được đúng danh sách đang lọc ở tab Danh sách. Nên thêm `GET /api/booking/bookings?format=xlsx` dùng lại hàm `export` sẵn có. | **Xong** — Nút Xuất Excel theo đúng bộ lọc đang chọn |
+| **Tạo công việc từ lượt đặt** (giao việc chuẩn bị xe, thiết bị) | Base Booking (Wework) | Thấp | Chưa có cả ở máy chủ. | **Xong** — Giao việc chuẩn bị ngay trong lượt đặt |
+| **Lưới thời gian ngang theo giờ** trong ngày cho từng tài nguyên (không chỉ theo ngày) | Lark (`docs/lark/booking.md`) | Vừa | Hiện mỗi ô là một ngày, xếp chồng các lượt; lịch dày thì khó nhìn ra khoảng trống. | **Xong** — Chế độ "Theo giờ"; bấm ô trống để đặt |
+| **Duyệt nhanh ngay trong thẻ thông báo / trên điện thoại** (Duyệt · Từ chối · Xem) | Lark | Cao | Lãnh đạo hay duyệt xe trên điện thoại. Tuyến duyệt hiện có dùng được, chỉ thiếu giao diện. | **Xong** — Đã có sẵn (nút "Xử lý nhanh"); đã bấm duyệt thử ở 375px |
+| Trạng thái **409 Conflict** hiển thị thành màn lỗi riêng có gợi ý đổi giờ / đổi tài nguyên | Lark (đặc tả D1) | Vừa | `/ui` hiện chỉ hiện thông báo nổi với nguyên văn thông điệp máy chủ. | **Xong** — Khung trùng lịch ngay trong biểu mẫu, gợi ý giờ khác và tài nguyên còn trống |
 
 ## 5. Thứ tự làm đề nghị
 

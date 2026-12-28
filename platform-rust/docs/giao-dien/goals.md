@@ -4,7 +4,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 44 · `/ui` đã Có: 44 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 00:43
+- Số chức năng (dòng bảng mục 2): 44 · `/ui` đã Có: 44 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 00:43 · đợt 2 (gói 04) chấm lại 28/12/2026 10:16, trạng thái từng khoảng cách ghi ở mục 4
 - **Điểm tốt**: cây căn chỉnh đã dựng đủ (thụt lề theo `parent_id`, thu gọn/mở rộng từng nút và tất cả, thanh tiến độ, mức tự tin, nhãn "Đến hạn check-in"); ô chọn kỳ có trên URL (`?period=`, kèm "Tất cả kỳ đang mở"); quản lý KR trọn vẹn (thêm/sửa/xóa, cập nhật nhanh một KR, KR tự tính theo công việc, liên kết – gỡ – giao việc mới); check-in đúng quyền từng KR và ghi nhận "check-in hộ"; lịch sử check-in, lãnh đạo đánh giá, mục tiêu con, bình luận, tệp đính kèm, chia sẻ riêng; bảng điểm xếp hạng Cá nhân/Phòng có xuất Excel và cấu hình hệ số tạm tính; trang Kỳ mục tiêu đủ tạo – sửa – đóng/mở – khóa cây – xóa; nhập/xuất Excel có bước kiểm tra thử.
 - Tài liệu đối chiếu Base (B-work) ghi nhiều tuyến goals còn "Proxy"; thực tế mã hiện tại đã có tuyến Rust gốc cho tất cả (scoreboard, export, import, lock, review, viewers, liên kết công việc).
 - Không còn dòng Một phần hay Thiếu.
@@ -74,16 +74,16 @@ Quy ước: mọi đường dẫn đều có tuyến Rust gốc (goals.rs + goal
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
-| Liên kết chéo giữa các mục tiêu (ngoài quan hệ cha–con) | Base Goal | Thấp | Cây cha–con đã đủ cho cơ quan nhỏ. |
-| Bộ chỉ số (metric), nhóm chỉ số và công thức tính | Base Goal | Thấp | Hiện chỉ có 3 kiểu KR + hệ số tạm tính. |
-| Check-in tự động từ nguồn ngoài qua webhook | Base Goal | Thấp | Đã có KR tự tính theo công việc liên kết; nguồn khác đi qua phân hệ tự động hóa. |
-| Sơ đồ căn chỉnh dạng bản đồ (nút – đường nối, xem ngang/dọc) | Lark OKR (docs/lark/goals-okr.md) | Vừa | Dữ liệu `parent_id` đã đủ để vẽ; chưa có tuyến `alignment-tree` riêng (không bắt buộc). |
-| KR lấy số từ cột tổng hợp của Bảng dữ liệu | Lark OKR | Vừa | Hữu ích cho chỉ tiêu giải ngân, GPMB; máy chủ chưa có. |
-| Mức tự tin riêng cho từng KR | Lark OKR | Thấp | Hiện mức tự tin ghi ở cấp mục tiêu. |
-| Bình luận / ghi nhận ngay dưới từng lần check-in | Lark OKR | Thấp | Hiện bình luận ở cấp mục tiêu. |
-| Đường cong tiến độ qua các lần check-in | Lark OKR | Vừa | Có thể vẽ từ `checkins[].progress_after` — chỉ thiếu giao diện. |
-| Danh sách "quá 7 ngày chưa check-in" của tôi / phòng tôi | Lark OKR | Vừa | Đã có cờ `needs_checkin` trên từng mục tiêu; chỉ cần bộ lọc ở giao diện. |
-| Sao chép khung mục tiêu từ kỳ trước | Lark OKR (docs/lark/goals.md) | Vừa | Máy chủ chưa có; tạm dùng Xuất Excel kỳ trước → Nhập Excel kỳ mới. |
+| Liên kết chéo giữa các mục tiêu (ngoài quan hệ cha–con) | Base Goal | Thấp | Cây cha–con đã đủ cho cơ quan nhỏ. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Bộ chỉ số (metric), nhóm chỉ số và công thức tính | Base Goal | Thấp | Hiện chỉ có 3 kiểu KR + hệ số tạm tính. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Check-in tự động từ nguồn ngoài qua webhook | Base Goal | Thấp | Đã có KR tự tính theo công việc liên kết; nguồn khác đi qua phân hệ tự động hóa. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Sơ đồ căn chỉnh dạng bản đồ (nút – đường nối, xem ngang/dọc) | Lark OKR (docs/lark/goals-okr.md) | Vừa | Dữ liệu `parent_id` đã đủ để vẽ; chưa có tuyến `alignment-tree` riêng (không bắt buộc). **Xong** (chấm lại 28/12/2026 10:16): sơ đồ ngang / dọc ở thẻ cây mục tiêu. |
+| KR lấy số từ cột tổng hợp của Bảng dữ liệu | Lark OKR | Vừa | Hữu ích cho chỉ tiêu giải ngân, GPMB; máy chủ chưa có. **Một phần** (chấm lại 28/12/2026 10:16): khi check-in bấm lấy tổng một cột số của bảng mình được xem; chưa tự cập nhật theo lịch. |
+| Mức tự tin riêng cho từng KR | Lark OKR | Thấp | Hiện mức tự tin ghi ở cấp mục tiêu. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Bình luận / ghi nhận ngay dưới từng lần check-in | Lark OKR | Thấp | Hiện bình luận ở cấp mục tiêu. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Đường cong tiến độ qua các lần check-in | Lark OKR | Vừa | Có thể vẽ từ `checkins[].progress_after` — chỉ thiếu giao diện. **Xong** (chấm lại 28/12/2026 10:16): đường cong trên trang chi tiết mục tiêu. |
+| Danh sách "quá 7 ngày chưa check-in" của tôi / phòng tôi | Lark OKR | Vừa | Đã có cờ `needs_checkin` trên từng mục tiêu; chỉ cần bộ lọc ở giao diện. **Xong** (chấm lại 28/12/2026 10:16): ô lọc "quá 7 ngày chưa check-in". |
+| Sao chép khung mục tiêu từ kỳ trước | Lark OKR (docs/lark/goals.md) | Vừa | Máy chủ chưa có; tạm dùng Xuất Excel kỳ trước → Nhập Excel kỳ mới. **Xong** (chấm lại 28/12/2026 10:16): sao chép có xem trước, chỉ chép mục tiêu người gọi xem và tạo được. |
 
 ## 5. Việc còn lại
 

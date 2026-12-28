@@ -1,5 +1,6 @@
 <template>
   <BaseModal :open="open" :title="column ? `Sửa cột “${column.name}”` : 'Thêm cột'" width="620px" @close="emit('close')">
+    <PiiNotice :texts="[form.name, form.description, (form.choices || []).map((c) => c.label)]" />
     <div class="field-group">
       <label>Tên cột *</label>
       <NInput v-model:value="form.name" :maxlength="100" />
@@ -9,7 +10,7 @@
       <NSelect :value="form.type" :options="typeOptions" :disabled="column?.is_primary" @update:value="setType" />
     </div>
 
-    <div v-if="['number', 'currency', 'formula'].includes(form.type)" class="field-group">
+    <div v-if="['number', 'currency', 'formula', 'rollup'].includes(form.type)" class="field-group">
       <label>Số chữ số thập phân (0–6)</label>
       <NInputNumber v-model:value="form.decimals" :min="0" :max="6" :precision="0" />
     </div>
@@ -58,6 +59,22 @@
       </div>
     </template>
 
+    <template v-if="form.type === 'lookup' || form.type === 'rollup'">
+      <div class="field-group">
+        <label>Đi theo cột Liên kết *</label>
+        <NSelect :value="form.link_col" :options="linkColumnOptions" placeholder="Chọn cột Liên kết của bảng này" @update:value="setLinkColumn" />
+        <small v-if="!linkColumnOptions.length" class="faint block">Bảng chưa có cột “Liên kết bảng khác”; hãy tạo cột đó trước.</small>
+      </div>
+      <div v-if="form.type === 'rollup'" class="field-group">
+        <label>Phép tổng hợp</label>
+        <NSelect v-model:value="form.agg" :options="AGG_OPTIONS" />
+      </div>
+      <div v-if="form.type === 'lookup' || form.agg !== 'count'" class="field-group">
+        <label>Cột lấy từ bảng được liên kết *</label>
+        <NSelect v-model:value="form.target_col" :options="targetOptions" />
+      </div>
+    </template>
+
     <div class="field-group">
       <label>Mô tả</label>
       <NInput v-model:value="form.description" :maxlength="500" />
@@ -67,8 +84,19 @@
       <NInputNumber v-model:value="form.width" :min="60" :max="800" :precision="0" clearable />
     </div>
     <div class="checks">
-      <NCheckbox v-if="!column?.is_primary && form.type !== 'formula' && form.type !== 'checkbox'" v-model:checked="form.required">Bắt buộc nhập</NCheckbox>
+      <NCheckbox v-if="!column?.is_primary && !COMPUTED_TYPES.includes(form.type) && form.type !== 'checkbox'" v-model:checked="form.required">Bắt buộc nhập</NCheckbox>
       <NCheckbox v-if="!column?.is_primary" v-model:checked="form.hidden">Ẩn mặc định</NCheckbox>
+    </div>
+
+    <div v-if="!column?.is_primary" class="acl">
+      <div class="field-group">
+        <label>Vai trò Biên tập</label>
+        <NSelect v-model:value="form.acl_editor" :options="[{ value: '', label: 'Xem và sửa' }, { value: 'read', label: 'Chỉ xem, không sửa' }, { value: 'hidden', label: 'Không thấy cột' }]" />
+      </div>
+      <div class="field-group">
+        <label>Vai trò Xem</label>
+        <NSelect v-model:value="form.acl_viewer" :options="[{ value: '', label: 'Thấy cột' }, { value: 'hidden', label: 'Không thấy cột' }]" />
+      </div>
     </div>
 
     <template #footer>
@@ -86,7 +114,11 @@ import { useToastStore } from '@/stores/toast';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
-import { COLOR_HEX, CONVERTIBLE } from './helpers';
+import PiiNotice from './PiiNotice.vue';
+import { COLOR_HEX, COMPUTED_LABELS, COMPUTED_TYPES, CONVERTIBLE } from './helpers';
+
+const AGG_OPTIONS = [{ value: 'count', label: 'Đếm số bản ghi' }, { value: 'sum', label: 'Tổng' }, { value: 'avg', label: 'Trung bình' }, { value: 'min', label: 'Nhỏ nhất' }, { value: 'max', label: 'Lớn nhất' }];
+const TARGET_TYPES = ['text', 'longtext', 'number', 'currency', 'date', 'select', 'multiselect', 'checkbox', 'user', 'formula'];
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -107,13 +139,24 @@ const linkCols = ref([]);
 const limits = computed(() => props.meta.limits || {});
 const colors = computed(() => props.meta.colors || Object.keys(COLOR_HEX));
 const typeOptions = computed(() => {
-  const all = Object.entries(props.meta.types || {}).map(([value, label]) => ({ value, label }));
+  const all = Object.entries({ ...(props.meta.types || {}), ...COMPUTED_LABELS }).map(([value, label]) => ({ value, label }));
   const cur = props.column?.type;
   if (!cur) return all;
   return all.filter((o) => o.value === cur || (CONVERTIBLE.includes(cur) && CONVERTIBLE.includes(o.value)));
 });
 const formulaCols = computed(() => props.table.columns.filter((c) => c.id !== props.column?.id && ['number', 'currency', 'formula', 'checkbox', 'date'].includes(c.type)));
 const lookupOptions = computed(() => linkCols.value.filter((c) => !c.is_primary && c.type !== 'link' && c.type !== 'file').map((c) => ({ value: c.id, label: c.name })));
+const linkColumnOptions = computed(() => props.table.columns.filter((c) => c.type === 'link').map((c) => ({ value: c.id, label: `${c.name} → ${c.options?.table_name || ''}` })));
+const targetOptions = computed(() => {
+  const types = form.type === 'lookup' ? TARGET_TYPES : ['number', 'currency', 'formula', ...(['min', 'max'].includes(form.agg) ? ['date'] : [])];
+  return linkCols.value.filter((c) => types.includes(c.type)).map((c) => ({ value: c.id, label: c.name }));
+});
+const linkedTableOf = (colId) => props.table.columns.find((c) => c.id === colId)?.options?.table_id;
+function setLinkColumn(id) {
+  form.link_col = id;
+  form.target_col = null;
+  loadLinkCols(linkedTableOf(id));
+}
 const renderColor = (o) => h('span', { style: { color: COLOR_HEX[o.value] } }, `● ${o.value}`);
 
 function addChoice() {
@@ -176,7 +219,12 @@ watch(() => props.open, (open) => {
     choices: (o.choices || []).map((x) => ({ label: x.label, color: x.color, old: x.label })),
     formula: o.formula || '',
     table_id: o.table_id ?? null,
-    lookup_cols: [...(o.lookup_cols || [])]
+    lookup_cols: [...(o.lookup_cols || [])],
+    link_col: o.link_col ?? null,
+    target_col: o.target_col ?? null,
+    agg: o.agg || 'count',
+    acl_editor: o.acl?.editor || '',
+    acl_viewer: o.acl?.viewer || ''
   });
   check.value = null;
   linkCols.value = [];
@@ -184,10 +232,19 @@ watch(() => props.open, (open) => {
     loadLinkTables();
     loadLinkCols(form.table_id);
   }
+  if (form.type === 'lookup' || form.type === 'rollup') loadLinkCols(linkedTableOf(form.link_col));
 });
 
 function options() {
+  const acl = {};
+  if (form.acl_editor) acl.editor = form.acl_editor;
+  if (form.acl_viewer) acl.viewer = form.acl_viewer;
+  return { ...typeOptionsBody(), acl };
+}
+function typeOptionsBody() {
   switch (form.type) {
+    case 'lookup': return { link_col: form.link_col, target_col: form.target_col };
+    case 'rollup': return { link_col: form.link_col, target_col: form.target_col, agg: form.agg, decimals: form.decimals ?? 2 };
     case 'number': return { decimals: form.decimals ?? 2 };
     case 'currency': return { decimals: form.decimals ?? 0, unit: form.unit };
     case 'date': return { with_time: form.with_time };
@@ -222,6 +279,7 @@ async function save() {
 .chips button { border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); border-radius: var(--r-pill); padding: 2px 10px; font-size: 12px; cursor: pointer; }
 .checks { display: flex; gap: 16px; }
 .block { display: block; margin-top: 4px; }
+.acl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 12px; }
 .ok { color: #16a34a; margin-top: 6px; }
 .err { color: #dc2626; margin-top: 6px; }
 </style>

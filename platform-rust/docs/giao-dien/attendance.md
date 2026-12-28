@@ -4,7 +4,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 62 · `/ui` đã Có: 62 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 00:43
+- Số chức năng (dòng bảng mục 2): 62 · `/ui` đã Có: 62 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 00:43 · đợt 2 (gói 04) chấm lại 28/12/2026 10:16, trạng thái từng khoảng cách ghi ở mục 4
 - Đủ 7 màn, ẩn hiện theo `meta.perms`; không còn dòng Một phần hay Thiếu.
 - Cách chấm: đối chiếu từng dòng giữa giao diện và máy chủ, sau đó vá các chỗ hổng. Trên bản mẫu dữ liệu giả chỉ bấm thử một phần luồng (xem báo cáo gói việc), **chưa thử hết từng dòng**.
 
@@ -90,13 +90,13 @@ Ghi chú API: các tuyến Rust có sẵn mà giao diện cũ không gọi trự
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
-| Chấm công bằng Wifi, nhận diện khuôn mặt, sinh trắc học | Base Checkin | Thấp | Cần ứng dụng di động + phần cứng; ngoài phạm vi. |
-| Kết nối trực tiếp máy chấm công (đẩy dữ liệu tự động) | Base Checkin | Vừa | Hiện nhập tệp CSV thủ công; đủ cho cơ quan nhỏ nhưng tốn công hằng tháng. |
-| Ứng dụng di động chấm công riêng | Base Checkin | Thấp | Đã có chấm công theo vị trí trên trình duyệt di động. |
-| Làm việc theo giờ (ca theo giờ, lương theo giờ, công thức riêng) | Base Hourly | Thấp | Chỉ có ở mức rút gọn trong bộ tính công. |
-| Tạo và đồng bộ ngày nghỉ lễ ngay trong phân hệ chấm công | Base Schedule / Timesheet | Thấp | Ngày lễ quản lý ở Quản trị hệ thống, dùng chung. |
-| Nút "giải trình / bổ sung công" ngay trên từng dòng ngày bất thường của bảng công | Lark Attendance | Vừa | Hộp chi tiết ngày đã có nút tạo đề xuất cho đúng ngày; chưa có nút ngay trên lưới bảng công. |
-| Thẻ chấm công + số dư quỹ phép gộp một màn cá nhân | Lark Attendance & Timeoff | Vừa | Chỉ cần giao diện, ghép `/attendance/my` với `/timeoff/balances`. |
+| Chấm công bằng Wifi, nhận diện khuôn mặt, sinh trắc học | Base Checkin | Thấp | Cần ứng dụng di động + phần cứng; ngoài phạm vi. **Không làm (ngoài phạm vi)** (chấm lại 28/12/2026 10:16): cần ứng dụng di động và phần cứng. |
+| Kết nối trực tiếp máy chấm công (đẩy dữ liệu tự động) | Base Checkin | Vừa | Hiện nhập tệp CSV thủ công; đủ cho cơ quan nhỏ nhưng tốn công hằng tháng. **Chưa làm** (chấm lại 28/12/2026 10:16): cần biết loại máy đang dùng và quyết cách cấp khóa cho thiết bị (tuyến không qua phiên đăng nhập). |
+| Ứng dụng di động chấm công riêng | Base Checkin | Thấp | Đã có chấm công theo vị trí trên trình duyệt di động. **Không làm (ngoài phạm vi)** (chấm lại 28/12/2026 10:16): đã có chấm công trên trình duyệt di động. |
+| Làm việc theo giờ (ca theo giờ, lương theo giờ, công thức riêng) | Base Hourly | Thấp | Chỉ có ở mức rút gọn trong bộ tính công. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Tạo và đồng bộ ngày nghỉ lễ ngay trong phân hệ chấm công | Base Schedule / Timesheet | Thấp | Ngày lễ quản lý ở Quản trị hệ thống, dùng chung. **Không làm (ngoài phạm vi)** (chấm lại 28/12/2026 10:16): ngày lễ quản lý chung ở Quản trị. |
+| Nút "giải trình / bổ sung công" ngay trên từng dòng ngày bất thường của bảng công | Lark Attendance | Vừa | Hộp chi tiết ngày đã có nút tạo đề xuất cho đúng ngày; chưa có nút ngay trên lưới bảng công. **Xong** (chấm lại 28/12/2026 10:16): nút "Giải trình" ngay trên ngày bất thường, cả dạng lưới và bảng. |
+| Thẻ chấm công + số dư quỹ phép gộp một màn cá nhân | Lark Attendance & Timeoff | Vừa | Chỉ cần giao diện, ghép `/attendance/my` với `/timeoff/balances`. **Xong** (chấm lại 28/12/2026 10:16): màn "Của tôi" trong Nghỉ phép. |
 
 ## 5. Việc còn lại
 

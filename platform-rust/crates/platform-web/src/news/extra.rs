@@ -10,17 +10,19 @@ type St = State<AppState>;
 type Q = Query<HashMap<String, String>>;
 pub(super) const TRASH_DAYS: i64 = 30;
 
-const PAGE_KEYS: [(&str, &str); 4] = [
+const PAGE_KEYS: [(&str, &str); 5] = [
     ("leader_letter", "Thư của lãnh đạo"),
     ("core_values", "Giá trị cốt lõi"),
     ("principles", "Nguyên tắc làm việc"),
     ("about", "Giới thiệu đơn vị"),
+    // Không gieo sẵn (giữ danh sách 4 trang như bản Node); chỉ có dòng sau lần lưu đầu tiên.
+    ("welcome", "Chào đón thành viên mới"),
 ];
 
 /// Dữ liệu ban đầu: trang Đơn vị (khung trống để HCTH soạn), chuyên mục tri thức, chủ đề hỏi đáp.
 pub async fn seed_data(svc: &NewsService) -> Result<(), sqlx::Error> {
     let t = now_str();
-    for (n, (key, title)) in PAGE_KEYS.iter().enumerate() {
+    for (n, (key, title)) in PAGE_KEYS.iter().take(4).enumerate() {
         svc.run(
             "INSERT OR IGNORE INTO news_pages (key, title, body, sort_order, created_at, updated_at) VALUES (?, ?, '', ?, ?, ?)",
             &p![*key, *title, n as i64, t.clone(), t.clone()],

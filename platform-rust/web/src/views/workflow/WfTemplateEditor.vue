@@ -92,7 +92,8 @@
       </div>
 
       <div v-show="tab === 'mail'">
-        <p class="faint">Cấu hình được lưu; máy chủ hiện chưa gửi thư ra ngoài. Biến: <span v-text="emailVarText" /></p>
+        <p v-if="meta.mailConfigured" class="faint">Thư gửi cho tài khoản nội bộ có địa chỉ thư, sau khi phiếu vào bước, hoàn thành, thất bại hoặc quá hạn. Biến: <span v-text="emailVarText" /></p>
+        <p v-else class="faint" role="status">Hệ thống chưa cấu hình máy chủ thư nên các mẫu dưới đây được lưu nhưng chưa gửi. Biến: <span v-text="emailVarText" /></p>
         <div v-for="(r, i) in d.options.email_rules" :key="i" class="we-rule">
           <div class="field-row">
             <div class="field-group"><label>Sự kiện</label><NSelect v-model:value="r.event" :options="opts(meta.emailEvents)" /></div>
@@ -103,6 +104,14 @@
           <div class="field-group"><label>Nội dung</label><NInput v-model:value="r.body" type="textarea" :maxlength="4000" /></div>
           <NCheckbox v-model:checked="r.active">Đang dùng</NCheckbox>
           <BaseButton variant="ghost" size="sm" @click="d.options.email_rules.splice(i, 1)">Xóa mẫu thư</BaseButton>
+        </div>
+        <div class="we-auto">
+          <b>Tự động hóa</b>
+          <p class="faint">Ghi kết quả vào bảng dữ liệu, giao việc hoặc báo tin khi phiếu của quy trình này đổi trạng thái.</p>
+          <template v-if="props.template?.id">
+            <RouterLink v-for="(label, ev) in AUTO_EVENTS" :key="ev" :to="{ path: '/automation', query: { newEvent: ev, template: props.template.id } }">{{ label }}</RouterLink>
+          </template>
+          <p v-else class="faint">Lưu quy trình trước rồi mới tạo được luật tự động.</p>
         </div>
         <BaseButton variant="secondary" size="sm" @click="d.options.email_rules.push({ event: 'enter', step_key: '', to: ['assignee'], subject: '', body: '', active: true })">Thêm mẫu thư</BaseButton>
       </div>
@@ -124,6 +133,7 @@
 </template>
 
 <script setup>
+import { RouterLink } from 'vue-router';
 import { computed, reactive, ref, watch } from 'vue';
 import { NCheckbox, NColorPicker, NInput, NInputNumber, NSelect } from 'naive-ui';
 import { workflowApi } from '@/api/workflow';
@@ -139,6 +149,7 @@ import WfDataFields from './WfDataFields.vue';
 import { formulaError } from './wfFormula';
 import { clone, genStepKey } from './wfUtils';
 
+const AUTO_EVENTS = { 'workflow.created': 'Khi tạo phiếu', 'workflow.stage': 'Khi chuyển bước', 'workflow.done': 'Khi hoàn thành', 'workflow.failed': 'Khi thất bại' };
 const props = defineProps({
   open: { type: Boolean, default: false },
   template: { type: Object, default: null },
@@ -358,4 +369,6 @@ async function save() {
 .we-tools { display: flex; gap: 4px; justify-content: flex-end; }
 .we-rule { border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px; margin-bottom: 8px; }
 @media (max-width: 700px) { .we-split { grid-template-columns: 1fr; } }
+.we-auto { margin: 14px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.we-auto b, .we-auto p { flex-basis: 100%; margin: 0; }
 </style>

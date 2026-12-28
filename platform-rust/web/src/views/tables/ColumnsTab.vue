@@ -7,7 +7,7 @@
     <div v-for="(c, i) in table.columns" :key="c.id" class="item">
       <div class="info">
         <b>{{ c.name }}</b>
-        <span class="faint">{{ c.type_label }}<template v-if="c.is_primary"> · cột chính</template><template v-if="c.required"> · bắt buộc</template><template v-if="c.hidden"> · ẩn mặc định</template></span>
+        <span class="faint">{{ c.type_label }}<template v-if="c.is_primary"> · cột chính</template><template v-if="c.required"> · bắt buộc</template><template v-if="c.hidden"> · ẩn mặc định</template><template v-if="c.options?.acl"> · giới hạn quyền cột</template></span>
         <span v-if="detail(c)" class="faint">{{ detail(c) }}</span>
         <span v-if="c.description" class="faint">{{ c.description }}</span>
       </div>
@@ -44,6 +44,10 @@ const busy = ref(false);
 function detail(c) {
   const o = c.options || {};
   if (c.type === 'formula') return `= ${o.formula}`;
+  if (c.type === 'lookup' || c.type === 'rollup') {
+    const link = props.table.columns.find((x) => x.id === o.link_col)?.name || '?';
+    return c.no_access ? `theo “${link}” (không có quyền xem nguồn)` : `theo “${link}”${o.agg ? ` · ${o.agg}` : ''}`;
+  }
   if (c.type === 'link') return `→ ${o.table_name}`;
   if (c.type === 'select' || c.type === 'multiselect') return (o.choices || []).map((x) => x.label).join(', ');
   return '';

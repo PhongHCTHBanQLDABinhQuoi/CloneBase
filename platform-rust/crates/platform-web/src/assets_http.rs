@@ -1591,17 +1591,13 @@ fn csv_cell(v: &str) -> String {
 
 /// `GET /api/assets/import/template` — tệp mẫu CSV để nhập tài sản hàng loạt (khớp
 /// `server/modules/assets/routes-assets.js`): tiêu đề tiếng Việt + 2 dòng mẫu, BOM + CRLF.
-/// `?format=xlsx` / `?as=xlsx` ⇒ chuyển Node (nhánh Excel chưa port). Cần quyền quản lý.
+/// `?format=xlsx` / `?as=xlsx` ⇒ cùng nội dung dưới dạng Excel. Cần quyền quản lý.
 pub(crate) async fn import_template(
-    axum::extract::State(st): axum::extract::State<crate::AppState>,
     Extension(svc): Svc,
     AuthUser(u): AuthUser,
     Query(q): Query<HashMap<String, String>>,
-    req: axum::extract::Request,
 ) -> Response {
-    if q.get("format").map(|f| f == "xlsx").unwrap_or(false) || q.get("as").map(|f| f == "xlsx").unwrap_or(false) {
-        return crate::proxy::proxy_handler(axum::extract::State(st), req).await;
-    }
+    let xlsx = q.get("format").is_some_and(|f| f == "xlsx") || q.get("as").is_some_and(|f| f == "xlsx");
     if let Err(r) = need_manage(&u).await {
         return r;
     }
@@ -1633,6 +1629,13 @@ pub(crate) async fn import_template(
         "Quỹ phát triển hoạt động sự nghiệp", "4", "cái", dept_code.as_str(), "", "", "", "", "", "", "", "", "",
         "Công cụ dụng cụ: nguyên giá là tổng giá trị của cả số lượng",
     ];
+    if xlsx {
+        let rows: Vec<Vec<String>> = [&row1, &row2].iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect();
+        return match crate::docgen::xlsx_bytes("Tai san", &headers, &rows) {
+            Ok(b) => crate::docgen::attachment(crate::docgen::XLSX_MIME, "mau-nhap-tai-san.xlsx", b),
+            Err(_) => into_resp(bad("Không dựng được tệp mẫu")),
+        };
+    }
     let mut lines: Vec<String> = Vec::with_capacity(3);
     lines.push(headers.iter().map(|c| csv_cell(c)).collect::<Vec<_>>().join(","));
     for row in [&row1, &row2] {
@@ -1663,7 +1666,7 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets/lookup", get(asset_lookup))
         .route("/api/assets/labels", get(assets_labels))
         .route("/api/assets/import/template", get(import_template))
-        .route("/api/assets/import", axum::routing::any(crate::proxy::proxy_handler))
+        .route("/api/assets/import", axum::routing::post(crate::assets_import::import).layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024)))
         .route("/api/assets/mine", get(assets_mine))
         .route("/api/assets/{id}/depreciation", get(asset_depreciation))
         .route("/api/assets/{id}/qr", get(asset_qr))

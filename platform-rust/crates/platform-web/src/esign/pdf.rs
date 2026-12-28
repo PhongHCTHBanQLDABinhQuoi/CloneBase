@@ -15,6 +15,7 @@ use lopdf::{dictionary, Dictionary, Document, Object, ObjectId, Stream, StringFo
 pub mod ttf;
 pub mod img;
 pub mod cert; // chứng nhận đào tạo (phân hệ Đào tạo)
+pub mod slip;
 
 const PW: f64 = 595.28; // A4 dọc (pt)
 const PH: f64 = 841.89;
@@ -678,6 +679,24 @@ pub fn stamp_signature(pdf: &[u8], placements: &[Value], image: Option<&[u8]>, t
     for (pno, cv) in by_page {
         if let Some(&(_, page_id)) = pages.iter().find(|(n, _)| *n == pno) { flush_page(&mut doc, page_id, cv, fonts)?; }
     }
+    save_bytes(&mut doc)
+}
+
+/// Vẽ mã QR vào một khung người trình đặt sẵn trên trang (tọa độ tương đối như `stamp_signature`).
+pub fn stamp_qr(pdf: &[u8], b: &Value, url: &str, fonts: &mut Fonts) -> Result<Vec<u8>, String> {
+    let mut doc = Document::load_mem(pdf).map_err(|e| format!("đọc PDF lỗi: {e}"))?;
+    let pno = b.get("page").and_then(Value::as_i64).unwrap_or(0);
+    let page_id = doc.get_pages().into_iter().find(|(n, _)| i64::from(*n) == pno).map(|(_, id)| id).ok_or("trang không tồn tại")?;
+    let g = geom(&doc, page_id);
+    let (wd, hd) = g.disp();
+    let gv = |k: &str| b.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+    let (bx, by) = (gv("x") * wd, gv("y") * hd);
+    let size = (gv("w") * wd).min(gv("h") * hd);
+    let (ax, ay) = g.map(bx, by + size);
+    let (cx, cy) = g.map(bx + size, by);
+    let mut cv = Canvas::default();
+    draw_qr(&mut cv, url, ax.min(cx), ay.min(cy), size)?;
+    flush_page(&mut doc, page_id, cv, fonts)?;
     save_bytes(&mut doc)
 }
 

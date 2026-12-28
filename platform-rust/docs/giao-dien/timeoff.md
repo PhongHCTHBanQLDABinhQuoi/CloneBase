@@ -4,7 +4,7 @@
 
 ## 1. Tóm tắt
 
-- Số chức năng (dòng bảng mục 2): 74 · `/ui` đã Có: 74 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 00:43
+- Số chức năng (dòng bảng mục 2): 74 · `/ui` đã Có: 74 · Một phần: 0 · Thiếu: 0 → mức phủ 100% (Có = 1, Một phần = 0,5) — chấm lại 26/12/2026 00:43 · đợt 2 (gói 04) chấm lại 28/12/2026 10:16, trạng thái từng khoảng cách ghi ở mục 4
 - Đủ 8 màn con dưới dạng tab (`?tab=`). Đã bổ sung: lọc theo người, thẻ nghỉ bù (cộng / thu hồi), nhập quỹ phép từ Excel, cấu hình đủ trường, sổ và báo cáo biến động, báo cáo theo loại / tháng, loại nghỉ đủ trường, chọn mẫu khi tải Word.
 - Không còn dòng Một phần hay Thiếu.
 - Cách chấm: đối chiếu từng dòng giữa giao diện và máy chủ, sau đó vá các chỗ hổng. Trên bản mẫu dữ liệu giả chỉ bấm thử một phần luồng (xem báo cáo gói việc), **chưa thử hết từng dòng**.
@@ -107,13 +107,13 @@ Ghi chú API: `GET /api/timeoff/summary` có ở Rust nhưng giao diện cũ kh�
 ## 4. Base / Lark có mà hệ thống CHƯA có (cả máy chủ lẫn giao diện)
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
-| Nhóm đề xuất nghỉ với trường tùy chỉnh riêng, nhân bản nhóm | Base Timeoff | Thấp | Hệ thống dùng "loại nghỉ" cố định trường theo quy chế cơ quan; đủ dùng. |
-| Luồng duyệt nhiều kiểu (cố định nhiều bước / linh động / có điều kiện) | Base Timeoff | Vừa | Hiện duyệt MỘT cấp, chọn người theo thời lượng hoặc chỉ định; có ủy quyền duyệt thay. |
-| Chạy phép thâm niên theo nhiều phương pháp | Base Timeoff | Thấp | Chỉ có một quy tắc "cứ N năm thêm 1 ngày". |
-| Đồng bộ lịch nghỉ sang Google Calendar | Base Timeoff | Thấp | Ngoài phạm vi (không đưa dữ liệu ra dịch vụ ngoài). |
-| Trung tâm cá nhân gộp chấm công + số dư các quỹ phép + biến động trên một màn | Lark Attendance & Timeoff | Vừa | Dữ liệu đã đủ ở API (`/timeoff/balances`, `/timeoff/ledger`, `/attendance/my`); chỉ cần giao diện. |
-| Lịch vắng mặt phòng nối với lịch họp bận/rảnh | Lark | Thấp | Chưa có liên thông với phân hệ họp. |
-| Duyệt hàng loạt nhiều đơn một lần | Base Timeoff | Vừa | Máy chủ chỉ có tạo hàng loạt (`/requests/bulk`), chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt từng đơn. |
+| Nhóm đề xuất nghỉ với trường tùy chỉnh riêng, nhân bản nhóm | Base Timeoff | Thấp | Hệ thống dùng "loại nghỉ" cố định trường theo quy chế cơ quan; đủ dùng. **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Luồng duyệt nhiều kiểu (cố định nhiều bước / linh động / có điều kiện) | Base Timeoff | Vừa | Hiện duyệt MỘT cấp, chọn người theo thời lượng hoặc chỉ định; có ủy quyền duyệt thay. **Chưa làm** (chấm lại 28/12/2026 10:16): đổi mô hình đơn và quy chế phân cấp duyệt, cần HCTH chốt số cấp và điều kiện. |
+| Chạy phép thâm niên theo nhiều phương pháp | Base Timeoff | Thấp | Chỉ có một quy tắc "cứ N năm thêm 1 ngày". **Chưa làm** (chấm lại 28/12/2026 10:16). |
+| Đồng bộ lịch nghỉ sang Google Calendar | Base Timeoff | Thấp | Ngoài phạm vi (không đưa dữ liệu ra dịch vụ ngoài). **Không làm (ngoài phạm vi)** (chấm lại 28/12/2026 10:16): không đưa dữ liệu ra dịch vụ ngoài. |
+| Trung tâm cá nhân gộp chấm công + số dư các quỹ phép + biến động trên một màn | Lark Attendance & Timeoff | Vừa | Dữ liệu đã đủ ở API (`/timeoff/balances`, `/timeoff/ledger`, `/attendance/my`); chỉ cần giao diện. **Xong** (chấm lại 28/12/2026 10:16): thẻ "Của tôi": chấm công hôm nay, công tháng, quỹ phép, biến động gần đây. |
+| Lịch vắng mặt phòng nối với lịch họp bận/rảnh | Lark | Thấp | Chưa có liên thông với phân hệ họp. **Chưa làm** (chấm lại 28/12/2026 10:16): lịch họp thuộc gói khác. |
+| Duyệt hàng loạt nhiều đơn một lần | Base Timeoff | Vừa | Máy chủ chỉ có tạo hàng loạt (`/requests/bulk`), chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt từng đơn. **Xong** (chấm lại 28/12/2026 10:16): chọn nhiều đơn, duyệt một lần (tối đa 50); từng đơn vẫn kiểm quyền riêng, đơn lỗi được liệt kê. |
 
 ## 5. Việc còn lại
 

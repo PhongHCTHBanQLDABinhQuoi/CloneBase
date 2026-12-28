@@ -4,6 +4,7 @@
       <template v-if="item">
         <div class="drv-chips">
           <StatusChip v-if="item.trashed" tone="danger">Đang ở thùng rác</StatusChip>
+          <StatusChip v-if="item.sign_locked" tone="review" icon="lock">Khóa trình ký — không xóa, không thay phiên bản được</StatusChip>
           <StatusChip v-if="item.lock && !item.lock.mine" tone="review" icon="lock">
             {{ item.lock.user_name }} đang sửa, khóa đến {{ hhmm(item.lock.expires_at) }}
           </StatusChip>
@@ -38,6 +39,26 @@
           <div class="kv"><span class="kv-k">Quyền của bạn</span><span class="kv-v"><StatusChip :tone="levelMeta(item.level).tone">{{ levelMeta(item.level).label }}</StatusChip></span></div>
         </div>
 
+        <template v-if="item.esign?.length">
+          <div class="drv-sec">Hồ sơ ký điện tử liên quan ({{ item.esign.length }})</div>
+          <div v-for="d in item.esign" :key="d.id" class="drv-ver">
+            <StatusChip :tone="SIGN_STATUS[d.status]?.tone || 'todo'">{{ SIGN_STATUS[d.status]?.label || d.status }}</StatusChip>
+            <div class="drv-ver-main">
+              <div class="drv-ver-name">
+                <RouterLink v-if="d.can_open" class="drv-link" :to="{ path: '/esign', query: { id: d.id } }">{{ d.code }} · {{ d.title }}</RouterLink>
+                <template v-else>{{ d.code }}</template>
+              </div>
+              <div class="faint">
+                <template v-if="d.creator_name">{{ d.creator_name }} trình · </template>{{ fmtDateTime(d.created_at) }}
+                <template v-if="d.completed_at"> · hoàn tất {{ fmtDateTime(d.completed_at) }}</template>
+              </div>
+              <div v-if="d.signers?.length" class="faint">
+                <span v-for="(s, i) in d.signers" :key="i">{{ i ? ', ' : '' }}{{ s.name }} ({{ SIGNER_STATUS[s.status] || s.status }})</span>
+              </div>
+            </div>
+          </div>
+        </template>
+
         <template v-if="!isFolder">
           <div class="drv-sec">Lịch sử phiên bản ({{ (item.versions || []).length }})</div>
           <div v-for="v in item.versions || []" :key="v.id" class="drv-ver">
@@ -51,7 +72,7 @@
             </div>
             <template v-if="!isDoc(item)">
               <a class="drv-link" :href="fileUrl(v.file_id)" title="Tải phiên bản này" aria-label="Tải phiên bản này"><AppIcon name="download" :size="15" /></a>
-              <BaseButton v-if="item.can?.edit && !item.trashed && v.version !== item.version" variant="ghost" size="sm" @click="confirmVer = v">Khôi phục</BaseButton>
+              <BaseButton v-if="item.can?.edit && !item.trashed && !item.sign_locked && v.version !== item.version" variant="ghost" size="sm" @click="confirmVer = v">Khôi phục</BaseButton>
             </template>
           </div>
           <div v-if="isDoc(item)" class="faint">Xem và khôi phục phiên bản tài liệu soạn thảo trong trình soạn thảo.</div>
@@ -71,9 +92,10 @@
         </template>
         <template v-else>
           <BaseButton v-if="item.lock && item.lock.mine" variant="warn" size="sm" @click="unlock">Mở khóa</BaseButton>
-          <BaseButton v-if="item.can?.edit && !isDoc(item)" variant="secondary" size="sm" @click="act('version')"><AppIcon name="upload" :size="14" /><span>Tải phiên bản mới</span></BaseButton>
+          <BaseButton v-if="item.can?.edit && !isDoc(item) && !item.sign_locked" variant="secondary" size="sm" @click="act('version')"><AppIcon name="upload" :size="14" /><span>Tải phiên bản mới</span></BaseButton>
           <BaseButton v-if="item.text_editable" variant="secondary" size="sm" @click="act('text')">{{ item.can?.edit ? 'Sửa trực tiếp' : 'Xem nội dung' }}</BaseButton>
           <BaseButton v-if="isDoc(item)" variant="secondary" size="sm" @click="act('doc')">{{ item.can?.edit ? 'Mở trình soạn thảo' : 'Xem tài liệu' }}</BaseButton>
+          <BaseButton v-if="isPdf(item) && auth.hasPerm('esign.use')" size="sm" variant="secondary" @click="act('esign')">Gửi trình ký</BaseButton>
           <BaseButton v-if="canPreview(item)" variant="secondary" size="sm" @click="act('preview')"><AppIcon name="eye" :size="14" /><span>Xem trước</span></BaseButton>
           <BaseButton size="sm" @click="act('download')"><AppIcon name="download" :size="14" /><span>{{ isDoc(item) ? 'Xuất Word' : 'Tải xuống' }}</span></BaseButton>
         </template>
@@ -103,7 +125,8 @@ import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
-import { IMG_MIME, canPreview, fileUrl, fmtSize, hhmm, isDoc, levelMeta } from './driveUtils';
+import { useAuthStore } from '@/stores/auth';
+import { IMG_MIME, isPdf, canPreview, fileUrl, fmtSize, hhmm, isDoc, levelMeta } from './driveUtils';
 
 const props = defineProps({
   target: { type: Object, default: null }, // { type, id }
@@ -111,6 +134,9 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'action', 'changed']);
 const toast = useToastStore();
+const auth = useAuthStore();
+const SIGN_STATUS = { pending: { label: 'Chờ ký', tone: 'review' }, completed: { label: 'Hoàn tất', tone: 'done' }, rejected: { label: 'Bị từ chối', tone: 'danger' }, voided: { label: 'Đã hủy', tone: 'todo' } };
+const SIGNER_STATUS = { waiting: 'chờ lượt', pending: 'đang chờ ký', signed: 'đã ký', approved: 'đã xác nhận', rejected: 'từ chối' };
 
 const item = ref(null);
 const state = ref('loading');

@@ -9,6 +9,8 @@ mod html;
 mod inside;
 mod kb;
 mod posts;
+mod social;
+mod text;
 #[cfg(test)]
 mod tests;
 
@@ -543,7 +545,13 @@ impl NewsService {
         let title: String = title.chars().take(300).collect();
         let body: Option<String> = body.map(|b| b.chars().take(500).collect());
         let mut n = 0;
-        for id in ids.iter().copied().filter(|x| *x > 0 && Some(*x) != actor) {
+        // Người đã tắt thông báo của bài thì bỏ qua.
+        let muted = if entity.0 == "news_post" {
+            self.ids("SELECT user_id FROM news_mutes WHERE post_id = ?", &p![entity.1]).await.unwrap_or_default()
+        } else {
+            vec![]
+        };
+        for id in ids.iter().copied().filter(|x| *x > 0 && Some(*x) != actor && !muted.contains(x)) {
             if !seen.insert(id) {
                 continue;
             }
@@ -726,6 +734,9 @@ pub fn routes() -> Router<AppState> {
         .route("/api/news/{id}/pin", post(posts::pin))
         .route("/api/news/{id}/like", post(posts::like).delete(posts::unlike))
         .route("/api/news/{id}/likes", get(posts::likes))
+        .route("/api/news/{id}/reactions", get(social::reactions).post(social::react))
+        .route("/api/news/{id}/mute", post(social::mute))
+        .route("/api/news/{id}/replies", get(social::replies).post(social::reply))
         .route("/api/news/{id}/confirm", post(posts::confirm))
         // Node không có tuyến này (đọc bài là đã đánh dấu đọc): trả đúng 404 của Node thay vì chuyển tiếp.
         .route("/api/news/{id}/read", post(|| async { err(StatusCode::NOT_FOUND, "API không tồn tại") }))
@@ -780,6 +791,10 @@ pub fn routes() -> Router<AppState> {
         // kho tri thức + thư viện
         .route("/api/news/kb", get(kb::list).post(kb::create))
         .route("/api/news/kb/tags", get(kb::tags))
+        .route("/api/news/kb/tree", get(social::tree))
+        .route("/api/news/kb/{kid}/place", put(social::place))
+        .route("/api/news/kb/{kid}/ack", post(social::ack))
+        .route("/api/news/kb/{kid}/acks", get(social::acks))
         .route("/api/news/kb/categories", get(kb::categories).post(kb::category_create))
         .route("/api/news/kb/categories/{tid}", put(kb::category_update).delete(kb::category_delete))
         .route("/api/news/kb/{kid}", get(kb::detail).put(kb::update).delete(kb::remove))
