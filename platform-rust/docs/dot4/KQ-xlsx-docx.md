@@ -102,8 +102,36 @@ giao diện Vue mới (`platform-rust/web/src/stores/auth.js`) không bị ảnh
 `PUT /api/requests/{id}/labels` của Rust dùng `uniq_ints`, vốn **bỏ mọi số không dương**. Node
 `validate(..., { type: 'array', of: 'int' })` làm `v.map(Number).filter(Number.isInteger)`, nên
 `null` thành **0** và VẪN được giữ, rồi phép kiểm "nhãn có thuộc nhóm không" trả **400**.
-Kết quả: nơi Node trả 400, Rust trả **200 kèm `label_ids: []`** — lặng lẽ bỏ phần tử sai kiểu.
-Đã vá riêng cho tuyến này (`label_ids_of`), không đụng `uniq_ints` vì hơn 40 chỗ khác đang dùng.
+Đã vá riêng cho tuyến này (`label_ids_of`, mô phỏng đúng `Number()` của JS), không đụng
+`uniq_ints` vì hơn 40 chỗ khác đang dùng.
+
+**Đo thật từng loại đầu vào** (cặp Node+Rust riêng, cổng 8415/8416, CSDL riêng; một đề xuất
+`approved`, một nhãn `group_name = ''`, một nhãn nhóm khác):
+
+| `label_ids` | Node | Rust CŨ (`uniq_ints`) | Rust ĐÃ VÁ |
+|---|---|---|---|
+| `[hợp lệ]` | 200 → gắn | 200 → gắn | 200 → gắn |
+| `[nhãn nhóm khác]` (số nguyên thật) | 400 | 400 | 400 |
+| `[null]` | **400** | **200 → không gắn gì** | **400** |
+| `[0]` | **400** | **200** | **400** |
+| `[-1]` | **400** | **200** | **400** |
+| `[""]` | **400** | **200** | **400** |
+| `[true]` | 200 → **gắn nhãn 1** | 200 → **không gắn gì** | 200 → gắn nhãn 1 |
+| `[hợp lệ, "x"]` | 200 → gắn | 200 → gắn | 200 → gắn |
+| `["<hợp lệ>"]` (chuỗi số) | 200 → gắn | 200 → gắn | 200 → gắn |
+| `[99999999]` | 400 | 400 | 400 |
+| `[]` | 200 → xoá hết | 200 → xoá hết | 200 → xoá hết |
+
+Chiều lệch: Rust cũ lỏng hơn Node ở **bốn** loại đầu vào (`null`, `0`, `-1`, `""`) — 200 nơi Node
+400 — và khác kết quả ở `[true]`. Chuỗi số (`"5"`) KHÔNG lệch: `requests/util.rs:64 to_int` có
+nhánh `Value::String(s) => s.trim().parse().ok()`. Bản vá khớp Node **11/11 ca**, không tạo lệch
+mới theo chiều nào.
+
+**Nhưng bản vá này KHÔNG phải thứ làm bộ kiểm xanh.** Ca `không gắn nhãn của nhóm khác`
+(`tests/contract/requests/api-test.mjs:213`) gửi một số nguyên thật ⇒ 400 ở cả ba cột. Chạy lại
+`requests-workflow` với bản ĐÃ vá auth nhưng CHƯA vá nhãn: **150 đạt / 0 lỗi**. Vậy §2.3 (khối
+`user`) mới là thứ làm ca đó xanh; §2.4 là vá *khớp hợp đồng với Node*, không đổi con số nào của
+bộ kiểm. Gỡ phần này ra vẫn đạt cổng — giữ hay gỡ là quyết định của người hợp nhất.
 
 ## 3. Lan toả — đo thật, không suy đoán
 
