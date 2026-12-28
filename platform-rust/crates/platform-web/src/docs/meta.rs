@@ -1,6 +1,6 @@
 //! `GET /api/docs/meta` — danh mục, cấu hình, quyền của người đang đăng nhập (khớp `index.js`).
 
-use super::db::{p, P};
+use super::db::p;
 use super::{ise, reply, this_year, today_str, DocsService, Res, TYPES};
 use super::{PERM_ARCHIVE, PERM_DIRECT, PERM_INT_ISSUE, PERM_IN_MANAGE, PERM_OUT_ISSUE, PERM_SECRET_ORIGINAL, PERM_VIEW_ALL};
 use crate::auth::AuthUser;

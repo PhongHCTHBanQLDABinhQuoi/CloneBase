@@ -786,7 +786,7 @@ async fn resource_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMa
     svc.audit(u.id, "booking.resource.delete", "booking_resource", Some(rid), &format!("Xóa tài nguyên: {}", cur.name), None).await;
     ok(json!({"ok": true}))
 }
-async fn resource_log(Extension(svc): Svc, AuthUser(u): AuthUser, Path(rid): Path<i64>) -> Out {
+async fn resource_log(Extension(svc): Svc, AuthUser(_u): AuthUser, Path(rid): Path<i64>) -> Out {
     let cur = resource_cur(&svc, rid).await?;
     #[derive(sqlx::FromRow, Serialize)]
     struct L { id: i64, title: String, destination: Option<String>, start_at: String, end_at: String, km_start: Option<i64>, km_end: Option<i64>,

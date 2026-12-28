@@ -3,7 +3,7 @@
 //! Sổ liệt kê đủ số (kể cả văn bản mật) nhưng trích yếu mật bị che với người không được xem.
 //! % tiến độ từ công việc liên kết: lấy từ task gốc (source_type=doc_incoming).
 
-use super::db::{self, p, P};
+use super::db::{self, p};
 use super::*;
 use crate::auth::AuthUser;
 use axum::extract::{Query, State};

@@ -42,7 +42,7 @@ use sqlx::SqlitePool;
 pub struct TimeoffSvc(pub SqlitePool);
 pub type Svc = Extension<TimeoffSvc>;
 
-pub use fund::{DayPlan, Env, PERM_MANAGE, PERM_PERIOD, PERM_VIEW_ALL};
+pub use fund::{Env, PERM_MANAGE, PERM_PERIOD, PERM_VIEW_ALL};
 
 // ── Entity per-object ─────────────────────────────────────────────────────────────────────────
 pub struct TimeoffEntity {

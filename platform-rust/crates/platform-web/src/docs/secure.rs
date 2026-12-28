@@ -13,7 +13,7 @@ use super::{bad, deny, ise, missing, now_str, reply, DocsService, Res, PERM_SECR
 use crate::auth::AuthUser;
 use crate::AppState;
 use axum::extract::{Path, Query, State};
-use axum::http::{header, HeaderMap, StatusCode};
+use axum::http::{header, HeaderMap};
 use axum::response::IntoResponse;
 use axum::routing::get;
 use axum::Router;

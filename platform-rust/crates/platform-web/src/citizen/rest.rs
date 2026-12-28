@@ -1,7 +1,7 @@
 //! meta, tổng quan, dự án, xem trước hạn, cấu hình, tác vụ nhắc hạn, chuyển tiếp sang Node cho tệp/mẫu .docx/xuất bảng tính.
 
 use super::petition::{list_item, num_of, DUE_SQL};
-use super::schedules::{body_of, schedule_out};
+use super::schedules::schedule_out;
 use super::*;
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;

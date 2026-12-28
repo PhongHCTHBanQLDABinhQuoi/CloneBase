@@ -3,7 +3,7 @@
 
 use crate::assets::{AssetService, ON_BOOK};
 use crate::assets_http::*;
-use crate::assets_moves::{dept_name, fin_of, get_asset, gi, gs, i_of, ins, lbl, loc_name, manager_ids, mp, name_of, one_of_sql, setting_str, upd};
+use crate::assets_moves::{dept_name, fin_of, get_asset, gi, gs, i_of, ins, lbl, loc_name, manager_ids, mp, name_of, setting_str, upd};
 use crate::auth::AuthUser;
 use crate::goals::row_json;
 use crate::meetings::{bad, db_err, forbidden, guard_csrf, into_resp, not_found, now_str, ok, today_str, Out};
