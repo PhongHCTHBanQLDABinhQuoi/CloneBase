@@ -158,3 +158,34 @@ cố định; vào những ngày cuối tháng mốc đó rơi sang tháng sau n
 Tệp `tests/contract/timeoff-attendance/test-api.mjs` **đã biết** vấn đề vắt tháng — dòng 234 né nó
 cho ca chấm công bằng cách **bỏ qua ca**. Đã vá ca nghỉ phép bằng cách **dời ngày** thay vì bỏ qua,
 để ca vẫn thật sự được kiểm. Ai đo sát cuối tháng mà thấy lệch 1 ca thì xem đây trước.
+
+## Đối chiếu trường trả về: đọc đúng con số
+
+Lane 1 dựng Node và Rust trên **cùng một CSDL tạm**, đăng nhập cùng tài khoản vào cả hai, rồi so
+từng phản hồi. Đó là cách đo mạnh hơn mọi thứ đọc mã sinh ra được. Nhưng phải đọc đúng cột:
+
+| Phân hệ gieo | Vai | Lượt gọi | **So được thật** | Lộ thêm trường | **Lộ dữ liệu đã che** |
+|---|---|---|---|---|---|
+| `payroll` | 8 | 704 | **36** | 0 | **0** |
+| `citizen` | 9 | 747 | **61** | 0 | **0** |
+
+**"So được thật" = số lượt CẢ HAI bên cùng trả 200**, tức thực sự đối chiếu được nội dung. Lane 1
+tự thêm cột này sau khi nhận ra lỗ hổng trong cách báo số trước đó của chính mình: nếu hai bên
+cùng 403 thì "0 lệch" chẳng chứng minh gì. Con số **2.872** từng được trích là **lượt gọi**, không
+phải lượt so được — đừng trích nó như bằng chứng về độ phủ.
+
+Chỗ đã phủ thì phủ đúng chỗ đau: phiếu lương từng người (`/periods/{id}/slips/{user_id}`,
+`/slips/{id}`), đơn thư và buổi tiếp công dân (`/petitions/{id}`, `/receptions/{id}`).
+
+Chỗ **chưa** phủ, ghi rõ để không ai đọc thành "đã phủ hết":
+- Tuyến trả **tệp nhị phân** cố ý bỏ (`/slips/{pid}/pdf`, `/periods/{id}/print`,
+  `/periods/{id}/bank-file`, `/petitions/{id}/docx/{kind}`, `/citizen/files/{fid}`,
+  `/templates/{tid}/download`) — so "dòng đầu" của nhị phân là vô nghĩa, muốn phủ phải trích
+  văn bản rồi so.
+- Thiếu id mẫu nên bỏ: `/payroll/inquiries/{iid}`, `/citizen/templates/{tid}`,
+  `/citizen/deliveries/{did}`, `/citizen/petitions/{id}/docdata/{kind}`.
+- **Trang công khai `/api/public/citizen*`** là HTML/JS nên không vào bộ đo này — tức bộ đối
+  chiếu trường **không phủ đúng tuyến mà lane 5 tìm ra lỗ CSRF**. Hai bộ bù nhau, không thay nhau.
+
+Bẫy đã vá trong bộ đo: `/api/payroll/slips/{pid}` thì `{pid}` là id **KỲ LƯƠNG**, không phải id
+dòng lương (`payroll/r_main.rs:950`). Ai đi tìm "id phiếu lương" sẽ bỏ sót tuyến này.
