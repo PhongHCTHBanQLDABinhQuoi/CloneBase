@@ -15418,7 +15418,7 @@ Unit test `hrm`: 5/5.
 Để dựng được môi trường thử trên DB trống phải chỉnh **DB thử** (xem hai mục đầu dưới đây).
 
 ## Việc cần lane Nền xử lý
-1. ⚠️ **Đăng nhập qua cổng bỏ qua xác thực 2 lớp:** `auth.rs::login` không kiểm `users.totp_secret` (Node có bước 2).
+1. ~~**Đăng nhập qua cổng bỏ qua xác thực 2 lớp**~~ — **ĐÃ VÁ, gạch đi 29/12/2026.** WAVE 8.7 đã làm: `auth.rs:322-348` kiểm `users.totp_secret`, ghi một dòng `login_challenges` (hạn 5 phút) và trả `{twofa_required, challenge}` thay vì mở phiên; bước 2 ở `/api/auth/login/2fa`. Thiết kế đóng khi hỏng: lỗi đọc cờ thì coi như đang bật. Thêm `gate_decision` (`auth.rs:191`) chặn phía máy chủ bằng `MUST_SETUP_2FA`.
 2. **Đổi mật khẩu bắt buộc:** login Rust trả đối tượng phẳng (Node trả `{user}` hoặc `{challenge}`), client không thấy
    `must_change_password`; theo mã đọc được, route Rust cũng không chặn tài khoản còn cờ này.
 3. **Gateway không boot trên DB do Node mới tạo:** migration Rust `ADD COLUMN` trùng cột Node đã có
@@ -25042,7 +25042,7 @@ Thứ tự viết (non-PII trước, PII-nặng CUỐI) — làm liên tục t�
   `hrm` vào `PORTED_MODULES` kèm proxy tĩnh cho các tuyến H3 (giống `booking`/`goals`), rồi dựng UI.
   - [x] **H3** (nhánh `module/hrm-h3`, 14/12): thêm `hrm/h3.rs` + `hrm/h4.rs`; contract `hrm` qua cổng 275/275,
     `kiem-tuyen-gateway.mjs hrm` sạch. Còn ở Node: templates .docx, import Excel, xlsx. **Chờ Nền gộp.**
-    ⚠️ Nền xem `platform-rust/docs/HRM-H3.md` mục "Việc cần lane Nền" (login cổng bỏ qua 2FA; gateway không boot trên DB Node mới).
+    ⚠️ Nền xem `platform-rust/docs/HRM-H3.md` mục "Việc cần lane Nền" (~~login cổng bỏ qua 2FA~~ — ĐÃ VÁ 29/12/2026, xem HRM-H3.md; gateway không boot trên DB Node mới).
 - [ ] *(CUỐI, PII-nặng, sau HRM)* **payroll** · **citizen** · **gpmb** · **ipm**
 
 ## LANE C — THIẾT KẾ (Antigravity, nhánh `thiet-ke/lark`)
