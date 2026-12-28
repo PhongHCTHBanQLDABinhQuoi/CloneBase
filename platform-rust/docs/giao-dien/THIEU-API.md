@@ -115,7 +115,8 @@ Các mục sau cần máy chủ mở rộng/bổ sung tuyến (giao diện khôn
 | `portal` | Kho ứng dụng theo vai trò | Chưa có tuyến trả danh mục phân hệ được cấp quyền |
 | `portal` | Ghim lối tắt phân hệ cá nhân | Chưa có bảng `rs_portal_user_prefs` và tuyến `PUT /api/portal/prefs` |
 | `portal` | Trung tâm "Cần bạn xử lý" tách khỏi số liệu tham khảo | Đề nghị `GET /api/portal/summary` phân biệt `kind: action` / `info` |
-| `requests` | Nhắc duyệt thủ công từ người lập / theo dõi | Chưa có tuyến nhắc thủ công có giới hạn tần suất |
+| `chat` | Thẻ duyệt đề xuất ngay trong tin nhắn | Gói 2 (28/12/2026): thuộc phân hệ `chat`, chưa làm |
+| `requests` · `workflow` | Trình bước ký tự tạo hồ sơ ký và hiện tiến độ ký trên dòng thời gian | Mới có bước bắt buộc ký (28/12/2026) |
 | `tables` | Cột Tra cứu (Lookup) thành cột thật | Mới hiển thị trong chú giải ô Liên kết |
 | `tables` | Cột Tổng hợp (Rollup) | Chưa có ở máy chủ lẫn giao diện |
 | `tables` | Thanh tổng hợp cuối bảng (Đếm/Tổng/TB) | Chưa có tuyến trả số tổng hợp |

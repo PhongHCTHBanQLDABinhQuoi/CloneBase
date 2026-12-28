@@ -323,6 +323,25 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn due_soon_reminds_once_and_long_overdue_escalates_once() {
+        let db = db().await;
+        for sql in [
+            "CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, type TEXT, title TEXT NOT NULL, body TEXT, link TEXT, entity TEXT, entity_id INTEGER, actor_id INTEGER, is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
+            "INSERT INTO users (id, username, full_name, status) VALUES (1, 'sep', 'Sếp', 'active'), (3, 'lap', 'Người lập', 'active')",
+            "INSERT INTO users (id, username, full_name, status, manager_id) VALUES (2, 'duyet', 'Người duyệt', 'active', 1)",
+            "INSERT INTO req_requests (id, type_id, title, requester_id, status, current_step_id) VALUES (1, 1, 'sắp hạn', 3, 'pending', 1), (2, 1, 'quá hạn', 3, 'pending', 2)",
+            "INSERT INTO req_steps (id, request_id, round, step_no, name, status, due_at) VALUES (1, 1, 1, 1, 'B1', 'pending', '2026-03-02 12:00:00'), (2, 2, 1, 1, 'B1', 'pending', '2026-02-23 10:00:00')",
+            "INSERT INTO req_approvers (step_id, request_id, user_id) VALUES (1, 1, 2), (2, 2, 2)",
+        ] {
+            sqlx::query(sql).execute(&db).await.unwrap();
+        }
+        assert_eq!(due_soon_and_escalate(&db, "2026-03-02 10:00:00").await.ok().unwrap(), (1, 1));
+        assert_eq!(due_soon_and_escalate(&db, "2026-03-02 10:15:00").await.ok().unwrap(), (0, 0), "mỗi bước một lần");
+        let boss: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE user_id = 1 AND type = 'request.overdue'").fetch_one(&db).await.unwrap();
+        assert_eq!(boss, 1);
+    }
+
+    #[tokio::test]
     async fn working_hours_respect_holiday_half_day_and_makeup() {
         let db = db().await;
         // 2026-03-02 là thứ Hai. Thứ Ba nghỉ cả ngày, thứ Bảy 07/03 làm bù.

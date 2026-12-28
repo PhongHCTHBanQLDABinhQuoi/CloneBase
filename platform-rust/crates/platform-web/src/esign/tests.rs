@@ -523,4 +523,10 @@ async fn ban_nhap_ban_giao_va_khung_tren_trang() {
     assert_eq!(v["status"], json!("completed"));
     let from: i64 = sqlx::query_scalar("SELECT delegated_from FROM esign_signers WHERE doc_id = ?").bind(id).fetch_one(&db).await.unwrap();
     assert_eq!(from, 1);
+    // Lọc theo loại lượt: chỉ tính lượt của chính người xem.
+    let by_role = |r: &str| list_where(&svc, &user(3, &[PERM_USE]), &HashMap::from([("role".to_string(), r.to_string())]));
+    for (role, expected) in [("sign", 1i64), ("approve", 0)] {
+        let (w, ps) = by_role(role);
+        assert_eq!(qn(&db, &format!("SELECT COUNT(*) FROM esign_docs d WHERE {w}"), &ps).await.unwrap(), expected, "{role}");
+    }
 }

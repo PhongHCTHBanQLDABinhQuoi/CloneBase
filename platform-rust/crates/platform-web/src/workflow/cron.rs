@@ -177,4 +177,24 @@ mod tests {
         assert_eq!(secs_until("2026-12-16 07:59:59", 8 * 3600), 1);
         assert_eq!(secs_until("2026-12-16 09:00:00", 8 * 3600), 23 * 3600);
     }
+
+    #[tokio::test]
+    async fn soon_reminder_and_escalation_run_once_per_visit() {
+        let pool = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        platform_core::migrate::run(&pool).await.unwrap();
+        let today = today_str();
+        for sql in [
+            "CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, type TEXT, title TEXT NOT NULL, body TEXT, link TEXT, entity TEXT, entity_id INTEGER, actor_id INTEGER, is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)".to_string(),
+            "INSERT INTO users (id, username, full_name, status) VALUES (1, 'ql', 'Quản lý', 'active'), (2, 'xl', 'Người xử lý', 'active')".to_string(),
+            // Ép hôm nay là ngày làm việc để kiểm thử không phụ thuộc thứ trong tuần.
+            format!("INSERT OR REPLACE INTO holidays (date, name, kind) VALUES ('{today}', 'làm bù', 'makeup')"),
+            "INSERT INTO wf_templates (id, name, managers) VALUES (1, 'Q', '[1]')".to_string(),
+            "INSERT INTO wf_steps (id, template_id, step_no, name) VALUES (1, 1, 1, 'B1')".to_string(),
+            format!("INSERT INTO wf_jobs (id, template_id, title, current_step_id, current_visit_id, assignee_id, step_due_at) VALUES (1, 1, 'sắp hạn', 1, 10, 2, '{today} 23:59:59'), (2, 1, 'quá hạn', 1, 11, 2, '2020-01-01 00:00:00')"),
+        ] {
+            sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&pool).await.unwrap();
+        }
+        assert_eq!(super::soon_and_escalate(&pool).await.ok().unwrap(), (1, 1));
+        assert_eq!(super::soon_and_escalate(&pool).await.ok().unwrap(), (0, 0), "mỗi lượt bước một lần");
+    }
 }
