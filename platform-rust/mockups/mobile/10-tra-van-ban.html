@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tra văn bản (375px) — Mockup di động bql-platform</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --ink: #0f172a; --ink-soft: #475569; --ink-faint: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1; --brand: #0f172a; --brand-ink: #f8fafc;
+      --accent: #0369a1; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7; --danger: #b91c1c; --danger-soft: #fee2e2;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px; --sh-1: 0 1px 2px rgba(15,23,42,.06); --sh-2: 0 4px 12px rgba(15,23,42,.08);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif; --focus-ring: 0 0 0 3px rgba(3,105,161,.22);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #0f172a; --surface-2: #1e293b; --ink: #f8fafc; --ink-soft: #cbd5e1; --ink-faint: #94a3b8;
+      --border: #334155; --border-strong: #475569; --brand: #020617; --brand-ink: #f8fafc;
+      --accent: #38bdf8; --accent-ink: #0f172a; --accent-soft: rgba(56,189,248,.16);
+      --ok: #34d399; --ok-soft: rgba(52,211,153,.16); --warn: #fbbf24; --warn-soft: rgba(251,191,36,.16); --danger: #f87171; --danger-soft: rgba(248,113,113,.16);
+      --focus-ring: 0 0 0 3px rgba(56,189,248,.3);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+    button, input { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: var(--accent); text-decoration: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .stage { max-width: 440px; margin: 0 auto; padding: 12px 12px 24px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .ctrl-bar { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; }
+    .ctrl-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ctrl-btn { min-height: 44px; padding: 0 11px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; }
+    .ctrl-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .phone { width: 375px; max-width: 100%; min-height: 700px; border: 2px solid var(--ink); border-radius: var(--r-lg); background: var(--bg); box-shadow: var(--sh-2); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .m-head { background: var(--brand); color: var(--brand-ink); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+    .m-head h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .m-sub { font-size: 11.5px; color: #94a3b8; }
+    .m-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border-bottom: 1px solid var(--border); }
+    .m-tab-top { min-height: 44px; border: none; border-bottom: 2px solid transparent; background: transparent; color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .m-tab-top.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .m-body { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .input { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 12px; box-shadow: var(--sh-1); display: flex; flex-direction: column; gap: 8px; }
+    .badge { display: inline-flex; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700; }
+    .badge.info { background: var(--accent-soft); color: var(--accent); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .btn { min-height: 44px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid transparent; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn.secondary { background: var(--surface-2); color: var(--ink); border-color: var(--border-strong); }
+    .skel { height: 14px; border-radius: 4px; background: var(--border); margin-bottom: 8px; }
+    .state-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r); padding: 24px 16px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .state-box.err { border-style: solid; border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+    .m-nav { background: var(--surface); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px 2px max(6px, env(safe-area-inset-bottom)); }
+    .m-nav a { min-height: 48px; color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; font-weight: 600; border-radius: var(--r-sm); }
+    .m-nav .active { color: var(--accent); background: var(--accent-soft); }
+    .toast { position: absolute; left: 12px; right: 12px; bottom: 68px; background: var(--ink); color: var(--surface); padding: 10px 12px; border-radius: var(--r-sm); font-size: 12.5px; text-align: center; z-index: 40; }
+    @media (max-width: 400px) { .stage { padding: 0; } .ctrl-bar { border-radius: 0; } .phone { width: 100%; border: none; border-radius: 0; min-height: 100vh; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="ctrl-bar">
+      <div class="ctrl-group">
+        <button type="button" class="ctrl-btn active" data-state="ready">Đủ dữ liệu</button>
+        <button type="button" class="ctrl-btn" data-state="loading">Đang tải</button>
+        <button type="button" class="ctrl-btn" data-state="empty">Rỗng</button>
+        <button type="button" class="ctrl-btn" data-state="error">Lỗi</button>
+      </div>
+      <div class="ctrl-group">
+        <a class="ctrl-btn" href="../index.html">Mục lục</a>
+        <button type="button" class="ctrl-btn" id="themeBtn">Tối</button>
+      </div>
+    </div>
+
+    <div class="phone" aria-label="Màn tra văn bản 375px">
+      <header class="m-head">
+        <div><h1>Tra văn bản</h1><div class="m-sub">Văn bản – Văn thư · 375px</div></div>
+      </header>
+
+      <div class="m-tabs" role="tablist">
+        <button type="button" class="m-tab-top active" data-kind="in">VB đến</button>
+        <button type="button" class="m-tab-top" data-kind="out">VB đi</button>
+        <button type="button" class="m-tab-top" data-kind="int">Nội bộ</button>
+      </div>
+
+      <section class="m-body">
+        <div>
+          <label for="qDoc" style="display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:4px">Tìm số ký hiệu, trích yếu, cơ quan</label>
+          <input id="qDoc" class="input" type="search" placeholder="Nhập từ khóa..." />
+        </div>
+        <div id="st-loading" class="hidden" aria-busy="true">
+          <div class="card"><div class="skel" style="width:45%"></div><div class="skel" style="width:92%"></div></div>
+        </div>
+        <div id="st-empty" class="state-box hidden">
+          <strong>Không tìm thấy văn bản phù hợp</strong>
+          <button type="button" class="btn secondary" id="btnReset">Xóa tìm kiếm</button>
+        </div>
+        <div id="st-error" class="state-box err hidden" role="alert">
+          <strong>Không tải được sổ văn bản</strong>
+          <button type="button" class="btn secondary" id="btnRetry">Tải lại</button>
+        </div>
+        <div id="st-ready" style="display:flex;flex-direction:column;gap:10px"></div>
+      </section>
+
+      <nav class="m-nav" aria-label="Điều hướng chính">
+        <a href="02-viec-cua-toi.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Việc</span></a>
+        <a href="01-duyet-de-xuat.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Đề xuất</span></a>
+        <a href="06-tin-nhan.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Tin nhắn</span></a>
+        <a href="07-thong-bao.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Thông báo</span></a>
+        <a class="active" href="10-tra-van-ban.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Văn bản</span></a>
+      </nav>
+      <div id="toast" class="toast hidden" role="status"></div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var DOCS = [
+        { kind: 'in', code: 'Số đến 214 · 125/CV-M', title: 'Công văn mời họp phối hợp mẫu', from: 'Cơ quan mẫu A', date: '28/12/2026', st: 'Chờ chỉ đạo', btn: 'Xem & xử lý' },
+        { kind: 'in', code: 'Số đến 211 · 09/TB-M', title: 'Thông báo lịch kiểm tra định kỳ', from: 'Cơ quan mẫu B', date: '26/12/2026', st: 'Đang xử lý', btn: 'Xem & xử lý' },
+        { kind: 'out', code: 'Số 88/TTr-M', title: 'Tờ trình kế hoạch làm việc quý I', from: 'Phòng Hành chính – Tổng hợp', date: '27/12/2026', st: 'Đã phát hành', btn: 'Xem chi tiết' },
+        { kind: 'int', code: 'NB-019', title: 'Thông báo lịch trực nghỉ lễ mẫu', from: 'Phòng Hành chính – Tổng hợp', date: '28/12/2026', st: 'Chưa xác nhận đọc', btn: 'Xác nhận đã đọc' }
+      ];
+      var kind = 'in', toastEl = document.getElementById('toast');
+      function toast(m) { toastEl.textContent = m; toastEl.classList.remove('hidden'); clearTimeout(toastEl._t); toastEl._t = setTimeout(function () { toastEl.classList.add('hidden'); }, 2200); }
+      function setState(st) {
+        document.querySelectorAll('.ctrl-btn[data-state]').forEach(function (b) { b.classList.toggle('active', b.dataset.state === st); });
+        ['ready', 'loading', 'empty', 'error'].forEach(function (k) { document.getElementById('st-' + k).classList.toggle('hidden', k !== st); });
+      }
+      function render() {
+        var q = document.getElementById('qDoc').value.trim().toLowerCase();
+        var list = DOCS.filter(function (d) { return d.kind === kind && (!q || (d.code + ' ' + d.title + ' ' + d.from).toLowerCase().indexOf(q) !== -1); });
+        var box = document.getElementById('st-ready'); box.innerHTML = '';
+        if (!list.length) { setState('empty'); return; }
+        list.forEach(function (d) {
+          var el = document.createElement('article'); el.className = 'card';
+          el.innerHTML =
+            '<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="badge info">' + d.code + '</span><span class="badge ' + (d.st === 'Đã phát hành' ? 'ok' : 'warn') + '">' + d.st + '</span></div>' +
+            '<strong>' + d.title + '</strong>' +
+            '<div style="font-size:12px;color:var(--ink-soft)">' + d.from + ' · ' + d.date + '</div>' +
+            '<button type="button" class="btn secondary">' + d.btn + '</button>';
+          el.querySelector('button').addEventListener('click', function () { toast(d.btn + ': ' + d.code + ' (mô phỏng)'); });
+          box.appendChild(el);
+        });
+      }
+      document.querySelectorAll('.m-tab-top').forEach(function (t) {
+        t.addEventListener('click', function () {
+          document.querySelectorAll('.m-tab-top').forEach(function (x) { x.classList.remove('active'); });
+          t.classList.add('active'); kind = t.dataset.kind; setState('ready'); render();
+        });
+      });
+      document.getElementById('qDoc').addEventListener('input', function () { setState('ready'); render(); });
+      document.querySelectorAll('.ctrl-btn[data-state]').forEach(function (b) { b.addEventListener('click', function () { setState(b.dataset.state); }); });
+      document.getElementById('btnReset').addEventListener('click', function () { document.getElementById('qDoc').value = ''; setState('ready'); render(); });
+      document.getElementById('btnRetry').addEventListener('click', function () { setState('loading'); setTimeout(function () { setState('ready'); render(); toast('Đã tải lại'); }, 350); });
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        var r = document.documentElement; var dark = r.getAttribute('data-theme') !== 'dark';
+        r.setAttribute('data-theme', dark ? 'dark' : 'light'); this.textContent = dark ? 'Sáng' : 'Tối';
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
