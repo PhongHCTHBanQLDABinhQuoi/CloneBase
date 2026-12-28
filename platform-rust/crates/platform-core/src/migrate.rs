@@ -26,7 +26,7 @@
 //! Sau đó: 0101_goi1_portal.sql (gói 1: tùy chọn cá nhân của Cổng, lối tắt cơ quan).
 //! Sau đó: 0102_goi1_dashboard.sql (gói 1: lịch nhận tóm tắt bảng điều hành).
 //! Sau đó: 0103_goi1_chat.sql (gói 1: tiện ích tin nhắn).
-//! Gói 2 (phê duyệt – quy trình): 0121, 0122.
+//! Gói 2 (phê duyệt – quy trình): 0121, 0122, 0123.
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

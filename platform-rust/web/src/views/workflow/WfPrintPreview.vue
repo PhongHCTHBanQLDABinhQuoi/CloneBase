@@ -188,6 +188,11 @@
         <div v-else class="ps-italic">Không có thảo luận</div>
       </template>
 
+      <figure v-if="qr" class="wpp-qr">
+        <img :src="qr.src" alt="Mã QR mở phiếu trên hệ thống" width="96" height="96" />
+        <figcaption>Quét để tra cứu phiếu {{ job.code }} (cần đăng nhập)</figcaption>
+      </figure>
+
       <PrintSignatures :columns="signatures" :space-height="80" />
 
       <p class="ps-note">In từ Hệ thống Quản trị – Điều hành lúc {{ fmtPrintDateTime(new Date()) }}.</p>
@@ -332,6 +337,15 @@ watch(
     comments.value = [];
   }
 );
+
+// Mã QR chỉ là tiện ích: không lấy được thì bản in vẫn đủ nội dung.
+const qr = ref(null);
+watch(() => [props.open, props.job?.id], async ([open, id]) => {
+  qr.value = null;
+  if (!open || !id) return;
+  const res = await workflowApi.qr(id).catch(() => null);
+  if (res && props.job?.id === id) qr.value = { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(res.svg)}` };
+}, { immediate: true });
 </script>
 
 <style scoped>
@@ -344,4 +358,5 @@ watch(
   cursor: pointer;
   margin-right: 4px;
 }
+.wpp-qr { display: flex; align-items: center; gap: 10px; margin: 12px 0; font-size: 11px; break-inside: avoid; }
 </style>

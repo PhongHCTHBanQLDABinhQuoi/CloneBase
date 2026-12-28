@@ -59,10 +59,60 @@ pub(super) async fn remind_overdue(pool: &SqlitePool) -> R<i64> {
             let who = db.name_of(Some(assignee)).await?;
             engine::notify_job(&mut db, j, &[creator], &format!("Phiếu quá hạn ở bước “{step}” ({who} đang xử lý)"), Some(&due), None, "workflow.overdue").await?;
         }
+        if j["overdue_notified_at"].is_null() {
+            mail::send(&mut db, n(j, "id").unwrap_or(0), "overdue", n(j, "current_step_id"), Some(assignee)).await?;
+        }
         db.exec("UPDATE wf_jobs SET overdue_notified_at = ? WHERE id = ?", &p![now_str(), j["id"]]).await?;
     }
     db.tx.commit().await.map_err(db_err)?;
     Ok(rows.len() as i64)
+}
+
+/// Quá hạn bước thêm chừng này ngày làm việc thì báo quản lý quy trình.
+const ESCALATE_AFTER_DAYS: i64 = 2;
+
+/// Nhắc phiếu đến hạn trong ngày làm việc kế tiếp và leo thang phiếu quá hạn lâu. Mỗi lượt bước một lần.
+pub(super) async fn soon_and_escalate(pool: &SqlitePool) -> R<(usize, usize)> {
+    let mut db = open(pool, 0, true).await?;
+    let today = today_str();
+    if !db.cal.is_working(&today) {
+        return Ok((0, 0));
+    }
+    let now = now_str();
+    let until = format!("{} 23:59:59", &db.cal.add_working_days(&today, 1)[..10]);
+    const BASE: &str = "SELECT j.*, s.name AS step_name FROM wf_jobs j LEFT JOIN wf_steps s ON s.id = j.current_step_id \
+        WHERE j.deleted_at IS NULL AND j.status = 'active' AND j.step_due_at IS NOT NULL";
+    let soon = db
+        .rows(&format!("{BASE} AND j.step_due_at >= ? AND j.step_due_at <= ? AND IFNULL(j.soon_visit_id, 0) <> IFNULL(j.current_visit_id, 0)"), &p![now, until])
+        .await?;
+    for j in &soon {
+        let due = s(j, "step_due_at");
+        let body = format!("Hạn xử lý bước: {}/{}/{}.", due.get(8..10).unwrap_or(""), due.get(5..7).unwrap_or(""), due.get(0..4).unwrap_or(""));
+        engine::notify_assignee(&mut db, j, n(j, "assignee_id").unwrap_or(0), &format!("Sắp đến hạn bước “{}”", s(j, "step_name")), Some(&body), None, "workflow.due_soon").await?;
+        db.exec("UPDATE wf_jobs SET soon_visit_id = current_visit_id WHERE id = ?", &p![j["id"]]).await?;
+    }
+    let mut escalated = 0;
+    let late = db
+        .rows(&format!("{BASE} AND j.step_due_at < ? AND IFNULL(j.escalated_visit_id, 0) <> IFNULL(j.current_visit_id, 0)"), &p![now])
+        .await?;
+    for j in &late {
+        let due_day: String = s(j, "step_due_at").chars().take(10).collect();
+        if db.cal.add_working_days(&due_day, ESCALATE_AFTER_DAYS) > today {
+            continue;
+        }
+        let assignee = n(j, "assignee_id").unwrap_or(0);
+        let managers = db.row("SELECT managers FROM wf_templates WHERE id = ?", &p![j["template_id"]]).await?;
+        let mut to = managers.map_or(vec![], |t| ids_of(&serde_json::from_str::<Value>(&s(&t, "managers")).unwrap_or_default()));
+        to.retain(|x| *x != assignee);
+        if !to.is_empty() {
+            let who = db.name_of(Some(assignee)).await?;
+            engine::notify_job(&mut db, j, &to, &format!("Phiếu quá hạn lâu ở bước “{}” ({who} đang xử lý)", s(j, "step_name")), Some("Đề nghị đôn đốc xử lý."), None, "workflow.overdue").await?;
+            escalated += 1;
+        }
+        db.exec("UPDATE wf_jobs SET escalated_visit_id = current_visit_id WHERE id = ?", &p![j["id"]]).await?;
+    }
+    db.tx.commit().await.map_err(db_err)?;
+    Ok((soon.len(), escalated))
 }
 
 /// Chạy lịch nền (như Node). Tắt bằng `DISABLE_JOBS=true`.
@@ -87,6 +137,10 @@ pub(super) fn spawn(pool: SqlitePool) {
             match remind_overdue(&p2).await {
                 Ok(n) => tracing::info!("workflow.overdue: nhắc {n} phiếu"),
                 Err(_) => tracing::warn!("workflow.overdue: thất bại"),
+            }
+            match soon_and_escalate(&p2).await {
+                Ok((a, b)) => tracing::info!("workflow.sla: nhắc sắp hạn {a}, leo thang {b}"),
+                Err(_) => tracing::warn!("workflow.sla: thất bại"),
             }
         }
     });

@@ -25,6 +25,7 @@ mod extras;
 mod fields;
 mod jobs;
 mod kit;
+mod mail;
 mod tpl;
 
 use crate::timeoff::util::Cal;
@@ -253,7 +254,19 @@ impl Wf {
         open(&self.st.pg, u.id, true).await
     }
     /// Commit rồi mới phát sự kiện.
-    pub async fn commit(&self, db: Db) -> R<()> {
+    pub async fn commit(&self, mut db: Db) -> R<()> {
+        // Thư theo sự kiện bước nằm cùng giao dịch: thao tác hoàn tác thì không có thư.
+        for (name, p) in db.events.clone() {
+            let event = match name.as_str() {
+                "workflow.created" | "workflow.stage" => "enter",
+                "workflow.done" => "done",
+                "workflow.failed" => "failed",
+                _ => continue,
+            };
+            if let Some(jid) = n(&p, "id") {
+                mail::send(&mut db, jid, event, n(&p, "step_id"), n(&p, "assignee_id")).await?;
+            }
+        }
         db.tx.commit().await.map_err(db_err)?;
         for (name, payload) in db.events {
             self.st.events.emit(&name, payload);
@@ -309,6 +322,7 @@ pub fn routes_with(svc: WorkflowService) -> Router<AppState> {
         .route("/api/workflow/table-parse", post(extras::table_parse).layer(DefaultBodyLimit::max(8 * 1024 * 1024)))
         .route("/api/workflow/table-options", get(extras::table_options))
         .route("/api/workflow/jobs/{id}", get(jobs::detail).put(jobs::update))
+        .route("/api/workflow/jobs/{id}/qr", get(jobs::qr))
         // "tĩnh thắng tham số": thay tuyến `{action}` bằng các tuyến tĩnh cho từng thao tác (tránh nuốt nhầm với tuyến Node khác).
         .route("/api/workflow/jobs/{id}/forward", post(jobs::act_forward))
         .route("/api/workflow/jobs/{id}/back", post(jobs::act_back))

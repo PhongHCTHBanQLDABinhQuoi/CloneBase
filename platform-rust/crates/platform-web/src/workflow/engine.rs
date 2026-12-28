@@ -1,7 +1,7 @@
 //! Nghiệp vụ Quy trình (port `server/modules/workflow/service.js`): quyền, giao người, SLA,
 //! lượt xử lý và các thao tác phiếu. Mọi hàm chạy trên một giao dịch `Db`.
 //!
-//! KHÔNG port: gửi email theo mẫu quy trình (gửi ra ngoài — để tiến trình Node/người quyết).
+//! Email theo mẫu quy trình: xem `mail.rs` (chỉ xếp hàng, Node gửi).
 
 use super::fields::{self, Scope};
 use super::kit::{self, list, st, text_of, truthy};
@@ -250,7 +250,12 @@ pub async fn due_for(db: &mut Db, step: &Value, tpl: &Value, data: &Map<String, 
             break;
         }
     }
-    Ok(days.filter(|d| *d > 0).map(|d| format!("{} 17:00:00", db.cal.add_working_days(&today_str(), d))))
+    Ok(days.filter(|d| *d > 0).map(|d| {
+        let day = db.cal.add_working_days(&today_str(), d);
+        // Ngày nghỉ buổi chiều thì hạn là hết buổi sáng.
+        let time = if db.cal.half.get(&day[..10]).is_some_and(|p| p == "afternoon") { "11:30:00" } else { "17:00:00" };
+        format!("{day} {time}")
+    }))
 }
 
 // ── Quyền ────────────────────────────────────────────────────────────────────
@@ -840,6 +845,21 @@ async fn merge_input(db: &mut Db, u: &User, tpl: &Value, job: &Value, input: Opt
     Ok(data)
 }
 
+/// Bước bắt buộc ký: người thao tác phải đã ký một hồ sơ của phiếu kể từ khi phiếu vào bước.
+async fn require_signature(db: &mut Db, u: &User, job: &Value, step: Option<&Value>) -> R<()> {
+    let Some(step) = step.filter(|c| c["config"]["require_sign"] == json!(true)) else { return Ok(()) };
+    let signed = db
+        .int(
+            "SELECT COUNT(*) FROM esign_docs d JOIN esign_signers s ON s.doc_id = d.id WHERE d.source_type = 'workflow_job' AND d.source_id = ? \
+             AND d.deleted_at IS NULL AND d.status IN ('pending','completed') AND s.user_id = ? AND s.status = 'signed' AND s.acted_at >= ?",
+            &p![job["id"], u.id, job["step_started_at"]],
+        )
+        .await?;
+    if signed == 0 {
+        return Err(bad(format!("Bước “{}” yêu cầu ký điện tử: hãy trình ký và ký tệp của phiếu trước khi chuyển", st(step, "name"))));
+    }
+    Ok(())
+}
 pub async fn forward(db: &mut Db, u: &User, job: &Value, o: Step) -> R<()> {
     if !can_handle(db, u, job).await? {
         return Err(deny("Chỉ người đang xử lý hoặc quản lý quy trình được chuyển bước"));
@@ -847,6 +867,7 @@ pub async fn forward(db: &mut Db, u: &User, job: &Value, o: Step) -> R<()> {
     let jid = n(job, "id").unwrap_or(0);
     let tpl = db.tpl_any(n(job, "template_id").unwrap_or(0)).await?;
     let cur = db.step(n(job, "current_step_id")).await?;
+    require_signature(db, u, job, cur.as_ref()).await?;
     let later = steps_after(db, job).await?;
     let mut next = later.first().cloned();
     if let Some(to) = o.to_step_id {
@@ -993,6 +1014,7 @@ pub async fn complete(db: &mut Db, u: &User, job: &Value, o: Step) -> R<()> {
     let ob = on_behalf_of(db, u, job);
     let tpl = db.tpl_any(n(job, "template_id").unwrap_or(0)).await?;
     let cur = db.step(n(job, "current_step_id")).await?;
+    require_signature(db, u, job, cur.as_ref()).await?;
     let mut data = merge_input(db, u, &tpl, job, o.data.as_ref(), cur.as_ref(), None).await?;
     let miss = missing_for_leave(db, &tpl, &data, cur.as_ref(), None).await?;
     if !miss.is_empty() {
