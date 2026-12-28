@@ -189,3 +189,46 @@ Chỗ **chưa** phủ, ghi rõ để không ai đọc thành "đã phủ hết":
 
 Bẫy đã vá trong bộ đo: `/api/payroll/slips/{pid}` thì `{pid}` là id **KỲ LƯƠNG**, không phải id
 dòng lương (`payroll/r_main.rs:950`). Ai đi tìm "id phiếu lương" sẽ bỏ sót tuyến này.
+
+## Vùng mù: bước 2 của xác thực hai lớp
+
+`grep -rln "login/2fa" tests/contract/` ra **0 tệp**. Cả 28 bộ hợp đồng **không đi qua bước 2**.
+Cùng loại với bẫy `kiem-tuyen-gateway.mjs` ở trên: công cụ không phủ chỗ đó, chứ không phải chỗ
+đó sạch.
+
+Và một chú thích **sai** từng đứng trong mã lõi: `auth.rs:324` ghi "bước 2 do **Node** kiểm mã và
+mở phiên". Thực tế **chính bản Rust** phục vụ — `account.rs:37` đăng ký tuyến, `account.rs:263`
+làm trọn, và `main.rs:410` gộp `account::routes()` **không kèm cờ nào**, không nằm sau
+`PORTED_CORE`. Hễ cổng Rust đứng trước thì bước 2 là của Rust, bất kể `PORTED_MODULES`. Ai rà bảo
+mật mà tin dòng đó sẽ bỏ qua đúng tuyến cần soi. Đã sửa.
+
+### Đính chính: "trả đúng hình dạng Node" là nói quá
+
+Phiên điều phối vá bước 2 (`0eaffa2`) rồi ghi trong thông điệp commit là "tra dung hinh dang Node".
+Lane 1 **đo** lại và con số bác lại câu đó:
+
+| | Node | Rust sau vá |
+|---|---|---|
+| Số đường khoá phản hồi bước 2 | **43** | **15** |
+| Rust thiếu so với Node | — | **36** |
+| Rust có mà Node không có | — | 8 |
+| **Node che mà Rust trả giá trị** | — | **0** |
+
+Bản vá đóng **đúng một lớp**: khoá `user` lồng và `must_change_password` (đo được là có ở cả hai
+bên). Còn thiếu cả khối `nav` (7 đường) và 29 trường `publicUser`.
+
+Nên đọc đúng là: **khoảng cách `publicUser` là lệch CHUNG của cả ba tuyến xác thực** —
+`login`, `me`, `login/2fa`. Hiện `me` trả 13 trường, bước 2 trả 7, Node trả ~36. Phải vá một thể
+cho cả ba, không phải vá lẻ từng tuyến. Chiều lệch an toàn (0 trường Node che mà Rust lộ), nên
+đây là **chưa khớp hợp đồng**, không phải lỗ hổng.
+
+Cách đo của lane 1 đáng dùng lại: `buoc2-do.mjs` dựng Node và Rust trên **cùng một CSDL tạm**,
+cùng người thử, **cùng bí mật 2 lớp sinh bằng chính `server/core/security.js` của dự án** — không
+tự viết lại TOTP. Nhưng nó **không phải cổng gate**: không ai chạy nó tự động.
+
+### Bài học về tiêu chuẩn, không phải về mã
+
+Lane 1 và lane 3 ban đầu cùng dừng ở "hai giao diện không đọc thân phản hồi bước 2 nên không
+hỏng". Lane 1 tự nhận đó là lý lẽ **"hiện tại không ai đọc"**, không phải **"hợp đồng đúng"** — và
+với một tuyến **xác thực** thì tiêu chuẩn phải là cái sau. Phiên điều phối thì ngược lại: vá đúng,
+nhưng mô tả quá tay. Hai lỗi trái chiều, cùng một gốc là lẫn lộn giữa "không hỏng" và "đã khớp".

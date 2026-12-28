@@ -345,6 +345,19 @@ async fn login_2fa(State(st): State<AppState>, jar: CookieJar, h: HeaderMap, Jso
     // tuc khop dung dieu kien ma `gate_decision` dung de chan. Buoc 1 hien chi doc cot CSDL (`auth.rs:273`) nen
     // tai khoan het han mat khau theo chinh sach van bao `false` roi dinh 403 - do la muc con treo cua lane 1,
     // khong sua o day de khoi dung vao khoi ma ho dang giu.
+    //
+    // CHUA KHOP DU, do duoc chu khong doan: lane 1 dot 4 do bang buoc2-do.mjs (Node va Rust tren CUNG mot
+    // CSDL tam, cung nguoi thu, cung bi mat 2 lop sinh bang chinh server/core/security.js) ra phan hoi buoc 2
+    // cua Node co 43 duong khoa, cua Rust co 15 => Rust con THIEU 36 duong: ca khoi `nav` (7) va 29 truong
+    // cua `publicUser` (account_type, allowed_modules, avatar_*, birth_date, department_id, department_name,
+    // directReportIds, email, expires_at, guest_org, hide_*, inherited_roles, is_guest, is_manager, job_group,
+    // last_login_at, managedDeptIds, manager_id, must_setup_2fa, phone, position_*, roleNames, roles,
+    // twofa_enabled, twofa_required). So truong Rust co ma Node khong: 8. So truong Node CHE ma Rust lo: 0.
+    //
+    // Nen dung doc ban va nay la "da khop hinh dang Node". No dong dung mot lop: khoa `user` long va
+    // `must_change_password`. Khoang cach `publicUser` con lai la LECH CHUNG cua ca ba tuyen xac thuc
+    // (`login`, `me`, `login/2fa`) - `me` hien tra 13 truong, buoc 2 tra 7, Node tra ~36 - va phai vá mot the
+    // cho ca ba, khong phai vá le tung tuyen.
     let (full_name, title) = crate::auth::load_profile(db, uid).await;
     let acc = crate::auth::account_state(db, uid).await;
     let mut out = crate::auth::with_user_key(json!({
