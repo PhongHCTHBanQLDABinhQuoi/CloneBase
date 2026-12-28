@@ -27,6 +27,12 @@ duyệt, người quản lý tài sản). Đã sửa giao diện để **ưu ti�
 suy ở client khi chưa có cờ (giữ nguyên, KHÔNG nới rộng). Cần máy chủ bổ sung `can_delete` (và nên có cờ khóa
 trình ký) cho hai tuyến trên để giao diện dựng nút đúng quyền thật.
 
+**Cập nhật đợt 3 (w4):** bật `PORTED_CORE=files` thì `GET /api/files` do Rust trả lời, có thêm `can_delete` và
+`locked_for_signing` cho từng tệp. Cờ tắt (mặc định) thì như mô tả trên. `GET /api/comments` không thuộc gói này.
+
+**Lỗi nhỏ ở Node (Rust giữ y hệt, chưa sửa):** `POST /api/files` gửi sai tên trường tệp (khác `files`) hoặc quá
+20 tệp trả **500** "Đã xảy ra lỗi hệ thống" thay vì 400 kèm lý do.
+
 ## delegation (Ủy quyền)
 
 | METHOD đường dẫn | Hiện trạng | Cần cho chức năng nào |

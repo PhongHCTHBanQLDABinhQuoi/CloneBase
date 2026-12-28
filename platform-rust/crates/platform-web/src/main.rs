@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 mod account; // Tài khoản của chính mình: 2 lớp, quên mật khẩu, hồ sơ, phiên, ảnh đại diện.
+mod core_files; // Nhóm lõi `files` (PORTED_CORE).
 mod groups;
 mod policy;
 mod role_impact;
@@ -483,6 +484,12 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("phân hệ 'booking' BẬT — /api/booking/*");
     }
 
+    // Nhóm lõi (PORTED_CORE): mặc định TẮT ⇒ `/api/files*` vẫn chuyển sang Node.
+    if cfg.is_core_ported("files") {
+        app = app.merge(core_files::routes(pg.clone()));
+        tracing::info!("lõi 'files' BẬT — /api/files*");
+    }
+
     // Phục vụ bản giao diện mới (Vue + Vite build ra web/dist) tại /ui — SPA fallback cho vue-router.
     // An toàn khi web/dist CHƯA tồn tại (Antigravity chưa build): ServeDir trả 404, KHÔNG panic.
     // Đổi đường dẫn dist bằng env UI_DIST_DIR nếu cần.
@@ -566,8 +573,12 @@ async fn security_headers(
     // Node đặt hai header này như *mặc định trước* handler (`server/index.js`: `app.use('/api', …
     // Cache-Control: no-store)`), rồi handler ghi đè khi cần — ví dụ ảnh đại diện và ảnh đã lưu trả
     // `private, max-age=86400` + CSP `default-src 'none'; sandbox` (`server/core/files.js`,
-    // `sendStoredImage`). Ở Rust, `security_headers` là layer NGOÀI CÙNG nên chạy SAU handler:
+    // `sendStoredImage`); tuyến tải tệp dùng chung cũng tự đặt CSP sandbox / `frame-ancestors` cho PDF
+    // (`core_files.rs`). Ở Rust, `security_headers` là layer NGOÀI CÙNG nên chạy SAU handler:
     // `insert` sẽ đè mất giá trị handler vừa đặt — ngược hẳn Node. Vì vậy chỉ đặt khi handler chưa đặt.
+    //
+    // Phép kiểm chung này thay cho dấu `core_files::KeepCsp` của gói w4: tuyến tệp đã tự đặt header
+    // nên không cần dấu riêng nữa.
     if !h.contains_key("content-security-policy") {
         h.insert("content-security-policy", V::from_static(csp));
     }

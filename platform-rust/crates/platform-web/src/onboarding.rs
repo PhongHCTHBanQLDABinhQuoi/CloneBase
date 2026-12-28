@@ -163,7 +163,7 @@ async fn manages(db: &PgPool, u: &User, other_id: i64) -> bool {
         None => false,
     }
 }
-async fn get_process(db: &PgPool, id: i64) -> Option<Value> {
+pub(crate) async fn get_process(db: &PgPool, id: i64) -> Option<Value> {
     one(db, "SELECT * FROM ob_processes WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await
 }
 async fn get_item(db: &PgPool, id: i64) -> Option<Value> {
@@ -189,7 +189,7 @@ async fn can_view(db: &PgPool, u: &User, p: &Value) -> bool {
     manages(db, u, vi(p, "employee_id")).await
 }
 /// per-object: quản lý MỘT quy trình cụ thể (thêm/sửa/hủy đầu mục) — người có quyền chung hoặc chính người khởi tạo.
-fn can_manage_process(u: &User, p: &Value) -> bool {
+pub(crate) fn can_manage_process(u: &User, p: &Value) -> bool {
     u.can(MANAGE) || vi(p, "created_by") == u.id
 }
 fn visible_where(u: &User, alias: &str) -> (String, Vec<P>) {

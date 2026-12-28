@@ -516,7 +516,7 @@ impl HrmService {
         if Self::can_view_all(u) { None } else { Some(u.managed_dept_ids.clone()) }
     }
 
-    async fn user_row(&self, uid: i64) -> R<Option<Value>> {
+    pub(crate) async fn user_row(&self, uid: i64) -> R<Option<Value>> {
         self.row(
             "SELECT u.id, u.username, u.full_name, u.email, u.phone, u.employee_code, u.gender, u.birth_date, u.joined_at, \
              u.department_id, u.position_id, u.title, u.is_manager, u.job_group, u.support_kind, u.status, u.avatar_color, u.manager_id, \
@@ -1394,10 +1394,10 @@ impl HrmService {
         self.notify(&reviewers, "hrm.change_request", &format!("Đề xuất cập nhật thông tin nhân sự: {}", vs(&subject, "full_name")), &summary.chars().take(300).collect::<String>(), &format!("/hrm/changes/{id}"), Some("hrm_change_request"), Some(id), Some(actor.id)).await;
         Ok(id)
     }
-    async fn get_change_request(&self, id: i64) -> R<Option<Value>> {
+    pub(crate) async fn get_change_request(&self, id: i64) -> R<Option<Value>> {
         self.row("SELECT * FROM hrm_change_requests WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await
     }
-    fn can_view_change_request(u: &User, cr: &Value) -> bool {
+    pub(crate) fn can_view_change_request(u: &User, cr: &Value) -> bool {
         vi(cr, "user_id") == Some(u.id) || vi(cr, "created_by") == Some(u.id) || Self::has_sensitive(u)
     }
     /// Duyệt/từ chối một đề xuất (hồ sơ, người phụ thuộc, giấy tờ).

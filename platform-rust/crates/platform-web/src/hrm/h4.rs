@@ -65,11 +65,11 @@ impl HrmService {
     async fn doc_type(&self, id: i64) -> R<Option<Value>> {
         self.row("SELECT * FROM hrm_doc_types WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await
     }
-    async fn get_document(&self, id: i64) -> R<Option<Value>> {
+    pub(crate) async fn get_document(&self, id: i64) -> R<Option<Value>> {
         self.row("SELECT * FROM hrm_documents WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await
     }
     /// Đúng `hrm.manage`, hoặc chính chủ với giấy tờ không bị ẩn (theo giấy tờ hoặc theo loại).
-    pub(super) async fn can_view_document(&self, u: &User, doc: &Value) -> R<bool> {
+    pub(crate) async fn can_view_document(&self, u: &User, doc: &Value) -> R<bool> {
         if Self::has_sensitive(u) {
             return Ok(true);
         }
@@ -284,7 +284,7 @@ impl HrmService {
         }
         Ok(ch)
     }
-    pub(super) async fn get_decision(&self, id: i64) -> R<Option<Value>> {
+    pub(crate) async fn get_decision(&self, id: i64) -> R<Option<Value>> {
         self.row("SELECT * FROM hrm_decisions WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await
     }
     /// Áp dụng quyết định vào hồ sơ trong một giao dịch. Thông báo, nhật ký, sự kiện KHÔNG kèm hệ số lương.
