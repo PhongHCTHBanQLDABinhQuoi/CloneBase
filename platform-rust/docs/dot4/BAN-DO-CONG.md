@@ -128,3 +128,33 @@ rộng hơn thực tế khá nhiều. Đây là lần đo đầu tiên qua cổn
 Chưa kết luận được: bản Rust đang là **bản gỡ lỗi** (`target/debug`) và phần chưa port còn đi
 vòng qua proxy sang Node. Nhưng gói w6 ở đợt 3 có để ngỏ "chưa so sánh hiệu năng" — đây là số
 đầu tiên, và nó đủ lớn để đáng đo lại bằng bản phát hành.
+
+## Đính chính 2: `kiem-tuyen-gateway.mjs` sạch KHÔNG có nghĩa hai bên cùng tập tuyến
+
+Lane 1 chỉ ra, và phiên điều phối đã đọc nhầm đúng chỗ này: con số `ipm 63/63` và `gpmb 22/22`
+của `kiem-tuyen-gateway.mjs` **không** nói hai bản cùng một tập tuyến. Bộ đó chỉ tìm tuyến bị
+nuốt nhầm và tuyến trả 405; tuyến **chỉ có ở bản Rust** thì nó cố ý bỏ qua. Hai cột bằng nhau
+là trùng hợp, không phải bằng chứng.
+
+Bằng chứng ngược: lane 1 tìm thêm **10 tuyến chỉ có ở bản Rust** bên ipm/gpmb, đọc mã không
+thấy, phải so với danh sách tuyến THẬT của Node mới lộ ra (quyền từng tuyến đã kiểm và đạt).
+
+## Bề mặt CSRF: con số thật đầu tiên
+
+Lane 1 quét toàn bộ tuyến ghi của ba phân hệ mình: **hrm 76, ipm 47, gpmb 17 = 140, đủ cả 140
+đều kiểm CSRF** — kể cả 21 tuyến sinh bằng `macro_rules!` mà máy không đọc được thân hàm, phải
+mở tay từng cái (tất cả uỷ quyền cho `sub_*`/`cat_*`, mỗi hàm gọi `guard_csrf` ở câu lệnh đầu).
+
+Điều đó thu hẹp hẳn giả thuyết "sót rải rác khắp nơi": ba phân hệ nặng nhất đã kín. Nguyên nhân
+gốc vẫn là kiến trúc (Node đặt một lớp chung ở `/api`, Rust kiểm theo từng handler), nhưng mức
+nghiêm trọng thấp hơn phiên điều phối ước lượng ban đầu.
+
+## Bẫy lịch: ca kiểm hỏng vào cuối mỗi tháng
+
+`timeoff-attendance` đo ra 170/1 trên cây đã gộp, trông y hệt thụt lùi do gộp. Chạy `-NodeControl`
+thì **Node hỏng đúng cùng ca**. Ca "tối đa 1 đơn mỗi tháng" lấy mốc thứ hai là `nextWork(D2, 2)`
+cố định; vào những ngày cuối tháng mốc đó rơi sang tháng sau nên quy tắc không kích hoạt.
+
+Tệp `tests/contract/timeoff-attendance/test-api.mjs` **đã biết** vấn đề vắt tháng — dòng 234 né nó
+cho ca chấm công bằng cách **bỏ qua ca**. Đã vá ca nghỉ phép bằng cách **dời ngày** thay vì bỏ qua,
+để ca vẫn thật sự được kiểm. Ai đo sát cuối tháng mà thấy lệch 1 ca thì xem đây trước.
