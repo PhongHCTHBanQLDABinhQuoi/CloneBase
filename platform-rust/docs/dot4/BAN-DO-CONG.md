@@ -218,7 +218,11 @@ Bản vá đóng **đúng một lớp**: khoá `user` lồng và `must_change_pa
 bên). Còn thiếu cả khối `nav` (7 đường) và 29 trường `publicUser`.
 
 Nên đọc đúng là: **khoảng cách `publicUser` là lệch CHUNG của cả ba tuyến xác thực** —
-`login`, `me`, `login/2fa`. Hiện `me` trả 13 trường, bước 2 trả 7, Node trả ~36. Phải vá một thể
+`login`, `me`, `login/2fa`. Đếm từ mã nguồn (lane 3 đếm, phiên điều phối đếm lại): `publicUser`
+(`server/core/routes.js:41-54`) có **35** trường; khối `profile` của `me` có **15**; bước 2 sau `0eaffa2`
+có **7**. `is_admin` là trường **duy nhất** bản Rust có mà `publicUser` không có, nên `me` giao 14 và
+**thiếu 21**, bước 2 giao 6 và **thiếu 29**; 29 + `nav` (1 khoá + 6 khoá con) = **36 đường khoá**, khớp
+đúng phép đo của lane 1. Phải vá một thể
 cho cả ba, không phải vá lẻ từng tuyến. Chiều lệch an toàn (0 trường Node che mà Rust lộ), nên
 đây là **chưa khớp hợp đồng**, không phải lỗ hổng.
 
