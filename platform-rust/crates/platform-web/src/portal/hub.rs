@@ -484,6 +484,12 @@ async fn search(Extension(PortalDb(db)): Db, AuthUser(u): AuthUser, Query(q): Qs
             let e = crate::tasks::TaskEntity::new(crate::tasks::TaskService::new(db.clone()));
             out.extend(hits(&db, &u, &needle, "tasks", "SELECT id, title, '' AS extra FROM tasks WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 1000", &e, "Công việc", "/tasks/").await);
         }
+        if open("ipm") {
+            // Phần tử đầu là thực thể `ipm_project`.
+            if let Some((_, gate_ipm)) = crate::ipm::entities(crate::ipm::IpmService::new(db.clone())).first() {
+                out.extend(hits(&db, &u, &needle, "ipm_projects", "SELECT id, name AS title, code AS extra FROM ipm_projects WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 1000", gate_ipm.as_ref(), "Dự án đầu tư", "/ipm/projects/").await);
+            }
+        }
         if open("requests") {
             let e = crate::requests::RequestEntity::new(crate::requests::RequestService::new(db.clone()));
             out.extend(hits(&db, &u, &needle, "req_requests", "SELECT id, title, COALESCE(code, '') AS extra FROM req_requests WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 1000", &e, "Đề xuất", "/requests/").await);

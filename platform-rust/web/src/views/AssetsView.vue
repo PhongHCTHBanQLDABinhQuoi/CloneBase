@@ -136,7 +136,7 @@ const tabs = computed(() => {
     { key: 'moves', label: 'Biến động' },
     ...(audits ? [{ key: 'audits', label: 'Kiểm kê' }] : []),
     ...(p.report ? [{ key: 'reports', label: 'Báo cáo' }] : []),
-    ...(p.manage ? [{ key: 'import', label: 'Nhập CSV' }, { key: 'catalog', label: 'Danh mục' }, { key: 'settings', label: 'Cấu hình' }] : [])
+    ...(p.manage ? [{ key: 'import', label: 'Nhập Excel/CSV' }, { key: 'catalog', label: 'Danh mục' }, { key: 'settings', label: 'Cấu hình' }] : [])
   ];
 });
 const tab = computed(() => {

@@ -13,6 +13,9 @@
         <BaseButton v-if="meta && (perms.finance || perms.manage)" variant="secondary" size="sm" @click="actions.runReminders()">
           <span>Chạy nhắc hạn</span>
         </BaseButton>
+        <BaseButton v-if="importKind" variant="secondary" size="sm" @click="importOpen = true">
+          <span>Nhập Excel</span>
+        </BaseButton>
         <BaseButton v-if="primaryAction" @click="primaryAction.run">
           <AppIcon name="plus" :size="16" />
           <span>{{ primaryAction.label }}</span>
@@ -227,6 +230,7 @@
       @update:tab="(v) => patch({ ptab: v === 'overview' ? null : v }, { replace: true })"
       @close="closeDrawers"
     />
+    <IpmImportModal :open="importOpen" :kind="importKind || 'projects'" @close="importOpen = false" @imported="refresh" />
     <IpmRecordDrawer :open="recordDrawer.open" :kind="recordDrawer.kind" :record-id="recordDrawer.id" @close="closeDrawers" />
 
     <IpmFormModal
@@ -277,6 +281,7 @@ import StatTile from '@/components/ui/StatTile.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import SubNav from '@/components/ui/SubNav.vue';
 import IpmFinancePanel from './ipm/IpmFinancePanel.vue';
+import IpmImportModal from './ipm/IpmImportModal.vue';
 import IpmFormModal from './ipm/IpmFormModal.vue';
 import IpmProjectDrawer from './ipm/IpmProjectDrawer.vue';
 import IpmReportsPanel from './ipm/IpmReportsPanel.vue';
@@ -671,6 +676,16 @@ const primaryAction = computed(() => {
   if (tab.value === 'contracts' && perms.value.procure) return { label: 'Thêm hợp đồng', run: () => actions.addContract() };
   if (tab.value === 'contractors' && perms.value.procure) return { label: 'Thêm nhà thầu', run: actions.addContractor };
   return null;
+});
+
+// ── Nhập Excel ──
+const importOpen = ref(false);
+const importKind = computed(() => {
+  if (!meta.value) return '';
+  if (tab.value === 'projects' && perms.value.manage) return 'projects';
+  if (tab.value === 'contracts' && perms.value.procure) return 'contracts';
+  if (tab.value === 'finance' && perms.value.finance) return 'plans';
+  return '';
 });
 
 /** Tải lại meta (danh mục, tham số) sau khi đổi cấu hình; không tăng `version` để giữ nguyên trang cấu hình. */

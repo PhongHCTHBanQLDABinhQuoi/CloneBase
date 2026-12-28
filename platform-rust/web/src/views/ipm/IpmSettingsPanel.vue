@@ -6,6 +6,14 @@
     <template v-else-if="data">
       <p v-if="!data.can_edit" class="ipm-note">Chỉ xem — sửa cấu hình cần quyền quản lý hoặc tài chính dự án.</p>
 
+      <BaseCard v-if="rule" class="ipm-block">
+        <h3 class="ipm-card-title ipm-report-h">Căn cứ giải ngân</h3>
+        <NCheckbox :checked="rule.required" :disabled="!rule.can_edit || busy === 'rule'" @update:checked="saveRule">
+          Bắt buộc gắn phiếu đề xuất đã duyệt khi ghi nhận giải ngân
+        </NCheckbox>
+        <p v-if="!rule.can_edit" class="faint">Chỉ Phòng Kế hoạch – Tài chính được đổi quy định này.</p>
+      </BaseCard>
+
       <BaseCard class="ipm-block">
         <div class="ipm-card-head">
           <h3 class="ipm-card-title">Danh mục</h3>
@@ -116,6 +124,22 @@ const cols = ref([]);
 const phaseOptions = computed(() => enumOptions(ipm.meta.value, 'phases'));
 const cat = computed(() => (data.value ? data.value.catalogs.find((c) => c.key === catKey.value) : null));
 const catOptions = computed(() => ((data.value && data.value.catalogs) || []).map((c) => ({ label: c.label, value: c.key })));
+
+// Người không được xem giá trị sẽ nhận 403: ẩn hẳn thẻ.
+const rule = ref(null);
+ipmApi.paymentApproval().then((r) => (rule.value = r)).catch(() => {});
+async function saveRule(required) {
+  busy.value = 'rule';
+  try {
+    await ipmApi.savePaymentApproval({ required });
+    rule.value = { ...rule.value, required };
+    toast.push('Đã lưu quy định giải ngân', 'ok');
+  } catch (e) {
+    toast.push(errText(e), 'danger', 4500);
+  } finally {
+    busy.value = '';
+  }
+}
 
 function fillItems() {
   items.value = ((cat.value && cat.value.items) || []).map((x) => ({ ...x, note: x.note || '' }));

@@ -134,3 +134,11 @@ Nhánh gói 8 không sửa các phần này; chưa đối chiếu với bản d�
 | hrm | Bộ `tests/contract/hrm` | Dừng ở ca đầu (`r.data.every is not a function`) |
 | admin | SSO với hệ thống định danh | Chưa có ở cả hai bản |
 
+## Ghi nhận của đợt 2, phiên w7 (28/12/2026)
+
+| Phân hệ | Chỗ còn thiếu | Ghi chú |
+|---|---|---|
+| `ipm` | Ô tổng hợp trang chủ, bàn giao dự án khi cán bộ nghỉ việc | Vẫn do lõi Node phục vụ; cổng Rust chưa có tuyến |
+| `automation` / lõi | Luồng sự kiện (SSE) cho chỉ báo kết nối | Do Node phát, cổng chỉ chuyển tiếp; chờ quyết hướng bỏ Node |
+| bộ `ipm-gpmb`, `assets` | Chạy `run.mjs --base <cổng Rust>` trên dữ liệu trống thì dừng sớm | Đạt đủ (228/0, 143/0) khi bỏ yêu cầu đổi mật khẩu lần đầu trên dữ liệu thử; chưa tìm nguyên nhân |
+| bộ hợp đồng | Chạy nhiều bộ liền trên cùng một máy chủ có sẵn | Bộ trước làm khóa tài khoản của bộ sau; phải dùng máy chủ mới cho mỗi bộ |

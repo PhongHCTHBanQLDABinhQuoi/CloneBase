@@ -57,6 +57,8 @@ export const assetsApi = {
 
   report: (name, query) => api.get(`${B}/reports/${name}`, { query }),
   exportReport: (name, query) => csv(`${B}/reports/${name}`, query, `${name}.csv`),
+  exportReportXlsx: (name, query) => csv(`${B}/reports/${name}`, { ...query, as: 'xlsx' }, `${name}.xlsx`),
+  exportDepreciationXlsx: (query) => csv(`${B}/depreciation`, { ...query, as: 'xlsx' }, `bang-hao-mon-${query.year}.xlsx`),
   depreciation: (query) => api.get(`${B}/depreciation`, { query }),
   exportDepreciationYear: (query) => csv(`${B}/depreciation`, query, `bang-hao-mon-${query.year}.csv`),
   depreciationRuns: () => api.get(`${B}/depreciation/runs`),

@@ -30,6 +30,7 @@
 
 mod cases;
 mod config;
+mod extra;
 
 use async_trait::async_trait;
 use axum::extract::{DefaultBodyLimit, Request};
@@ -585,6 +586,12 @@ pub fn routes_with(svc: GpmbService) -> Router<crate::AppState> {
         .route("/api/gpmb/cases/{id}/files", post(c::attach_files))
         .route("/api/gpmb/cases/{id}/files/{fid}", delete(c::delete_file))
         .route("/api/gpmb/wf-jobs", get(c::wf_jobs))
+        // Chỉ có ở cổng Rust (xem `extra.rs`).
+        .route("/api/gpmb/alerts", get(extra::alerts))
+        .route("/api/gpmb/cases/export", get(extra::export))
+        .route("/api/gpmb/cases/bulk", post(extra::bulk))
+        .route("/api/gpmb/cases/{id}/history", get(extra::history))
+        .route("/api/gpmb/cases/{id}/document", post(extra::document).layer(DefaultBodyLimit::max(5 * 1024 * 1024)))
         .route("/api/gpmb/import/template", get(c::import_template))
         // Nhập .xlsx: thân yêu cầu là JSON kèm base64 của tệp → giới hạn 2 MB mặc định của axum không đủ.
         // Node nhận tới 5 MB (express.json({ limit: '5mb' }) ở server/index.js) → đặt đúng 5 MB cho hai tuyến này.

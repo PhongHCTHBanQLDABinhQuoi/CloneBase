@@ -238,6 +238,7 @@
               </div>
               <div class="ipm-item-meta">{{ v.reviewer_name || '—' }}<template v-if="v.score !== null && v.score !== undefined"> · {{ v.score }} điểm</template><template v-if="v.content"> · {{ v.content }}</template></div>
               <div v-if="can.procure" class="ipm-row-actions">
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.editReview(v)">Sửa</BaseButton>
                 <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteReview(v)">Xóa</BaseButton>
               </div>
             </div>
@@ -247,6 +248,7 @@
         <div v-if="can.values" class="ipm-sec">
           <AttachmentsPanel entity="ipm_contract" :entity-id="rec.id" :can-upload="!!can.procure" />
         </div>
+        <IpmHistory v-if="can.values" kind="contracts" :record-id="rec.id" />
       </template>
 
       <!-- NHÀ THẦU -->
@@ -310,6 +312,7 @@
               </div>
               <div class="ipm-item-meta">{{ v.reviewer_name || '—' }}<template v-if="v.score !== null && v.score !== undefined"> · {{ v.score }} điểm</template><template v-if="v.content"> · {{ v.content }}</template></div>
               <div v-if="can.procure" class="ipm-row-actions">
+                <BaseButton variant="ghost" size="sm" @click="ipm.actions.editReview(v)">Sửa</BaseButton>
                 <BaseButton variant="ghost" size="sm" @click="ipm.actions.deleteReview(v)">Xóa</BaseButton>
               </div>
             </div>
@@ -348,6 +351,7 @@ import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
+import IpmHistory from './IpmHistory.vue';
 import { ipmApi } from '@/api/ipm';
 import { clampPct, docRef, errText, fmtDate, fmtMoney, fmtPct, money, moneyOrNull, tone } from './ipmUtil';
 

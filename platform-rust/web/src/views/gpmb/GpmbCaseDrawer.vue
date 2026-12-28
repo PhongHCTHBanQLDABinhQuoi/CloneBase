@@ -38,6 +38,11 @@
             </div>
           </div>
 
+          <div v-for="al in detail.deadlines || []" :key="al.kind" :class="al.level === 'info' ? 'dr-guard' : 'dr-warn'" role="note">
+            <AppIcon name="clock" :size="16" />
+            <div><strong>{{ LEVEL_LABEL[al.level] || 'Lưu ý' }}:</strong> {{ al.text }}</div>
+          </div>
+
           <div class="sec-kicker">Chủ sử dụng đất ({{ (detail.owners || []).length }})</div>
           <div v-if="detail.owners_pii_hidden" class="dr-guard" role="note">
             <AppIcon name="shield" :size="15" />
@@ -253,6 +258,24 @@
           @changed="load"
         />
 
+        <!-- LỊCH SỬ -->
+        <template v-else-if="subTab === 'history'">
+          <SkeletonBlock v-if="history === null && !historyError" :count="4" :height="40" />
+          <div v-else-if="historyError" class="error-banner" role="alert">
+            <span>{{ historyError }}</span>
+            <BaseButton variant="secondary" size="sm" @click="loadHistory">Thử lại</BaseButton>
+          </div>
+          <p v-else-if="!history.length" class="faint">Chưa có thao tác nào được ghi.</p>
+          <ol v-else class="step-list">
+            <li v-for="h in history" :key="h.id" class="step-row">
+              <div class="step-main">
+                <div class="step-name">{{ h.summary }}</div>
+                <div class="step-meta tabular">{{ fmtDateTime(h.created_at) }} · {{ h.user_name || 'Hệ thống' }}</div>
+              </div>
+            </li>
+          </ol>
+        </template>
+
         <!-- TÁI ĐỊNH CƯ, BÀN GIAO, CƯỠNG CHẾ -->
         <template v-else>
           <div v-if="notesHidden" class="dr-guard" role="note">
@@ -304,6 +327,13 @@
 
       <template #footer>
         <template v-if="detail && !loading && !loadError">
+          <template v-if="perms.pii">
+            <BaseButton variant="secondary" size="sm" :loading="filling" title="Chọn mẫu Word (.docx) có ô {{ma_ho_so}}, {{chu_su_dung}}, {{dien_tich_thu_hoi}}…" @click="templateInput.click()">
+              <AppIcon name="printer" :size="14" />
+              <span>Soạn từ mẫu Word</span>
+            </BaseButton>
+            <input ref="templateInput" type="file" accept=".docx" hidden aria-label="Chọn mẫu văn bản .docx" @change="fillTemplate" />
+          </template>
           <template v-if="perms.edit">
             <BaseButton size="sm" @click="$emit('edit', detail)">
               <AppIcon name="pen" :size="14" />
@@ -400,11 +430,56 @@ const subTabs = computed(() => [
   { key: 'steps', label: `Tiến trình (${progress.value.done_count || 0}/${progress.value.step_count || 0})` },
   { key: 'plan', label: 'Phương án, chi trả' },
   { key: 'handover', label: 'Tái định cư, bàn giao' },
-  { key: 'files', label: 'Tệp hồ sơ', count: (detail.value && detail.value.file_count) || 0 }
+  { key: 'files', label: 'Tệp hồ sơ', count: (detail.value && detail.value.file_count) || 0 },
+  ...(canViewFiles.value ? [{ key: 'history', label: 'Lịch sử' }] : [])
 ]);
 
 // Máy chủ cho xem tệp hồ sơ: cán bộ được xem thông tin người dân của hồ sơ HOẶC người có quyền tài chính.
 const canViewFiles = computed(() => !!(perms.value.pii || (props.meta && props.meta.perms && props.meta.perms.finance)));
+
+const LEVEL_LABEL = { violation: 'Trái thời hạn', overdue: 'Quá hạn', soon: 'Sắp đến hạn' };
+
+const history = ref(null);
+const historyError = ref('');
+async function loadHistory() {
+  const id = props.caseId;
+  history.value = null;
+  historyError.value = '';
+  try {
+    const res = await gpmbApi.history(id);
+    if (id === props.caseId) history.value = res.items || [];
+  } catch (e) {
+    if (id === props.caseId) historyError.value = errText(e, 'Không tải được lịch sử');
+  }
+}
+watch(subTab, (t) => {
+  if (t === 'history') loadHistory();
+});
+
+const templateInput = ref(null);
+const filling = ref(false);
+function fillTemplate(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 3 * 1024 * 1024) {
+    toast.push('Tệp mẫu tối đa 3 MB', 'danger', 4000);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async () => {
+    filling.value = true;
+    try {
+      await gpmbApi.fillDocument(detail.value.id, String(reader.result), `${detail.value.code}.docx`);
+      toast.push('Đã soạn văn bản', 'ok');
+    } catch (err) {
+      toast.push(errText(err, 'Không soạn được văn bản'), 'danger', 4500);
+    } finally {
+      filling.value = false;
+    }
+  };
+  reader.readAsDataURL(file);
+}
 
 const wfOpen = ref(false);
 const wfSaving = ref(false);

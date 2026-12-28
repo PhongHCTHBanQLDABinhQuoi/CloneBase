@@ -218,6 +218,7 @@
                 <span>Thêm mốc</span>
               </BaseButton>
             </div>
+            <IpmGantt :milestones="progress.milestones || []" :today="ipm.meta.value?.today || new Date().toLocaleDateString('sv-SE')" />
             <div v-if="progress.milestones && progress.milestones.length" class="ipm-item-list">
               <div v-for="m in progress.milestones" :key="m.id" class="ipm-item">
                 <div class="ipm-item-top">
@@ -321,6 +322,7 @@
         </div>
         <div class="ipm-sec">
           <CommentsPanel entity="ipm_project" :entity-id="detail.id" />
+          <IpmHistory kind="projects" :record-id="detail.id" />
         </div>
       </template>
 
@@ -404,6 +406,8 @@
 </template>
 
 <script setup>
+import IpmGantt from './IpmGantt.vue';
+import IpmHistory from './IpmHistory.vue';
 import { computed, inject, ref, watch } from 'vue';
 import { NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';

@@ -11,6 +11,7 @@
     <NSelect :value="num(f.source_id)" :options="rowOpts(meta.sources)" clearable placeholder="Nguồn" class="sel" @update:value="(v) => sync({ source_id: v })" />
     <NSelect v-if="sub === 'summary'" :value="f.part" :options="PARTS" class="sel" aria-label="Nhóm theo" @update:value="(v) => sync({ part: v })" />
     <BaseButton variant="ghost" size="sm" :loading="busy" @click="exportCsv"><AppIcon name="download" :size="14" /><span>CSV</span></BaseButton>
+    <BaseButton variant="ghost" size="sm" :loading="busy" @click="exportXlsx"><AppIcon name="download" :size="14" /><span>Excel</span></BaseButton>
     <BaseButton variant="ghost" size="sm" :disabled="state !== 'ready'" @click="printing = true"><AppIcon name="printer" :size="14" /><span>In</span></BaseButton>
   </div>
 
@@ -202,6 +203,12 @@ const printSections = computed(() => {
 });
 const cell = (row, c) => (c.type === 'money' ? fmtMoney(row[c.key]) : c.type === 'date' ? fmtDate(row[c.key]) : dash(row[c.key]));
 
+function exportXlsx() {
+  run(() => {
+    if (props.sub === 'depreciation') return assetsApi.exportDepreciationXlsx(query());
+    return assetsApi.exportReportXlsx(props.sub, props.sub === 'summary' ? { ...query(), part: f.part } : query());
+  });
+}
 function exportCsv() {
   run(() => {
     if (props.sub === 'depreciation') return assetsApi.exportDepreciationYear(query());
