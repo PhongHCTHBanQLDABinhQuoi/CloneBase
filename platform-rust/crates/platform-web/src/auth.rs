@@ -406,19 +406,31 @@ pub async fn login(
 
     let (full_name, title) = load_profile(&st.pg, uid).await;
     let jar = jar.add(session_cookie(&token, st.cookie_secure, body.remember != Some(false)));
-    (
-        jar,
-        Json(json!({
-            "id": user.id,
-            "username": user.username,
-            "full_name": full_name,
-            "title": title,
-            "is_admin": user.is_admin,
-            "perms": user.perms,
-            "must_change_password": must_change,
-        })),
-    )
-        .into_response()
+    (jar, Json(with_user_key(json!({
+        "id": user.id,
+        "username": user.username,
+        "full_name": full_name,
+        "title": title,
+        "is_admin": user.is_admin,
+        "perms": user.perms,
+        "must_change_password": must_change,
+    })))).into_response()
+}
+
+/// Node (`server/core/routes.js`) trả `{ user: publicUser(...), nav }` cho `/api/auth/login` và
+/// `/api/auth/me`; giao diện Vue của bản Rust lại đọc PHẲNG (`user.value = me`). Giữ cả hai: các trường
+/// phẳng cho giao diện, THÊM khoá `user` lồng đúng hợp đồng Node.
+///
+/// Thiếu khoá `user`, bên gọi đọc `r.data.user.must_change_password` luôn thấy `undefined` ⇒ bỏ qua bước
+/// đổi mật khẩu ⇒ tài khoản còn `must_change_password = 1` ⇒ cổng chung ([`gate_decision`]) chặn
+/// 403 `MUST_CHANGE_PASSWORD` ở MỌI tuyến `/api/*` ngoài `/api/auth/*`. Đó là nguyên nhân thật của
+/// "A1 HR xem danh sách :: 403" (`hrm`) và "phản hồi quyền thiếu khối finance" (`ipm-gpmb`) ở đợt 4.
+fn with_user_key(flat: Value) -> Value {
+    let mut out = flat.clone();
+    if let Some(m) = out.as_object_mut() {
+        m.insert("user".into(), flat);
+    }
+    out
 }
 
 /// IP máy khách đã được middleware `peer_ip` chuẩn hoá vào `x-forwarded-for`.
@@ -543,7 +555,8 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
     } else {
         None
     };
-    Json(json!({
+    // `nav` nằm CẠNH `user` ở bản Node, không nằm trong — nên dựng phần người dùng trước rồi mới gắn `nav`.
+    let mut out = with_user_key(json!({
         "id": user.id,
         "username": user.username,
         "full_name": full_name,
@@ -554,10 +567,10 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
         "must_change_password": acc.must_change || must_change.map(|v| v != 0).unwrap_or(false),
         "is_guest": acc.guest,
         "allowed_modules": guest,
-        "nav": nav,
         "inherited_roles": crate::account::inherited_roles(&st.pg, user.id).await,
-    }))
-    .into_response()
+    }));
+    out["nav"] = json!(nav);
+    Json(out).into_response()
 }
 
 #[derive(Deserialize)]
