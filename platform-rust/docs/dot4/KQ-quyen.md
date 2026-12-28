@@ -178,7 +178,12 @@ trả khối đó về nguyên bản, giữ lại duy nhất phần `login` mà 
 
 Kết quả: diff của `gate/hrm-ipm` so với `main` ở `auth.rs` còn **đúng một hunk** (quanh dòng 406, hàm
 `login`), còn `gate/training` **đúng một hunk** ở `me` (quanh dòng 543). **Hai nhánh không chồng lấn**,
-gộp theo thứ tự nào cũng sạch — đã thử gộp khan để xác nhận (xem §5.1).
+gộp theo thứ tự nào cũng sạch.
+
+Đã **thử gộp khan** để xác nhận, không tạo commit nào:
+`git merge-tree --write-tree HEAD origin/gate/training` → **mã thoát 0, không một xung đột nào**.
+Đọc `auth.rs` trong cây kết quả: có **đủ cả hai** bản vá — `login` gọi `with_user_key` (dòng 409) và `me`
+của lane 3 với `managedDeptIds` cùng `body.insert("user", ...)` (dòng 581, 591).
 
 Đã đo lại toàn bộ sau khi rút, vì đây là file lõi: xem cột cuối §1 và bảng dưới.
 
