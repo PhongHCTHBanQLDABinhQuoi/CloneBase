@@ -158,6 +158,14 @@ nhất chạm tới là `core/api-test.mjs:349` đọc `data.user.department_id`
 cả 20 trường sẽ cần truy vấn phòng ban, chức danh, ảnh đại diện, 2FA — một việc của lane Nền, không
 phải của lane này, và làm ở đây thì vết sửa trong `auth.rs` to hẳn lên. Ghi lại, không làm.
 
+**Đừng đọc nhầm mấy cờ `twofa_*` thành lỗ hổng.** Thiếu ba trường `twofa_enabled`, `twofa_required`,
+`must_setup_2fa` trong phản hồi chỉ là thiếu trường **hiển thị**, không phải thiếu phép kiểm: cổng
+Rust vẫn chặn ở phía máy chủ trong `gate_decision` (`auth.rs:191`) — tài khoản còn nợ bật xác thực
+hai lớp thì mọi tuyến `/api/*` ngoài `/api/auth/*`, `/api/me/2fa/*` và `/api/me/security` đều bị từ
+chối, và có ca kiểm đơn vị cho đúng việc đó (`auth.rs:738-739`). Giao diện vì thế hỏi
+`/api/me/security` thay vì đọc cờ trong `/api/auth/me`. Cũng vậy với `must_change_password`: nó có
+trong phản hồi, nhưng phép chặn thật nằm ở cùng chỗ, không phụ thuộc giao diện có đọc cờ hay không.
+
 ## 5. Ghi chú vận hành
 
 Ba cái vấp của lượt chạy, ghi lại cho lane sau:
