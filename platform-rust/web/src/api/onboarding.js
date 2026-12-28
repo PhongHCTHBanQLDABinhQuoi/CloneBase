@@ -4,6 +4,8 @@ const B = '/api/onboarding';
 
 export const onboardingApi = {
   meta: () => api.get(`${B}/meta`),
+  importTemplate: () => api.download(`${B}/import`, 'mau-nhap-hoi-nhap.xlsx'),
+  importRun: (body) => api.post(`${B}/import`, body),
   counts: () => api.get(`${B}/counts`),
   settings: () => api.get(`${B}/settings`),
   saveSettings: (body) => api.put(`${B}/settings`, body),

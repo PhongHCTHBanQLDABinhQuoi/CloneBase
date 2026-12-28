@@ -176,6 +176,7 @@
 
       <div v-if="d.enrolled || d.staff" style="margin-top: 16px">
         <h3 class="tr-h">Hỏi đáp</h3>
+        <CourseReviews :course-id="d.course.id" :status="d.enrollment?.status || ''" />
         <CommentsPanel entity="tr_course" :entity-id="d.course.id" />
       </div>
     </template>
@@ -193,6 +194,7 @@ import StateView from '@/components/shared/StateView.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import CertificateModal from './CertificateModal.vue';
+import CourseReviews from './CourseReviews.vue';
 import { fmtDate, fmtDateTime, fmtSize } from '@/utils/format';
 import { trainingApi } from '@/api/training';
 import { ATTEMPT_STATUS, enrChip, num, pct, safeUrl, useAction, useConfirm, useLoader, useNav } from './trainingShared';

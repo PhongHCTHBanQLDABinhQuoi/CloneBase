@@ -18,6 +18,8 @@
             </div>
             <div class="rc-item-side">
               <BaseButton v-if="r.scoring === 'sheet'" size="sm" variant="secondary" @click="editCriteria(r)">Tiêu chí</BaseButton>
+              <span v-if="r.locked_at" class="rc-hint">Đã chốt điểm</span>
+              <BaseButton v-else-if="r.scoring === 'sheet'" size="sm" variant="ghost" @click="lockRound(r)">Chốt điểm</BaseButton>
               <BaseButton size="sm" variant="ghost" @click="editRound(r)">Sửa</BaseButton>
               <BaseButton size="sm" variant="ghost" @click="removeRound(r)">Xóa</BaseButton>
             </div>
@@ -147,6 +149,10 @@ async function saveRound() {
 async function removeRound(x) {
   if (!(await rc.confirm({ title: 'Xóa vòng xét chọn?', message: x.name, label: 'Xóa', variant: 'danger' }))) return;
   await send({ method: 'del', url: `${base()}/${x.id}`, ok: 'Đã xóa vòng' });
+}
+async function lockRound(x) {
+  if (!(await rc.confirm({ title: 'Chốt điểm vòng này?', message: `${x.name}: khóa phiếu chấm, công bố xếp hạng cho hội đồng và bỏ ẩn danh. Không mở lại được.`, label: 'Chốt điểm', variant: 'warn' }))) return;
+  await send({ url: `${base()}/${x.id}/lock`, ok: 'Đã chốt điểm vòng' });
 }
 async function useDefaults() {
   if (!(await rc.confirm({ title: 'Thay bằng bộ vòng mặc định?', message: 'Các vòng và tiêu chí hiện tại của đợt sẽ bị thay theo hình thức tuyển dụng.', label: 'Thay bộ vòng', variant: 'warn' }))) return;

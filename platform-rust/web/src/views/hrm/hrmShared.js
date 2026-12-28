@@ -21,7 +21,7 @@ export const DOC_STATUS = {
   noexpiry: { label: 'Không thời hạn', tone: 'todo' }
 };
 export const STATE_TONE = {
-  pending: 'review', approved: 'done', rejected: 'danger', cancelled: 'cancelled', applied: 'done',
+  draft: 'todo', submitted: 'info', pending: 'review', approved: 'done', rejected: 'danger', cancelled: 'cancelled', applied: 'done',
   scheduled: 'info', on_leave: 'review', returned: 'done'
 };
 

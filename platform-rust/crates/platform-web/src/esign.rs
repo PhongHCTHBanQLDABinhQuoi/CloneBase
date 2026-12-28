@@ -163,8 +163,8 @@ fn rand_hex(n: usize) -> String {
 const STATUS: [(&str, &str); 4] = [("pending", "Chờ ký"), ("completed", "Hoàn thành"), ("rejected", "Đã từ chối"), ("voided", "Đã vô hiệu")];
 const ROLE: [(&str, &str); 4] = [("sign", "Ký"), ("initial", "Ký nháy"), ("approve", "Xác nhận"), ("number", "Cấp số, ngày ban hành")];
 const SIGNER_STATUS: [(&str, &str); 6] = [("waiting", "Chưa đến lượt"), ("pending", "Đến lượt"), ("signed", "Đã ký"), ("approved", "Đã xác nhận"), ("rejected", "Từ chối"), ("skipped", "Không thực hiện")];
-const SOURCE_TYPES: [(&str, &str); 4] = [("request", "Đề xuất"), ("workflow_job", "Quy trình"), ("doc_outgoing", "Văn bản đi"), ("doc_incoming", "Văn bản đến")];
-const SOURCE_TYPES_ALL: [(&str, &str); 5] = [("request", "Đề xuất"), ("workflow_job", "Quy trình"), ("doc_outgoing", "Văn bản đi"), ("doc_incoming", "Văn bản đến"), ("doc_outgoing_signed", "Văn bản đi")];
+const SOURCE_TYPES: [(&str, &str); 6] = [("hrm_decision", "Quyết định nhân sự"), ("hrm_contract", "Hợp đồng lao động"), ("request", "Đề xuất"), ("workflow_job", "Quy trình"), ("doc_outgoing", "Văn bản đi"), ("doc_incoming", "Văn bản đến")];
+const SOURCE_TYPES_ALL: [(&str, &str); 7] = [("hrm_decision", "Quyết định nhân sự"), ("hrm_contract", "Hợp đồng lao động"), ("request", "Đề xuất"), ("workflow_job", "Quy trình"), ("doc_outgoing", "Văn bản đi"), ("doc_incoming", "Văn bản đến"), ("doc_outgoing_signed", "Văn bản đi")];
 fn lbl(list: &[(&str, &str)], k: &str) -> String {
     list.iter().find(|(c, _)| *c == k).map_or(k.to_string(), |(_, v)| v.to_string())
 }
@@ -173,7 +173,7 @@ fn kv(list: &[(&str, &str)]) -> Value {
 }
 
 /// Loại nguồn được phép trình ký; `doc_outgoing_signed` là tệp đã ký của văn bản đi (quyền theo `doc_outgoing`).
-const FILE_ENTITIES: [&str; 5] = ["request", "workflow_job", "doc_outgoing", "doc_incoming", "doc_outgoing_signed"];
+const FILE_ENTITIES: [&str; 7] = ["hrm_decision", "hrm_contract", "request", "workflow_job", "doc_outgoing", "doc_incoming", "doc_outgoing_signed"];
 fn source_of(entity: &str) -> &str {
     if entity == "doc_outgoing_signed" { "doc_outgoing" } else { entity }
 }
@@ -197,7 +197,8 @@ fn is_secrecy(v: &str) -> bool {
 /// Điều kiện SQL "nguồn của hồ sơ ký `alias` là văn bản mật".
 fn secret_src_sql(alias: &str) -> String {
     let one = |tbl: &str, types: &str, x: &str| format!("(COALESCE({alias}.source_type, '') IN ({types}) AND EXISTS (SELECT 1 FROM {tbl} {x} WHERE {x}.id = {alias}.source_id AND COALESCE({x}.secrecy, 'normal') NOT IN ('', 'normal')))");
-    format!("({} OR {})", one("doc_incoming", "'doc_incoming'", "si0"), one("doc_outgoing", "'doc_outgoing', 'doc_outgoing_signed'", "so0"))
+    // Hợp đồng, quyết định nhân sự có thông tin lương: cũng kín như văn bản mật.
+    format!("({} OR {} OR COALESCE({alias}.source_type, '') IN ('hrm_contract', 'hrm_decision'))", one("doc_incoming", "'doc_incoming'", "si0"), one("doc_outgoing", "'doc_outgoing', 'doc_outgoing_signed'", "so0"))
 }
 /// Điều kiện danh sách (lớp 2): người liên quan; người có `esign.view_all` xem thêm mọi hồ sơ KHÔNG có nguồn mật.
 fn visible_sql(view_all: bool, uid: i64, alias: &str) -> (String, Vec<P>) {
@@ -291,6 +292,9 @@ impl EsignService {
     /// Nguồn của hồ sơ ký là văn bản đến/đi có độ mật khác `normal` (khớp `sourceSecret` của Node).
     /// Lỗi đọc CSDL → coi là mật (đóng lại, không mở ra).
     async fn source_secret(&self, d: &Value) -> bool {
+        if ["hrm_contract", "hrm_decision"].contains(&s_of(d, "source_type").as_str()) {
+            return true;
+        }
         let (Some(tbl), sid) = (secret_src_table(&s_of(d, "source_type")), i_of(d, "source_id")) else { return false };
         if sid <= 0 {
             return false;
@@ -956,6 +960,9 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
     if let (Some(t), Some(i)) = (&src_type, src_id) {
         if !core.entities.can_view(&u, t, i).await {
             return Err(fail(StatusCode::FORBIDDEN, "Bạn không có quyền xem mục nguồn"));
+        }
+        if (t == "hrm_contract" || t == "hrm_decision") && !crate::hrm::HrmService::can_manage(&u) {
+            return Err(fail(StatusCode::FORBIDDEN, "Chỉ cán bộ quản lý hồ sơ nhân sự được trình ký văn bản nhân sự"));
         }
         if t == "request" && !crate::requests::may_esign(&svc.db, i, u.id).await {
             return Err(fail(StatusCode::FORBIDDEN, "Chỉ người đề xuất hoặc người duyệt được trình ký tệp của đề xuất"));

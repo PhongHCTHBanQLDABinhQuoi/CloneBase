@@ -284,11 +284,11 @@ impl HrmService {
         }
         Ok(ch)
     }
-    async fn get_decision(&self, id: i64) -> R<Option<Value>> {
+    pub(super) async fn get_decision(&self, id: i64) -> R<Option<Value>> {
         self.row("SELECT * FROM hrm_decisions WHERE id = ? AND deleted_at IS NULL", &[json!(id)]).await
     }
     /// Áp dụng quyết định vào hồ sơ trong một giao dịch. Thông báo, nhật ký, sự kiện KHÔNG kèm hệ số lương.
-    async fn apply_decision(&self, ev: &Events, dec: &Value, actor: Option<i64>) -> R<Vec<String>> {
+    pub(super) async fn apply_decision(&self, ev: &Events, dec: &Value, actor: Option<i64>) -> R<Vec<String>> {
         let kind = vs(dec, "kind");
         let k = dec_kind(&kind).ok_or_else(|| bad("Loại quyết định không hợp lệ"))?;
         let ch = parse_json(dec["changes"].as_str(), json!({}));
@@ -479,7 +479,15 @@ impl HrmService {
         ev.emit("hrm.decision.applied", json!({ "id": id, "type": "hrm.decision", "title": k.label, "kind": kind, "user_id": uid, "effective_date": eff, "actor_id": actor }));
         Ok(log)
     }
-    async fn present_decision(&self, mut d: Value) -> R<Value> {
+    pub(super) async fn present_decision(&self, mut d: Value) -> R<Value> {
+        // Cột duyệt chưa dùng thì không trả ra.
+        if let Some(o) = d.as_object_mut() {
+            for k in ["approver_id", "submitted_at", "submitted_by", "approval_due", "approved_at", "approval_note", "approval_reminded_at"] {
+                if o.get(k).is_some_and(Value::is_null) {
+                    o.remove(k);
+                }
+            }
+        }
         let ch = parse_json(d["changes"].as_str(), json!({}));
         let mut names = Map::new();
         for (key, out, sql) in [
@@ -901,7 +909,7 @@ const DECISION_KINDS: &[Dk] = &[
     Dk { key: "thai_san", label: "Nghỉ thai sản", leave: Some("thai_san"), ..DK },
 ];
 const DEC_KEYS: &[&str] = &["tuyen_dung", "bo_nhiem", "dieu_dong", "nang_luong", "nang_luong_truoc_han", "tnvk", "khen_thuong", "ky_luat", "thoi_viec", "nghi_huu", "tam_hoan", "thai_san"];
-const DEC_STATUS: &[(&str, &str)] = &[("pending", "Chờ hiệu lực"), ("applied", "Đã áp dụng"), ("cancelled", "Đã hủy")];
+const DEC_STATUS: &[(&str, &str)] = &[("draft", "Chờ trình"), ("submitted", "Chờ duyệt"), ("pending", "Chờ hiệu lực"), ("applied", "Đã áp dụng"), ("cancelled", "Đã hủy")];
 const LEAVE_KINDS: &[(&str, &str)] = &[("thai_san", "Nghỉ thai sản"), ("om_dai", "Nghỉ ốm dài ngày"), ("khong_luong", "Nghỉ không lương"), ("tam_hoan", "Tạm hoãn hợp đồng"), ("khac", "Tạm nghỉ khác")];
 const LEAVE_KEYS: &[&str] = &["thai_san", "om_dai", "khong_luong", "tam_hoan", "khac"];
 const LEAVE_STATUS: &[(&str, &str)] = &[("scheduled", "Sắp nghỉ"), ("on_leave", "Đang nghỉ"), ("returned", "Đã trở lại làm việc"), ("cancelled", "Đã hủy")];
@@ -1037,7 +1045,7 @@ pub(super) async fn dec_of_person(Extension(svc): Svc, AuthUser(u): AuthUser, Pa
     }
     ok(json!(rows))
 }
-async fn decision_of(svc: &HrmService, rid: &str) -> Result<Value, Response> {
+pub(super) async fn decision_of(svc: &HrmService, rid: &str) -> Result<Value, Response> {
     let id = id_param(rid)?;
     e(svc.get_decision(id).await)?.ok_or_else(|| into_resp(not_found("Không tìm thấy quyết định")))
 }
@@ -1068,25 +1076,27 @@ pub(super) async fn dec_create(State(st): St, Extension(svc): Svc, AuthUser(u): 
     let owner = e(svc.user_row(uid).await)?.ok_or_else(|| into_resp(not_found("Không tìm thấy nhân sự")))?;
     let ch = e(svc.normalize_decision(&merged).await)?;
     let t = now_str();
-    data.extend([("changes", json!(ch.to_string())), ("status", json!("pending")), ("created_by", json!(u.id)), ("created_at", json!(t)), ("updated_at", json!(t))]);
+    // Bật duyệt quyết định thì lập mới ở "Chờ trình"; chỉ "Chờ hiệu lực" (đã duyệt) mới được áp dụng.
+    let needs_approval = svc.approval_cfg().await.0;
+    data.extend([("changes", json!(ch.to_string())), ("status", json!(if needs_approval { "draft" } else { "pending" })), ("created_by", json!(u.id)), ("created_at", json!(t)), ("updated_at", json!(t))]);
     let id = e(svc.insert_row("hrm_decisions", &data).await)?;
     e(svc.attach_own(u.id, &file_ids(&body), "hrm_decision", id).await)?;
     let (no, eff) = (vs(&merged, "decision_no"), vs(&merged, "effective_date"));
     let label = dec_kind(&vs(&merged, "kind")).map_or("", |k| k.label);
     svc.audit(Some(u.id), "hrm.decision.create", "hrm_decision", Some(id), &format!("Lập quyết định {} cho {}{}, hiệu lực {}", label.to_lowercase(), vs(&owner, "full_name"), if no.is_empty() { String::new() } else { format!(" (số {no})") }, fmt_d_vn(&eff)), None).await;
     let mut log = Value::Null;
-    if eff <= today_str() && body.get("apply_now") != Some(&json!(false)) {
+    if !needs_approval && eff <= today_str() && body.get("apply_now") != Some(&json!(false)) {
         let dec = e(svc.get_decision(id).await)?.ok_or_else(|| into_resp(not_found("Không tìm thấy quyết định")))?;
         log = json!(e(svc.apply_decision(&st.events, &dec, Some(u.id)).await)?);
     }
-    ok(json!({ "id": id, "applied": !log.is_null(), "log": log }))
+    ok(json!({ "id": id, "applied": !log.is_null(), "log": log, "needs_approval": needs_approval }))
 }
 pub(super) async fn dec_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(rid): Path<String>, Json(body): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need_manage(&u)?;
     let dec = decision_of(&svc, &rid).await?;
-    if vs(&dec, "status") != "pending" {
-        return Err(bad_r("Chỉ sửa được quyết định chưa có hiệu lực"));
+    if !["draft", "pending"].contains(&vs(&dec, "status").as_str()) {
+        return Err(bad_r("Chỉ sửa được quyết định chưa có hiệu lực và không đang chờ duyệt"));
     }
     let mut merged = dec.as_object().cloned().unwrap_or_default();
     merged.insert("changes".into(), parse_json(dec["changes"].as_str(), json!({})));
@@ -1101,6 +1111,10 @@ pub(super) async fn dec_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: He
     data.push(("changes", json!(ch.to_string())));
     let id = vi(&dec, "id").unwrap_or(0);
     e(svc.update_row("hrm_decisions", id, &data).await)?;
+    // Sửa nội dung sau khi duyệt thì phải trình lại.
+    if svc.approval_cfg().await.0 {
+        e(svc.exec("UPDATE hrm_decisions SET status = 'draft', approved_at = NULL WHERE id = ? AND status = 'pending'", &[json!(id)]).await)?;
+    }
     svc.audit(Some(u.id), "hrm.decision.update", "hrm_decision", Some(id), &format!("Sửa quyết định #{id}"), None).await;
     ok(json!({ "ok": true }))
 }
@@ -1125,13 +1139,13 @@ pub(super) async fn dec_cancel(Extension(svc): Svc, AuthUser(u): AuthUser, h: He
     need_manage(&u)?;
     let dec = decision_of(&svc, &rid).await?;
     let refuse = "Chỉ hủy được quyết định chưa có hiệu lực. Quyết định đã áp dụng: lập quyết định khác để điều chỉnh.";
-    if vs(&dec, "status") != "pending" {
+    if !["draft", "submitted", "pending"].contains(&vs(&dec, "status").as_str()) {
         return Err(bad_r(refuse));
     }
     let reason = body.get("reason").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty() && s.chars().count() <= 2000).ok_or_else(|| bad_r("Lý do hủy là bắt buộc (tối đa 2000 ký tự)"))?;
     let id = vi(&dec, "id").unwrap_or(0);
     let t = now_str();
-    if e(svc.exec("UPDATE hrm_decisions SET status = 'cancelled', cancelled_at = ?, cancel_reason = ?, updated_at = ? WHERE id = ? AND status = 'pending'", &[json!(t), json!(reason), json!(t), json!(id)]).await)? == 0 {
+    if e(svc.exec("UPDATE hrm_decisions SET status = 'cancelled', cancelled_at = ?, cancel_reason = ?, updated_at = ? WHERE id = ? AND status IN ('draft','submitted','pending')", &[json!(t), json!(reason), json!(t), json!(id)]).await)? == 0 {
         return Err(bad_r(refuse));
     }
     svc.audit(Some(u.id), "hrm.decision.cancel", "hrm_decision", Some(id), &format!("Hủy quyết định #{id}: {reason}"), None).await;

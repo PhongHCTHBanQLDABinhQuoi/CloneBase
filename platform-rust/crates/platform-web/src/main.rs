@@ -425,7 +425,7 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("kpi") { app = app.merge(kpi::routes_with(kpi_svc)); tracing::info!("phân hệ 'kpi' BẬT — /api/kpi/*"); }
     if cfg.is_ported("dashboard") { dashboard::start_digest(state.dashboard.clone()); app = app.merge(dashboard::routes()); tracing::info!("phân hệ 'dashboard' BẬT — /api/dashboard/*"); }
     if cfg.is_ported("portal") { app = app.merge(portal::routes_with(portal_db)); tracing::info!("phân hệ 'portal' BẬT — /api/portal/*"); }
-    if cfg.is_ported("onboarding") { app = app.merge(onboarding::routes()); tracing::info!("phân hệ 'onboarding' BẬT — /api/onboarding/*"); }
+    if cfg.is_ported("onboarding") { onboarding::start_scheduler(state.pg.clone()); app = app.merge(onboarding::routes()); tracing::info!("phân hệ 'onboarding' BẬT — /api/onboarding/*"); }
     if cfg.is_ported("training") { app = app.merge(training::routes_with(training_svc)); tracing::info!("phân hệ 'training' BẬT — /api/training/*"); }
     if cfg.is_ported("recruit") { app = app.merge(recruit::routes_with(recruit_svc)); tracing::info!("phân hệ 'recruit' BẬT — /api/recruit/*"); }
     if cfg.is_ported("admin") { app = app.merge(admin::routes_with(state.clone())); tracing::info!("phân hệ 'admin' BẬT — /api/admin/*"); }

@@ -51,6 +51,8 @@
       </div>
     </StateView>
 
+    <QuestionImport v-if="canManage && quiz && !editing" :quiz-id="quiz.id" @imported="() => { load(); emit('changed'); }" />
+
     <template v-if="canManage" #footer>
       <template v-if="editing">
         <BaseButton variant="ghost" @click="editing = false">Quay lại</BaseButton>
@@ -66,6 +68,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { NCheckbox, NInput, NInputNumber, NSelect } from 'naive-ui';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import QuestionImport from './QuestionImport.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DetailDrawer from '@/components/ui/DetailDrawer.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';

@@ -15,11 +15,13 @@
 //!
 //! H3 (nhánh `module/hrm-h3`, 2026-12-14): `hrm/h3.rs` = danh mục, trường tùy chỉnh, vị trí việc làm, người phụ
 //! thuộc, đề xuất cập nhật, quy định tự cập nhật; `hrm/h4.rs` = giấy tờ, quyết định, tạm nghỉ, biến động nhân sự.
-//! VẪN rơi proxy Node: `templates` (sinh .docx), nhập Excel, mọi `?format=xlsx`, bàn giao nhân sự. Tác vụ hằng ngày
+//! VẪN rơi proxy Node: mọi `?format=xlsx`. Tác vụ hằng ngày
 //! (áp dụng quyết định 07:00, nhắc việc) do bộ lập lịch Node chạy.
 
 mod h3;
 mod h4;
+mod extra;
+mod handover;
 mod tpl;
 use h3::*;
 use h4::*;
@@ -1694,6 +1696,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/hrm/leaves/{rid}/cancel", post(leave_cancel))
         .route("/api/hrm/people/{uid}/leaves", get(leave_of_person).post(leave_create))
         .route("/api/hrm/reports/movement", get(movement))
+        .route("/api/hrm/handover/{uid}", get(handover::preview).post(handover::execute))
         // ── WAVE 8.4: mẫu công văn (sinh .docx) + nhập Excel ──────────────────────────────────
         .route("/api/hrm/templates", get(tpl_list).post(tpl_create))
         .route("/api/hrm/templates/variables", get(tpl_variables))
@@ -1703,7 +1706,8 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/hrm/import/template", get(import_template))
 }
 pub fn routes_with(svc: HrmService) -> Router<crate::AppState> {
-    routes().layer(Extension(svc))
+    extra::start_scheduler(svc.clone());
+    routes().merge(extra::routes()).layer(Extension(svc))
 }
 type Svc = Extension<HrmService>;
 

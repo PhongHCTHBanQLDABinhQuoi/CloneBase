@@ -36,7 +36,10 @@
       </button>
     </div>
 
-    <ProfileInfo v-if="tab === 'info'" />
+    <template v-if="tab === 'info'">
+      <ProfileInfo />
+      <MyCertificates />
+    </template>
     <ProfileNotify v-else-if="tab === 'email'" />
 
     <div v-else class="sec-stack">
@@ -201,6 +204,7 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
+import MyCertificates from './training/MyCertificates.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import StateView from '@/components/shared/StateView.vue';

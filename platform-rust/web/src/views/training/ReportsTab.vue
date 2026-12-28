@@ -42,7 +42,8 @@ const dir = useDirectoryStore();
 const { busy, run } = useAction();
 const BY = [
   { value: 'course', label: 'Theo khóa học' }, { value: 'department', label: 'Theo phòng' },
-  { value: 'person', label: 'Theo người' }, { value: 'detail', label: 'Chi tiết' }
+  { value: 'person', label: 'Theo người' }, { value: 'detail', label: 'Chi tiết' },
+  { value: 'ack', label: 'Xác nhận đã đọc quy chế theo phòng' }
 ];
 const SCOPE = { self: 'của cá nhân bạn', departments: 'theo phòng', all: 'toàn cơ quan' };
 const by = ref('course');
@@ -67,7 +68,7 @@ const { data, state, message, load } = useLoader(async () => {
   trunc.truncated = r.truncated;
   return r.data;
 }, { isEmpty: (d) => !d?.rows?.length });
-const rows = computed(() => (data.value?.rows || []).map((r, i) => ({ ...r, _key: r.id ?? `n${i}` })));
+const rows = computed(() => (data.value?.rows || []).map((r, i) => ({ ...r, _key: r.id ?? (r.course_id ? `${r.course_id}-${r.department_id}` : `n${i}`) })));
 
 const agg = [
   { key: 'enrolled', label: 'Ghi danh', width: 100, align: 'right' },
@@ -85,6 +86,13 @@ const HEAD = {
 };
 const cols = computed(() => {
   const b = data.value?.by || 'course';
+  if (b === 'ack') {
+    return [
+      { key: 'title', label: 'Quy chế, tài liệu', minWidth: 240 }, { key: 'name', label: 'Phòng', width: 200 },
+      { key: 'enrolled', label: 'Được giao', width: 100, align: 'right' }, { key: 'acked', label: 'Đã xác nhận', width: 110, align: 'right' },
+      { key: 'not_acked', label: 'Chưa xác nhận', width: 120, align: 'right' }, { key: 'rate', label: 'Tỷ lệ', width: 90, align: 'right' }
+    ];
+  }
   if (b !== 'detail') return [...HEAD[b], ...agg];
   return [
     { key: 'full_name', label: 'Họ và tên', minWidth: 160 }, { key: 'department_name', label: 'Phòng', width: 150 },

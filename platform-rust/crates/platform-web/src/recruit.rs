@@ -397,6 +397,65 @@ pub(crate) struct Access {
     pub all_sheets: bool,
     pub score: bool,
 }
+/// Thay họ tên ứng viên bằng mã trong một kết quả JSON (chấm điểm ẩn danh). Đối tượng có `id`/`candidate_id`
+/// khớp được gắn đúng mã kể cả khi trùng tên; chuỗi tự do chứa tên chỉ còn “Thí sinh”.
+pub(crate) fn mask_names(v: &mut Value, names: &[(i64, String)]) {
+    match v {
+        Value::Object(o) => {
+            let id = o.get("candidate_id").or_else(|| o.get("id")).and_then(Value::as_i64);
+            if let Some((id, name)) = names.iter().find(|(i, n)| Some(*i) == id && o.get("full_name").and_then(Value::as_str) == Some(n)) {
+                let _ = name;
+                o.insert("full_name".into(), json!(format!("Thí sinh {id:04}")));
+                for k in ["birth_date", "gender", "address", "school", "major", "qualification", "note", "phone", "email", "cccd"] {
+                    if o.contains_key(k) {
+                        o.insert(k.into(), Value::Null);
+                    }
+                }
+            }
+            o.values_mut().for_each(|x| mask_names(x, names));
+        }
+        Value::Array(a) => a.iter_mut().for_each(|x| mask_names(x, names)),
+        Value::String(s) => {
+            for (_, n) in names.iter().filter(|(_, n)| !n.is_empty()) {
+                if s.contains(n.as_str()) {
+                    *s = s.replace(n.as_str(), "Thí sinh");
+                }
+            }
+        }
+        _ => {}
+    }
+}
+impl RecruitService {
+    /// Danh sách (mã, họ tên) phải che với người này: đợt bật chấm ẩn danh, người xem không quản lý hồ sơ,
+    /// và còn vòng chấm phiếu chưa chốt.
+    pub(crate) async fn hidden_names(&self, u: &User, cid: i64) -> Option<Vec<(i64, String)>> {
+        if self.has_manage(u) {
+            return None;
+        }
+        let open = count(&self.db, "SELECT 1 FROM rc_campaigns k WHERE k.id = ? AND k.anonymous_scoring = 1 AND EXISTS (SELECT 1 FROM rc_rounds r WHERE r.campaign_id = k.id AND r.deleted_at IS NULL AND r.scoring = 'sheet' AND r.locked_at IS NULL)", &[P::I(cid)]).await;
+        if open == 0 {
+            return None;
+        }
+        Some(all(&self.db, "SELECT id, full_name FROM rc_candidates WHERE campaign_id = ?", &[P::I(cid)]).await.iter().map(|r| (r["id"].as_i64().unwrap_or(0), r["full_name"].as_str().unwrap_or("").to_string())).collect())
+    }
+    pub(crate) async fn masked(&self, u: &User, cid: i64, mut v: Value) -> Value {
+        if let Some(n) = self.hidden_names(u, cid).await {
+            mask_names(&mut v, &n);
+        }
+        v
+    }
+}
+/// Cột chốt vòng / chấm ẩn danh chưa dùng thì không xuất hiện trong phản hồi (giữ hình dạng cũ).
+pub(crate) fn without_unused(mut v: Value) -> Value {
+    if let Some(o) = v.as_object_mut() {
+        for k in ["locked_at", "locked_by", "anonymous_scoring"] {
+            if o.get(k).is_some_and(|x| x.is_null() || x.as_i64() == Some(0)) {
+                o.remove(k);
+            }
+        }
+    }
+    v
+}
 impl Access {
     pub fn json(&self) -> Value {
         json!({ "role": self.role, "view": self.view, "config": self.config, "candidates": self.candidates, "manageCandidates": self.manage_candidates,
@@ -521,7 +580,7 @@ impl RecruitService {
 
     // ── đọc ──
     async fn row(&self, table: &str, id: i64) -> Option<Value> {
-        one(&self.db, &format!("SELECT * FROM {table} WHERE id = ? AND deleted_at IS NULL"), &[P::I(id)]).await
+        one(&self.db, &format!("SELECT * FROM {table} WHERE id = ? AND deleted_at IS NULL"), &[P::I(id)]).await.map(without_unused)
     }
     pub(crate) async fn plan(&self, id: i64) -> Option<Value> {
         self.row("rc_plans", id).await
@@ -536,7 +595,7 @@ impl RecruitService {
         self.row("rc_rounds", id).await
     }
     pub(crate) async fn rounds(&self, cid: i64) -> Vec<Value> {
-        all(&self.db, "SELECT * FROM rc_rounds WHERE campaign_id = ? AND deleted_at IS NULL ORDER BY seq, id", &[P::I(cid)]).await
+        all(&self.db, "SELECT * FROM rc_rounds WHERE campaign_id = ? AND deleted_at IS NULL ORDER BY seq, id", &[P::I(cid)]).await.into_iter().map(without_unused).collect()
     }
     pub(crate) async fn criteria(&self, rid: i64) -> Vec<Value> {
         all(&self.db, "SELECT * FROM rc_criteria WHERE round_id = ? AND deleted_at IS NULL ORDER BY sort_order, id", &[P::I(rid)]).await
@@ -866,7 +925,8 @@ impl EntityAccess for Entity {
         let Some(c) = self.campaign_of(id).await else { return false };
         let a = self.svc.access(u, vi(&c, "id")).await;
         match self.kind {
-            Kind::Candidate => a.candidates,
+            // Tệp hồ sơ lộ danh tính: chặn khi đang chấm ẩn danh.
+            Kind::Candidate => a.candidates && self.svc.hidden_names(u, vi(&c, "id")).await.is_none(),
             _ => a.view,
         }
     }
@@ -930,6 +990,7 @@ pub fn routes_with(svc: RecruitService) -> Router<crate::AppState> {
         .route("/api/recruit/campaigns/{id}/rounds/{rid}/scores", get(c::round_scores))
         .route("/api/recruit/campaigns/{id}/rounds/{rid}/aggregate", post(c::aggregate))
         .route("/api/recruit/campaigns/{id}/rounds/{rid}/advance", post(c::advance))
+        .route("/api/recruit/campaigns/{id}/rounds/{rid}/lock", post(c::lock_round))
         .route("/api/recruit/campaigns/{id}/candidates", get(c::list_candidates).post(c::create_candidate))
         .route("/api/recruit/campaigns/{id}/import-template", get(c::import_template))
         .route("/api/recruit/campaigns/{id}/import", post(c::import).layer(DefaultBodyLimit::max(6 * 1024 * 1024)))
@@ -957,6 +1018,17 @@ pub fn routes_with(svc: RecruitService) -> Router<crate::AppState> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cham_an_danh_che_ho_ten() {
+        let names = vec![(5, "Người Mẫu".to_string()), (6, "Người Mẫu".to_string())];
+        let mut v = json!({ "rows": [{ "id": 6, "full_name": "Người Mẫu", "school": "Trường X" }], "log": "nộp phiếu cho Người Mẫu", "graders": [{ "id": 5, "full_name": "Giám khảo" }] });
+        mask_names(&mut v, &names);
+        assert_eq!(v["rows"][0]["full_name"], "Thí sinh 0006", "trùng tên vẫn đúng mã");
+        assert!(v["rows"][0]["school"].is_null());
+        assert_eq!(v["log"], "nộp phiếu cho Thí sinh");
+        assert_eq!(v["graders"][0]["full_name"], "Giám khảo", "người chấm không bị đổi tên");
+    }
 
     fn user(id: i64, perms: &[&str]) -> User {
         User { id, username: format!("u{id}"), perms: perms.iter().map(|p| p.to_string()).collect(), is_admin: perms.contains(&"*"), department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] }

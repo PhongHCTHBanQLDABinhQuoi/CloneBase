@@ -6,6 +6,8 @@
 ## Trạng thái gói 8 (admin 14 · automation 7), cập nhật 25/12/2026
 
 "Xong" = đủ 6 điều kiện của `giao-viec-base-lark/00-LUAT-CHUNG.md`. Tuyến chỉ có ở Rust thì không có ca đối chiếu Node.
+
+Kiểm ngày 28/12/2026 11:20: Rust 26 + 350 đạt (1 bỏ qua), `npm run build` sạch, chạy thử API 48/48 trên bản mẫu. Đối chiếu Node (`ra-check`): hrm 14/14; onboarding 30/33, recruit 45/52, training 37/46 — các ca hỏng trùng từng ca với bản dựng không có sửa của gói 3 (lỗi sẵn có, chưa sửa). Hợp đồng qua cổng: onboarding 42/0; bộ hrm 1 đạt 2 lỗi, bộ training và recruit-training dừng giữa chừng — bản nền cũng y hệt. `gate-contract.mjs` dùng cổng cố định 8391/8392 và cần `PORTED_MODULES` trong tệp môi trường, nhiều worktree chạy cùng lúc sẽ đụng nhau.
 "Một phần" = còn thiếu điều nêu ở cột ghi chú.
 
 | # | Mục | Trạng thái | Ghi chú |
@@ -33,6 +35,47 @@
 | T7 | Nhật ký từng bước, chạy lại từng bước | Xong | |
 
 Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận dự họp ngay trong tin) **chưa làm**; mới có thẻ xác nhận từ Tự động hóa.
+
+## Trạng thái gói 3 (hrm 9 · onboarding 9 · recruit 9 · training 7), cập nhật 28/12/2026 10:40
+
+34 mục: 19 xong · 5 một phần · 10 chưa làm. Tuyến chỉ có ở Rust thì không có ca đối chiếu Node.
+
+| Phân hệ | Mục | Trạng thái |
+|---|---|---|
+| `hrm` | **Bàn giao nhân sự** khi thôi việc / điều động: danh sách việc, tệp, quyền cần chuyển sang người kế nhiệm | Xong |
+| `hrm` | **Gửi hợp đồng / quyết định qua thư điện tử** và **trình ký số** ngay từ hồ sơ | Một phần: thư báo có văn bản (không đính kèm tệp vì hàng đợi thư chưa hỗ trợ); trình ký từ tệp PDF đã đính kèm (.docx phải xuất PDF trước) |
+| `hrm` | **Chính sách bảo hiểm, phúc lợi** gán theo nhân sự | Chưa làm: ngoài phạm vi giai đoạn này (ghi ngay trong dòng) |
+| `hrm` | **Duyệt quyết định theo luồng + SLA** (hiện chỉ lập rồi áp dụng) | Xong: một cấp duyệt, hạn duyệt và nhắc quá hạn; mặc định tắt |
+| `hrm` | **Gợi ý mã nhân viên** khi tạo hồ sơ mới | Xong |
+| `hrm` | **Quản lý vi phạm nội quy lao động** (nhóm quy định, lập biên bản vi phạm) | Xong |
+| `hrm` | **Thành tựu – cống hiến** (đề cử, trao thưởng) | Chưa làm: ngoài phạm vi |
+| `hrm` | **Ứng dụng di động** xem hồ sơ, giấy tờ | Chưa làm: ngoài phạm vi |
+| `hrm` | **Luồng riêng đổi email nhân sự** (xác nhận hai bước) | Xong: có luồng mã xác nhận; màn sửa hồ sơ cũ vẫn sửa thẳng được |
+| `onboarding` | **Lịch chạy nhắc hết thử việc hằng ngày (07:30)** | Xong |
+| `onboarding` | Đồng bộ đầu mục theo **sự kiện** trạng thái công việc (thay vì đối soát khi mở trang) | Xong: đối soát chạy mỗi phút, không phải bộ nghe sự kiện |
+| `onboarding` | **Nhập Excel hàng loạt** hồ sơ hội nhập (khởi tạo nhiều quy trình một lần) | Xong |
+| `onboarding` | **Nhóm đầu mục theo mốc ngày công (T+1, T+3, T+7, T+30)** và theo phòng phối hợp | Một phần: đã gom theo mốc ngày; chưa gom theo phòng phối hợp |
+| `onboarding` | **Bàn giao khi nghỉ việc**: quét các công việc, đề xuất còn mở của người nghỉ và buộc chuyển người trước khi khóa tài khoản | Một phần: có màn quét và chuyển việc, mở từ quy trình nghỉ việc; chưa chặn khóa tài khoản khi còn việc mở |
+| `onboarding` | Trừ **ngày lễ** khi tính hạn đầu mục | Xong |
+| `onboarding` | Liên thông **Tuyển dụng → Hội nhập** tự khởi tạo quy trình cho người trúng tuyển | Xong |
+| `onboarding` | Nối **Đào tạo**: xác nhận đã đọc quy chế / bài kiểm tra tính vào hoàn tất hội nhập | Xong |
+| `onboarding` | Gắn móc **tìm kiếm chung, tóm tắt trang chủ, Cổng nhân viên** cho quy trình | Chưa làm: màn trang chủ / cổng nhân viên thuộc phiên w6 |
+| `recruit` | Chấm ẩn danh theo mã ứng viên (che họ tên với người chấm cho tới khi khóa vòng) | Xong: khi đang ẩn danh, người chấm cũng không mở được tệp hồ sơ |
+| `recruit` | Khóa vòng bởi chủ tịch/thư ký rồi mới công bố bảng xếp hạng vòng | Xong: chốt rồi không mở lại |
+| `recruit` | Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" trong bảng theo vòng | Chưa làm |
+| `recruit` | Trình soạn mẫu thư tự động theo sự kiện (tự gửi khi đổi vòng, nhắc lịch…) | Chưa làm: tự gửi thư cho ứng viên theo sự kiện cần HCTH quyết |
+| `recruit` | Kho ứng viên tiềm năng dùng lại giữa các đợt | Chưa làm: trái hướng lưu giữ tối thiểu dữ liệu, chờ HCTH quyết |
+| `recruit` | Trang tuyển dụng công khai, nhận hồ sơ trực tuyến, đăng tin lên trang việc làm | Chưa làm: bỏ qua có chủ đích |
+| `recruit` | Đọc tự động hồ sơ, chấm hồ sơ bằng AI | Chưa làm: bỏ qua có chủ đích |
+| `recruit` | Nhắn tin ứng viên qua kênh nhắn tin ngoài, giới thiệu nội bộ, danh sách hạn chế | Chưa làm: bỏ qua có chủ đích |
+| `recruit` | Bộ kịch bản liên ứng dụng dựng sẵn (tuyển dụng → hội nhập → đề xuất → giao việc) | Một phần: chuỗi trúng tuyển → hội nhập → giao việc → khóa bắt buộc chạy tự động; kịch bản cấu hình trong Tự động hóa thuộc phiên w7 |
+| `training` | Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Một phần: tải và lưu vào hồ sơ được; chưa gửi kèm thư (hàng đợi thư không có tệp đính kèm) |
+| `training` | Xuất Excel **bằng Rust** (hiện mọi `format=xlsx` đều chuyển tiếp sang Node) | Xong |
+| `training` | **Lộ trình học bắt buộc theo vị trí việc làm** — tự gán bộ khóa cho người mới khi hội nhập xong | Xong: ghi danh khi quy trình hội nhập hoàn thành |
+| `training` | **Huy hiệu/chứng nhận hiển thị trên hồ sơ cá nhân** (Certificate Badge) | Xong |
+| `training` | Thống kê **tỷ lệ xác nhận quy chế theo phòng** thành báo cáo riêng | Xong |
+| `training` | Nhập Excel hàng loạt câu hỏi vào ngân hàng | Xong |
+| `training` | Nhận xét/đánh giá khóa học của học viên sau khi hoàn thành | Xong |
 
 ## Tóm tắt số lượng
 

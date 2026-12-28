@@ -43,7 +43,7 @@
         </span>
       </div>
       <p class="faint" style="font-size: 12px; margin: 4px 0 8px">
-        Có thể đổi người phụ trách từng đầu mục trước khi khởi tạo. Hạn tính theo ngày làm việc (trừ thứ Bảy, Chủ nhật).
+        Có thể đổi người phụ trách từng đầu mục trước khi khởi tạo. Hạn tính theo ngày làm việc (trừ thứ Bảy, Chủ nhật, ngày lễ).
       </p>
       <ul class="ob-preview">
         <li v-for="it in preview.items" :key="it.template_item_id">
@@ -55,8 +55,8 @@
           <UserSelect
             v-else
             class="ob-preview-owner"
-            :model-value="owners[it.template_item_id] === undefined ? it.owner_id : owners[it.template_item_id]"
-            :clearable="!it.owner_id"
+            :model-value="owners[it.template_item_id] === undefined ? it.owner_id : (owners[it.template_item_id] || null)"
+            clearable
             placeholder="Chưa xác định"
             @update:model-value="(v) => setOwner(it.template_item_id, v)"
           />
@@ -137,10 +137,9 @@ async function loadPreview() {
     if (my === seq) previewing.value = false;
   }
 }
-// Máy chủ bỏ qua giá trị rỗng (giữ người mặc định), nên xóa lựa chọn = quay về mặc định.
+// Xóa lựa chọn = 0: máy chủ để đầu mục chưa giao thay vì lấy người mặc định.
 function setOwner(key, v) {
-  if (v) owners.value[key] = v;
-  else delete owners.value[key];
+  owners.value[key] = v || 0;
 }
 function close() { if (!saving.value) emit('close'); }
 async function submit() {
@@ -149,7 +148,7 @@ async function submit() {
   for (const it of preview.value.items) {
     if (SELF_KINDS.includes(it.item_kind)) continue;
     const v = owners.value[it.template_item_id];
-    if (v && v !== it.owner_id) changed[it.template_item_id] = v;
+    if (v !== undefined && v !== (it.owner_id || 0)) changed[it.template_item_id] = v;
   }
   saving.value = true;
   try {

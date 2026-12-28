@@ -68,6 +68,9 @@ fn stage_open(c: &Value) -> R<()> {
     }
     Ok(())
 }
+fn without_all(rows: Vec<Value>) -> Vec<Value> {
+    rows.into_iter().map(crate::recruit::without_unused).collect()
+}
 fn body_or_empty(b: Option<Json<Value>>) -> Value {
     b.map_or(json!({}), |b| b.0)
 }
@@ -125,7 +128,7 @@ pub(super) async fn list_campaigns(Extension(svc): Svc, AuthUser(u): AuthUser, Q
         cond.push("(k.title LIKE ? OR k.code LIKE ?)".into());
         ps.extend([s(format!("%{x}%")), s(format!("%{x}%"))]);
     }
-    ok(json!(all(&svc.db, &format!("SELECT k.*, p.title AS plan_title, (SELECT COUNT(*) FROM rc_campaign_positions x WHERE x.campaign_id = k.id AND x.deleted_at IS NULL) AS position_count, (SELECT COALESCE(SUM(quota),0) FROM rc_campaign_positions x WHERE x.campaign_id = k.id AND x.deleted_at IS NULL) AS quota, (SELECT COUNT(*) FROM rc_candidates x WHERE x.campaign_id = k.id AND x.deleted_at IS NULL) AS candidate_count, (SELECT COUNT(*) FROM rc_candidates x WHERE x.campaign_id = k.id AND x.deleted_at IS NULL AND x.result = 'passed') AS passed_count, (SELECT role FROM rc_council c WHERE c.campaign_id = k.id AND c.user_id = ?) AS my_role FROM rc_campaigns k LEFT JOIN rc_plans p ON p.id = k.plan_id WHERE {} ORDER BY k.year DESC, k.id DESC LIMIT 500", cond.join(" AND ")), &ps).await))
+    ok(json!(without_all(all(&svc.db, &format!("SELECT k.*, p.title AS plan_title, (SELECT COUNT(*) FROM rc_campaign_positions x WHERE x.campaign_id = k.id AND x.deleted_at IS NULL) AS position_count, (SELECT COALESCE(SUM(quota),0) FROM rc_campaign_positions x WHERE x.campaign_id = k.id AND x.deleted_at IS NULL) AS quota, (SELECT COUNT(*) FROM rc_candidates x WHERE x.campaign_id = k.id AND x.deleted_at IS NULL) AS candidate_count, (SELECT COUNT(*) FROM rc_candidates x WHERE x.campaign_id = k.id AND x.deleted_at IS NULL AND x.result = 'passed') AS passed_count, (SELECT role FROM rc_council c WHERE c.campaign_id = k.id AND c.user_id = ?) AS my_role FROM rc_campaigns k LEFT JOIN rc_plans p ON p.id = k.plan_id WHERE {} ORDER BY k.year DESC, k.id DESC LIMIT 500", cond.join(" AND ")), &ps).await)))
 }
 pub(super) async fn create_campaign(State(st): State<AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
@@ -258,6 +261,9 @@ pub(super) async fn update_campaign(State(st): State<AppState>, Extension(svc): 
     }
     d.set("updated_at", t());
     update(&svc.db, "rc_campaigns", id, &d.0).await?;
+    if let Some(anon) = b.get("anonymous_scoring").and_then(Value::as_bool) {
+        exec(&svc.db, "UPDATE rc_campaigns SET anonymous_scoring = ? WHERE id = ?", &[P::I(anon as i64), P::I(id)]).await?;
+    }
     svc.audit(u.id, "recruit.campaign.update", "rc_campaign", Some(id), &format!("Sửa đợt tuyển dụng: {}", vs(&c, "title"))).await;
     emit(&st, "recruit.campaign.updated", "rc_campaign", id, u.id);
     ok(json!({ "ok": true }))
@@ -532,6 +538,9 @@ pub(super) async fn set_criteria(Extension(svc): Svc, AuthUser(u): AuthUser, Pat
     guard_csrf(&h)?;
     let (_, cid) = config_campaign(&svc, &u, &id).await?;
     let rd = load_round(&svc, cid, pid(&r)?).await?;
+    if !vs(&rd, "locked_at").is_empty() {
+        return Err(bad("Vòng đã chốt điểm, không sửa tiêu chí"));
+    }
     let rid = vi(&rd, "id");
     let list = b["criteria"].as_array().ok_or_else(|| bad("Danh sách tiêu chí không hợp lệ"))?;
     if count(&svc.db, "SELECT COUNT(*) FROM rc_scores WHERE round_id = ? AND status = 'submitted'", &[P::I(rid)]).await > 0 {
@@ -644,7 +653,7 @@ pub(super) async fn list_candidates(Extension(svc): Svc, AuthUser(u): AuthUser, 
         items.push(v);
     }
     let rounds: Vec<Value> = svc.rounds(vi(&c, "id")).await.iter().map(|r| json!({ "id": r["id"], "seq": r["seq"], "name": r["name"], "scoring": r["scoring"], "max_score": r["max_score"], "pass_score": r["pass_score"], "is_final": r["is_final"] })).collect();
-    ok(json!({ "rounds": rounds, "positions": svc.positions_of(vi(&c, "id")).await, "items": items }))
+    ok(svc.masked(&u, vi(&c, "id"), json!({ "rounds": rounds, "positions": svc.positions_of(vi(&c, "id")).await, "items": items })).await)
 }
 const CAND: &[Field] = &[
     ("cpos_id", T::Int(1, i64::MAX), true, "Vị trí dự tuyển"), ("full_name", T::Str(120), true, "Họ và tên"), ("birth_date", T::Date, false, "Ngày sinh"),
@@ -1021,7 +1030,7 @@ pub(super) async fn get_candidate(Extension(svc): Svc, AuthUser(u): AuthUser, Pa
         Some(h) => json!(one(&svc.db, "SELECT id, username, full_name FROM users WHERE id = ?", &[P::I(h)]).await),
         None => Value::Null,
     };
-    ok(out)
+    ok(svc.masked(&u, vi(&c, "id"), out).await)
 }
 pub(super) async fn update_candidate(State(st): State<AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
@@ -1162,15 +1171,15 @@ pub(super) async fn get_sheet(Extension(svc): Svc, AuthUser(u): AuthUser, Path((
         return Err(bad("Vòng này không chấm bằng phiếu"));
     }
     let sheet = my_sheet(&svc, vi(&x, "id"), vi(&rd, "id"), u.id).await;
-    let can = a.score && SCORING_OPEN.contains(&vs(&c, "status").as_str()) && vs(&x, "status") == "active" && vi(&x, "round_seq") >= vi(&rd, "seq") && sheet.as_ref().is_none_or(|s| vs(s, "status") != "submitted");
+    let can = a.score && vs(&rd, "locked_at").is_empty() && SCORING_OPEN.contains(&vs(&c, "status").as_str()) && vs(&x, "status") == "active" && vi(&x, "round_seq") >= vi(&rd, "seq") && sheet.as_ref().is_none_or(|s| vs(s, "status") != "submitted");
     let sheet = sheet.map(|mut sh| {
         sh["items"] = serde_json::from_str(&vs(&sh, "items")).unwrap_or(json!({}));
         sh
     });
-    ok(json!({
+    ok(svc.masked(&u, vi(&c, "id"), json!({
         "candidate": { "id": x["id"], "full_name": x["full_name"], "position_name": pos_label(&svc, vo(&x, "cpos_id")).await, "round_seq": x["round_seq"], "status": x["status"] },
         "criteria": svc.criteria(vi(&rd, "id")).await, "round": rd, "sheet": sheet, "can_score": can,
-    }))
+    })).await)
 }
 pub(super) async fn put_sheet(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, r)): Ids, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
@@ -1186,6 +1195,9 @@ pub(super) async fn put_sheet(Extension(svc): Svc, AuthUser(u): AuthUser, Path((
     let rid = vi(&rd, "id");
     if vs(&rd, "scoring") != "sheet" {
         return Err(bad("Vòng này không chấm bằng phiếu"));
+    }
+    if !vs(&rd, "locked_at").is_empty() {
+        return Err(bad("Vòng đã chốt điểm, không chấm hoặc sửa phiếu được nữa"));
     }
     if vs(&x, "status") != "active" || vi(&x, "round_seq") < vi(&rd, "seq") {
         return Err(bad("Ứng viên không ở vòng này"));
@@ -1237,6 +1249,9 @@ pub(super) async fn reopen_score(Extension(svc): Svc, AuthUser(u): AuthUser, Pat
         return Err(bad("Đợt tuyển dụng không ở giai đoạn chấm điểm"));
     }
     let (cid, cand) = (vi(&c, "id"), vi(&x, "id"));
+    if count(&svc.db, "SELECT 1 FROM rc_rounds WHERE id = ? AND locked_at IS NOT NULL", &[P::I(vi(&sh, "round_id"))]).await > 0 {
+        return Err(bad("Vòng đã chốt điểm, không trả lại phiếu được"));
+    }
     update(&svc.db, "rc_scores", vi(&sh, "id"), &[("status", s("draft")), ("submitted_at", P::N), ("updated_at", t())]).await?;
     svc.notify(&[vi(&sh, "grader_id")], "recruit.score", &format!("Phiếu chấm được trả lại để chấm lại, đợt {}", vs(&c, "title")), None, "/recruit/scoring", "rc_campaign", cid, u.id, false).await;
     svc.hist(Some(cid), Some(cand), u.id, "reopen", "trả lại phiếu chấm để sửa").await;
@@ -1245,11 +1260,12 @@ pub(super) async fn reopen_score(Extension(svc): Svc, AuthUser(u): AuthUser, Pat
 }
 pub(super) async fn round_scores(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, r)): Ids) -> Out {
     let (c, a) = load_campaign(&svc, &u, &id).await?;
-    if !a.all_sheets {
-        return Err(forbidden("Chỉ Chủ tịch, Phó Chủ tịch, thư ký hội đồng và người quản lý tuyển dụng xem bảng tổng hợp phiếu chấm"));
-    }
     let cid = vi(&c, "id");
     let rd = load_round(&svc, cid, pid(&r)?).await?;
+    // Đã chốt vòng thì xếp hạng công bố cho cả hội đồng.
+    if !(a.all_sheets || (a.score && !vs(&rd, "locked_at").is_empty())) {
+        return Err(forbidden("Chỉ Chủ tịch, Phó Chủ tịch, thư ký hội đồng và người quản lý tuyển dụng xem bảng tổng hợp phiếu chấm khi vòng chưa chốt"));
+    }
     let (rid, seq) = (vi(&rd, "id"), vi(&rd, "seq"));
     let cands = all(&svc.db, "SELECT id, full_name, cpos_id, status, round_seq FROM rc_candidates WHERE campaign_id = ? AND deleted_at IS NULL AND round_seq >= ? AND (status = 'active' OR rejected_round >= ?) ORDER BY full_name", &[P::I(cid), P::I(seq), P::I(seq)]).await;
     let sheets = all(&svc.db, "SELECT s.id, s.candidate_id, s.grader_id, s.total, s.status, s.submitted_at, u.full_name AS grader_name FROM rc_scores s LEFT JOIN users u ON u.id = s.grader_id WHERE s.round_id = ? ORDER BY u.full_name", &[P::I(rid)]).await;
@@ -1267,7 +1283,34 @@ pub(super) async fn round_scores(Extension(svc): Svc, AuthUser(u): AuthUser, Pat
         x["result"] = json!(svc.result_of(id, rid).await);
         rows.push(x);
     }
-    ok(json!({ "round": rd, "graders": graders, "rows": rows }))
+    ok(svc.masked(&u, cid, json!({ "round": rd, "graders": graders, "rows": rows })).await)
+}
+/// Chủ tịch hoặc thư ký chốt điểm một vòng chấm phiếu: khóa phiếu, mở xếp hạng cho hội đồng, bỏ ẩn danh.
+pub(super) async fn lock_round(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, r)): Ids, h: HeaderMap) -> Out {
+    guard_csrf(&h)?;
+    let (c, a) = load_campaign(&svc, &u, &id).await?;
+    if !(a.secretary || a.role.as_deref() == Some("chair")) {
+        return Err(forbidden("Chỉ Chủ tịch, thư ký hội đồng hoặc người quản lý tuyển dụng được chốt vòng"));
+    }
+    stage_open(&c)?;
+    let cid = vi(&c, "id");
+    let rd = load_round(&svc, cid, pid(&r)?).await?;
+    let rid = vi(&rd, "id");
+    if vs(&rd, "scoring") != "sheet" {
+        return Err(bad("Vòng này không chấm bằng phiếu"));
+    }
+    if count(&svc.db, "SELECT 1 FROM rc_scores WHERE round_id = ? AND status = 'submitted'", &[P::I(rid)]).await == 0 {
+        return Err(bad("Chưa có phiếu chấm nào được nộp"));
+    }
+    if count(&svc.db, "SELECT 1 FROM rc_scores WHERE round_id = ? AND status = 'draft'", &[P::I(rid)]).await > 0 {
+        return Err(bad("Còn phiếu đang chấm dở; người chấm cần nộp trước khi chốt"));
+    }
+    if exec(&svc.db, "UPDATE rc_rounds SET locked_at = ?, locked_by = ? WHERE id = ? AND locked_at IS NULL", &[t(), P::I(u.id), P::I(rid)]).await? == 0 {
+        return Err(bad("Vòng đã chốt"));
+    }
+    svc.hist(Some(cid), None, u.id, "lock", &format!("chốt điểm {}", vs(&rd, "name"))).await;
+    svc.audit(u.id, "recruit.round.lock", "rc_campaign", Some(cid), &format!("Chốt điểm {} của đợt {}", vs(&rd, "name"), vs(&c, "title"))).await;
+    ok(json!({ "ok": true }))
 }
 pub(super) async fn aggregate(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, r)): Ids, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
@@ -1321,7 +1364,7 @@ pub(super) async fn list_schedules(Extension(svc): Svc, AuthUser(u): AuthUser, P
     for sc in all(&svc.db, "SELECT * FROM rc_schedules WHERE campaign_id = ? AND deleted_at IS NULL ORDER BY start_at, id", &[P::I(vi(&c, "id"))]).await {
         out.push(sched_detail(&svc, &sc).await);
     }
-    ok(json!(out))
+    ok(svc.masked(&u, vi(&c, "id"), json!(out)).await)
 }
 const SCHED: &[Field] = &[
     ("round_id", T::Int(0, i64::MAX), false, "Vòng"), ("title", T::Str(300), true, "Nội dung"), ("start_at", T::DateTime, true, "Bắt đầu"),
@@ -1407,8 +1450,8 @@ async fn load_sched(svc: &RecruitService, u: &User, id: &str) -> R<(Value, Value
     Ok((sc, c, a))
 }
 pub(super) async fn get_schedule(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
-    let (sc, _, _) = load_sched(&svc, &u, &id).await?;
-    ok(sched_detail(&svc, &sc).await)
+    let (sc, c, _) = load_sched(&svc, &u, &id).await?;
+    ok(svc.masked(&u, vi(&c, "id"), sched_detail(&svc, &sc).await).await)
 }
 pub(super) async fn update_schedule(State(st): State<AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
@@ -1500,7 +1543,16 @@ pub(super) async fn invite(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id):
 }
 pub(super) async fn my_scoring(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     let done = all(&svc.db, "SELECT s.id, s.candidate_id, s.round_id, s.total, s.status, s.submitted_at, s.updated_at, x.full_name, r.name AS round_name, k.id AS campaign_id, k.title AS campaign_title FROM rc_scores s JOIN rc_candidates x ON x.id = s.candidate_id JOIN rc_rounds r ON r.id = s.round_id JOIN rc_campaigns k ON k.id = x.campaign_id WHERE s.grader_id = ? AND k.deleted_at IS NULL AND EXISTS (SELECT 1 FROM rc_council c WHERE c.campaign_id = k.id AND c.user_id = s.grader_id) ORDER BY s.updated_at DESC LIMIT 300", &[P::I(u.id)]).await;
-    ok(json!({ "pending": svc.pending_sheets(u.id, 200).await, "sheets": done }))
+    let mut out = json!({ "pending": svc.pending_sheets(u.id, 200).await, "sheets": done });
+    for key in ["pending", "sheets"] {
+        for row in out[key].as_array_mut().into_iter().flatten() {
+            let cid = vi(row, "campaign_id");
+            if let Some(names) = svc.hidden_names(&u, cid).await {
+                crate::recruit::mask_names(row, &names);
+            }
+        }
+    }
+    ok(out)
 }
 
 // ── XÁC ĐỊNH TRÚNG TUYỂN, THÔNG BÁO KẾT QUẢ ──
@@ -1545,7 +1597,7 @@ pub(super) async fn result(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id):
     let mut camp = c.clone();
     camp["method_label"] = json!(lookup(METHODS, &vs(&c, "method")));
     camp["status_label"] = json!(lookup(CAMPAIGN_STATUS, &vs(&c, "status")));
-    ok(json!({ "campaign": camp, "final_round": svc.final_round(cid).await, "rounds": rounds, "positions": positions, "council": svc.council(cid).await, "access": a.json(), "use_priority": use_priority, "priorities": prios }))
+    ok(svc.masked(&u, cid, json!({ "campaign": camp, "final_round": svc.final_round(cid).await, "rounds": rounds, "positions": positions, "council": svc.council(cid).await, "access": a.json(), "use_priority": use_priority, "priorities": prios })).await)
 }
 pub(super) async fn decide(State(st): State<AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
@@ -1645,6 +1697,7 @@ pub(super) async fn transfer_info(Extension(svc): Svc, AuthUser(u): AuthUser, Pa
         "suggested_username": suggest_username(&svc, &vs(&x, "full_name")).await,
         "department_id": pos.as_ref().map_or(Value::Null, |p| p["department_id"].clone()), "title": pos.as_ref().map_or(Value::Null, |p| p["position_name"].clone()),
         "staff_type": if vs(&c, "method") == "hdld" { "hdld" } else { "vien_chuc" }, "templates": templates_list(&svc).await,
+        "default_template_id": crate::onboarding::default_template_id(&svc.db, "onboard").await,
         "has_hrm": svc.table_exists("hrm_profiles").await, "can_create_account": u.can("admin.users.manage"),
         "existing": all(&svc.db, "SELECT id, username, full_name FROM users WHERE deleted_at IS NULL AND ((email IS NOT NULL AND lower(email) = lower(?)) OR full_name = ?) LIMIT 5", &[s(vs(&x, "email")), s(vs(&x, "full_name"))]).await,
     }))
@@ -1654,7 +1707,8 @@ fn temp_password() -> R<String> {
     getrandom::fill(&mut b).map_err(|_| bad("Không sinh được mật khẩu tạm"))?;
     Ok(format!("Bq@{:02x}{:02x}{:02x}{}", b[0], b[1], b[2], 10 + (u16::from_le_bytes([b[3], b[4]]) % 90)))
 }
-/// Kèm khởi tạo hội nhập (`onboarding_template_id`) thì chuyển nguyên yêu cầu sang Node, nơi có dịch vụ Hội nhập.
+/// Sau khi chuyển, khởi tạo quy trình hội nhập: `onboarding_template_id` > 0 dùng mẫu đó, `0` = không,
+/// không gửi = mẫu hội nhập mặc định ở cấu hình Hội nhập (nếu có và người làm có quyền quản lý hội nhập).
 pub(super) async fn transfer(State(st): State<AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, req: Request) -> Out {
     guard_csrf(req.headers())?;
     let (x, c, a) = load_candidate(&svc, &u, &id).await?;
@@ -1662,9 +1716,6 @@ pub(super) async fn transfer(State(st): State<AppState>, Extension(svc): Svc, Au
     let (parts, body) = req.into_parts();
     let bytes = axum::body::to_bytes(body, 64 * 1024).await.map_err(|_| bad("Dữ liệu không hợp lệ"))?;
     let b: Value = serde_json::from_slice(&bytes).map_err(|_| bad("Dữ liệu không hợp lệ"))?;
-    if vo(&b, "onboarding_template_id").is_some_and(|t| t != 0) {
-        return Ok(crate::proxy::proxy_handler(State(st), Request::from_parts(parts, Body::from(bytes))).await);
-    }
     if !["announced", "closed"].contains(&vs(&c, "status").as_str()) {
         return Err(bad("Chỉ chuyển người trúng tuyển sau khi đã thông báo kết quả"));
     }
@@ -1772,7 +1823,11 @@ pub(super) async fn transfer(State(st): State<AppState>, Extension(svc): Svc, Au
     svc.hist(Some(cid), Some(id), u.id, "transfer", &what).await;
     let account = created.as_ref().map_or_else(|| format!("liên kết tài khoản #{uid}"), |n| format!("tạo tài khoản {n}"));
     svc.audit(u.id, "recruit.transfer", "rc_candidate", Some(id), &format!("Chuyển người trúng tuyển #{id} thành nhân sự ({account})")).await;
-    ok(json!({ "user_id": uid, "username": created, "password": password, "profile": profile, "onboarding_id": null, "onboarding_note": null }))
+    let (onboarding_id, onboarding_note) = crate::onboarding::start_for_hire(&st, &u, uid, d.i("onboarding_template_id"), &joined).await;
+    if let Some(ob) = onboarding_id {
+        let _ = exec(&svc.db, "UPDATE rc_candidates SET onboarding_id = ? WHERE id = ?", &[P::I(ob), P::I(id)]).await;
+    }
+    ok(json!({ "user_id": uid, "username": created, "password": password, "profile": profile, "onboarding_id": onboarding_id, "onboarding_note": onboarding_note }))
 }
 
 #[cfg(test)]

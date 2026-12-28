@@ -97,7 +97,7 @@ async function load() {
     const d = await rc.get(`/api/recruit/candidates/${props.candidateId}/transfer`);
     Object.assign(form, {
       existing_user_id: d.can_create_account ? 0 : d.existing?.[0]?.id ?? null, username: d.suggested_username || '', department_id: d.department_id || null,
-      title: d.title || '', joined_at: rc.meta?.today || '', staff_type: d.staff_type, create_profile: !!d.has_hrm, onboarding_template_id: null
+      title: d.title || '', joined_at: rc.meta?.today || '', staff_type: d.staff_type, create_profile: !!d.has_hrm, onboarding_template_id: d.default_template_id || null
     });
     info.value = d;
   } catch (e) {

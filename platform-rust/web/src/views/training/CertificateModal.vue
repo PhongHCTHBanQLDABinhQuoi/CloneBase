@@ -20,13 +20,16 @@
     </StateView>
     <template #footer>
       <BaseButton variant="ghost" @click="$emit('close')">Đóng</BaseButton>
-      <BaseButton :disabled="!data" @click="print"><AppIcon name="printer" :size="15" /><span>In</span></BaseButton>
+      <BaseButton v-if="auth.hasPerm('hrm.manage')" variant="secondary" :disabled="!data || busy" @click="toProfile"><AppIcon name="folder" :size="15" /><span>Lưu vào hồ sơ</span></BaseButton>
+      <BaseButton variant="secondary" :disabled="!data" @click="print"><AppIcon name="printer" :size="15" /><span>In</span></BaseButton>
+      <BaseButton :disabled="!data || busy" @click="download"><AppIcon name="fileDown" :size="15" /><span>Tải PDF</span></BaseButton>
     </template>
   </BaseModal>
 </template>
 
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useAuthStore } from '@/stores/auth';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
@@ -39,6 +42,23 @@ import { useLoader } from './trainingShared';
 const props = defineProps({ enrollmentId: { type: Number, default: null } });
 defineEmits(['close']);
 const toast = useToastStore();
+const auth = useAuthStore();
+const busy = ref(false);
+async function act(fn) {
+  busy.value = true;
+  try {
+    await fn();
+  } catch (e) {
+    toast.push(e?.message || 'Thao tác không thành công', 'danger');
+  } finally {
+    busy.value = false;
+  }
+}
+const download = () => act(() => trainingApi.certificatePdf(props.enrollmentId, `chung-nhan-${data.value.certificate_no}.pdf`));
+const toProfile = () => act(async () => {
+  await trainingApi.certificateToProfile(props.enrollmentId);
+  toast.push('Đã lưu PDF vào tệp của hồ sơ nhân sự', 'ok');
+});
 const { data, state, message, load } = useLoader(() => trainingApi.certificate(props.enrollmentId));
 watch(() => props.enrollmentId, (id) => { if (id) load(); }, { immediate: true });
 
