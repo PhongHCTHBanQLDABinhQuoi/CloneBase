@@ -843,9 +843,9 @@ impl IpmService {
             sqlx::query("INSERT OR IGNORE INTO permissions (code, module, name) VALUES (?, 'ipm', ?)").bind(code).bind(name).execute(&self.db).await?;
         }
         for (code, name, desc) in [
-            ("ipm_manager", "Quản lý dự án đầu tư (Phòng QLCTXD)", "Phòng Quản lý công trình xây dựng: danh mục dự án, hồ sơ pháp lý, gói thầu, hợp đồng, nghiệm thu, bảo hành, tiến độ."),
-            ("ipm_finance", "Kế hoạch – Tài chính dự án (Phòng KH-TC)", "Phòng Kế hoạch – Tài chính: kế hoạch vốn, giải ngân, tạm ứng, thanh toán, bảo lãnh; số liệu chi trả bồi thường."),
-            ("gpmb_officer", "Cán bộ bồi thường, GPMB (Phòng BT&PTQĐ, các Tổ)", "Phòng Bồi thường và Phát triển quỹ đất, các Tổ nghiệp vụ Bồi thường, Tổ Pháp chế: hồ sơ hộ dân, tiến trình, phương án, chi trả, bàn giao mặt bằng."),
+            ("ipm_manager", "Quản lý dự án đầu tư", "Danh mục dự án, hồ sơ pháp lý, gói thầu, hợp đồng, nghiệm thu, bảo hành, tiến độ."),
+            ("ipm_finance", "Kế hoạch – Tài chính dự án", "Kế hoạch vốn, giải ngân, tạm ứng, thanh toán, bảo lãnh; số liệu chi trả bồi thường."),
+            ("gpmb_officer", "Cán bộ bồi thường, giải phóng mặt bằng", "Hồ sơ hộ dân, tiến trình, phương án, chi trả, bàn giao mặt bằng."),
         ] {
             sqlx::query("INSERT INTO roles (code, name, description, is_system, created_at) VALUES (?, ?, ?, 0, ?) ON CONFLICT(code) DO NOTHING")
                 .bind(code).bind(name).bind(desc).bind(now_str()).execute(&self.db).await?;

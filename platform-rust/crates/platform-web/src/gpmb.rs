@@ -392,8 +392,8 @@ impl GpmbService {
         }
         // Vai trò nghiệp vụ (Node: migration 002_roles). KHÔNG gán cho `admin` — cấp quyền tường minh.
         for (code, name, desc) in [
-            ("gpmb_officer", "Cán bộ bồi thường, GPMB (Phòng BT&PTQĐ, các Tổ)", "Phòng Bồi thường và Phát triển quỹ đất, các Tổ nghiệp vụ Bồi thường, Tổ Pháp chế: hồ sơ hộ dân, tiến trình, phương án, chi trả, bàn giao mặt bằng."),
-            ("ipm_finance", "Kế hoạch – Tài chính dự án (Phòng KH-TC)", "Phòng Kế hoạch – Tài chính: kế hoạch vốn, giải ngân, tạm ứng, thanh toán, bảo lãnh; số liệu chi trả bồi thường."),
+            ("gpmb_officer", "Cán bộ bồi thường, giải phóng mặt bằng", "Hồ sơ hộ dân, tiến trình, phương án, chi trả, bàn giao mặt bằng."),
+            ("ipm_finance", "Kế hoạch – Tài chính dự án", "Kế hoạch vốn, giải ngân, tạm ứng, thanh toán, bảo lãnh; số liệu chi trả bồi thường."),
         ] {
             sqlx::query("INSERT INTO roles (code, name, description, is_system, created_at) VALUES (?, ?, ?, 0, ?) ON CONFLICT(code) DO NOTHING")
                 .bind(code).bind(name).bind(desc).bind(now_str()).execute(&self.db).await?;
