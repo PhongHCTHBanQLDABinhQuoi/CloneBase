@@ -67,9 +67,18 @@ ca sinh được nghỉ bù), `hours`, `days`, **`expires_on`** (hạn dùng), `
 
 | # | **Ta có, Base (25 bài) không nhắc** |
 |---|---|
-| A | **`night_hours`** — tách riêng giờ làm đêm (nghiệp vụ luật lao động VN) |
+| A | ~~**`night_hours`** — tách riêng giờ làm đêm~~ **ĐÃ THU HẸP 29/12** → mốc **22:00–06:00 là thiết lập mang NGHĨA LUẬT** (`night_start`/`night_end`, phụ cấp đêm 30 %, thêm 20 % khi làm thêm ban đêm vào ngày làm thêm) — **Base không gợi ý con số nào**. Riêng việc *tách giờ đêm* thì Base **có làm được**, bằng đường khác: khung giờ làm thêm khai được cờ ca qua đêm, mỗi khung mang hệ số riêng cho ngày thường / nghỉ / lễ. |
 | B | **`to_comp_grants.expires_on`** — nghỉ bù **có hạn dùng**, thu hồi được |
 | C | **`warnings`** lưu ngay trên bản ghi, không chỉ cảnh báo lúc bấm |
+
+> **Dòng A đã thu hẹp**, do phiên đo Schedule chỉ ra và tôi kiểm lại thấy đúng. Đó là **lỗi cùng họ** với sáu lần
+> tôi mắc trong ngày, chỉ đổi chiều: tôi sai khi `grep` một **cột** rồi kết luận về **ta**; ở đây tôi sai khi đo **một app**
+> (Overtime, 25 bài) rồi kết luận về **họ** — năng lực ấy nằm ở app Schedule (72 bài).
+>
+> Thành quy tắc đo thứ 5, đã ghi vào
+> [KET-LUAN-BASE-LA-CAI-KHUON.md](KET-LUAN-BASE-LA-CAI-KHUON.md): **bảng "ta có mà họ không có" là chỗ dễ sai
+> nhất trong một tài liệu đối chiếu** — mỗi dòng phải dẫn được bài hoặc endpoint chứng minh họ *không* có; dẫn không
+> được thì bỏ vế "họ không".
 
 **Nhận xét:** mục 1, 2, 3, 4, 5 của bảng trên **đều đã có sẵn ở `req_*`** (`req_types.fields`,
 `req_types.steps` + `req_approvers`, `req_locked_files`, xem

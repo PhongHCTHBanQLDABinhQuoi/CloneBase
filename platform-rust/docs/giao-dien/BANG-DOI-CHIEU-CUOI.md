@@ -102,6 +102,20 @@ Trục đúng **không phải** "ai nhiều tính năng hơn", mà là **chỗ n
 | Đa tổ chức | Không nói tới trong tài liệu nền tảng | **Tenant** tách tuyệt đối; nối bằng **Trusted Party** | **Không có gì** — 391 bảng, **0** bảng tenant/org, **0** cột `org_id` |
 | Admin trên nhiều tổ chức | — | **KHÔNG CÓ.** 10 cơ quan = 10 bảng điều khiển rời | Admin **phẳng một cấp** (`admin.rs:454`) |
 
+> ### Bằng chứng mạnh nhất cả kho cho "Base là cái khuôn"
+>
+> Không nằm ở số loại trường hay số hàm công thức, mà ở **hình dạng dữ liệu API trả về**.
+> Ví dụ phản hồi **chính thức** của `v1/daypoint/list` (Base Schedule) có khối `computed` /
+> `finalized` với các khoá: `lich_tps` · `lich_bep` · `phu_cap_com` · `congthucte` · `ngayf_nhe`…
+>
+> Đó **không phải tên trường của Base**. Đó là **biến do chính khách hàng tự đặt khi viết công
+> thức** — viết không dấu, theo thói quen gõ của người Việt. Nghĩa là:
+>
+> **Hình dạng dữ liệu mà API Base trả về phụ thuộc vào việc khách đã viết công thức gì.** Một cái
+> khuôn thì mới như thế; một sản phẩm dựng sẵn thì API phải trả về đúng một bộ khoá cố định.
+>
+> Nguồn: [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) §74–78 (phiên đo Schedule tìm ra).
+
 ### 2.2 Bốn yêu cầu của HCTH, đối chiếu cả ba
 
 Y1–Y4 lấy nguyên từ [QUYET-DINH-DA-DON-VI.md](QUYET-DINH-DA-DON-VI.md).

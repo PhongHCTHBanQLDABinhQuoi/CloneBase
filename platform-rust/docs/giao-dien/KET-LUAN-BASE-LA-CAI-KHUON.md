@@ -105,6 +105,45 @@ trình, đề xuất. **Chưa kiểm** — không đoán.
    đặt + công thức + hằng số + nguồn), **với phần luật đã quy định lắp sẵn vào khuôn**. Hướng đi
    không phải "mở hết ra cho giống Base", mà là **nhân rộng mô hình của `payroll` sang phân hệ khác**.
 
+## Bằng chứng dứt điểm, tìm ra sau cùng (29/12, phiên đo Schedule)
+
+Mọi bằng chứng ở trên đều là *"Base cho khách tự thêm trường / tự viết công thức"*. Có một bằng
+chứng mạnh hơn hẳn, vì nó không nằm ở tính năng mà nằm ở **hình dạng dữ liệu API trả về**.
+
+Ví dụ phản hồi **chính thức** của `v1/daypoint/list` có khối `computed` / `finalized` với các khoá:
+
+```
+lich_tps · lich_bep · cadem · ngay_le · phu_cap_com · quan_ly · nghi_le · congthucte
+```
+
+`lich_tps`, `lich_bep` (lịch bếp), `phu_cap_com` (phụ cấp cơm), `congthucte` **không phải tên
+trường của Base** — chúng là **biến do chính khách hàng đặt khi viết công thức**, gõ không dấu
+theo thói quen người Việt.
+
+> **Hình dạng dữ liệu mà API Base trả về phụ thuộc vào việc khách đã viết công thức gì.**
+
+Một sản phẩm dựng sẵn thì API trả về đúng một bộ khoá cố định. Chỉ cái khuôn mới trả về khoá do
+khách đặt. Nguồn: [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) §74–78.
+
+## Quy tắc đo thứ 5 — do phiên đo Schedule rút ra, ghi vào đây theo đề nghị của phiên đó
+
+> **Bảng "ta có mà họ không có" là chỗ dễ sai nhất trong một tài liệu đối chiếu.** Mỗi dòng phải
+> dẫn được **bài hướng dẫn hoặc endpoint** chứng minh rằng họ *không* có. Dẫn không được thì **bỏ
+> vế "họ không"**, chỉ giữ vế "ta có".
+
+Phiên đó tự bắt mình một dòng như vậy: ghi *"ta có `night_hours` tách riêng giờ làm đêm, Base
+không nhắc"* — nhưng Base Schedule **làm được** bằng đường khác (khung giờ làm thêm khai được cờ
+ca qua đêm, mỗi khung mang hệ số riêng cho ngày thường / nghỉ / lễ). Vế đứng vững hẹp hơn nhiều:
+mốc 22:00–06:00 của ta là **thiết lập mang nghĩa luật** (`night_start`/`night_end`, phụ cấp đêm
+30 %, thêm 20 % khi làm thêm ban đêm vào ngày làm thêm) — **Base không gợi ý con số nào**.
+
+**Hai quy tắc này là hai mặt của một đồng xu**, và cả hai đều sinh ra từ lỗi thật trong ngày:
+
+| | Sai khi | Ví dụ |
+|---|---|---|
+| Quy tắc 3 | `grep` một **cột** rồi kết luận về **ta** | "`att_*` không có phân ca" — trong khi `att_shifts` là một **bảng** |
+| Quy tắc 5 | đo **một app** rồi kết luận về **họ** | "Base không có giờ làm đêm" — trong khi nó nằm ở app Schedule |
+
 ## Cách làm, viết lại cho rõ
 
 1. Đo **API** để biết hợp đồng dữ liệu.
