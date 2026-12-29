@@ -379,6 +379,17 @@ fn norm_options(o: &Value, keys: &HashSet<String>) -> R<Value> {
             out.insert("auto_archive_days".into(), json!(d));
         }
     }
+    // Lý do lưu trữ: mặc định cho lần tự lưu trữ, và có bắt buộc nhập khi lưu trữ tay không.
+    let ly_do = st(o, "auto_archive_reason");
+    if !ly_do.is_empty() {
+        if ly_do.chars().count() > 200 {
+            return Err(bad("Lý do lưu trữ mặc định không quá 200 ký tự"));
+        }
+        out.insert("auto_archive_reason".into(), json!(ly_do));
+    }
+    if truthy(o.get("archive_reason_required")) {
+        out.insert("archive_reason_required".into(), json!(true));
+    }
     // Thư được xếp hàng ở `mail.rs` khi phiếu vào bước / kết thúc / quá hạn.
     let mut rules = vec![];
     for (i, r) in list(o, "email_rules").iter().take(20).enumerate() {
@@ -1110,7 +1121,9 @@ pub async fn auto_archive(w: Wf, AuthUser(u): AuthUser, h: HeaderMap, Path(id): 
     }
     let tid = n(&t, "id").unwrap_or(0);
     let days = n(&t["options"], "auto_archive_days").filter(|d| *d > 0).ok_or_else(|| bad("Quy trình chưa cấu hình số ngày tự lưu trữ"))?;
-    let count = engine::auto_archive(&mut db, Some(u.id), tid, days).await?;
+    let ly_do = st(&t["options"], "auto_archive_reason");
+    let ly_do = if ly_do.trim().is_empty() { None } else { Some(ly_do) };
+    let count = engine::auto_archive(&mut db, Some(u.id), tid, days, ly_do.as_deref()).await?;
     db.audit(&u, "workflow_job.auto_archive", "workflow_template", tid, &format!("Tự lưu trữ {count} phiếu đã kết thúc quá {days} ngày của quy trình “{}”", st(&t, "name"))).await?;
     w.commit(db).await?;
     ok(json!({ "ok": true, "count": count }))

@@ -23,6 +23,8 @@ pub fn tpl_options(raw: &Value) -> Value {
     json!({
         "lock_general": truthy(o.get("lock_general")), "prev_edit": prev, "back_mode": back,
         "auto_archive_days": o.get("auto_archive_days").and_then(Value::as_i64).filter(|n| *n > 0).unwrap_or(0),
+        "auto_archive_reason": st(&o, "auto_archive_reason"),
+        "archive_reason_required": truthy(o.get("archive_reason_required")),
         "email_rules": o.get("email_rules").filter(|x| x.is_array()).cloned().unwrap_or(json!([])),
     })
 }
@@ -1249,12 +1251,16 @@ pub async fn links_of(db: &mut Db, u: &User, jid: i64) -> R<Vec<Value>> {
 }
 
 /// Tự lưu trữ phiếu đã kết thúc quá `days` ngày của một quy trình.
-pub async fn auto_archive(db: &mut Db, uid: Option<i64>, tid: i64, days: i64) -> R<i64> {
+pub async fn auto_archive(db: &mut Db, uid: Option<i64>, tid: i64, days: i64, ly_do: Option<&str>) -> R<i64> {
     let cutoff = format!("{} {}", add_days(&today_str(), -days), &now_str()[11..]);
     let ids = db.ids("SELECT id FROM wf_jobs WHERE template_id = ? AND deleted_at IS NULL AND archived_at IS NULL AND status IN ('done','failed','cancelled') AND COALESCE(completed_at, failed_at, cancelled_at, updated_at) < ?", &p![tid, cutoff]).await?;
     for id in &ids {
-        db.exec("UPDATE wf_jobs SET archived_at = ?, archived_by = ? WHERE id = ?", &p![now_str(), uid, id]).await?;
-        hist(db, *id, uid, "archive", &format!("tự động lưu trữ sau {days} ngày kết thúc"), None).await?;
+        db.exec("UPDATE wf_jobs SET archived_at = ?, archived_by = ?, archive_reason = ? WHERE id = ?", &p![now_str(), uid, ly_do, id]).await?;
+        let vi = match ly_do {
+            Some(r) if !r.trim().is_empty() => format!("tự động lưu trữ sau {days} ngày kết thúc — {}", r.trim()),
+            _ => format!("tự động lưu trữ sau {days} ngày kết thúc"),
+        };
+        hist(db, *id, uid, "archive", &vi, None).await?;
     }
     Ok(ids.len() as i64)
 }

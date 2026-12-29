@@ -769,12 +769,29 @@ pub async fn action(w: Wf, AuthUser(u): AuthUser, h: HeaderMap, Path((id, action
         if want == archived {
             return Err(bad(if want { "Phiếu đã được lưu trữ" } else { "Phiếu chưa được lưu trữ" }));
         }
+        // Lý do lưu trữ. Mẫu bật `archive_reason_required` thì bắt buộc nhập; không thì
+        // rơi về lý do mặc định của mẫu (`auto_archive_reason`), có cũng được, không cũng được.
+        let mut ly_do = String::new();
         if want {
-            db.exec("UPDATE wf_jobs SET archived_at = ?, archived_by = ? WHERE id = ?", &p![now_str(), u.id, jid]).await?;
-        } else {
-            db.exec("UPDATE wf_jobs SET archived_at = NULL, archived_by = NULL WHERE id = ?", &p![jid]).await?;
+            let nhap = st(&body, "reason").trim().to_string();
+            if nhap.chars().count() > 200 {
+                return Err(bad("Lý do lưu trữ không quá 200 ký tự"));
+            }
+            let tpl = db.tpl_any(n(&j, "template_id").unwrap_or(0)).await?;
+            ly_do = if nhap.is_empty() { st(&tpl["options"], "auto_archive_reason").to_string() } else { nhap };
+            if truthy(tpl["options"].get("archive_reason_required")) && ly_do.trim().is_empty() {
+                return Err(bad("Quy trình yêu cầu nhập lý do khi lưu trữ phiếu"));
+            }
         }
-        let (act, what) = if want { ("archive", "lưu trữ phiếu") } else { ("unarchive", "bỏ lưu trữ phiếu") };
+        if want {
+            let r = if ly_do.trim().is_empty() { None } else { Some(ly_do.trim()) };
+            db.exec("UPDATE wf_jobs SET archived_at = ?, archived_by = ?, archive_reason = ? WHERE id = ?", &p![now_str(), u.id, r, jid]).await?;
+        } else {
+            db.exec("UPDATE wf_jobs SET archived_at = NULL, archived_by = NULL, archive_reason = NULL WHERE id = ?", &p![jid]).await?;
+        }
+        let (act, goc) = if want { ("archive", "lưu trữ phiếu") } else { ("unarchive", "bỏ lưu trữ phiếu") };
+        let viet = if want && !ly_do.trim().is_empty() { format!("{goc} — {}", ly_do.trim()) } else { goc.to_string() };
+        let what = viet.as_str();
         engine::hist(&mut db, jid, Some(u.id), act, what, None).await?;
         db.audit(&u, &format!("workflow_job.{act}"), "workflow_job", jid, &format!("{} phiếu {code}", if want { "Lưu trữ" } else { "Bỏ lưu trữ" })).await?;
         w.commit(db).await?;

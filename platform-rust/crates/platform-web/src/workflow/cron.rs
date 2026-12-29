@@ -22,7 +22,8 @@ pub(super) async fn archive_all(pool: &SqlitePool) -> R<i64> {
     for t in db.rows("SELECT id, options FROM wf_templates WHERE deleted_at IS NULL", &[]).await? {
         let options: Value = serde_json::from_str(&s(&t, "options")).unwrap_or_default();
         let Some(days) = n(&options, "auto_archive_days").filter(|d| *d > 0) else { continue };
-        total += engine::auto_archive(&mut db, None, n(&t, "id").unwrap_or(0), days).await?;
+        let ly_do = options.get("auto_archive_reason").and_then(Value::as_str).map(str::trim).filter(|r| !r.is_empty());
+        total += engine::auto_archive(&mut db, None, n(&t, "id").unwrap_or(0), days, ly_do).await?;
     }
     if total > 0 {
         let msg = format!("Tự động lưu trữ {total} phiếu quy trình đã kết thúc");

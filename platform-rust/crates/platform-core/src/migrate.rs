@@ -1,4 +1,5 @@
 //! migrate — chạy migration SQL đã nhúng sẵn vào binary, CHỊU LỖI cột/bảng trùng.
+//! (0705_wf_archive_reason.sql — lý do lưu trữ nhiệm vụ)
 //!
 //! `sqlx::migrate!()` nhúng mọi file trong `crates/platform-core/migrations/` lúc biên dịch
 //! (đường mặc định = `$CARGO_MANIFEST_DIR/migrations`). Không cần tệp SQL lúc chạy, không
