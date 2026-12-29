@@ -96,6 +96,58 @@ một danh sách luật `điều kiện → nhảy tới bước X / bỏ qua`. 
 - **SLA để GIAO việc**, tách khỏi SLA để **LÀM XONG** việc. CloneBase mới có loại thứ hai.
 - **Danh sách công việc mặc định theo giai đoạn** — mỗi bước kèm sẵn danh sách kiểm.
   CloneBase có danh sách kiểm ở Công việc, chưa gắn vào bước của quy trình.
+## ĐÍNH CHÍNH — tôi suýt làm lại thứ đã có sẵn
+
+Sau khi đo Base xong, tôi đọc mã CloneBase để lên danh sách việc. Kết quả phủ định chính kế
+hoạch tôi vừa viết ở trên. Ghi lại nguyên văn vì đây là cái sai đáng tiền nhất hôm nay.
+
+`web/src/views/workflow/WfStepEditor.vue` — trình sửa bước của Quy trình — **đã có sẵn ba loại
+luật theo điều kiện trên mỗi bước**:
+
+| Mục trong trình dựng CloneBase | Đối ứng bên Base |
+|---|---|
+| **Tự chuyển bước theo điều kiện** (`jumps`: điều kiện → chuyển tới bước nào) | Chính là "Nhảy bước theo điều kiện" |
+| **Giao người theo điều kiện** (`assign_rules`) | Base không thấy có ở cấp giai đoạn |
+| **Thời hạn theo điều kiện** (`sla_rules`, số ngày làm việc) | Base chỉ có một thời hạn cố định |
+
+Và bộ soạn điều kiện `WfCondEditor.vue` hỗ trợ **nhiều nhóm điều kiện**, có chế độ ghép giữa các
+nhóm (tất cả / bất kỳ) — `workflow/kit.rs:1029`. Giai đoạn Base tôi mở ra ghi "0 điều kiện" và
+là danh sách phẳng. **Chỗ này CloneBase rộng hơn Base.**
+
+Phía Đề xuất cũng vậy: `requests/flow.rs:26` có sẵn ba chế độ bước —
+`sequential` (tuần tự), **`parallel` (song song – tất cả cùng nhận, phải đồng ý hết)**,
+`any` (một người bất kỳ đồng ý là đủ). Và `RequestTypeEditorView.vue:160-181` cho người cấu hình
+đặt điều kiện cho bước ngay trên giao diện.
+
+Nghĩa là **cả rẽ nhánh lẫn khối song song đều đã có**. Mục "Luồng rẽ nhánh dạng cây, khối song
+song — Chờ HCTH quyết" trong bảng khoảng cách là **ghi sai**, phải bỏ.
+
+Nếu không đọc mã trước, tôi đã bỏ vài ngày dựng lại một động cơ đang chạy.
+
+## Vậy còn thiếu thật những gì
+
+Đo cả hai chiều rồi, danh sách rút xuống còn **ba mục**, đều nhỏ và rõ:
+
+| Thiếu | Ở đâu | Ghi chú |
+|---|---|---|
+| **Chế độ bước song song** cho phân hệ **Quy trình** | `workflow/` | Đề xuất đã có (`STEP_MODES`), Quy trình chưa. Bê mô hình sẵn sang |
+| **SLA để GIAO việc**, tách khỏi SLA để **LÀM XONG** việc | cả hai | Base có hai loại, CloneBase mới có loại thứ hai |
+| **Lưu trữ nhiệm vụ** (tự động/thủ công, điều kiện, lý do bắt buộc) | cả hai | Chưa có |
+
+Hai mục nữa thuộc diện cân nhắc, không nhất thiết làm:
+
+- **Tra cứu sang Bảng dữ liệu** (Base: "Lookup – Base table"). CloneBase chưa có.
+- **Bảo mật cấp trường** (ẩn/khóa từng trường theo người). CloneBase chưa có.
+- **Thời hạn theo lịch làm việc riêng từng nhân viên** — phụ thuộc app `schedule` chưa dựng.
+
+### Loại trường: CloneBase đã đủ, có phần hơn
+
+| | Có |
+|---|---|
+| Base (theo tài liệu chính thức) | số nguyên, số thập phân, văn bản, ngày giờ, lựa chọn, tệp, **bảng** (cột có kiểu riêng, cột tính Tổng), **công thức** (`$bảng.cột.sum`, toán tử + − × ÷, hàm Excel cơ bản), tra cứu Base Table |
+| CloneBase | `text` `textarea` `number` **`money`** `date` `datetime` `select` `checkbox` `user` `file` **`table`** **`formula`** |
+
+CloneBase có **`money`** và **`user`** là kiểu riêng — Base không tách ra. Thiếu duy nhất là tra cứu sang Bảng dữ liệu.
 ## Còn phải đo
 
 Trang này mới là cấu hình **cấp quy trình**. Chưa đo: cấu hình **cấp giai đoạn** (mỗi giai đoạn
