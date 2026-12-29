@@ -286,7 +286,7 @@ Theo [`assets.md:64`](assets.md) và [`assets.md:73`](assets.md):
 
 | # | Thiếu | Base (bằng chứng) | CloneBase (bằng chứng) |
 |---|---|---|---|
-| 1 | **Trạng thái do khách tự tạo** | *"Thiết lập trạng thái tài sản"* — 4 mặc định + tạo thêm, đặt màu, đặt mặc định | `STATUS` là **hằng số 6 giá trị đóng** ở [`assets_http.rs:18`](../../crates/platform-web/src/assets_http.rs#L18) |
+| 1 | **Trạng thái do khách tự tạo** | *"Thiết lập trạng thái tài sản"* — 4 mặc định + tạo thêm, đặt màu, đặt mặc định | `STATUS` là **hằng số 7 giá trị đóng** ở [`assets_http.rs:18`](../../crates/platform-web/src/assets_http.rs#L18) |
 | 2 | **Hành động / nghiệp vụ do khách tự tạo** (điều kiện áp dụng + trường thay đổi + giá trị đặt sẵn) | *"Cài đặt hành động tùy chỉnh"*; API `extapi/v1/asset/custom.actions` và webhook `custom.action/{token}` | `MOVE_TYPE` là **hằng số 6 giá trị đóng** ([`assets_http.rs:28`](../../crates/platform-web/src/assets_http.rs#L28)); `move_specs` liệt kê trường cứng theo 6 nghiệp vụ ([`assets_moves.rs:328`](../../crates/platform-web/src/assets_moves.rs#L328)) |
 | 3 | **Trường tùy chỉnh riêng từng loại tài sản** | *"Cài đặt loại tài sản"* §b — trường thuộc Loại tài sản | `ast_custom_fields` **không có `category_id`** ([`0036:2`](../../crates/platform-core/migrations/0036_assets_custom.sql#L2)) → trường dùng chung cho **mọi** tài sản |
 | 4 | **Mẫu in .docx khách tự nạp** | *"Mẫu in Giao dịch"* (39 biến `${...}`, áp theo loại giao dịch) + *"mẫu in kiểm kê"* (39 biến, 16 biến lặp dòng) | `docx_template.rs` có và **6 phân hệ đang dùng**, nhưng **`grep -n asset docx_template.rs` → 0 kết quả**; bản in của ta là HTML cứng ở `/ui` |
@@ -399,6 +399,14 @@ Mức mở cửa hợp lý cho `assets` **không phải** là bắt chước Bas
 
 Còn trạng thái và nghiệp vụ thì **nên để đóng**, và ghi rõ lý do vào tài liệu, để lần sau không ai
 mở lại bàn luận.
+
+---
+
+## Sửa sau khi phiên điều phối kiểm lại bằng mã
+
+Tài liệu này ban đầu ghi `STATUS` có **6** giá trị. Đếm lại ở [`assets_http.rs:18`](../../crates/platform-web/src/assets_http.rs#L18) thì có **7**: `in_use`, `unused`, `broken`, `repairing`, `pending_disposal`, `disposed`, `lost`. Số 6 là của `MOVE_TYPE` ở [`:28`](../../crates/platform-web/src/assets_http.rs#L28) — đúng 6, nhưng khác hằng số.
+
+**Nội dung kết luận không đổi** (`STATUS` vẫn là hằng số đóng biên dịch vào mã, Base vẫn cho khách tự tạo trạng thái), nhưng con số sai là con số sai. Ghi lại đúng chỗ để lần sau không ai chép tiếp.
 
 ---
 
