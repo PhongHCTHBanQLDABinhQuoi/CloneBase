@@ -78,7 +78,8 @@ Cộng các mục **chỉ cần nối** đã ghi từ trước: `payroll`/`recru
 |---|---|
 | **Sổ tiền** của Expense: bộ hồ sơ (cây), khoản tiền ra, hoá đơn nhiều-hạng-mục, trả trước, định kỳ | [DOI-CHIEU-EXPENSE.md](DOI-CHIEU-EXPENSE.md) |
 | **Lương theo giờ** trong `payroll` (ta chỉ có hệ số + bậc) — cần cho bảo vệ, tạp vụ hợp đồng | [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) |
-| **Tầng vận hành cho Quy trình** (Base Process): tự chuyển tiếp khi quá hạn, báo khi bước lỗi | đang đo |
+| ~~**Tầng vận hành cho Quy trình** (Base Process)~~ — ⚠️ **MỤC NÀY SAI, đã bị bác bỏ bằng mã.** Tầng đó **đã có**: `auto_jump` tự chuyển bước theo điều kiện, `norm_cond_tree` điều kiện có nhóm VÀ/HOẬC, `config.sla_rules` hạn theo điều kiện, `config.checklist`, `config.require_sign`, `email_rules` 4 sự kiện. Thay bằng mục dưới | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md) |
+| **Hành động `workflow` của `automation` chưa chạy được ở bản Rust** — `unsupported()` ([`automation.rs:765`](../../crates/platform-web/src/automation.rs#L765)) chỉ cho 6 hành động; luật *"khi X thì chuyển bước phiếu"* **bị từ chối, chỉ Node chạy được**. Cộng webhook HTTPS (reqwest chưa bật TLS). Đây là **lệch Rust–Node**, không phải thiếu tính năng | nt |
 | **Đề xuất "direct"**, trạng thái đóng/mở kênh, SLA vòng tuyển, gộp bản ghi trùng, nguồn ứng viên | [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) |
 | **Đơn ứng tuyển công khai** — chạm PII, phải thiết kế phân quyền trước | nt |
 
@@ -108,7 +109,7 @@ Các việc "nối và đổi cha" ở mục 3. Rẻ, nhiều, và chia được
 chạm ít tệp. Làm sau Phase A để không phải sửa hai lần.
 
 **Phase C — Dựng tầng 2 theo việc thật của Ban**
-Thứ tự đề nghị: **Expense (sổ tiền) → tầng vận hành Quy trình → lương theo giờ → Test đổi cha**.
+Thứ tự đề nghị: **Expense (sổ tiền) → hành động `workflow` cho `automation` bản Rust → lương theo giờ → Test đổi cha**.
 Xếp theo tần suất Ban dùng, không theo số bài Base.
 
 **Không làm:** tầng 3.
@@ -130,5 +131,7 @@ Xếp theo tần suất Ban dùng, không theo số bài Base.
 
 ## 6. Hai phân hệ đang đo, sẽ bổ sung
 
-**Base Schedule (71 bài)** và **Base Service (47) + Process (16)** đang được hai phiên khác đo.
+**Base Service (47) + Process (15)** đã đo xong — xem [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md). **Nó bác bỏ một mục tầng 2 của bản này** (xem dấu ⚠️ ở mục 3) và phát hiện thêm: **bốn** bản công thức chứ không phải hai — `requests/fields.rs:288` và `workflow/kit.rs:115` **trùng khít 10 hàm**, là hai bản sao của cùng một động cơ.
+
+**Base Schedule (71 bài)** vẫn đang đo.
 Chúng có thể đổi thứ tự trong Phase C, **không đổi kết luận ở mục 2**.
