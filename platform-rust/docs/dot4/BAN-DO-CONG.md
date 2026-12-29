@@ -363,3 +363,37 @@ cũng đã cũ — giao diện vẫn hỏi `/api/me/security` nên không hỏng
 lại mà nhờ khoá `user` dùng `publicUser` thật. **Bước 2 của 2FA (`/api/auth/login/2fa`) VẪN CHƯA
 đo** — `grep -rln "login/2fa" tests/contract/` vẫn ra 0 tệp, và `do-khoa-user.mjs` cũng chưa chạm
 bước đó. Đó là điểm mù còn lại, không được kể vào con số 0 ở trên.
+
+## Đo lại toàn bộ sau khi gộp đợt 4 (29/12, cây `fc6a920`)
+
+Mọi số của đợt 4 đều lấy **trước** lần gộp cuối, mà lần gộp đổi đúng hình dạng `login` + `me` — thứ
+mọi bộ kiểm đều đi qua ở bước chuẩn bị. Nên số cũ không còn giá trị cho đến khi đo lại. Mỗi bộ một
+lượt chạy, CSDL tạm riêng, cặp cổng riêng:
+
+| Lượt chạy | Đạt | Lỗi |
+|---|---|---|
+| `core` | 404 | 0 |
+| `admin` | 498 | 0 |
+| `hrm` | 275 | 0 |
+| `citizen` | 206 | 0 |
+| `ipm-gpmb` | 228 | 0 |
+| `payroll` | 150 | 0 |
+| `training` + `recruit-training` | 351 | 0 |
+| `attendance` + `timeoff-attendance` | 221 | 0 |
+| `requests` + `requests-workflow` | **270** | **0** |
+| `docs-esign` | 294 | 0 |
+| **Cộng** | **2 897** | **0** |
+
+`docs-esign` thoát 1 nhưng **0 ca lỗi**: `test-events.mjs` chết với mã `3221226505`
+(`STATUS_STACK_BUFFER_OVERRUN`, họ lỗi khẳng định của libuv) — lỗi chập chờn của Node đã ghi nhận từ
+trước, không phải lỗi bản port.
+
+Hai điều đáng ghi:
+- Không bộ nào lệch sau khi khoá `user` đổi hình dạng. Đó là kết quả **đo**, không phải suy luận —
+  và chính vì bộ kiểm không nhạy với khoá đó mà hồi quy `is_admin` mới lọt được.
+- `attendance` + `timeoff-attendance` 221/0 đo **đúng ngày 29/12**, tức D2 = 30/12 — ngày mà ca "vượt
+  số đơn tối đa mỗi tháng" từng hỏng ở cả Node lẫn Rust. Bản vá lịch (`ef93aaf`) đứng vững ngay trong
+  điều kiện đã làm nó lộ ra.
+
+**Chưa đo lại trong lượt này:** các bộ ngoài phạm vi đợt 4 (`news-drive-chat`, `tables-automation`,
+`meetings`, `assets`…). Chúng không nằm trong danh sách trên và không được kể vào con số 2 897.
