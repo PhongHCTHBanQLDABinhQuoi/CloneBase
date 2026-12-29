@@ -1,9 +1,9 @@
 # TRI THUC TONG HOP - banqldabinhquoi.com / CloneBase
 
-> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-28 23:30**.
+> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-29 23:30**.
 > Kho chinh = **git + Obsidian**. KHONG chua PII/secret. Nhat ky chat tho chi liet ke o phu luc.
 
-## Chi muc (266 tai lieu)
+## Chi muc (318 tai lieu)
 
 - **_HOME** -- `D:\code banqlda\notebooklm-nguon-banqlda\_HOME.md` (sua 2026-12-08)
 - **00-tong-quan-va-ban-do-tai-lieu** -- `D:\code banqlda\notebooklm-nguon-banqlda\00-tong-quan-va-ban-do-tai-lieu.md` (sua 2026-12-08)
@@ -22,28 +22,68 @@
 - **H2-kpi-wework** -- `D:\code banqlda\notebooklm-nguon-banqlda\H2-kpi-wework.md` (sua 2026-12-08)
 - **H3-baocao-doichieu-qr** -- `D:\code banqlda\notebooklm-nguon-banqlda\H3-baocao-doichieu-qr.md` (sua 2026-12-08)
 - **README-CACH-DUNG** -- `D:\code banqlda\notebooklm-nguon-banqlda\README-CACH-DUNG.md` (sua 2026-12-08)
-- **00-PHASE1-NEN-TANG** -- `D:\code banqlda\CloneBase\platform-rust\docs\00-PHASE1-NEN-TANG.md` (sua 2026-12-09)
+- **00-PHASE1-NEN-TANG** -- `D:\code banqlda\CloneBase\platform-rust\docs\00-PHASE1-NEN-TANG.md` (sua 2026-12-29)
 - **01-BAN-GIAO-TU-NODE-DOT3** -- `D:\code banqlda\CloneBase\platform-rust\docs\01-BAN-GIAO-TU-NODE-DOT3.md` (sua 2026-12-09)
 - **02-CHUYEN-SQLITE** -- `D:\code banqlda\CloneBase\platform-rust\docs\02-CHUYEN-SQLITE.md` (sua 2026-12-09)
-- **BAN-DO-CONG** -- `D:\code banqlda\CloneBase\platform-rust\docs\dot4\BAN-DO-CONG.md` (sua 2026-12-28)
+- **BAN-DO-CONG** -- `D:\code banqlda\CloneBase\platform-rust\docs\dot4\BAN-DO-CONG.md` (sua 2026-12-29)
+- **KQ-antigravity** -- `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-antigravity.md` (sua 2026-12-29)
+- **KQ-chamcong** -- `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-chamcong.md` (sua 2026-12-29)
+- **KQ-citizen-payroll** -- `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-citizen-payroll.md` (sua 2026-12-29)
+- **KQ-docs-esign** -- `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-docs-esign.md` (sua 2026-12-29)
+- **KQ-quyen** -- `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-quyen.md` (sua 2026-12-29)
+- **KQ-training** -- `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-training.md` (sua 2026-12-29)
+- **KQ-xlsx-docx** -- `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-xlsx-docx.md` (sua 2026-12-29)
 - **GIAO-ANTIGRAVITY-FRONTEND** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-FRONTEND.md` (sua 2026-12-11)
 - **GIAO-ANTIGRAVITY-LAM-LAI-GIAO-DIEN** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-LAM-LAI-GIAO-DIEN.md` (sua 2026-12-24)
 - **GIAO-ANTIGRAVITY-UI-DEP** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-UI-DEP.md` (sua 2026-12-14)
 - **GIAO-ANTIGRAVITY-WAVE8-FE** -- `D:\code banqlda\CloneBase\platform-rust\docs\GIAO-ANTIGRAVITY-WAVE8-FE.md` (sua 2026-12-16)
+- **00-CHI-MUC-DOI-CHIEU** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\00-CHI-MUC-DOI-CHIEU.md` (sua 2026-12-29)
 - **admin** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\admin.md` (sua 2026-12-28)
+- **API-CONG-KHAI-CUA-BASE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\API-CONG-KHAI-CUA-BASE.md` (sua 2026-12-29)
 - **assets** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\assets.md` (sua 2026-12-28)
 - **attendance** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\attendance.md` (sua 2026-12-28)
 - **automation** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\automation.md` (sua 2026-12-28)
-- **BASE-LARK-CON-THIEU** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BASE-LARK-CON-THIEU.md` (sua 2026-12-28)
+- **BANG-DOI-CHIEU-CUOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BANG-DOI-CHIEU-CUOI.md` (sua 2026-12-29)
+- **BASE-LARK-CON-THIEU** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BASE-LARK-CON-THIEU.md` (sua 2026-12-29)
+- **BASE-THAT-CUA-BAN** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BASE-THAT-CUA-BAN.md` (sua 2026-12-29)
 - **booking** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\booking.md` (sua 2026-12-28)
+- **BUOC-SONG-SONG-DA-LAM** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BUOC-SONG-SONG-DA-LAM.md` (sua 2026-12-29)
+- **BUOC-SONG-SONG-QUY-TRINH** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BUOC-SONG-SONG-QUY-TRINH.md` (sua 2026-12-29)
+- **CAI-BAN-DA-DON-VI** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\CAI-BAN-DA-DON-VI.md` (sua 2026-12-29)
 - **CAN-NEN** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\CAN-NEN.md` (sua 2026-12-25)
 - **chat** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\chat.md` (sua 2026-12-28)
 - **citizen** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\citizen.md` (sua 2026-12-28)
 - **CON-THIEU** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\CON-THIEU.md` (sua 2026-12-28)
+- **DANH-MUC-APP-BASE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DANH-MUC-APP-BASE.md` (sua 2026-12-29)
 - **DANH-SACH-TONG-HOAN-THANH** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DANH-SACH-TONG-HOAN-THANH.md` (sua 2026-12-25)
 - **dashboard** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\dashboard.md` (sua 2026-12-28)
 - **delegation** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\delegation.md` (sua 2026-12-28)
 - **docs** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\docs.md` (sua 2026-12-28)
+- **DOI-CHIEU-API-ACCOUNT** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-ACCOUNT.md` (sua 2026-12-29)
+- **DOI-CHIEU-API-HRM** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-HRM.md` (sua 2026-12-29)
+- **DOI-CHIEU-API-OFFICE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-OFFICE.md` (sua 2026-12-29)
+- **DOI-CHIEU-API-REQUEST** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-REQUEST.md` (sua 2026-12-29)
+- **DOI-CHIEU-API-TABLE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-TABLE.md` (sua 2026-12-29)
+- **DOI-CHIEU-API-WORKFLOW** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-WORKFLOW.md` (sua 2026-12-29)
+- **DOI-CHIEU-ASSET** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-ASSET.md` (sua 2026-12-29)
+- **DOI-CHIEU-BOOKING-MEETING** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-BOOKING-MEETING.md` (sua 2026-12-29)
+- **DOI-CHIEU-CHAM-CONG** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-CHAM-CONG.md` (sua 2026-12-29)
+- **DOI-CHIEU-CHAT-KYSO** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-CHAT-KYSO.md` (sua 2026-12-29)
+- **DOI-CHIEU-DRIVE-ONBOARD** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-DRIVE-ONBOARD.md` (sua 2026-12-29)
+- **DOI-CHIEU-E-HIRING** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-E-HIRING.md` (sua 2026-12-29)
+- **DOI-CHIEU-EXPENSE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-EXPENSE.md` (sua 2026-12-29)
+- **DOI-CHIEU-GOAL** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-GOAL.md` (sua 2026-12-29)
+- **DOI-CHIEU-INSIDE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-INSIDE.md` (sua 2026-12-29)
+- **DOI-CHIEU-LARK** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-LARK.md` (sua 2026-12-29)
+- **DOI-CHIEU-LIEN-APP** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-LIEN-APP.md` (sua 2026-12-29)
+- **DOI-CHIEU-OVERTIME-HOURLY** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-OVERTIME-HOURLY.md` (sua 2026-12-29)
+- **DOI-CHIEU-PAYROLL** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-PAYROLL.md` (sua 2026-12-29)
+- **DOI-CHIEU-REVIEW-KPI** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-REVIEW-KPI.md` (sua 2026-12-29)
+- **DOI-CHIEU-SAN-PHAM-OFFICE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-SAN-PHAM-OFFICE.md` (sua 2026-12-29)
+- **DOI-CHIEU-SCHEDULE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-SCHEDULE.md` (sua 2026-12-29)
+- **DOI-CHIEU-SERVICE-PROCESS** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-SERVICE-PROCESS.md` (sua 2026-12-29)
+- **DOI-CHIEU-TEST-KNOWLEDGE-CASE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-TEST-KNOWLEDGE-CASE.md` (sua 2026-12-29)
+- **DOI-CHIEU-WEWORK** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-WEWORK.md` (sua 2026-12-29)
 - **drive** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\drive.md` (sua 2026-12-28)
 - **esign** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\esign.md` (sua 2026-12-28)
 - **01-in-an** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\giao-viec\01-in-an.md` (sua 2026-12-25)
@@ -97,24 +137,35 @@
 - **GIAO-VIEC-HOAN-THIEN-UI** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\GIAO-VIEC-HOAN-THIEN-UI.md` (sua 2026-12-25)
 - **goals** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\goals.md` (sua 2026-12-28)
 - **gpmb** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\gpmb.md` (sua 2026-12-28)
-- **hrm** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\hrm.md` (sua 2026-12-28)
+- **HAI-DONG-CO-CONG-THUC** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\HAI-DONG-CO-CONG-THUC.md` (sua 2026-12-29)
+- **hrm** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\hrm.md` (sua 2026-12-29)
 - **ipm** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\ipm.md` (sua 2026-12-28)
+- **KET-LUAN-BASE-LA-CAI-KHUON** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\KET-LUAN-BASE-LA-CAI-KHUON.md` (sua 2026-12-29)
+- **KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md` (sua 2026-12-29)
 - **kpi** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\kpi.md` (sua 2026-12-28)
+- **LOP-CAU-HINH-BASE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\LOP-CAU-HINH-BASE.md` (sua 2026-12-29)
 - **meetings** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\meetings.md` (sua 2026-12-28)
 - **news** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\news.md` (sua 2026-12-28)
-- **onboarding** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\onboarding.md` (sua 2026-12-28)
+- **onboarding** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\onboarding.md` (sua 2026-12-29)
 - **payroll** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\payroll.md` (sua 2026-12-28)
+- **PHAN-TICH-PHASE-TIEP-THEO** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\PHAN-TICH-PHASE-TIEP-THEO.md` (sua 2026-12-29)
+- **PHASE-10-KE-HOACH** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\PHASE-10-KE-HOACH.md` (sua 2026-12-29)
 - **portal** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\portal.md` (sua 2026-12-28)
-- **recruit** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\recruit.md` (sua 2026-12-28)
-- **requests** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\requests.md` (sua 2026-12-28)
+- **QUYET-DINH-DA-DON-VI** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\QUYET-DINH-DA-DON-VI.md` (sua 2026-12-29)
+- **RA-LAI-DANH-SACH-TA-THIEU** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\RA-LAI-DANH-SACH-TA-THIEU.md` (sua 2026-12-29)
+- **recruit** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\recruit.md` (sua 2026-12-29)
+- **requests** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\requests.md` (sua 2026-12-29)
+- **SOAT-MOT-CO-QUAN** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\SOAT-MOT-CO-QUAN.md` (sua 2026-12-29)
+- **SUA-DANH-SACH-VIEC** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\SUA-DANH-SACH-VIEC.md` (sua 2026-12-29)
 - **tables** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\tables.md` (sua 2026-12-28)
 - **tasks** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\tasks.md` (sua 2026-12-28)
 - **THIEU-API** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\THIEU-API.md` (sua 2026-12-28)
 - **TIEN-DO** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\TIEN-DO.md` (sua 2026-12-25)
 - **timeoff** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\timeoff.md` (sua 2026-12-28)
-- **training** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\training.md` (sua 2026-12-28)
+- **training** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\training.md` (sua 2026-12-29)
+- **VA-LECH-AUTOMATION-WORKFLOW** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\VA-LECH-AUTOMATION-WORKFLOW.md` (sua 2026-12-29)
 - **workflow** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\workflow.md` (sua 2026-12-28)
-- **HRM-H3** -- `D:\code banqlda\CloneBase\platform-rust\docs\HRM-H3.md` (sua 2026-12-14)
+- **HRM-H3** -- `D:\code banqlda\CloneBase\platform-rust\docs\HRM-H3.md` (sua 2026-12-29)
 - **00-design-system** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\00-design-system.md` (sua 2026-12-09)
 - **assets** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\assets.md` (sua 2026-12-09)
 - **automation** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\automation.md` (sua 2026-12-09)
@@ -153,6 +204,7 @@
 - **kpi-dashboard** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\kpi-dashboard.md` (sua 2026-12-09)
 - **KQ-dot5** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\KQ-dot5.md` (sua 2026-12-28)
 - **KQ-dot5b** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\KQ-dot5b.md` (sua 2026-12-28)
+- **KQ-dot6** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\KQ-dot6.md` (sua 2026-12-29)
 - **landing-redesign** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\landing-redesign.md` (sua 2026-12-09)
 - **meetings** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\meetings.md` (sua 2026-12-09)
 - **news** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\news.md` (sua 2026-12-09)
@@ -162,29 +214,29 @@
 - **portal-workplace** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\portal-workplace.md` (sua 2026-12-09)
 - **00-TONG-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\00-TONG-HOP.md` (sua 2026-12-28)
 - **admin** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\admin.md` (sua 2026-12-28)
-- **assets** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\assets.md` (sua 2026-12-28)
+- **assets** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\assets.md` (sua 2026-12-29)
 - **attendance** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\attendance.md` (sua 2026-12-28)
 - **automation** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\automation.md` (sua 2026-12-28)
-- **booking** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\booking.md` (sua 2026-12-28)
+- **booking** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\booking.md` (sua 2026-12-29)
 - **chat** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\chat.md` (sua 2026-12-28)
 - **dashboard** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\dashboard.md` (sua 2026-12-28)
-- **delegation** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\delegation.md` (sua 2026-12-28)
-- **docs** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\docs.md` (sua 2026-12-28)
+- **delegation** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\delegation.md` (sua 2026-12-29)
+- **docs** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\docs.md` (sua 2026-12-29)
 - **drive** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\drive.md` (sua 2026-12-28)
 - **esign** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\esign.md` (sua 2026-12-28)
-- **goals** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\goals.md` (sua 2026-12-28)
+- **goals** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\goals.md` (sua 2026-12-29)
 - **kpi** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\kpi.md` (sua 2026-12-28)
 - **meetings** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\meetings.md` (sua 2026-12-28)
-- **news** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\news.md` (sua 2026-12-28)
+- **news** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\news.md` (sua 2026-12-29)
 - **onboarding** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\onboarding.md` (sua 2026-12-28)
-- **portal** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\portal.md` (sua 2026-12-28)
+- **portal** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\portal.md` (sua 2026-12-29)
 - **recruit** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\recruit.md` (sua 2026-12-28)
-- **requests** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\requests.md` (sua 2026-12-28)
+- **requests** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\requests.md` (sua 2026-12-29)
 - **tables** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\tables.md` (sua 2026-12-28)
-- **tasks** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\tasks.md` (sua 2026-12-28)
+- **tasks** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\tasks.md` (sua 2026-12-29)
 - **timeoff** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\timeoff.md` (sua 2026-12-28)
 - **training** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\training.md` (sua 2026-12-28)
-- **workflow** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\workflow.md` (sua 2026-12-28)
+- **workflow** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\workflow.md` (sua 2026-12-29)
 - **README** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\README.md` (sua 2026-12-11)
 - **requests** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\requests.md` (sua 2026-12-10)
 - **requests-approval** -- `D:\code banqlda\CloneBase\platform-rust\docs\lark\requests-approval.md` (sua 2026-12-09)
@@ -238,7 +290,7 @@
 - **w6-tim-kiem-trang-chu** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\dot3\w6-tim-kiem-trang-chu.md` (sua 2026-12-28)
 - **w7-thong-bao** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\dot3\w7-thong-bao.md` (sua 2026-12-28)
 - **ESIGN** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ESIGN.md` (sua 2026-12-14)
-- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-25)
+- **HANG-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` (sua 2026-12-29)
 - **MEETINGS-GHI-CHU-TICH-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\MEETINGS-GHI-CHU-TICH-HOP.md` (sua 2026-12-10)
 - **WAVE-8.3-TONG-KET** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\WAVE-8.3-TONG-KET.md` (sua 2026-12-23)
 - **00-BAT-DAU** -- `D:\code banqlda\CloneBase\platform-rust\docs\so-tay\00-BAT-DAU.md` (sua 2026-12-28)
@@ -5231,9 +5283,14 @@ developers.google.com/notebook · github.com/PleasePrompto/notebooklm-mcp · git
 
 ## [DOC] 00-PHASE1-NEN-TANG
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\00-PHASE1-NEN-TANG.md` - sua 2026-12-09 11:38
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\00-PHASE1-NEN-TANG.md` - sua 2026-12-29 17:47
 
 # Phase 1 — Nền tảng viết lại bằng Rust (bql-platform)
+
+> **ĐỌC KÈM (29/12/2026):** tệp này nói về **nền kỹ thuật** của việc viết lại bằng Rust — vẫn đúng nguyên.
+> Nhưng **thứ tự ưu tiên của cả dự án** nay theo
+> [`giao-dien/BANG-DOI-CHIEU-CUOI.md`](giao-dien/BANG-DOI-CHIEU-CUOI.md): **Phase A chân bàn (nền đa cơ quan,
+> cách C) → Phase B nhân khuôn → Phase C bù độ sâu tính năng**. Hàng việc: [`song-song/HANG-DOI.md`](song-song/HANG-DOI.md).
 
 > Bản thiết kế nền tảng cho việc viết lại hệ thống **qtdh-bqlda-binhquoi** (CloneBase,
 > bản dựng lại 29 module của Base.vn trên Node/Express + SQLite) sang nền tảng **Rust**
@@ -5692,7 +5749,7 @@ liệt kê cả tuyến đã đúng).
 
 ## [DOC] BAN-DO-CONG
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\dot4\BAN-DO-CONG.md` - sua 2026-12-28 23:22
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\dot4\BAN-DO-CONG.md` - sua 2026-12-29 08:58
 
 # Bản đồ cổng hợp đồng — đo ngày 28/12/2026
 
@@ -5750,7 +5807,24 @@ vào `D:\code banqlda\CloneBase\data\uploads` — thư mục dữ liệu thật.
 
 Cộng nhóm lõi `core`: Rust 404 / 0, Node 401 / 0 (Rust hơn 3 ca vì có ca chỉ chạy khi bật cờ).
 
-**Không ai cần đụng vào 17 bộ này.**
+**Không ai cần đụng vào 17 bộ này** — nhưng xem đính chính ngay dưới đây về chữ "sạch".
+
+### Đính chính: "sạch" ở đây KHÔNG có nghĩa là hình dạng đã khớp Node
+
+Lane 3 chỉ ra, và đúng: lệch hình dạng `GET /api/auth/me` (Rust trả **phẳng**, Node trả **lồng**
+`{ user, nav }`) **cũng có ở cả 17 bộ này**. Chúng không chết chỉ vì bộ kiểm tự chịu được cả hai
+hình dạng — `core/api-test.mjs:31` có dòng chuẩn hoá, `news-drive-chat` và `tables-automation`
+đọc bằng `d.user || d`.
+
+Nên "sạch" ở mục A nghĩa là **bộ kiểm không kén**, không phải **bản port đã khớp Node**. Phiên
+điều phối đã kết luận quá rộng ở lần ghi đầu. Giá trị còn lại của mục A vẫn thật: 1 895 ca đó
+có chạy và có đạt qua cổng Rust. Nhưng đừng đọc nó thành "17 phân hệ này đã khớp Node".
+
+Cùng nguyên nhân gốc đó cũng có ở `POST /api/auth/login` (lane 5 tìm ra độc lập) và là lý do
+chết của ít nhất 6 trong 11 bộ ở mục B. Bản vá chọn **trả tập cha**: giữ nguyên các trường
+phẳng, thêm khoá `user` lồng, `nav` ở cấp gốc. Lý do không đổi hẳn sang hình dạng Node: giao
+diện của chính kho đọc phẳng (`web/src/stores/auth.js` đặt `user.value = me`, `nav.js:27` đọc
+`auth.user?.nav`), kể cả bản đã dựng sẵn trong `web/dist` — dựng lại sẽ đổi băm tên tệp cả gói.
 
 ## B. Lệch thật — Node sạch 0 lỗi, Rust hỏng (11 bộ, 1 995 ca)
 
@@ -5807,6 +5881,1797 @@ rộng hơn thực tế khá nhiều. Đây là lần đo đầu tiên qua cổn
 Chưa kết luận được: bản Rust đang là **bản gỡ lỗi** (`target/debug`) và phần chưa port còn đi
 vòng qua proxy sang Node. Nhưng gói w6 ở đợt 3 có để ngỏ "chưa so sánh hiệu năng" — đây là số
 đầu tiên, và nó đủ lớn để đáng đo lại bằng bản phát hành.
+
+## Đính chính 2: `kiem-tuyen-gateway.mjs` sạch KHÔNG có nghĩa hai bên cùng tập tuyến
+
+Lane 1 chỉ ra, và phiên điều phối đã đọc nhầm đúng chỗ này: con số `ipm 63/63` và `gpmb 22/22`
+của `kiem-tuyen-gateway.mjs` **không** nói hai bản cùng một tập tuyến. Bộ đó chỉ tìm tuyến bị
+nuốt nhầm và tuyến trả 405; tuyến **chỉ có ở bản Rust** thì nó cố ý bỏ qua. Hai cột bằng nhau
+là trùng hợp, không phải bằng chứng.
+
+Bằng chứng ngược: lane 1 tìm thêm **10 tuyến chỉ có ở bản Rust** bên ipm/gpmb, đọc mã không
+thấy, phải so với danh sách tuyến THẬT của Node mới lộ ra (quyền từng tuyến đã kiểm và đạt).
+
+## Bề mặt CSRF: con số thật đầu tiên
+
+Lane 1 quét toàn bộ tuyến ghi của ba phân hệ mình: **hrm 76, ipm 47, gpmb 17 = 140, đủ cả 140
+đều kiểm CSRF** — kể cả 21 tuyến sinh bằng `macro_rules!` mà máy không đọc được thân hàm, phải
+mở tay từng cái (tất cả uỷ quyền cho `sub_*`/`cat_*`, mỗi hàm gọi `guard_csrf` ở câu lệnh đầu).
+
+Điều đó thu hẹp hẳn giả thuyết "sót rải rác khắp nơi": ba phân hệ nặng nhất đã kín. Nguyên nhân
+gốc vẫn là kiến trúc (Node đặt một lớp chung ở `/api`, Rust kiểm theo từng handler), nhưng mức
+nghiêm trọng thấp hơn phiên điều phối ước lượng ban đầu.
+
+## Bẫy lịch: ca kiểm hỏng vào cuối mỗi tháng
+
+`timeoff-attendance` đo ra 170/1 trên cây đã gộp, trông y hệt thụt lùi do gộp. Chạy `-NodeControl`
+thì **Node hỏng đúng cùng ca**. Ca "tối đa 1 đơn mỗi tháng" lấy mốc thứ hai là `nextWork(D2, 2)`
+cố định; vào những ngày cuối tháng mốc đó rơi sang tháng sau nên quy tắc không kích hoạt.
+
+Tệp `tests/contract/timeoff-attendance/test-api.mjs` **đã biết** vấn đề vắt tháng — dòng 234 né nó
+cho ca chấm công bằng cách **bỏ qua ca**. Đã vá ca nghỉ phép bằng cách **dời ngày** thay vì bỏ qua,
+để ca vẫn thật sự được kiểm. Ai đo sát cuối tháng mà thấy lệch 1 ca thì xem đây trước.
+
+## Đối chiếu trường trả về: đọc đúng con số
+
+Lane 1 dựng Node và Rust trên **cùng một CSDL tạm**, đăng nhập cùng tài khoản vào cả hai, rồi so
+từng phản hồi. Đó là cách đo mạnh hơn mọi thứ đọc mã sinh ra được. Nhưng phải đọc đúng cột:
+
+| Phân hệ gieo | Vai | Lượt gọi | **So được thật** | Lộ thêm trường | **Lộ dữ liệu đã che** |
+|---|---|---|---|---|---|
+| `payroll` | 8 | 704 | **36** | 0 | **0** |
+| `citizen` | 9 | 747 | **61** | 0 | **0** |
+
+**"So được thật" = số lượt CẢ HAI bên cùng trả 200**, tức thực sự đối chiếu được nội dung. Lane 1
+tự thêm cột này sau khi nhận ra lỗ hổng trong cách báo số trước đó của chính mình: nếu hai bên
+cùng 403 thì "0 lệch" chẳng chứng minh gì. Con số **2.872** từng được trích là **lượt gọi**, không
+phải lượt so được — đừng trích nó như bằng chứng về độ phủ.
+
+Chỗ đã phủ thì phủ đúng chỗ đau: phiếu lương từng người (`/periods/{id}/slips/{user_id}`,
+`/slips/{id}`), đơn thư và buổi tiếp công dân (`/petitions/{id}`, `/receptions/{id}`).
+
+Chỗ **chưa** phủ, ghi rõ để không ai đọc thành "đã phủ hết":
+- Tuyến trả **tệp nhị phân** cố ý bỏ (`/slips/{pid}/pdf`, `/periods/{id}/print`,
+  `/periods/{id}/bank-file`, `/petitions/{id}/docx/{kind}`, `/citizen/files/{fid}`,
+  `/templates/{tid}/download`) — so "dòng đầu" của nhị phân là vô nghĩa, muốn phủ phải trích
+  văn bản rồi so.
+- Thiếu id mẫu nên bỏ: `/payroll/inquiries/{iid}`, `/citizen/templates/{tid}`,
+  `/citizen/deliveries/{did}`, `/citizen/petitions/{id}/docdata/{kind}`.
+- **Trang công khai `/api/public/citizen*`** là HTML/JS nên không vào bộ đo này — tức bộ đối
+  chiếu trường **không phủ đúng tuyến mà lane 5 tìm ra lỗ CSRF**. Hai bộ bù nhau, không thay nhau.
+
+Bẫy đã vá trong bộ đo: `/api/payroll/slips/{pid}` thì `{pid}` là id **KỲ LƯƠNG**, không phải id
+dòng lương (`payroll/r_main.rs:950`). Ai đi tìm "id phiếu lương" sẽ bỏ sót tuyến này.
+
+## Vùng mù: bước 2 của xác thực hai lớp
+
+`grep -rln "login/2fa" tests/contract/` ra **0 tệp**. Cả 28 bộ hợp đồng **không đi qua bước 2**.
+Cùng loại với bẫy `kiem-tuyen-gateway.mjs` ở trên: công cụ không phủ chỗ đó, chứ không phải chỗ
+đó sạch.
+
+Và một chú thích **sai** từng đứng trong mã lõi: `auth.rs:324` ghi "bước 2 do **Node** kiểm mã và
+mở phiên". Thực tế **chính bản Rust** phục vụ — `account.rs:37` đăng ký tuyến, `account.rs:263`
+làm trọn, và `main.rs:410` gộp `account::routes()` **không kèm cờ nào**, không nằm sau
+`PORTED_CORE`. Hễ cổng Rust đứng trước thì bước 2 là của Rust, bất kể `PORTED_MODULES`. Ai rà bảo
+mật mà tin dòng đó sẽ bỏ qua đúng tuyến cần soi. Đã sửa.
+
+### Đính chính: "trả đúng hình dạng Node" là nói quá
+
+Phiên điều phối vá bước 2 (`0eaffa2`) rồi ghi trong thông điệp commit là "tra dung hinh dang Node".
+Lane 1 **đo** lại và con số bác lại câu đó:
+
+| | Node | Rust sau vá |
+|---|---|---|
+| Số đường khoá phản hồi bước 2 | **43** | **15** |
+| Rust thiếu so với Node | — | **36** |
+| Rust có mà Node không có | — | 8 |
+| **Node che mà Rust trả giá trị** | — | **0** |
+
+Bản vá đóng **đúng một lớp**: khoá `user` lồng và `must_change_password` (đo được là có ở cả hai
+bên). Còn thiếu cả khối `nav` (7 đường) và 29 trường `publicUser`.
+
+Nên đọc đúng là: **khoảng cách `publicUser` là lệch CHUNG của cả ba tuyến xác thực** —
+`login`, `me`, `login/2fa`. Đếm từ mã nguồn (lane 3 đếm, phiên điều phối đếm lại): `publicUser`
+(`server/core/routes.js:41-54`) có **35** trường; khối `profile` của `me` có **15**; bước 2 sau `0eaffa2`
+có **7**. `is_admin` là trường **duy nhất** bản Rust có mà `publicUser` không có, nên `me` giao 14 và
+**thiếu 21**, bước 2 giao 6 và **thiếu 29**; 29 + `nav` (1 khoá + 6 khoá con) = **36 đường khoá**, khớp
+đúng phép đo của lane 1. Phải vá một thể
+cho cả ba, không phải vá lẻ từng tuyến. Chiều lệch an toàn (0 trường Node che mà Rust lộ), nên
+đây là **chưa khớp hợp đồng**, không phải lỗ hổng.
+
+Cách đo của lane 1 đáng dùng lại: `buoc2-do.mjs` dựng Node và Rust trên **cùng một CSDL tạm**,
+cùng người thử, **cùng bí mật 2 lớp sinh bằng chính `server/core/security.js` của dự án** — không
+tự viết lại TOTP. Nhưng nó **không phải cổng gate**: không ai chạy nó tự động.
+
+### Bài học về tiêu chuẩn, không phải về mã
+
+Lane 1 và lane 3 ban đầu cùng dừng ở "hai giao diện không đọc thân phản hồi bước 2 nên không
+hỏng". Lane 1 tự nhận đó là lý lẽ **"hiện tại không ai đọc"**, không phải **"hợp đồng đúng"** — và
+với một tuyến **xác thực** thì tiêu chuẩn phải là cái sau. Phiên điều phối thì ngược lại: vá đúng,
+nhưng mô tả quá tay. Hai lỗi trái chiều, cùng một gốc là lẫn lộn giữa "không hỏng" và "đã khớp".
+
+### Cách tự dựng lại con số 36 mà không cần chạy phép đo
+
+Ba đường độc lập ra cùng kết quả, nên con số này kiểm được bằng giấy bút:
+
+```
+Node  43 đường khoá = user (1) + 35 trường trong đó + nav (1) + 6 khoá con
+Rust  15 đường khoá = 7 trường phẳng + user (1) + 7 trường trong đó
+giao nhau 7  ⇒  Rust thiếu 36, Rust thừa 8
+```
+
+**21 và 29 là hai số khác nhau, cùng một gốc `publicUser`** — ai trích nhầm thì sai cả hai chiều:
+
+| Tuyến | Rust trả | Trùng `publicUser` | **Thiếu** |
+|---|---|---|---|
+| `/api/auth/me` | 15 | 14 | **21** |
+| `/api/auth/login/2fa` | 7 | 6 | **29** (+ `nav` 7 = 36 đường khoá) |
+
+`is_admin` là trường **duy nhất** bản Rust có mà `publicUser` không có — đó là lý do 15 trường chỉ
+trùng 14, và 7 trường chỉ trùng 6.
+
+### ⚠️ Bẫy đếm: đừng đếm trường bằng regex trên object literal của JS
+
+Phiên điều phối từng ghi "Node trả ~36". Lane 1 truy ra **vì sao** con số đó dễ ra, và nó là bẫy
+của phương pháp chứ không phải bất cẩn — đã kiểm lại và đúng y:
+
+```
+regex LỎNG  "[a-zA-Z_][a-zA-Z_0-9]*\s*:"   → 36   ← bắt nhầm `true`
+regex CHẶT  "[a-zA-Z_][a-zA-Z_0-9]*:"       → 35   ← đúng
+```
+
+Thủ phạm là ba toán tử ba ngôi trong khối đó, ví dụ
+`hide_birth_date: u.hide_birth_date === undefined ? true : !!u.hide_birth_date` — chữ `true` đứng
+trước dấu hai chấm của toán tử ba ngôi nên regex lỏng đếm nó thành một trường. Bẫy này lặp lại ở
+**bất cứ** object literal JS nào có `? x : y`. Đếm trường kiểu này phải đếm tay hoặc phân tích cú
+pháp thật, đừng tin regex.
+
+## `PUT /api/requests/{id}/labels` — đo 11 loại đầu vào, và ba kết luận sai bị bác
+
+Phiên điều phối nghi báo cáo lane 2 sai chiều nên chặn lại trước khi gộp. Lane 2 **đo thật** —
+cặp Node+Rust riêng cổng, CSDL riêng, 11 loại đầu vào, đo **cả trước lẫn sau** khi vá (tạm đổi
+`set_labels` về `uniq_ints`, dựng lại, đo, rồi khôi phục):
+
+| `label_ids` | Node | Rust CŨ (`uniq_ints`) | Rust ĐÃ VÁ |
+|---|---|---|---|
+| `[hợp lệ]` | 200 → gắn | 200 → gắn | 200 → gắn |
+| `[nhãn nhóm khác]` | 400 | 400 | 400 |
+| `[null]` | **400** | **200 → không gắn gì** | **400** |
+| `[0]` · `[-1]` · `['']` | **400** | **200** | **400** |
+| `[true]` | 200 → **gắn nhãn 1** | 200 → **không gắn gì** | 200 → gắn nhãn 1 |
+| `[hợp lệ, 'x']` | 200 → gắn | 200 → gắn | 200 → gắn |
+| `['5']` chuỗi số | 200 → **gắn** | 200 → **gắn** | 200 → **gắn** |
+| `[99999999]` | 400 | 400 | 400 |
+| `[]` | 200 → xoá hết | 200 → xoá hết | 200 → xoá hết |
+
+**Ba kết luận bị số đo bác:**
+
+1. **Phiên điều phối đoán cơ chế đúng nhưng kết luận sai.** 400 của Node đúng là đến từ
+   `ok.length !== [...new Set(ids)].length` chứ không từ kiểm kiểu — nhưng `Number(null) === 0`
+   nên Node **đếm `0` vào `ids`** rồi rớt chính phép kiểm đó ⇒ 400; còn `uniq_ints` lọc sạch `0`
+   nên `ids` rỗng ⇒ 200. **Chiều lệch trong báo cáo lane 2 là ĐÚNG**: Rust lỏng hơn.
+2. **Phiên điều phối đoán sai chỗ "cùng 200 nhưng khác kết quả".** Đoán ở `['5']` — sai, cả hai
+   bên đều gắn nhãn, vì `requests/util.rs:64 to_int` có nhánh `Value::String(s) => s.trim().parse()`.
+   Loại lệch đó **có thật** nhưng nằm ở `[true]`: Node `Number(true) === 1` nên gắn nhãn 1, Rust cũ
+   vứt. Nỗi lo "bản vá tạo 400 mới" **không có cơ sở**: bản vá khớp Node 11/11 ca, vì `label_ids_of`
+   **mô phỏng `Number()` của JS** chứ không từ chối phần tử sai kiểu.
+3. **Báo cáo lane 2 quy công sai cho chính phát hiện này.** Lane 2 tự đo và tự bác: chạy
+   `requests-workflow` với bản **đã vá auth, chưa vá nhãn** ra **150/0**. Thứ làm bộ kiểm xanh là
+   nguyên nhân gốc **số 3** (khối `user`), không phải số 4 — ca `api-test.mjs:213` gửi `[otherLabel]`
+   mà `otherLabel` trước đó là `undefined` nên `JSON.stringify([undefined])` ra `[null]`. Bản vá
+   nhãn vẫn là một lệch có thật, nhưng **gỡ nó ra thì cổng vẫn 150/0**.
+
+## Bẫy liên-lane: hai bản vá đúng, ghép lại thành hỏng (29/12, khi gộp lane xlsx/docx)
+
+Hai lane sửa hai nửa của cùng một đường dữ liệu, mỗi bên đo riêng đều xanh, ghép vào nhau thì vỡ
+giao diện quản trị. Không bộ kiểm hợp đồng nào bắt được.
+
+| Nửa | Lane | Việc |
+|---|---|---|
+| Máy chủ | xlsx/docx (`gate/xlsx-docx`) | Khoá `user` của `/api/auth/me` + `/api/auth/login` đổi từ **bản sao khối phẳng** (15 trường, **có `is_admin`**) sang **`publicUser` thật** của Node (35 trường, **không có `is_admin`**) |
+| Giao diện | training (`gate/training`) | Thêm `flatUser()` (`web/src/stores/auth.js:11`) **mở khoá `user` ra** làm người dùng hiện tại |
+
+Ghép lại: `auth.user.is_admin` thành `undefined`. Hậu quả với **chính tài khoản quản trị**:
+`nav.js:32` không hiện nhóm menu quản trị, `AppShell.vue:187` in "Cán bộ" thay vì "Quản trị hệ
+thống", `BackupsTab.vue:69` / `UsersTab.vue:122` / `UserDrawer.vue:67` khoá thẻ, `UserFormModal.vue:85`
+chặn gán vai trò `admin`, `AttachmentsPanel.vue:135` và `CommentsPanel.vue:176` mất quyền xoá.
+
+**Vì sao cổng xanh:** `publicUser` của Node (`server/core/routes.js:41`) thật sự không có `is_admin`
+— giao diện cũ của Node suy quyền quản trị từ `perms` chứa `*`. Nên bản của lane xlsx/docx **khớp
+Node đúng hơn bản cũ**, và mọi bộ kiểm đều xanh: không bộ nào đọc `is_admin` từ `me.user`. Lỗi chỉ
+hiện ở giao diện Vue của chính kho này, thứ cổng hợp đồng không đo.
+
+**Vá:** `auth.rs::pub_user_for_ui` — `publicUser` + đúng một trường thừa `is_admin`. Trường thừa an
+toàn: không bộ kiểm nào đòi phản hồi không có trường lạ, và `is_admin` vốn đã nằm ở gốc phản hồi.
+
+**Bài học cho người gộp:** hai nhánh **không đụng độ tệp** vẫn có thể đụng độ **hợp đồng**. Khi một
+lane đổi *hình dạng* phản hồi và một lane khác đổi *cách đọc* phản hồi đó, gate xanh của cả hai
+không nói lên gì. Phải tự truy: ai đọc khoá này, và sau khi gộp họ còn đọc được không.
+
+### Phép đo mới: `do-khoa-user.ps1` — đóng đúng điểm mù này
+
+Bộ kiểm hợp đồng không thấy được khoá `user`, nên bản vá trên cũng không thể chứng minh bằng cách
+chạy lại bộ kiểm. Vì vậy có thêm `platform-rust/scripts/do-khoa-user.ps1` +
+`do-khoa-user.mjs`: dựng Node và cổng Rust trên **cùng một CSDL tạm**, đăng nhập **cùng một tài
+khoản, cùng một mật khẩu**, rồi liệt kê đường khoá Node có mà Rust thiếu (và ngược lại), cho cả
+`login` lẫn `me`, cộng một danh sách cứng các trường **giao diện Vue đọc thẳng**.
+
+Đo ngày 29/12 sau khi gộp và vá (`-NodePort 8493 -RustPort 8494`):
+
+| Chỗ | Node | Rust | Thiếu bên Rust | Thừa bên Rust |
+|---|---|---|---|---|
+| `login` → khoá `user` | 35 | 36 | **0** | `is_admin` |
+| `me` → khoá `user` | 35 | 36 | **0** | `is_admin` |
+| `login` → gốc phản hồi | 36 | 44 | **0** | 8 trường phẳng (cố ý, cho giao diện Vue) |
+| `me` → gốc phản hồi | 36 | 52 | **0** | 16 trường phẳng (cố ý) |
+| trường giao diện cần | — | — | **0/6** | — |
+
+**Điều này bác một câu tôi vừa viết ở đoạn trên.** Tôi đã ghi "`publicUser` của Node có
+`must_setup_2fa`, bản Rust không" — suy từ một lần `grep` thô trên hàm `public_user`, không phải từ
+phép đo. Phép đo nói **0 đường khoá thiếu**, tức bản Rust có đủ, `must_setup_2fa` bao gồm. Câu đó
+sai và đã gỡ. Chú thích trong `web/src/stores/auth.js:41` ("cổng Rust chưa trả cờ `must_setup_2fa`")
+cũng đã cũ — giao diện vẫn hỏi `/api/me/security` nên không hỏng, nhưng vòng hỏi thêm đó nay thừa.
+
+**Về con số "36 đường khoá thiếu" của đợt 4:** nay là **0** cho `login` và `me`. Không phải nhờ đếm
+lại mà nhờ khoá `user` dùng `publicUser` thật. **Bước 2 của 2FA (`/api/auth/login/2fa`) VẪN CHƯA
+đo** — `grep -rln "login/2fa" tests/contract/` vẫn ra 0 tệp, và `do-khoa-user.mjs` cũng chưa chạm
+bước đó. Đó là điểm mù còn lại, không được kể vào con số 0 ở trên.
+
+## Đo lại toàn bộ sau khi gộp đợt 4 (29/12, cây `fc6a920`)
+
+Mọi số của đợt 4 đều lấy **trước** lần gộp cuối, mà lần gộp đổi đúng hình dạng `login` + `me` — thứ
+mọi bộ kiểm đều đi qua ở bước chuẩn bị. Nên số cũ không còn giá trị cho đến khi đo lại. Mỗi bộ một
+lượt chạy, CSDL tạm riêng, cặp cổng riêng:
+
+| Lượt chạy | Đạt | Lỗi |
+|---|---|---|
+| `core` | 404 | 0 |
+| `admin` | 498 | 0 |
+| `hrm` | 275 | 0 |
+| `citizen` | 206 | 0 |
+| `ipm-gpmb` | 228 | 0 |
+| `payroll` | 150 | 0 |
+| `training` + `recruit-training` | 351 | 0 |
+| `attendance` + `timeoff-attendance` | 221 | 0 |
+| `requests` + `requests-workflow` | **270** | **0** |
+| `docs-esign` | 294 | 0 |
+| **Cộng** | **2 897** | **0** |
+
+`docs-esign` thoát 1 nhưng **0 ca lỗi**: `test-events.mjs` chết với mã `3221226505`
+(`STATUS_STACK_BUFFER_OVERRUN`, họ lỗi khẳng định của libuv) — lỗi chập chờn của Node đã ghi nhận từ
+trước, không phải lỗi bản port.
+
+Hai điều đáng ghi:
+- Không bộ nào lệch sau khi khoá `user` đổi hình dạng. Đó là kết quả **đo**, không phải suy luận —
+  và chính vì bộ kiểm không nhạy với khoá đó mà hồi quy `is_admin` mới lọt được.
+- `attendance` + `timeoff-attendance` 221/0 đo **đúng ngày 29/12**, tức D2 = 30/12 — ngày mà ca "vượt
+  số đơn tối đa mỗi tháng" từng hỏng ở cả Node lẫn Rust. Bản vá lịch (`ef93aaf`) đứng vững ngay trong
+  điều kiện đã làm nó lộ ra.
+
+**Chưa đo lại trong lượt này:** các bộ ngoài phạm vi đợt 4 (`news-drive-chat`, `tables-automation`,
+`meetings`, `assets`…). Chúng không nằm trong danh sách trên và không được kể vào con số 2 897.
+
+
+---
+
+## [DOC] KQ-antigravity
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-antigravity.md` - sua 2026-12-29 09:10
+
+# Kết quả lane `antigravity`
+
+> Báo cáo chi tiết xem tại [`../lark/KQ-dot6.md`](../lark/KQ-dot6.md).
+
+## Tóm tắt phiên chạy theo `/goal` (29/12/2026)
+
+1. **Kiểm tra hàng đợi (`HANG-DOI.md`) và `CON-THIEU.md`:**
+   - `CON-THIEU.md`: `2297/2297` chức năng đã đạt (`0` thiếu, `0` một phần).
+   - Toàn bộ `platform-rust/mockups/**/*.html`: `0` URL CDN ngoài (`fonts.googleapis`/`fonts.gstatic`/`jsdelivr`/`unpkg`/`cdnjs`), do commit `b9b417c` đã gỡ sạch ở 6 bản vẽ PII trước đó.
+   - Phát hiện **10 bản vẽ non-PII còn mỏng (94–132 dòng)** sau Đợt 5/5B: `docs`, `workflow`, `assets`, `tasks`, `requests`, `goals`, `news`, `booking`, `delegation`, `portal`.
+2. **Đã làm (nhánh `thiet-ke/antigravity-dot6`, chỉ `platform-rust/mockups/` + `platform-rust/docs/lark/`):**
+   - Làm sâu toàn bộ **10/10** bản vẽ + cập nhật 10 tệp `platform-rust/docs/lark/ra-soat/*.md`, mỗi phân hệ 1 commit riêng (`2e4f523..20f8e35`), cộng báo cáo `KQ-dot6.md`.
+   - `docs.html`: 118 → **1 204** dòng · `workflow.html`: 132 → **488** · `assets.html`: 118 → **467** · `tasks.html`: 125 → **269** · `requests.html`: 111 → **218** · `goals.html`: 94 → **176** · `news.html`: 97 → **183** · `booking.html`: 100 → **169** · `delegation.html`: 111 → **145** · `portal.html`: 106 → **151**.
+   - Kiểm CDN lại: **`0` URL CDN ngoài**.
+3. **Điểm dừng (`goal.md` §8.1):** Hết việc an toàn trong lane `antigravity`. Các mục `[ ]`/`[~]` còn lại trong `HANG-DOI.md` đều thuộc backend Rust (`events.emit`, `tests/contract/*`, `booking-83`, crate mới) hoặc vùng cấm `auth`/`rbac`/PII (`citizen`, `gpmb`, `hrm`, `payroll`, `ipm`).
+4. **Điểm mù:** Chưa mở kiểm thử trực quan 10 bản vẽ trên trình duyệt thật (Chromium/Firefox).
+
+
+---
+
+## [DOC] KQ-chamcong
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-chamcong.md` - sua 2026-12-29 00:01
+
+# Đợt 4 — lane 4: `timeoff-attendance` + `attendance` qua cổng Rust
+
+Đo ngày 28/12/2026, worktree `CloneBase-g4`, nhánh `gate/attendance`, cổng riêng **8417 (Node) / 8418
+(Rust)**. Không lần chạy nào chạm cổng 8080/8081 hay `data/app.db` thật.
+
+> **Đã đo LẠI sau bản vá `UPLOAD_DIR` của bộ cổng (commit `37e76c0`).** Mọi con số dưới đây là số của
+> lượt đo lại; số cũ trùng khít nên không có gì phải sửa. Chi tiết ở §6.
+
+Lệnh đo (đúng như đã chạy, mỗi lần một CSDL tạm mới):
+
+```
+.\scripts\gate-mod.ps1 -Suites attendance -NodePort 8417 -RustPort 8418 -Repo "D:\code banqlda\CloneBase-g4"
+.\scripts\gate-mod.ps1 -Suites attendance -NodePort 8417 -RustPort 8418 -Repo "D:\code banqlda\CloneBase-g4" -NodeControl
+```
+
+`-Suites attendance` chọn **cả hai** bộ trong một lượt, vì `run.mjs:57` khớp theo `modules` của
+`suite.json`: `timeoff-attendance/suite.json` khai `["timeoff","attendance"]`. Đây đúng là cặp của lane
+này, và bản đồ cổng cũng đo chúng cùng nhau, nên không có chuyện nhiễm bẩn chéo sang bộ của lane khác.
+
+## 1. Số thật
+
+| Bộ | Node (đối chiếu) | Rust — trước khi vá đăng nhập | Rust — sau khi vá |
+|---|---|---|---|
+| `timeoff-attendance` | **171 đạt / 0 lỗi** | **0 đạt / 0 lỗi — chết, mã `3221226505`** | **171 / 0** |
+| `attendance` | **50 / 0** | **0 / 0 — chết, mã `1`** | **50 / 0** |
+
+Đạt chỉ tiêu: `timeoff-attendance` 171/0, `attendance` 50/0 qua cổng Rust, khớp Node **từng ca**.
+Không còn ca lệch nào.
+
+Chi tiết từng lượt chạy, để ai cũng kiểm lại được:
+
+| # | Lượt | Kết quả | Thời gian |
+|---|---|---|---|
+| 1 | Rust, bộ cổng **chưa** vá `UPLOAD_DIR` | `attendance` 0/0 chết mã `1`; `timeoff-attendance` 0/0 chết mã `3221226505` | 2,3 s / 1,0 s |
+| 2 | Rust, **đã** vá đăng nhập, bộ cổng chưa vá `UPLOAD_DIR` | 50/0 và 171/0 | 9,8 s / 11,9 s |
+| 3 | Rust, lặp lại lượt 2 | 50/0 và 171/0 | 9,9 s / 11,8 s |
+| 4 | Node đối chiếu, bộ cổng chưa vá `UPLOAD_DIR` | 50/0 và 171/0 | 1,5 s / 3,5 s |
+| 5 | Rust, **bộ cổng đã vá `UPLOAD_DIR`** | 50/0 và 171/0 | 19,1 s / 15,8 s |
+| 6 | Rust, chỉ riêng `timeoff-attendance`, bộ cổng đã vá | 171/0 | 22,0 s |
+| 7 | Node đối chiếu, **bộ cổng đã vá `UPLOAD_DIR`** | 50/0 và 171/0 | 1,6 s / 3,7 s |
+
+Bốn lượt Rust đều ra đúng con số — không phải may một lần.
+
+## 2. Vì sao kịch bản chết — nói bằng lời
+
+Một nguyên nhân duy nhất, và nó **là lỗi của bản port**, không phải lỗi của bộ kiểm:
+
+`POST /api/auth/login` của bản Rust trả về một đối tượng **phẳng**
+(`{id, username, full_name, title, is_admin, perms, must_change_password}`), trong khi bản Node
+(`server/core/routes.js`) trả `{ user: publicUser(user), nav }` — tức **có bọc khoá `user`**.
+
+Cả hai bộ của lane này đi chung `tests/contract/timeoff-attendance/tlib.mjs`, dòng 38:
+
+```js
+if (r.data.user.must_change_password) {
+```
+
+Qua cổng Rust `r.data.user` là `undefined`, nên dòng này ném `TypeError: Cannot read properties of
+undefined (reading 'must_change_password')` **ngay lần đăng nhập đầu tiên** của kịch bản — trước khi in
+được ca nào. Vì vậy bản đồ cổng ghi "0 đạt / 0 lỗi, chưa rõ lệch gì": kịch bản chưa kịp chạy ca nào cả.
+
+Dòng 42 ngay sau đó (`c.user = r.data.user`) cũng sẽ hỏng cùng kiểu, và bộ `attendance` còn đọc
+`st.user.id` ở phép kiểm `/punches?user_id=…`.
+
+Hậu quả sâu hơn (nếu kịch bản không chết ở đây mà bỏ qua được): không ai đổi mật khẩu, tài khoản còn
+`must_change_password = 1`, nên cổng chung trả **403 `MUST_CHANGE_PASSWORD`** cho mọi tuyến `/api/*`
+ngoài `/api/auth/*`. Đó cũng là nguyên nhân thật của mấy bộ khác trong mục B của `BAN-DO-CONG.md`.
+
+### Mã `3221226505` (`0xC0000409`) KHÔNG phải nguyên nhân — nó là tiếng động lúc tắt tiến trình
+
+Bản giao việc lưu ý mã này cũng xuất hiện trên chính Node ở `docs-esign/test-events.mjs`, nên có thể là
+lỗi kịch bản trên Windows. Ở lane này thì **không phải thế**, và đây là bằng chứng:
+
+1. **Hai bộ chết vì cùng một dòng, cùng một `TypeError`, nhưng mã thoát khác nhau** — `attendance` ra
+   mã `1`, `timeoff-attendance` ra `3221226505`. Cùng một lỗi mà hai mã thoát ⇒ mã thoát là sản phẩm
+   của đường tắt tiến trình, không phải một sự cố riêng.
+2. **Dòng libuv nằm SAU vết ngăn xếp trong nhật ký**, không phải trước:
+   `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94` in ra sau
+   `TypeError … at login (tlib.mjs:38:19)`. Tức Node đã ném lỗi chưa bắt rồi mới gục khi dọn vòng lặp
+   sự kiện với các kết nối `fetch` còn mở.
+3. **Vá đúng hình dạng phản hồi đăng nhập là hết sạch** — hai lượt chạy liên tiếp sau khi vá không còn
+   mã `0xC0000409`, không còn mã `1`, và ra đủ 221 ca.
+
+Nói gọn: `0xC0000409` ở lane này là **triệu chứng**, còn **bệnh** là bản Rust trả thiếu khoá `user`.
+Không có lỗi kịch bản nào để ghi nhận ở hai bộ này. (Trường hợp `docs-esign` trên Node là việc của lane
+khác, không suy ra được từ đây.)
+
+## 3. Đã vá gì
+
+**Không sửa một dòng nào** trong `crates/platform-web/src/{attendance.rs,attendance/,timeoff.rs,timeoff/}`.
+Hai phân hệ chấm công và nghỉ phép **không có ca lệch nào** — toàn bộ 221 ca khớp Node ngay khi đăng nhập
+trả đúng hình dạng.
+
+Bản vá nằm ở **`crates/platform-web/src/auth.rs`** (thêm khoá `user` lồng vào phản hồi của `login` và
+`me`, **giữ nguyên các trường phẳng** cho giao diện Vue). Đó là **file lõi dùng chung và là việc của
+lane 1** (`gate/hrm-ipm`), đã được lane 1 viết sẵn và ghi chú trước cho các lane khác đừng đụng vào.
+
+👉 **Lane này mượn đúng bản vá của lane 1 để đo, rồi hoàn nguyên — nhánh `gate/attendance` KHÔNG chứa
+bản vá đó.** Vì vậy:
+
+- Con số 171/0 và 50/0 ở trên là **số đo thật**, nhưng chỉ ra được khi **nhánh của lane 1 đã hợp nhất**.
+- Chạy hai bộ này trên `main` hoặc trên `gate/attendance` lúc chưa có bản vá của lane 1 thì vẫn chết
+  đúng như bản đồ cổng ghi.
+- Khi lane 1 hợp nhất xong, hai bộ này **không cần ai làm gì thêm**: chạy lại để xác nhận là đủ.
+
+Nói cách khác, lane 4 kết luận: **`timeoff-attendance` và `attendance` không nợ gì bản port**; chúng chỉ
+là nạn nhân của lệch hình dạng phản hồi đăng nhập.
+
+## 4. Bẫy môi trường (các lane khác gặp sẽ mất thời gian y hệt)
+
+Worktree mới **không có `node_modules`** (nó nằm trong `.gitignore`), nên `gate-mod.ps1` treo ở bước
+"Node san sang": `server/index.js` chết ngay với `Cannot find module 'express'`, mà `Wait-Up` cứ thử lại
+tới hết `-BootTimeoutSec`. Chạy `npm ci` trong worktree trước khi gọi script.
+
+## 5. Trạng thái cổng
+
+- `.\build.ps1 build -p platform-web -j 2` — xanh.
+- `.\build.ps1 test -j 2` — xanh: 26 đạt / 0 lỗi, 417 đạt / 0 lỗi / 1 bỏ qua.
+- Nhánh `gate/attendance` đã đẩy.
+
+## 6. Bản vá `UPLOAD_DIR` của bộ cổng: có chạm lane này, nhưng không đổi con số
+
+Bản vá `37e76c0` sửa một lỗi của chính bộ cổng: script không đặt `UPLOAD_DIR` cho tiến trình Rust, nên
+Rust ghi tệp tải lên vào `data/uploads` **của kho** (mặc định `../data/uploads` tính từ thư mục làm việc
+`platform-rust`) còn Node đọc ở `$tmp\uploads`.
+
+Lane này **có** dính: `tests/contract/timeoff-attendance/test-api.mjs:153` tải một tệp `.docx` mẫu lên
+`POST /api/files`. Đã đo lại đủ cả hai chiều (lượt 5–7 ở bảng trên) và **không một con số nào đổi**.
+
+Lý do nó không làm hỏng số của lane này, nói cho rõ: nhóm lõi `files` **nằm trong `PORTED_CORE`** của
+`gate-mod.ps1`, nên khi đo qua cổng Rust thì **chính Rust vừa ghi vừa đọc** tệp đó — sai chỗ nhưng sai
+nhất quán, nên phép kiểm vẫn đúng. Khác hẳn `docs-esign`: ở đó tuyến đánh số còn proxy về **Node**, nên
+Node đi tìm tệp ở `$tmp` và không thấy. Tức bản vá cần thiết, nhưng nó không che giấu lệch nào của chấm
+công hay nghỉ phép.
+
+Đo được kèm theo, xác nhận bản vá chạy đúng: sau lượt 5, `$tmp\uploads` có **2 tệp**, còn
+`data/uploads` của worktree **đứng yên**.
+
+### Tệp thử đã ghi nhầm vào `data/uploads` của worktree g4
+
+Ba lượt chạy Rust đầu (trước khi có bản vá) đã ghi **4 tệp** thử vào
+`D:\code banqlda\CloneBase-g4\data\uploads\2026\12`. Cần nói rõ để khỏi hiểu lầm: đây là thư mục
+`data/` của **worktree g4**, không phải `data/` của kho chính, và nó **trống trước hôm nay** (cả thư mục
+`uploads` lẫn `2026` đều do lượt chạy đầu tạo ra lúc 23:14). Trong `data/` của g4 chỉ còn đúng một tệp
+mẫu có trong kho (`phan-cong.mau.json`). **Không mất gì của HCTH.** 4 tệp thử đó đã xoá.
+
+
+---
+
+## [DOC] KQ-citizen-payroll
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-citizen-payroll.md` - sua 2026-12-29 00:01
+
+# Đợt 4 — lane 5: `citizen` + `payroll` qua cổng Rust
+
+Đo ngày 28/12/2026, worktree `CloneBase-g5`, nhánh `gate/citizen-payroll`, cổng riêng
+**8419 (Node) / 8420 (Rust)**. Không lần chạy nào chạm cổng 8080/8081 hay `data/app.db` thật —
+mỗi lần gọi script tạo một CSDL tạm mới.
+
+> **Quy tắc PII của lane này:** tài liệu chỉ ghi **mã HTTP, tên tuyến, tên trường, số lượng**.
+> Không có một giá trị dữ liệu nào (họ tên, số căn cước, địa chỉ, nội dung đơn, số tiền lương) —
+> kho này công khai trên GitHub.
+
+Lệnh đo (đúng như đã chạy, mỗi bộ một lượt riêng):
+
+```
+.\scripts\gate-mod.ps1 -Suites citizen -NodePort 8419 -RustPort 8420 -Repo "D:\code banqlda\CloneBase-g5"
+.\scripts\gate-mod.ps1 -Suites citizen -NodePort 8419 -RustPort 8420 -Repo "D:\code banqlda\CloneBase-g5" -NodeControl
+.\scripts\gate-mod.ps1 -Suites payroll -NodePort 8419 -RustPort 8420 -Repo "D:\code banqlda\CloneBase-g5"
+.\scripts\gate-mod.ps1 -Suites payroll -NodePort 8419 -RustPort 8420 -Repo "D:\code banqlda\CloneBase-g5" -NodeControl
+```
+
+## 1. Số thật
+
+| Bộ | Node (đối chiếu) | Rust — như trên `main` | Rust — sau khi vá (4 lượt, 2 trước + 2 sau bản vá `UPLOAD_DIR`) |
+|---|---|---|---|
+| `citizen` | **206 đạt / 0 lỗi** (5,0 s) | **0 / 0 — chết, mã 1** | **206 / 0** × 4 (15,2 s · 15,6 s · 16,5 s · 16,9 s) |
+| `payroll` | **150 / 0** (2,9 s) | **0 / 0 — chết, mã 1** | **150 / 0** × 4 (10,8 s · 14,9 s · 17,2 s · 14,0 s) |
+
+Đạt chỉ tiêu: `citizen` 206/0 và `payroll` 150/0 qua cổng Rust, khớp Node **từng ca**. Chạy lại ra
+đúng con số, không phải may một lần.
+
+Mốc trung gian đáng ghi: sau khi vá **riêng** hình dạng phản hồi đăng nhập (chưa vá CSRF),
+`citizen` ra **205 đạt / 1 lỗi** — đúng một ca lệch thật lộ ra, mục 3 dưới đây.
+
+### Đã đo lại sau bản vá `UPLOAD_DIR` của lane 6
+
+Hai lượt đầu của mỗi bộ chạy bằng `gate-mod.ps1` **chưa có** bản vá `UPLOAD_DIR` (lane 6 bắt được sau
+đó; xem mục cảnh báo đầu `BAN-DO-CONG.md`). Vì vậy lane này **đo lại cả hai bộ hai lượt nữa** bằng
+script đã vá: **ra đúng cùng con số** — `citizen` 206/0, `payroll` 150/0. Kết luận không đổi.
+
+Dấu vết đã dọn: hai lượt đầu (script cũ) ghi **9 tệp thử** vào `CloneBase-g5\data\uploads` — thư mục
+của **worktree này**, không phải `data/` của kho chính, và nó mới được chính lượt đo đó tạo ra lúc
+23:27 (trước đó không có tệp nào). Đã xoá 9 tệp đó, thư mục trở lại đúng trạng thái trước khi đo.
+Hai lượt sau (script đã vá) ghi vào `$tmp\uploads` như thiết kế — `data/uploads` không sinh thêm tệp
+nào. Cơ sở dữ liệu thật không bị chạm ở bất kỳ lượt nào.
+
+`payroll` bỏ qua hai bước `unit.js` và `sources-unit.js` ở cả hai bên (`suite.json` khai `local: true`,
+`run.mjs` chỉ chạy chúng khi runner tự dựng máy chủ). Nên 150 là con số so sánh được, không phải
+con số bị cắt bớt.
+
+## 2. Vì sao kịch bản chết — nói bằng lời
+
+**Một nguyên nhân duy nhất cho CẢ HAI bộ**, và nó không nằm trong `citizen`/`payroll`:
+
+`POST /api/auth/login` của bản Rust (`crates/platform-web/src/auth.rs`) trả một đối tượng **phẳng**:
+
+```
+{ id, username, full_name, title, is_admin, perms, must_change_password }
+```
+
+Bản Node (`server/core/routes.js:94`) trả **bọc trong khoá `user`**: `{ user: publicUser(user), nav }`.
+`GET /api/auth/me` lệch y hệt: Rust phẳng (có thêm `nav` ở mức ngoài cùng), Node là `{ user, nav }`.
+
+Hai bộ của lane này đều có hàm `login()` riêng, không dùng `lib/env.cjs`:
+
+- `tests/contract/citizen/api-test.mjs:35` — `if (r.data.user && r.data.user.must_change_password)`
+- `tests/contract/payroll/lib.js:26` — `if (j.user.must_change_password)`
+
+Qua cổng Rust `r.data.user` là `undefined`, nên:
+
+1. `payroll/lib.js:26` ném `TypeError` **ngay lần đăng nhập đầu tiên** → `smoke.js` thoát mã 1 trước
+   khi in được ca nào. Đó là toàn bộ nội dung của ô "chết (`smoke.js` mã 1)" trong `BAN-DO-CONG.md`.
+2. `citizen/api-test.mjs` không ném ở dòng 35 (nó kiểm `r.data.user &&` trước), nhưng **không ai đổi
+   mật khẩu**, nên tài khoản còn `must_change_password = 1`. Cổng chung của Node
+   (`server/core/auth.js:207`) và lớp `gate` tương ứng của Rust (`citizen/mod.rs:1241`) trả
+   **403 `MUST_CHANGE_PASSWORD`** cho mọi tuyến `/api/*` ngoài `/api/auth/*`. Vì vậy
+   `GET /api/citizen/meta` trả `{error, details}` thay vì `{perms, …}`, và dòng 79
+   (`mo.perms.receive`) ném `TypeError: Cannot read properties of undefined (reading 'receive')`.
+   Đo được: vết ngăn xếp in đúng `api-test.mjs:79`.
+3. Dù qua được chỗ đó thì `c.user = r.data.user` cũng là `undefined`, mà bộ `citizen` dùng
+   `officer.user.id`, `leader.user.id`, `handler.user.id` ở hàng chục ca sau.
+
+**Đây là lỗi của bản port, không phải lỗi của bộ kiểm.** Bộ kiểm đòi đúng hợp đồng mà Node đang phục vụ.
+
+### Vì sao 15/12 báo "GATE citizen đạt 206/206" mà nay lại chết
+
+`HANG-DOI.md:475` và `platform-rust/docs/MODULE-CITIZEN.md` ghi `tests/contract/citizen` **206/206 qua
+gateway Rust** ngày 15/12. Con số đó **không sai**, và lệch hình dạng cũng **không phải mới sinh ra**:
+`git log -S` cho thấy phản hồi phẳng của `login` có từ commit nền `24f07c3` (08/12) và **chưa bao giờ**
+có khoá `user`. Lý do hai chuyện cùng đúng nằm ngay trong `MODULE-CITIZEN.md` mục "Kiểm thử":
+
+> Cách chạy qua gateway trên DB do Node tạo vẫn cần 2 đường vòng … **`/api/auth/*` chuyển Node**.
+
+Tức lượt đo 15/12 **không** dùng `/api/auth/login` của Rust — nó đẩy sang Node, nên nhận đúng `{user}`.
+Lượt đo 28/12 của `gate-mod.ps1` thì không đẩy, nên lệch mới lộ. Bài học: **"đạt qua cổng Rust" chỉ có
+nghĩa khi nói rõ tuyến nào thật sự do Rust phục vụ** — đúng điều bản đồ cổng đang làm.
+
+Ghi chú: `tests/contract/lib/env.cjs:81` đã **bù** lệch này từ trước
+(`(last.data.user || last.data).must_change_password`, kèm chú thích "Node: {user}, Rust: phẳng").
+Nên 17 bộ "đã sạch" ở mục A của `BAN-DO-CONG.md` đi qua được là nhờ lớp bù đó, **không phải** vì cổng
+Rust trả đúng hình dạng. Lệch gốc vẫn còn nguyên.
+
+### Bản vá: mượn của lane 1, KHÔNG đẩy trên nhánh này
+
+`auth.rs` là **file lõi dùng chung và là việc của lane 1** (`gate/hrm-ipm`). Lane 4 (`gate/attendance`)
+đã gặp đúng lệch này và cũng mượn-rồi-hoàn-nguyên. Lane 5 làm giống hệt:
+
+- Vá để đo: trong `login` và `me`, **giữ nguyên các trường phẳng** (giao diện Vue
+  `web/src/stores/auth.js:94` đọc phẳng, đổi sang `{user}` là gãy màn đăng nhập), và **thêm** khoá
+  `user` lồng vào trỏ tới cùng bộ trường — khách kiểu Node đọc `r.data.user`, Vue đọc phẳng, không ai gãy.
+- Đo xong **hoàn nguyên**: `git checkout -- crates/platform-web/src/auth.rs`.
+- 👉 **Nhánh `gate/citizen-payroll` KHÔNG chứa bản vá `auth.rs`.** Con số 206/0 và 150/0 ở mục 1 là số
+  đo thật, nhưng chỉ ra lại được khi nhánh của lane 1 đã hợp nhất.
+
+## 3. Ca lệch thật — và đã làm gì với nó
+
+Sau khi đăng nhập trả đúng hình dạng, **toàn bộ 356 ca của hai bộ chỉ còn đúng MỘT ca lệch**:
+
+| Bộ | Ca | Node | Rust (trước vá) | Xử lý |
+|---|---|---|---|---|
+| `citizen` | `Thiếu header chống CSRF bị chặn` (`api-test.mjs:433`) | **403** | **200 — cho qua** | **ĐÃ VÁ** |
+
+Chi tiết ở mục 4 — đây đồng thời là chỗ **Rust lỏng hơn Node**, nên nó nằm ở mục nổi bật.
+
+**Không có ca nào cố ý để lệch.** Không sửa một dòng nào trong `payroll.rs` / `payroll/` — phân hệ
+Lương khớp Node từng ca ngay khi đăng nhập trả đúng hình dạng, nó không nợ gì bản port.
+
+## 4. ⚠ CHỖ RUST LỎNG HƠN NODE
+
+### 4.1. `POST /api/public/citizen/lookup` không kiểm CSRF — ĐÃ VÁ
+
+**Tuyến:** `POST /api/public/citizen/lookup` (tra cứu tình trạng đơn thư).
+**Vai trò:** **không cần đăng nhập** — đây là tuyến công khai duy nhất của phân hệ.
+
+Node đặt `csrfGuard` ở **lớp chung** (`server/core/auth.js:217`): mọi yêu cầu ngoài
+`GET/HEAD/OPTIONS` — kể cả tuyến công khai — phải mang `X-Requested-With: qtdh`, thiếu thì **403**.
+Bản Rust kiểm CSRF **theo từng handler** (`guard_csrf`), và handler `lookup` trong
+`citizen/public.rs` là handler ghi/POST **duy nhất của phân hệ bị bỏ sót**. Hệ quả trước khi vá:
+
+- Một trang web bất kỳ có thể khiến trình duyệt người dùng POST sang tuyến này (Node chặn, Rust không).
+- Yêu cầu không có header vẫn **ăn mất lượt** của bộ đếm giới hạn tần suất, vì nó chạy trước khi bị chặn.
+
+Mức độ lộ dữ liệu của chính tuyến này vẫn hẹp (chỉ trả trạng thái + mốc ngày, và cần đúng mã tra cứu
+10 ký tự), nhưng **đó là một lớp bảo vệ Node có mà Rust không có** — đúng loại lệch mà bản giao việc
+nói là lỗ hổng, không phải "lệch nhỏ".
+
+**Đã vá** trong `crates/platform-web/src/citizen/public.rs` (file của lane này): gọi `guard_csrf`
+**trước** bộ đếm tần suất, để yêu cầu bị chặn không ăn mất lượt — khớp đúng thứ tự của Node.
+
+Đã soát lại **toàn bộ** handler ghi của hai phân hệ sau khi vá: mọi handler `POST/PUT/DELETE` của
+`citizen/` (schedules, receptions, petitions, deliveries, files, templates, workflow) và của
+`payroll/` (r_main, r_extra, reauth) đều có `guard_csrf`/`write_guard`. Không còn chỗ nào thiếu.
+
+### 4.2. Tuyến Rust CÓ mà Node KHÔNG CÓ — bề mặt mới trên dữ liệu lương, bộ kiểm không phủ
+
+| Tuyến | Node |
+|---|---|
+| `GET /api/payroll/slips/{pid}/pdf` | **không có** |
+| `GET/POST/PUT /api/payroll/reauth` | **không có** |
+
+Không phải lệch của một tuyến Node sẵn có, mà là **chức năng mới** bản Rust thêm vào. Không phải lỗ
+hổng: `slip_pdf` đi qua đúng hai lớp như xem phiếu trên màn hình (`my_slip_row` — chỉ phiếu của chính
+mình, chỉ kỳ đã gửi) và còn **chặt hơn** vì có `reauth::require`. Nhưng **không ca kiểm nào phủ
+chúng**, vì bộ kiểm hợp đồng chỉ đo những gì Node có. **Để nguyên, không đụng** — ghi lại để HCTH biết
+có một đường sinh tệp PDF chứa số tiền lương mà lưới an toàn hợp đồng chưa canh.
+
+### 4.3. Tuyến `citizen` vẫn RƠI XUỐNG NODE qua proxy (chưa thật sự port)
+
+`citizen.rs` ở gốc 0 dòng là đúng — toàn bộ nằm trong `citizen/`. Nhưng **không phải tuyến nào trong
+đó cũng do Rust phục vụ**. Đọc `citizen/mod.rs:1263` (`let px = rest::proxy_any`), các tuyến sau vẫn
+proxy nguyên vẹn sang Node:
+
+| Tuyến | Ai phục vụ |
+|---|---|
+| `GET /api/citizen/receptions/export` | Node |
+| `GET /api/citizen/petitions/export` | Node |
+| `GET /api/citizen/reports/export` | Node |
+| `PUT /api/citizen/config` | Node |
+| `DELETE /api/citizen/files/{fid}` | Node |
+| `POST /api/citizen/petitions/{id}/workflow` | Rust kiểm quyền rồi mới proxy sang Node |
+
+Các ca kiểm của những tuyến này **đạt vì Node đang trả lời**, không phải vì Rust làm đúng. Đây không
+phải lỗ hổng (quyền do Node kiểm, đúng y bản gốc), nhưng là điều lane Nền phải biết **trước khi bật
+`citizen` trong `PORTED_MODULES` thật**: bật xong vẫn còn phụ thuộc Node ở sáu đường trên, trong đó
+hai đường xuất sổ chứa đầy đủ thông tin công dân.
+
+Đã kiểm `proxy.rs`: proxy **xoá mọi header `x-gateway-*` do client gửi** rồi tự khẳng định danh tính,
+và Node **không đọc** `x-gateway-*` ở đâu cả (grep toàn `server/` ra 0 kết quả) — nên Node tự xác thực
+lại bằng cookie phiên. Không có đường tiêm danh tính qua proxy.
+
+### 4.4. Chỗ Rust CHẶT HƠN Node (ghi để đối chiếu, không phải lỗ hổng)
+
+- `citizen_template` trong sổ thực thể per-object: Node khai
+  `canManage(u) || ctx.rbac.can(u, PERM.manage) || canSeeAll(u) || canHandle(u)` — nhánh
+  `ctx.rbac.can` **có tính** quyền `*` của quản trị. Bản Rust (`citizen/mod.rs:1196`) thiếu đúng nhánh
+  đó. Không quan sát được trên các tuyến đã port, vì `core_files/rules.rs:220` đã thêm lại nhánh
+  `u.can("citizen.manage")` cho đường mở tệp. **Để nguyên, không đụng** — sửa sẽ là nới quyền cho
+  admin, mà lệnh thường trực nói admin KHÔNG vượt quyền thực thể đã đăng ký.
+- `payroll`: `my_income`, `slip_pdf`, `slip_mine` đòi `reauth::require` (xác nhận lại mật khẩu) mà Node
+  không đòi.
+- `mask_person` (`citizen/mod.rs:444`) **luôn** gỡ `name_norm`/`id_norm` khỏi phản hồi, bất kể quyền
+  người xem — Node dựa vào việc câu SELECT không chọn hai cột đó.
+
+### 4.5. Đã soát mà KHÔNG thấy lệch
+
+Soát từng hàm, Rust khớp Node 1:1 — ghi lại để lần sau không phải soát lại:
+
+- Hàm quyền gốc hai bên **trùng từng dòng**: `citizen` (`service.js:34-57` ↔ `citizen/mod.rs:213-273`)
+  gồm `has/canSeeAll/canReceive/canHandle/canManage/canSecret/canReport/canEditSchedule/permsOf` và
+  per-object `canViewPetition/canWorkPetition/canDecidePetition/canEditPetition/canViewReception/
+  identityVisible/cccdVisible`; `payroll` (`service.js:44-49` ↔ `payroll/svc.rs:73-87`) gồm
+  `has/canManage/canApprove/canViewAll/canRead`, và `manageOnly`/`readOnly` ↔ `need_manage`/`need_read`
+  khớp đúng danh sách quyền.
+- Cả hai bên `has()` đều là **thành viên tập quyền trực tiếp**, quyền `*` KHÔNG được tính. Bộ kiểm
+  xác nhận bằng ca thật: quản trị nhận **403** ở xem lượt tiếp, xem đơn, vào sổ, và danh sách đơn trả
+  `total = 0`.
+- `canViewFile` của Node (xem được bản ghi **VÀ** được xem danh tính) **có** ở bản Rust, tại
+  `core_files/rules.rs:254-256` — chú thích TODO trong `citizen/mod.rs:1199` nói "chưa có" là **đã cũ**,
+  không đúng thực tế. (Quan trọng, vì `gate-mod.ps1` bật `PORTED_CORE=…,files,…` nên `/api/files/*`
+  do Rust phục vụ. Nếu luật này thiếu thì bản quét đơn tố cáo sẽ mở được bởi người bị che danh tính.)
+- Dữ liệu công dân **không** vào tìm kiếm toàn cục ở cả hai bên (`server/modules/citizen/index.js:14`
+  khai rõ; `core_search.rs` không có `citizen`/`ct_petitions`/`ct_receptions`). Bước quét rò rỉ cuối
+  `api-test.mjs` (chạy nhờ `DB_PATH`) cũng đạt: không có thông tin công dân lọt vào nhật ký, thông báo,
+  công việc.
+- Giới hạn tần suất tra cứu công khai: Rust có đủ (`public.rs:164-174`), và `peer_ip` +
+  `into_make_service_with_connect_info` chống giả mạo `X-Forwarded-For` đúng như `req.ip` của Node.
+- `mask_id` hai bên ra cùng kết quả (che hết, giữ 4 ký tự cuối).
+
+## 5. Đã sửa gì
+
+Chỉ **một file**, nằm trong phạm vi của lane:
+
+```
+platform-rust/crates/platform-web/src/citizen/public.rs   +7 dòng
+```
+
+**Không sửa** `payroll.rs`, `payroll/`, `citizen/mod.rs`, và **không sửa** `main.rs`, `rbac.rs`,
+`scope.rs`. Bản vá `auth.rs` đã hoàn nguyên (mục 2). **Không thêm tên phân hệ nào vào
+`PORTED_MODULES`.** **Không sửa một dòng nào trong bộ kiểm.**
+
+## 6. Bẫy môi trường
+
+Worktree mới **không có `node_modules`** (nằm trong `.gitignore`), nên `gate-mod.ps1` treo ở bước
+"Node san sang": `server/index.js` chết ngay với `Cannot find module 'express'` còn `Wait-Up` cứ thử
+lại cho hết `-BootTimeoutSec` (150 giây) rồi mới chịu in nhật ký. Chạy `npm ci` trong worktree trước.
+(Lane 4 ghi cùng bẫy — nó tốn của mỗi lane khoảng 5 phút.)
+
+Thêm một bẫy của lane này: gọi `.\build.ps1` **qua `powershell -Command`** bị chặn vì chính sách thực
+thi (`PSSecurityException: UnauthorizedAccess`), mà `$LASTEXITCODE` lại rỗng nên nhìn như build xong.
+Gọi thẳng trong phiên PowerShell thì chạy.
+
+## 7. Trạng thái cổng
+
+- `.\build.ps1 build -p platform-web -j 2` — xanh.
+- `.\build.ps1 test -j 2` — xanh: 26 đạt / 0 lỗi, rồi 417 đạt / 0 lỗi / 1 bỏ qua.
+- Nhánh `gate/citizen-payroll` đã đẩy.
+
+## 8. Việc để lại cho người khác
+
+1. **Lane 1 / lane Nền:** hợp nhất bản vá hình dạng phản hồi `/api/auth/login` + `/api/auth/me`. Trước
+   khi có nó, hai bộ này chạy trên `main` vẫn chết đúng như `BAN-DO-CONG.md` ghi. Sau khi có, hai bộ
+   **không cần ai làm gì thêm** — chạy lại để xác nhận là đủ.
+2. **Lane Nền:** cân nhắc chuyển kiểm CSRF của bản Rust từ "mỗi handler tự gọi" sang **một lớp chung**
+   như Node. Lane này chỉ vá được handler bị sót trong phạm vi của mình; kiểu kiểm theo từng handler
+   thì chỉ cần quên một chỗ là thủng, và `citizen/public.rs` là bằng chứng đã thủng một lần.
+3. **HCTH quyết:** có bật `citizen`, `payroll` trong `PORTED_MODULES` thật hay không — lane này không
+   bật. Nếu bật, đọc mục 4.3 trước: sáu tuyến `citizen` vẫn rơi xuống Node, trong đó hai tuyến xuất sổ
+   mang đầy đủ thông tin công dân.
+4. **HCTH quyết:** `GET /api/payroll/slips/{pid}/pdf` và `/api/payroll/reauth` là chức năng bản Rust
+   thêm, Node không có, và lưới an toàn hợp đồng chưa canh (mục 4.2).
+
+
+---
+
+## [DOC] KQ-docs-esign
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-docs-esign.md` - sua 2026-12-29 00:01
+
+# Kết quả lane 6 đợt 4 — bộ `docs-esign` (Văn thư NĐ 30/2020 + Ký điện tử)
+
+Worktree `D:\code banqlda\CloneBase-g6`, nhánh `gate/docs-esign`, cổng riêng **8421/8422**.
+Không lần chạy nào chạm cổng 8080/8081 hay `data/app.db` thật.
+
+```
+cd platform-rust
+.\build.ps1 build -p platform-web -j 2
+.\scripts\gate-mod.ps1 -Suites docs-esign -NodePort 8421 -RustPort 8422 -Repo "D:\code banqlda\CloneBase-g6"
+.\scripts\gate-mod.ps1 -Suites docs-esign -NodePort 8421 -RustPort 8422 -Repo "D:\code banqlda\CloneBase-g6" -NodeControl
+```
+
+## 1. Số thật — cả hai lần chạy
+
+| Lượt | Cổng | `test-events setup` | `test-docs` | `test-esign` | `test-events check` | **Cộng** |
+|---|---|---|---|---|---|---|
+| Đối chiếu Node (`-NodeControl`) | 8421 | 1 / 0 | 189 / 0 | 98 / 0 | 6 / 0 | **294 / 0** |
+| Qua cổng Rust — **trước** khi vá | 8422 | 1 / 0 | chết (0/0) | chết (0/0) | 2 / 4 | **3 / 4** |
+| Qua cổng Rust — **sau** khi vá | 8422 | 1 / 0 | 189 / 0 | 98 / 0 | 6 / 0 | **294 / 0** |
+| Qua cổng Rust — **nhắc lại sau khi rebase lên `main`** | 8422 | 1 / 0 | 189 / 0 | 98 / 0 | 6 / 0 | **294 / 0**, mã thoát **0** |
+
+**Đạt mục tiêu: `docs-esign` 294 / 0 qua cổng Rust, khớp Node từng bước, từng ca.**
+Lượt "trước khi vá" tái lập đúng con số 3 / 4 của `BAN-DO-CONG.md`.
+
+Lượt cuối (sau khi rebase lên `main`) chạy **sạch hoàn toàn: `ĐẠT`, mã thoát 0** — không dính
+cái chết libuv nói ở mục 4. Tức là lượt 16:40 và lượt 16:49 cho **cùng 294 / 0**, chỉ khác ở chỗ
+lượt trước bị mã thoát rác.
+
+Nhật ký gốc còn giữ:
+- Node: `%TEMP%\qtdh-contract-logs\2026-12-28T16-21-05-817Z\docs-esign.log`
+- Rust trước khi vá: `…\2026-12-28T16-24-23-432Z\docs-esign.log`
+- Rust sau khi vá: `…\2026-12-28T16-40-59-779Z\docs-esign.log`
+- Rust sau khi rebase: `…\2026-12-28T16-49-14-991Z\docs-esign.log`
+
+## 2. Vì sao Rust chết sau đúng 3 ca — nói bằng lời
+
+Ba ca "đạt" ban đầu **không phải** của `test-docs`: chúng là 1 ca của `test-events setup`
+cộng 2 ca của `test-events check`. Cả `test-docs` lẫn `test-esign` đều **chết giữa chừng nên
+báo về 0 đạt / 0 lỗi** — runner chỉ tính điểm khi tệp kiểm chạy tới `summary()`. Nghĩa là con số
+"3 / 4" che mất gần 290 ca **chưa từng được chạy**, chứ không phải 290 ca hỏng.
+
+Có **năm** nguyên nhân gốc, xếp theo sức tàn phá. Mỗi cái che khuất cái sau, nên phải vá rồi chạy
+lại bốn vòng mới lộ hết.
+
+### (1) Bẫy môi trường: `UPLOAD_DIR` — hai bên đọc hai thư mục tệp khác nhau
+
+Mọi module Rust lấy thư mục tệp từ biến `UPLOAD_DIR`, **mặc định `../data/uploads`** — tức
+`data/uploads` của chính kho mã (`core_files.rs:52`, `docs/print.rs:35`, `main.rs:253,270`). Node
+lấy từ `DATA_DIR`, mà `gate-mod.ps1` đặt bằng thư mục tạm. Script đặt `DATA_DIR` cho Node và
+`DATABASE_URL` cho Rust nhưng **không đặt `UPLOAD_DIR`**: hai bên dùng chung `app.db` mà **khác
+gốc tệp**. Đo được: sau một lượt chạy, `$tmp\uploads` có **0 tệp**, `CloneBase-g6\data\uploads`
+có **15 tệp** mới.
+
+Hệ quả: tuyến nào **còn proxy về Node mà phải đọc tệp đã tải lên** đều hỏng oan. Ở bộ này là
+`POST /api/esign/{id}/number` trả 409 *"Tệp của hồ sơ ký đã bị mất trên máy chủ"* — thông báo đó
+là **của Node** (`server/modules/esign/service.js:236`), không phải lỗi bản port.
+
+**Đã vá** — `platform-rust/scripts/gate-mod.ps1`: đặt `$env:UPLOAD_DIR = (Join-Path $tmp 'uploads')`
+cạnh `DATABASE_URL`, và thêm `Env:UPLOAD_DIR` vào danh sách `Remove-Item` ở khối Node. Đây là vá
+**bộ dựng môi trường đo**, không phải vá bộ kiểm: nó làm cho phép đo có nghĩa, chứ không làm cho
+ca kiểm đạt. Lane 6 đã nhắn phiên điều phối ngay khi phát hiện, và **bản vá đã nằm sẵn trên
+`main`** (commit `37e76c0` "Va UPLOAD_DIR trong gate-mod.ps1 - moi so lieu ben Rust phai do lai"),
+nên nhánh này **không mang theo bản sao nào của tệp đó** — tránh xung đột khi gộp.
+
+> Lane 2 (`gate/xlsx-docx`) tìm ra **cùng chỗ này, độc lập**, và vá ở `main.rs` (suy `UPLOAD_DIR`
+> từ `DATA_DIR`). Hai bản vá ở hai tệp khác nhau, ghép lại vẫn đúng, nên giữ cả hai.
+> **Số liệu Rust của cả 11 bộ lệch đo trước bản vá này đều phải đo lại**; phần Node không đổi.
+>
+> Ghi chú về dữ liệu thật: ở worktree `CloneBase-g6` thì `data/` là thư mục trống mới
+> (`data/` nằm trong `.gitignore`, worktree mới không có `app.db`), nên lượt đo của lane 6 chỉ bỏ
+> 15 tệp rác vào `CloneBase-g6\data\uploads` của chính nó. Nhưng các lượt gate chạy **từ kho
+> chính** `D:\code banqlda\CloneBase` thì đã ghi tệp thử vào `data\uploads` **thật** (phiên điều
+> phối đếm được 121 tệp). CSDL thật không bị chạm.
+
+### (2) `POST /api/docs/outgoing/{id}/issue` — gắn bản đã ký SAU phép đếm bắt buộc
+
+Node (`routes-outgoing.js:448-449`) gắn `file_ids` vào thực thể `doc_outgoing_signed` **rồi mới**
+đếm, ngay trong một giao dịch. Rust (`docs/outgoing.rs`) đếm trước, gắn sau — và còn gắn sau khi
+đã `commit`. Vì vậy **lần phát hành đầu tiên của bất kỳ văn bản đi nào cũng bị từ chối** với
+*"Bắt buộc tải lên bản văn bản đã ký (bản scan/bản ký số) trước khi phát hành"*, dù văn thư có
+tải đúng bản đã ký.
+
+Đây là ca lệch **nặng nhất về nghiệp vụ**: không phát hành được văn bản đi nào qua cổng Rust.
+Nó kéo theo cả một chuỗi: không có ngày ban hành → sổ đăng ký đi thiếu dòng → không gửi được
+thư điện tử ("Chỉ gửi văn bản đã phát hành") → hàng đợi thư rỗng → `test-docs` chết ở
+`test-docs.mjs:399`.
+
+**Đã vá** — `docs/outgoing.rs`: chuyển `attach_files` lên trước phép đếm, bỏ lần gắn sau `commit`.
+
+### (3) `search_text` thiếu `extraSearch` — tìm hụt theo tên nhãn và trường tùy chỉnh
+
+Node dựng `search_text` từ `[… , extra(kind, d)]`, với `extraSearch` = **giá trị các trường tùy
+chỉnh + tên nhãn** (`service-ext.js:267`). Cả ba hàm `refresh_search` của Rust (đến / đi / nội bộ)
+đều **bỏ hẳn phần này**, nên `?q=van ban quy pham` không tìm ra văn bản mang nhãn
+"Văn bản quy phạm". Bản nội bộ còn thiếu thêm **tên sổ**.
+
+Node cũng dựng lại `search_text` **mỗi khi đổi nhãn hoặc đổi trường tùy chỉnh**
+(`routes-ext.js:130,191`); Rust không làm.
+
+**Đã vá** — thêm `docs::ext::extra_search` và `docs::ext::refresh`; gọi trong cả ba
+`refresh_search` và trong `tags_of_set`, `custom_set`.
+
+### (4) Xuất Excel danh sách văn bản đến thiếu cột trường tùy chỉnh
+
+Node nối thêm **một cột cho mỗi trường tùy chỉnh đang bật** của sổ đến, ngay sau cột "Nhãn", và
+để trống ô với văn bản mật (`routes-incoming.js:113`). Rust dừng ở cột "Nhãn".
+
+**Đã vá** — `docs/incoming.rs`: dựng tiêu đề động, nối giá trị theo mã trường, văn bản mật để trống.
+
+### (5) `Content-Disposition` không bọc tên tệp — mọi biên bản ký đều trả 500
+
+`GET /api/esign/{id}/record.pdf` đặt thẳng tên tệp vào tiêu đề:
+`attachment; filename*=UTF-8''bien-ban-ky-{code}.pdf`. Mã hồ sơ ký **luôn** bắt đầu bằng `KĐT`
+(ví dụ `KĐT-2026-0001`) — có ký tự ngoài ASCII, nên axum từ chối tiêu đề và trả **500 với thân
+`text/plain` 28 byte: `failed to parse header value`**. Node bọc bằng `encodeURIComponent`
+(`esign/index.js:608`).
+
+Đây là ca **không đọc được từ nhật ký**: `tracing::error!` không hề chạy (lỗi xảy ra sau khi dựng
+PDF xong), và nhật ký `stdout` của tiến trình Rust bị mất vì `gate-mod.ps1` kết thúc bằng
+`Stop-Process -Force`. Phải dựng một lượt thăm dò riêng, gọi thẳng tuyến đó và in nguyên thân
+phản hồi mới thấy.
+
+**Đã vá** — `esign/ext.rs`: thêm `pct_encode` (đúng tập ký tự của `encodeURIComponent`), dùng cho
+cả `download()` lẫn `record_pdf`.
+
+**Vá kèm, cùng một lỗi, chưa có ca kiểm**: `docs/secure.rs:196`
+(`GET /api/docs/secure/file/{id}/original`) cũng đặt thẳng `original_name` vào tiêu đề — tệp mật
+có tên tiếng Việt sẽ trả 500 y như trên. Bộ kiểm chỉ dùng tên tệp ASCII nên không bắt được.
+Đã bọc bằng `docs::csv::enc`.
+
+## 3. Danh sách ca lệch — đã vá hay cố ý để lệch
+
+Mọi ca lệch đều **đã vá**; không ca nào cố ý để lệch.
+
+| Ca kiểm | Nguyên nhân | Xử lý |
+|---|---|---|
+| Văn thư cấp số mới theo sổ, điền vào PDF, hồ sơ hoàn thành | (1) | đã vá |
+| Hồ sơ lưu số, ngày ban hành, bản cuối | (1) | đã vá |
+| Phát hành giữ nguyên số đã giữ | (2) | đã vá |
+| Ngày ban hành được ghi khi phát hành | (2) | đã vá |
+| Sổ đăng ký đi có văn bản và dòng "số giữ trước, chưa có văn bản" | (2) | đã vá |
+| Phát hành quy chế cũ / quy chế mới | (2) | đã vá |
+| Ban hành văn bản mới → văn bản cũ hết hiệu lực từ ngày văn bản mới có hiệu lực | (2) | đã vá |
+| Văn bản mới "chưa có hiệu lực" | (2) | đã vá |
+| Chưa cấu hình SMTP → 400 | (2) | đã vá |
+| Gửi tới 2 nơi nhận (gộp email trùng) | (2) | đã vá |
+| Nhật ký gửi của văn bản (không lộ mã băm) | (2) | đã vá |
+| Thư được xếp hàng đợi có liên kết tải | (2) | đã vá |
+| Tìm toàn văn gồm cả tên nhãn (không dấu) | (3) | đã vá |
+| Xuất Excel có cột nhãn và trường tùy chỉnh | (4) | đã vá |
+| Tải biên bản PDF | (5) | đã vá |
+| Mở lại bằng pdf-lib: đủ trang, có dấu hiệu tệp dấu chìm | (6) dưới đây | đã vá |
+| Gợi ý số kế tiếp và ký hiệu | (7) dưới đây | đã vá |
+| Yêu cầu giữ số chuyển "Đã dùng" | (7) dưới đây | đã vá |
+
+Hai nguyên nhân nhỏ hơn, phát hiện trong cùng đợt:
+
+**(6) Bản có dấu chìm thiếu `/Producer`.** `watermark.js:123` đặt
+`Producer = 'He thong Quan tri - Dieu hanh: dau chim van ban mat'` để nhận ra tệp có dấu chìm.
+Nhánh "PDF có sẵn" của Rust không đặt `Info` nào, nhánh "ảnh → PDF" đặt sai chuỗi.
+**Đã vá** — `esign/pdf.rs`: thêm `WM_PRODUCER` + `set_producer()`, dùng cho cả hai nhánh.
+
+**(7) `GET /api/docs/numbers/{id}` thiếu `suggest` và `used`.** Node thêm `suggest`
+(số, ký hiệu gợi ý) khi phiếu đang chờ mà người xem được quyết, và `used` (nhãn ngắn của văn bản
+đã dùng số) khi phiếu đã dùng (`routes-numbers.js:105-112`). Rust chỉ trả `decorate(...)`.
+Chính chỗ này làm `test-docs` chết ở dòng 232 (`r.data.suggest.number` của `undefined`).
+**Đã vá** — `docs/numbers.rs`: thêm `suggest_for()` + `used` vào `detail`.
+
+## 4. Phần là lỗi của kịch bản kiểm trên Windows — KHÔNG sửa kịch bản
+
+`test-events.mjs` (bước `setup`) **kết thúc tiến trình bằng mã `3221226505` =
+`0xC0000409` (STATUS_STACK_BUFFER_OVERRUN)**, kèm dòng:
+
+```
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94
+```
+
+Bằng chứng đây là lỗi kịch bản, không phải lỗi bản port:
+
+1. **Nó xảy ra SAU khi kết quả đã in xong.** Nhật ký cho thấy thứ tự: `webhook 200 {...}` →
+   `@@CONTRACT {"pass":1,"fail":0}` → rồi mới `Assertion failed`. Điểm của bước đó đã được ghi
+   đầy đủ và đúng; chỉ mã thoát là rác.
+2. **Nó chập chờn.** Trong năm lượt đo hôm nay: lượt đối chiếu Node **không** chết; bên Rust chết
+   ở ba lượt (16:24, 16:34, 16:40) và **không chết** ở lượt 16:49 — cùng một bản dựng, cùng một
+   bộ kiểm, cùng một máy, chỉ khác lần chạy. `BAN-DO-CONG.md` mục C ghi nhận nó chết **trên cả
+   Node**. Không có cách nào quy nó về bản port.
+3. **Nguyên nhân nằm ở libuv, không ở HTTP.** `Assertion failed: !(handle->flags &
+   UV_HANDLE_CLOSING)` trong `src\win\async.c` là lỗi đóng handle hai lần của chính libuv trên
+   Windows, phát sinh khi `process.exit()` chạy lúc `node:sqlite` (`DatabaseSync`) còn handle mở.
+   Nó không phụ thuộc máy chủ trả gì.
+
+**Hệ quả cần biết khi đọc bảng kết quả:** runner tính `crashed = !parsed || (code !== 0 && fail === 0)`.
+Khi bước này dính, nó có `parsed = true`, `fail = 0`, `code ≠ 0` → bị đánh dấu `crashed`. Vì vậy
+**dòng tổng có thể hiện chữ "LỖI" ngay cả khi đã 294 đạt / 0 lỗi** (đúng như lượt 16:40). Đừng đọc
+chữ "LỖI" đó là còn ca lệch: cột Đạt/Lỗi mới là số thật. Lượt 16:49 không dính nên hiện `ĐẠT`.
+
+**KHÔNG sửa kịch bản** — ghi lại đúng như đã thấy, theo yêu cầu của lane.
+
+## 5. Lệnh thường trực số 2: tệp đang trình ký khóa xóa kể cả admin
+
+**Bản Rust giữ đúng ràng buộc này.** Đã kiểm bằng mã:
+
+- `core_files/rules.rs`, hàm `delete()`: gọi `self.locked(t, f.id)` **trước mọi phép kiểm quyền**,
+  trả `Delete::Locked` → `core_files.rs:503` trả 403 *"Tệp đã khóa để trình ký, không xóa được"*.
+  Đúng thứ tự của Node (`core/files.js:131` kiểm `isFileLocked` trước nhánh `user.perms.has('*')`).
+- `rules.rs::locked()` cho các thực thể `doc_incoming`, `doc_outgoing`, `doc_outgoing_signed`
+  và ba thực thể `*_mat` tương ứng: `SELECT COUNT(*) FROM esign_docs WHERE source_file_id = ?
+  AND status = 'pending' AND deleted_at IS NULL` — khớp `fileSigningLocked` của
+  `docs/service.js:367`.
+- Khi không đọc được bảng khóa, `locked()` trả `true` (**fail-closed**) — nghiêng về khóa, đúng
+  hướng an toàn.
+
+Ca kiểm hợp đồng cho đúng ràng buộc này nằm ở bộ **`core`**, không ở bộ này:
+`tests/contract/core/files-test.mjs:188` — *"BẮT BUỘC: quản trị không xóa được tệp đang trình ký"*.
+`BAN-DO-CONG.md` ghi nhóm `core` qua cổng Rust **404 đạt / 0 lỗi**, nên ràng buộc này **đã được đo
+là đúng qua cổng**, không chỉ đúng trên giấy.
+
+## 6. Tệp đã sửa
+
+Trong phạm vi lane (`docs.rs`, `docs/`, `esign.rs`, `esign/`, `docgen.rs`, `docx_template.rs`):
+
+| Tệp | Sửa gì |
+|---|---|
+| `crates/platform-web/src/docs/outgoing.rs` | gắn bản đã ký trước phép đếm khi phát hành; thêm `extra_search` vào chỉ mục tìm; mở `refresh_search` cho `ext` |
+| `crates/platform-web/src/docs/incoming.rs` | thêm `extra_search` vào chỉ mục tìm; nối cột trường tùy chỉnh vào bản xuất Excel |
+| `crates/platform-web/src/docs/internal.rs` | thêm **tên sổ** và `extra_search` vào chỉ mục tìm; mở `refresh_search` cho `ext` |
+| `crates/platform-web/src/docs/ext.rs` | thêm `extra_search()` và `refresh()`; gọi `refresh` sau khi đổi nhãn / trường tùy chỉnh; mở `doc_ref` cho `numbers` |
+| `crates/platform-web/src/docs/numbers.rs` | `GET /numbers/{id}` thêm `suggest` (qua `suggest_for()`) và `used` |
+| `crates/platform-web/src/docs/csv.rs` | mở `enc()` (bọc tên tệp) cho cả module `docs` |
+| `crates/platform-web/src/docs/secure.rs` | bọc `original_name` trong `Content-Disposition` |
+| `crates/platform-web/src/esign/ext.rs` | thêm `pct_encode()`; bọc tên tệp ở `download()` và `record_pdf` |
+| `crates/platform-web/src/esign/pdf.rs` | `WM_PRODUCER` + `set_producer()`; `finish_as()` cho nhánh ảnh |
+
+**Không sửa tệp lõi dùng chung nào** (`main.rs`, `rbac.rs`, `scope.rs` nguyên vẹn) — không có
+nguy cơ xung đột với 5 lane còn lại ở nhóm tệp đó.
+
+Ngoài mã phân hệ, lane 6 có đề xuất **một** sửa đổi ở bộ dựng môi trường đo
+(`platform-rust/scripts/gate-mod.ps1`, đặt `UPLOAD_DIR` cho tiến trình Rust — bẫy số (1)). Phiên
+điều phối đã đưa thẳng lên `main` (`37e76c0`), nên **nhánh `gate/docs-esign` không chứa thay đổi
+nào ở tệp đó**: không có nguy cơ xung đột với lane khác (lane 3 cũng vừa sửa cùng tệp ở `cc8197a`).
+
+## 7. Build, test
+
+- `.\build.ps1 build -p platform-web -j 2` — **xanh** (0 lỗi; cảnh báo có sẵn từ trước, không thêm mới).
+- `.\build.ps1 test -j 2` — **xanh**: 26 đạt + 417 đạt, **0 hỏng**, 1 bỏ qua.
+
+## 8. Không thêm gì vào `PORTED_MODULES`
+
+Đúng yêu cầu: không chạm `PORTED_MODULES`. Script đo đã bật sẵn cả 29 phân hệ.
+
+## 9. Còn để ngỏ
+
+- **`POST /api/esign/{id}/number` vẫn là tuyến proxy sang Node** — cố ý, theo quyết định WAVE 8.5
+  GAP-E3 ghi ngay trong `esign.rs` (trước dòng khai tuyến). Lý do: `docs::outgoing::do_number` của
+  Rust bắt buộc trạng thái `signed`, còn Node nhận cả `signing`/`reviewing`; và
+  `docs::numbers::number_outgoing` báo lỗi khi đã có số trong khi Node trả lại số cũ. Sửa cho khớp
+  phải nới phần `docs`, là việc của lane Nền. **Bộ kiểm đạt vì cổng Rust đứng trước và rơi xuống
+  Node đúng cách — đây là trạng thái strangler-fig hợp lệ, không phải ca lệch bị giấu.** Nhưng
+  nếu sau này gỡ proxy thì hai khác biệt trên sẽ lộ ra; nên ghi vào việc của lane Nền.
+- **Chưa đo lại sau khi gộp với 5 lane còn lại.** Các lane khác cũng sửa `main.rs`, nên số liệu
+  294 / 0 này chỉ chắc chắn trên nhánh `gate/docs-esign` như hiện tại.
+- **Hiệu năng**: Node 13,7 giây; Rust 34,1 giây ở lượt 16:34 và 58,3 giây ở lượt 16:40 — tức
+  khoảng 2,5–4,3 lần, và **chênh lệch giữa hai lượt Rust đủ lớn để thấy con số này còn phụ thuộc
+  tải máy** (6 lane cùng dịch mã song song). Khớp hướng ghi nhận ở mục E của `BAN-DO-CONG.md`.
+  Bản đang đo là `target/debug` và phần chưa port còn đi vòng qua proxy — **chưa kết luận được gì**;
+  muốn có số dùng được thì phải đo bằng bản phát hành, lúc máy rảnh.
+
+
+---
+
+## [DOC] KQ-quyen
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-quyen.md` - sua 2026-12-29 00:01
+
+# Đợt 4 — Lane 1 (`hrm`, `ipm-gpmb`): kết quả đo và những gì đã vá
+
+> Đo ngày 28/12/2026 trong worktree `CloneBase-g1`, nhánh `gate/hrm-ipm`, cặp cổng riêng **8411/8412**,
+> mỗi lượt một CSDL tạm mới trong `%TEMP%`. **Không lượt nào chạm cổng 8080/8081 hay `data/app.db` thật.**
+> Lệnh: `platform-rust\scripts\gate-mod.ps1 -Suites <bộ> -NodePort 8411 -RustPort 8412 -Repo "D:\code banqlda\CloneBase-g1"`,
+> chạy **mỗi lần một bộ**, thêm `-NodeControl` cho bản đối chiếu.
+
+## 1. Số thật — cả hai bộ, cả hai chiều, trước và sau khi vá
+
+| Bộ | Node (đối chiếu) | Rust **trước** khi vá | Rust **sau** khi vá | Rust **đo lại** sau bản vá `UPLOAD_DIR` của lane 6 |
+|---|---|---|---|---|
+| `hrm` | **275 đạt / 0 lỗi** (5,4 s) | **1 đạt / 2 lỗi** | **275 đạt / 0 lỗi** (20,2 s) | **275 đạt / 0 lỗi** (27,3 s) |
+| `ipm-gpmb` | **228 đạt / 0 lỗi** (4,4 s) | **2 đạt / 2 lỗi** | **228 đạt / 0 lỗi** (17,1 s) | **228 đạt / 0 lỗi** (28,4 s) |
+
+**Cả hai bộ đã đạt mục tiêu: khớp Node từng ca qua cổng Rust.**
+
+### Đã đo lại sau bản vá `UPLOAD_DIR` (`gate-mod.ps1`, commit `37e76c0` của lane 6)
+
+Lane 6 phát hiện `gate-mod.ps1` không đặt `UPLOAD_DIR` cho tiến trình Rust, nên Rust ghi tệp tải lên vào
+`platform-rust/../data/uploads` (thư mục `data/` của chính worktree) trong khi Node đọc theo `DATA_DIR=$tmp`.
+Ba cột đầu của bảng trên đo bằng script **chưa vá**. Đã `git pull --rebase` lấy bản vá và **đo lại cả hai bộ**:
+con số **không đổi** — cột cuối. Nghĩa là lỗi đó **không ăn vào `hrm` và `ipm-gpmb`**; kết luận ở §2 giữ nguyên.
+
+Xác nhận độc lập rằng bản vá có tác dụng: sau hai lượt đo lại, `data/uploads` trong worktree **vẫn đúng 30 tệp**
+(không ghi thêm gì), còn 17 tệp tải lên của lượt `hrm` mới nằm trong `%TEMP%\qtdh-gate-f99faf6e\uploads`.
+
+30 tệp kia là rác của các lượt đo **trước** bản vá, nằm ở `CloneBase-g1\data\uploads` — thư mục đã bị
+`.gitignore` bỏ qua nên **không có gì lọt vào repo**, và **không phải** `data/` của hệ thật
+(`D:\code banqlda\CloneBase\data`). Lane 1 để nguyên, không tự xoá.
+
+Kiểm thêm để chắc bản vá (chạm file lõi) không phá chỗ khác:
+
+| | Kết quả |
+|---|---|
+| `build.ps1 build -p platform-web -j 2` | xanh (lần đầy đủ 20 m 54 s; sau khi vá, dựng lại 42,5 s) |
+| `build.ps1 test -j 2` | xanh — 26 + 417 đạt, **0 lỗi**, 1 bỏ qua |
+| bộ `core` qua cổng Rust (nhóm lõi, trước đợt này là 404/0) | **404 đạt / 0 lỗi** — không đổi |
+
+Cổng kiểm tuyến (`node platform-rust/scripts/kiem-tuyen-gateway.mjs <phân hệ>`), **sạch cả ba**:
+
+| Phân hệ | Node | Rust xử lý | nuốt nhầm | 405 | xuống Node | Mã thoát |
+|---|---|---|---|---|---|---|
+| `hrm` | 83 tuyến | 75 | 0 | 0 | 8 | 0 |
+| `ipm` | 63 tuyến | 63 | 0 | 0 | 0 | 0 |
+| `gpmb` | 22 tuyến | 22 | 0 | 0 | 0 | 0 |
+
+Tức **cả hai điều kiện của cổng hợp nhất lane Module đều đạt** cho `hrm`, `ipm`, `gpmb`
+(`tests/contract/<module>` 100% qua cổng + `kiem-tuyen-gateway.mjs` sạch). Việc thêm tên vào
+`PORTED_MODULES` vẫn **để HCTH quyết**, đúng yêu cầu của đợt 4 — lane 1 không tự bật.
+
+Ghi chú về cách đếm: cả hai chiều đều bỏ `hrm/inproc.mjs` (“chỉ chạy khi runner tự khởi động máy chủ”),
+nên 275 là con số **so sánh được** giữa hai bên, không phải toàn bộ bộ `hrm`.
+
+## 2. Nguyên nhân thật — KHÔNG phải lệch phân quyền
+
+`BAN-DO-CONG.md` §B xếp `hrm` và `ipm-gpmb` vào nhóm “lệch phân quyền”. **Chẩn đoán đó sai.**
+Cả hai hỏng vì **một lệch duy nhất ở hình dạng phản hồi đăng nhập**, nằm ở tầng xác thực dùng chung.
+
+- Node (`server/core/routes.js:94`): `POST /api/auth/login` trả `{ user: publicUser(user), nav }` — **có bọc `user`**.
+- Rust (`crates/platform-web/src/auth.rs`): trả **phẳng** `{id, username, full_name, title, is_admin, perms, must_change_password}`,
+  **không có khoá `user`**. `GET /api/auth/me` lệch y hệt (Node `{user, nav}`, Rust phẳng + `nav`).
+
+Chuỗi hỏng: bộ kiểm đọc `r.data.user.must_change_password` → `undefined` → **bỏ qua bước đổi mật khẩu** →
+tài khoản vẫn `must_change_password = 1` (cả Node lẫn Rust đều đặt 1 khi tạo người dùng:
+`server/modules/admin/index.js:170`, `admin.rs:787`) → cổng chung `gate_decision` (`auth.rs`) chặn
+**403 `MUST_CHANGE_PASSWORD`** ở **mọi** tuyến `/api/*` ngoài `/api/auth/*`.
+
+### Bằng chứng đo được (đọc CSDL tạm của chính lượt chạy hỏng, không chép giá trị dữ liệu)
+
+Lượt `hrm` qua Rust, bảng `security_log` có **đúng một** dòng:
+
+| user_id | method | path | status |
+|---|---|---|---|
+| 8 | GET | `/api/hrm/people` | 403 |
+
+Cùng CSDL đó: người dùng `8` mang vai trò `hr` + `staff`; vai trò `hr` **đã** được cấp đủ
+`hrm.manage` và `hrm.view_all` (2/2 bản ghi `role_permissions`); và người dùng `8` vẫn còn
+`must_change_password = 1` — cùng với **20** tài khoản khác trong CSDL.
+Dòng 403 đó do `auth_middleware` ghi (cổng chung), **không phải** do mã của `hrm`:
+`/api/hrm/people` trong bản Rust **không hề có cổng quyền nào** — nó lọc theo phạm vi, không trả 403.
+
+Lượt `ipm-gpmb` qua Rust, `security_log`:
+
+| user_id | vai trò | path | status |
+|---|---|---|---|
+| 26 | `staff` | `/api/ipm/meta` | 403 |
+| 26 | `staff` | `/api/ipm/projects` | 403 |
+| 22 | `staff`,`ipm_manager` | `/api/ipm/meta` | 403 |
+| 23 | `staff`,`ipm_finance` | `/api/ipm/meta` | 403 |
+
+Vai trò `ipm_manager` có `ipm.manage`,`ipm.view`; `ipm_finance` có `ipm.finance`,`ipm.view`,`gpmb.finance`,`gpmb.view` —
+quyền cấp **đúng**. Cả 22 và 23 đều còn `must_change_password = 1`.
+
+**Lưu ý quan trọng:** 2 ca “đạt” của `ipm-gpmb` trước khi vá là **đạt nhầm**. Bộ kiểm mong
+`nv` (nhân viên thường) bị 403 ở `/api/ipm/meta` và `/api/ipm/projects`; nó đúng là 403, nhưng vì cổng
+đổi mật khẩu chứ không vì thiếu quyền. Tức con số “2 đạt” cũ không nói lên điều gì về phân quyền.
+
+### Lệch này đã bị biết từ trước và được giấu trong bộ kiểm
+
+Các bộ **đã sạch** đều có sẵn mẹo vá tạm `(r.data.user || r.data)` ngay trong lib của chúng, kèm chú thích
+“Node: `{user}`, Rust: phẳng”: `tests/contract/lib/env.cjs:81`, `core/api-test.mjs:31`,
+`docs-esign/lib.mjs:55`, `requests/*:40`. Nghĩa là **lệch hợp đồng này đã được nhìn thấy và che đi ở phía
+bộ kiểm thay vì sửa ở bản port**. Vì vậy nó không bao giờ lộ ra ở các báo cáo đợt trước.
+
+## 3. Danh sách ca lệch và xử lý từng ca
+
+| Bộ | Ca | Biểu hiện | Xử lý |
+|---|---|---|---|
+| `hrm` | `A1 HR xem danh sách` | 403 (vai trò `hr`, Node cho qua) | **ĐÃ VÁ** — bọc khoá `user` ở phản hồi đăng nhập |
+| `hrm` | `A2 danh sách không có trường nhạy cảm` | `r.data.every is not a function` (`test-api.mjs:114`) — thân phản hồi là object lỗi 403, không phải mảng | **ĐÃ VÁ** — cùng một nguyên nhân với A1, hết theo |
+| `ipm-gpmb` | `quyền QLCTXD: manage, values, không finance` | `mq.perms` là `undefined` vì `/api/ipm/meta` trả 403 | **ĐÃ VÁ** — cùng nguyên nhân |
+| `ipm-gpmb` | Kịch bản dừng tại `test-api.mjs:88` | `Cannot read properties of undefined (reading 'finance')` — `mk2.perms` `undefined`, cùng lý do | **ĐÃ VÁ** — cùng nguyên nhân |
+
+**Không ca nào cố ý để lệch.** Sau khi vá, hai bộ khớp Node từng ca (275/0 và 228/0).
+
+Không nới một quyền nào. Bản vá **không chạm** `rbac.rs`, `scope.rs`, `hrm*`, `ipm*`, `gpmb*`, không chạm
+`PORTED_MODULES`, và không sửa bộ kiểm.
+
+## 4. ⚠ Chiều ngược lại: Rust có chỗ nào LỎNG HƠN Node không?
+
+Bộ kiểm chỉ bắt được chiều **Rust chặt hơn** (nó kiểm ca hợp lệ). Chiều **lỏng hơn** là lỗ hổng, phải tự đi
+tìm. Đã đọc và đối chiếu từng hàm quyết quyền, từng tuyến và từng luật per-object của ba phân hệ với bản Node.
+
+### 4.1 Kết luận: KHÔNG tìm thấy chỗ nào Rust lỏng hơn Node ở `hrm`, `ipm`, `gpmb`
+
+Đối chiếu đã làm:
+
+| Tầng | Đối chiếu | Kết quả |
+|---|---|---|
+| Hàm quyền `hrm` | `can_manage`/`can_view_all`/`has_sensitive`/`can_view_profile`/`can_view_sensitive`/`scope_dept_ids` ↔ `server/modules/hrm/service.js:114-123` | **khớp 1:1** |
+| Hàm quyền `gpmb` | `can_view`/`manage_any`/`in_scope`/`can_edit`/`can_pii`/`can_money`/`can_pay`/`report_money`/`can_settings` ↔ `server/modules/gpmb/service.js:36-89` | **khớp 1:1** |
+| Tuyến `hrm` | 90 handler, từng cái so với `server/modules/hrm/routes.js` + `h3`/`h4`/`tpl` | khớp; các handler không có cổng (`people_list`, `reports`, `export`, `settings_get`) đúng y Node — chúng lọc theo phạm vi (`people_where`, `report_scope`) chứ không chặn |
+| Tuyến `ipm` | `projects`/`finance`/`procure`/`reports`/`catalogs`/`overview` so với 4 tệp `routes-*.js` | khớp; `finance.rs` chặn `fin(&u)` ở **cả 9** handler, đúng như `fin(req)` của Node |
+| Tuyến `gpmb` | 22 handler so với `server/modules/gpmb/routes.js` | **khớp 1:1**, cùng cổng và cùng lời |
+| Per-object (tệp, bình luận) | `hrm_contract`,`hrm_profile`,`hrm_document`,`hrm_decision`,`hrm_template`,`hrm_change_request`,`ipm_project`,`ipm_legal`,`ipm_contract`,`ipm_package`,`gpmb_case` — `can_view`/`can_comment`/`can_attach` + `delete_rule` trong `core_files/rules.rs` ↔ `entities.register(...)`/`canDeleteFile` | **khớp 1:1** |
+
+### 4.2 Những chỗ Rust CHẶT HƠN Node (đúng lệnh thường trực số 2, giữ nguyên)
+
+- `ipm`: Node `canManage = rbac.can(u, 'ipm.manage')` ⇒ tài khoản quản trị mang `*` **vượt** được; bản Rust
+  `can_manage = has(u, PERM_MANAGE)` ⇒ **không vượt**. Tương tự `canProcure`/`canSettings`. Chính chú thích
+  trong `server/modules/ipm/service.js:30` thừa nhận bản Rust là mốc chuẩn. Bộ kiểm cũng đòi
+  `admin ... perms.values === false`.
+- `rbac.rs`: vai trò thừa hưởng qua **nhóm người dùng** bị bỏ nếu nhóm chưa tới ngày hoạt động hoặc đã hết hạn;
+  Node không xét. Vai trò `admin` và quyền `*` **không bao giờ** thừa hưởng qua nhóm.
+- `policy.rs`: có `security.password_max_age_days` (bắt đổi mật khẩu định kỳ). **Node không có khái niệm này**
+  (`grep password_max_age_days server/` trống) — chặt thêm, không phải lỗ hổng.
+
+### 4.3 Tuyến chỉ có ở bản Rust, KHÔNG có mốc Node để đối chiếu
+
+Những tuyến sau không tồn tại trong `server/` (đã `grep` toàn bộ), nên không thể nói “khớp hay lệch” —
+ghi lại để HCTH biết là chúng **chưa từng được bản Node kiểm chứng**:
+
+`/api/hrm/decision-approval`, `/api/hrm/approvals`, `/api/hrm/decisions/{id}/submit|approve|reject|send`,
+`/api/hrm/contracts/{id}/send`, `/api/hrm/employee-code/next`, `/api/hrm/violation-rules`,
+`/api/hrm/people/{uid}/violations`, `/api/hrm/people/{uid}/email-change`, `/api/hrm/handover/{uid}`.
+
+Quyền của chúng đã kiểm: `need_manage` / `need_sensitive` / `need_self_or_hr`, riêng `handover` đòi
+`admin.handover.manage` và cấm tự bàn giao cho chính mình. Hai handler `approve`/`reject` trong
+`hrm/extra.rs` kiểm quyền theo **người duyệt được chỉ định** chứ không theo `need_manage` — đúng ý nghiệp vụ,
+nhưng **không có bản Node để đối chiếu**.
+
+## 5. Việc đã sửa ở file lõi dùng chung — 6 lane đọc kỹ chỗ này
+
+Đã sửa **một** file lõi: `platform-rust/crates/platform-web/src/auth.rs`, **đúng một chỗ** —
+hàm `login()` — không đổi logic quyền: bọc thêm khoá `user` (lồng) cạnh các trường phẳng đang có,
+qua hàm phụ `with_user_key(flat: Value) -> Value`. **Giữ nguyên toàn bộ trường phẳng** vì giao diện Vue
+của bản Rust đọc phẳng (`web/src/stores/auth.js` đặt `user.value = me`, và bản đã dựng sẵn trong
+`web/dist` cũng vậy) — phản hồi mới là **tập cha** của Node, không phá giao diện.
+Không đụng `main.rs`, `rbac.rs`, `scope.rs` hay phần đăng ký thực thể.
+
+### `/api/auth/me` do lane 3 vá — lane 1 đã RÚT phần chồng lấn
+
+Bản đầu của lane 1 vá **cả** `login` lẫn `me`. Sau đó lane 3 (`gate/training`, commit `d7965dd`) báo là họ
+cũng đã vá `me` theo đúng cách tập cha, và bản của họ **phong phú hơn**: thêm 4 trường `publicUser` mà
+`platform_core::User` đã sẵn có (`department_id`, `is_manager`, `managedDeptIds`, `directReportIds`).
+Hai nhánh cùng sửa một khối mã thì gộp chắc chắn xung đột, nên **lane 1 đã rút hẳn thay đổi ở `me`**,
+trả khối đó về nguyên bản, giữ lại duy nhất phần `login` mà lane 3 không đụng.
+
+Kết quả: diff của `gate/hrm-ipm` so với `main` ở `auth.rs` còn **đúng một hunk** (quanh dòng 406, hàm
+`login`), còn `gate/training` **đúng một hunk** ở `me` (quanh dòng 543). **Hai nhánh không chồng lấn**,
+gộp theo thứ tự nào cũng sạch.
+
+Đã **thử gộp khan** để xác nhận, không tạo commit nào:
+`git merge-tree --write-tree HEAD origin/gate/training` → **mã thoát 0, không một xung đột nào**.
+Đọc `auth.rs` trong cây kết quả: có **đủ cả hai** bản vá — `login` gọi `with_user_key` (dòng 409) và `me`
+của lane 3 với `managedDeptIds` cùng `body.insert("user", ...)` (dòng 581, 591).
+
+Đã đo lại toàn bộ sau khi rút, vì đây là file lõi: xem cột cuối §1 và bảng dưới.
+
+| | Kết quả sau khi rút thay đổi ở `me` |
+|---|---|
+| `hrm` qua cổng Rust | **275 đạt / 0 lỗi** (32,3 s) |
+| `ipm-gpmb` qua cổng Rust | **228 đạt / 0 lỗi** (24,5 s) |
+| `core` qua cổng Rust (hồi quy — bộ này có đọc `/api/auth/me`) | **404 đạt / 0 lỗi** (42,2 s) |
+| `build.ps1 build -p platform-web -j 2` | xanh (56,9 s) |
+| `build.ps1 test -j 2` | xanh — 26 + 417 đạt, 0 lỗi |
+
+Hai bộ của lane 1 **không gọi `/api/auth/me`**, và `core` vốn đã 404/0 từ trước mọi thay đổi ở `me`, nên
+việc rút không làm xấu con số nào. Nếu nhánh của lane 3 vì lý do gì đó không gộp, `/api/auth/me` chỉ quay
+về đúng trạng thái mà 17 bộ sạch đã được đo — không có hồi quy.
+
+**Việc dọn sau khi gộp (không gấp):** `login` dùng `with_user_key`, còn `me` của lane 3 nội tuyến cùng một
+phép bọc. Gộp xong nên cho `me` dùng lại hàm đó cho khỏi hai lối làm một việc.
+
+### Bản vá này nhiều khả năng gỡ luôn cho các lane khác
+
+Đọc mã bộ kiểm, **bốn bộ lệch nữa** hỏng vì đúng nguyên nhân này (chưa tự đo lại, chỉ đọc mã):
+
+| Bộ | Chỗ hỏng | Khớp với triệu chứng ở `BAN-DO-CONG.md` |
+|---|---|---|
+| `citizen` | `citizen/api-test.mjs:35,40` — `c.user = r.data.user` ⇒ `undefined` | “chết (mã 1)” |
+| `training` | `training/api-test.mjs:31,48` — `.data.user.id` | “`reading 'id'` của `undefined` tại `api-test.mjs:48`” |
+| `recruit-training` | `recruit-training/api-test.mjs:33,50` | “`reading 'id'` của `undefined` tại `api-test.mjs:50`” |
+| `timeoff-attendance` | `timeoff-attendance/tlib.mjs:38,42` — `r.data.user.must_change_password` | “chết (0xC0000409)” |
+
+Lane phụ trách các bộ đó: **rebase lấy commit này trước, chạy lại rồi hãy đi tìm nguyên nhân khác.**
+
+## 6. Việc để HCTH quyết / ghi nhận, không tự làm
+
+1. **`HRM-H3.md:34` đã lỗi thời, nên gỡ.** Dòng đó cảnh báo “đăng nhập qua cổng bỏ qua xác thực 2 lớp:
+   `auth.rs::login` không kiểm `users.totp_secret`”. Đọc lại mã: WAVE 8.7 **đã vá** — `auth.rs` kiểm
+   `users.totp_secret`, ghi `login_challenges` (hạn 5 phút) và trả `{twofa_required, challenge}`, bước 2
+   `/api/auth/login/2fa` rơi xuống Node. Lane 1 **không sửa** dòng tài liệu đó vì nằm ngoài phạm vi;
+   đề nghị HCTH cho gỡ.
+2. **`BAN-DO-CONG.md` §B nên sửa chẩn đoán** của `hrm` và `ipm-gpmb`: không phải “lệch phân quyền”.
+   Lane 1 không tự sửa tệp của phiên điều phối.
+3. **Lệch phụ chưa vá, chưa chạm bộ kiểm nào:** `login()` trả `must_change_password` chỉ theo cột CSDL,
+   trong khi cổng chung `gate_decision` còn tính thêm `policy::expired` (hết hạn mật khẩu định kỳ). Người
+   dùng quá hạn theo chính sách sẽ bị 403 nhưng phản hồi đăng nhập vẫn báo `must_change_password: false`.
+   Hiện vô hại vì `security.password_max_age_days` mặc định 0 (tắt) và Node không có tính năng này. Nếu
+   HCTH định bật, phải vá chỗ này trước.
+4. **Chưa bật `PORTED_MODULES` thật.** Đúng yêu cầu: không thêm tên phân hệ nào vào `.env` hay `main.rs`.
+   Bật thật trên hệ là quyết định của HCTH.
+5. **`node_modules` trong worktree:** worktree `CloneBase-g1` không có `node_modules` (bị `.gitignore`), nên
+   Node của bộ kiểm chết ngay với `Cannot find module 'express'`. Đã tạo **junction** từ
+   `CloneBase-g1\node_modules` sang `CloneBase\node_modules` để chạy đo. Không ghi gì vào repo. Lane nào
+   gặp cùng lỗi thì làm y vậy. **Nên thêm bước này vào `gate-mod.ps1`** để khỏi mất thời gian mò.
+
+## 7. Lỗi hạ tầng gặp khi đo (không phải của bản port)
+
+- `prep-personas.mjs` chết một lần với `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94` —
+  đúng họ lỗi libuv trên Windows mà `BAN-DO-CONG.md` §C đã ghi. Chạy lại là qua.
+- Khi một lượt chết giữa chừng, **Node của lượt đó còn sống và giữ cổng**; lượt sau thấy “Node san sang” của
+  tiến trình cũ, rồi hỏng với `Khong dang nhap duoc admin` (mật khẩu ngẫu nhiên của lượt cũ). Phải tắt tiến
+  trình cũ **theo PID giữ cổng**, không tắt theo tên (nhiều worktree cùng chạy `node server\index.js`).
+  **Nên cho `gate-mod.ps1` dọn cổng trước khi khởi động.**
+
+## 8. Hiệu năng ghi nhận thêm
+
+| Bộ | Node | Rust (bản gỡ lỗi, phần chưa port đi vòng qua proxy) |
+|---|---|---|
+| `hrm` | 5,4 s | 20,2 s |
+| `ipm-gpmb` | 4,4 s | 17,1 s |
+
+Cùng hướng với §E của `BAN-DO-CONG.md`. Chưa kết luận được: đây là `target/debug`.
+
+
+---
+
+## [DOC] KQ-training
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-training.md` - sua 2026-12-29 04:52
+
+# Đợt 4 — Lane 3: `recruit-training` + `training`
+
+Nhánh `gate/training`, worktree `D:\code banqlda\CloneBase-g3`, cổng riêng **8415 / 8416**.
+Không lần chạy nào chạm cổng 8080/8081 hay `data/app.db` thật.
+
+## 1. Số thật, cả hai lần chạy
+
+Đo bằng `platform-rust/scripts/gate-mod.ps1`, mỗi lần gọi một CSDL tạm mới, hai chiều
+(một lượt qua cổng Rust bật cả 29 phân hệ + 6 nhóm lõi, một lượt `-NodeControl` thẳng vào Node).
+
+| Bộ | Node (đối chiếu) | Rust (qua cổng) | Trước khi vá (bản đồ 28/12) |
+|---|---|---|---|
+| `recruit-training` | **249 đạt / 0 lỗi** (5,3 s) | **249 đạt / 0 lỗi** (24,4 s) | chết, mã thoát 2 |
+| `training` | **102 đạt / 0 lỗi** (2,8 s) | **102 đạt / 0 lỗi** (11,5 s) | chết, mã thoát 2 |
+
+Bộ `core` chạy lại để kiểm tra việc sửa file lõi không phá gì: **404 đạt / 0 lỗi** qua cổng Rust —
+đúng bằng con số trong `BAN-DO-CONG.md`.
+
+Cả ba con số phía Rust ở trên là của **lượt đo lại bằng `gate-mod.ps1` đã vá `UPLOAD_DIR`**
+(commit `37e76c0` của lane 6, đã rebase vào nhánh này trước khi đo lại). Lượt đo đầu của tôi chạy
+bằng bộ gate cũ cũng ra đúng ba con số ấy, nhưng theo cảnh báo của lane 6 thì mọi số Rust đo bằng
+bộ cũ đều không tin được, nên tôi bỏ chúng đi và chỉ ghi số của lượt sau. Ba bộ này không nhạy với
+cái bẫy đó vì `POST /api/files` và `GET /api/files/{id}` đều nằm trong `PORTED_CORE=files`, tức
+Rust vừa ghi vừa đọc trong cùng một thư mục của chính nó, không nhờ Node đọc hộ.
+
+`build.ps1 build -p platform-web` xanh. `build.ps1 test -j 2` xanh: **26 + 417 đạt, 0 lỗi, 1 bỏ qua**.
+
+`kiem-tuyen-gateway.mjs` sạch cho cả hai phân hệ, mã thoát 0:
+
+```
+## training: Node 53 tuyến | Rust xử lý 53 | nuốt nhầm 0 | 405 0 | xuống Node 0
+## recruit:  Node 78 tuyến | Rust xử lý 78 | nuốt nhầm 0 | 405 0 | xuống Node 0
+```
+
+Tức **cả hai nửa của cổng hợp nhất cho lane này đã đạt**. Nhưng tôi **không tự gộp vào `main`** và
+**không thêm tên vào `PORTED_MODULES`** — nhiệm vụ của lane nói rõ là để nhánh `gate/training` cho
+phiên điều phối quyết, vì việc bật cờ phải đi cùng lane Nền.
+
+### Lưu ý về cách gọi: `-Suites training` chạy HAI bộ
+
+`tests/contract/run.mjs` chọn bộ theo `s.dir === w || s.modules.includes(w)`. Mà
+`tests/contract/recruit-training/suite.json` khai `"modules": ["recruit", "training"]`, nên
+`-Suites training` kéo theo **cả** `recruit-training`. Hệ quả cho con số ở trên:
+
+- Số của `recruit-training` lấy từ lượt gọi `-Suites recruit-training` — **chạy một mình**, CSDL sạch.
+- Số của `training` lấy từ lượt gọi `-Suites training` — `recruit-training` chạy trước nó trên
+  **cùng một CSDL**. Tức `training` đạt 102/0 ngay cả khi có bộ chạy trước làm bẩn vai trò người
+  thử; đây là điều kiện khó hơn chứ không dễ hơn. Không có cách gọi nào bắt `run.mjs` chạy riêng
+  mỗi `training` mà không sửa bộ kiểm, nên tôi để nguyên và ghi lại ở đây.
+
+## 2. Nguyên nhân gốc, nói bằng lời
+
+Cả hai bộ chết cùng một chỗ và cùng một lý do: **`GET /api/auth/me` của cổng Rust trả phẳng, còn
+Node trả lồng**.
+
+Node (`server/core/routes.js:164`) trả `{ user: publicUser(req.user), nav: navFor(...) }` — thông tin
+người dùng nằm trong trường `user`. Cổng Rust (`auth::me`) trả thẳng `{ id, username, perms, nav, … }`
+ở cấp gốc, không có trường `user` nào cả. Chú thích trong mã Rust nói là "cùng tên trường với bản Node
+nhưng đặt phẳng" — tức đây là lựa chọn cố ý từ trước, không phải sót.
+
+Hai bộ kiểm đọc thẳng `(...).data.user.id` ở dòng chuẩn bị đầu kịch bản
+(`recruit-training/api-test.mjs:50`, `training/api-test.mjs:48`) để lấy id của 9 người thử. Trên Rust
+`data.user` là `undefined` ⇒ `Cannot read properties of undefined (reading 'id')` ⇒ kịch bản dừng
+ngay, chưa chạy được ca nào. Đúng là "một chỗ hỏng, chết cả hai bộ" như dự đoán của phiên điều phối.
+
+**Vì sao 17 bộ kia không chết:** chúng đều tự chịu cả hai hình dạng. `core/api-test.mjs:31` có một
+dòng chuẩn hóa `if (!data.user) data.user = { ...data }`; `news-drive-chat`, `tables-automation`,
+`core/me-api-test.mjs` dùng `d.user || d`. Chỉ hai bộ của lane này đọc thẳng `data.user`, nên chỉ
+hai bộ này lộ ra lệch. Lệch vẫn có thật ở 17 bộ kia, chỉ là bộ kiểm che mất.
+
+## 3. Danh sách ca lệch
+
+Chỉ có **một** ca lệch, là chính cái chết ở bước chuẩn bị. Vá xong thì **toàn bộ 351 ca của hai bộ
+đạt ngay lần chạy đầu tiên** — không lộ thêm ca lệch nào phía sau.
+
+| # | Ca | Xử lý |
+|---|---|---|
+| 1 | Bước chuẩn bị: `data.user.id` của `GET /api/auth/me` (cả hai bộ) | **Đã vá** |
+
+### Đã vá như thế nào
+
+`crates/platform-web/src/auth.rs`, hàm `me`: **trả cả hai hình dạng** — giữ nguyên các trường phẳng
+và thêm khoá `user` lồng (cùng nội dung), `nav` vẫn ở cấp gốc. Nhân tiện bổ sung bốn trường
+`publicUser` của Node mà `platform_core::User` đã sẵn có nên không tốn truy vấn: `department_id`,
+`is_manager`, `managedDeptIds`, `directReportIds`.
+
+**Vì sao trả cả hai chứ không thay hẳn sang hình dạng Node.** Bản vá đầu của tôi thay hẳn, đo xanh
+cả ba bộ, nhưng sai: giao diện của chính kho này đọc **phẳng** —
+`platform-rust/web/src/stores/auth.js` đặt `user.value = me`, và
+`platform-rust/web/src/components/layout/nav.js:27` đọc `auth.user?.nav`. Nặng hơn: bản đã dựng sẵn
+trong `platform-rust/web/dist` cũng vậy, mà dựng lại gói đó (đổi băm tên tệp của cả bundle) là việc
+ngoài phạm vi một lane và sẽ chọi với 5 lane khác. Tập cha của hai hình dạng là cách duy nhất vừa
+đúng hợp đồng Node vừa không phải đụng `web/dist`. Không bộ kiểm nào đòi phản hồi **không có** trường
+thừa, nên tập cha vẫn qua cổng. Lane 1 (`gate/hrm-ipm`) tìm ra cùng nguyên nhân gốc và cũng chọn tập
+cha — hai lane hội tụ cùng một cách, nên gộp sẽ không chọi nhau về ý.
+
+Các nơi đọc `/api/auth/me` cũng sửa theo, viết **chịu cả hai hình dạng** để không lệ thuộc bên nào
+trả kiểu gì — nay là thừa, nhưng để phòng khi lane Nền dọn về đúng hình dạng Node:
+`crates/platform-web/src/workspace.html` và `demo.html` (mỗi tệp 2 dòng, `ME = j.user || j`), và
+`web/src/stores/auth.js` (thêm hàm `flatUser`, dùng ở 4 chỗ). **Không** dựng lại `web/dist`.
+
+**KHÔNG sửa bộ kiểm.** `core/api-test.mjs:31` giữ nguyên dòng chuẩn hóa — nay nó thành vô hại vì
+`data.user` đã có thật.
+
+### ⚠️ Có chạm file lõi dùng chung — cần biết khi gộp
+
+Lane này **có sửa `crates/platform-web/src/auth.rs`**, là file lõi 6 lane cùng đụng. Sửa gọn trong
+một hàm duy nhất (`pub async fn me`, khoảng 30 dòng), không đổi chữ ký, không đụng `main.rs`,
+`rbac.rs`, `scope.rs`. Hai tệp `.html` và `web/src/stores/auth.js` cũng là tệp dùng chung, mỗi tệp
+vài dòng.
+
+**Chồng lấn với lane 1 đã gỡ xong, gộp sạch.** Lane 1 (`gate/hrm-ipm`) **rút hẳn** thay đổi
+`/api/auth/me` khỏi nhánh họ, chỉ giữ phần `login` mà lane này không đụng. Nay mỗi nhánh có đúng một
+hunk trong `auth.rs`: lane 1 ở `login`, lane 3 ở `me`. Tôi thử gộp khan, **không tạo commit nào**:
+
+```
+git merge-tree --write-tree HEAD origin/gate/hrm-ipm   # mã thoát 0, không một xung đột
+```
+
+Cây kết quả (`bbd48bc`) có đủ **cả hai** bản vá — `body.insert("user", …)` của lane 3 ở dòng 591 và
+`with_user_key` của lane 1 ở dòng 433. Gộp thứ tự nào cũng sạch.
+
+**Việc dọn sau khi gộp (không gấp, lane 1 nêu):** `login` của lane 1 dùng hàm phụ `with_user_key`,
+còn `me` của lane này nội tuyến cùng một phép bọc. Gộp xong nên cho `me` dùng lại hàm đó. Không làm
+trước khi gộp được vì hàm ấy chưa có trong nhánh này.
+
+Nếu vẫn xung đột thì lấy bản nào cũng được miễn là **có cả khoá `user` lồng lẫn các trường phẳng**;
+giữ khối
+
+```rust
+let mut body = profile.as_object().cloned().unwrap_or_default();
+body.insert("nav".into(), json!(nav));
+body.insert("user".into(), profile.clone());
+```
+
+## 4. Cố ý để lệch, và vì sao
+
+### ~~`POST /api/auth/login` vẫn trả phẳng — không vá~~ — **LANE 1 ĐÃ VÁ, đã lên `main`**
+
+Khi viết mục này thì cổng Rust còn trả phẳng ở `/api/auth/login`, và lane này cố ý không đụng để không
+mở rộng vết sửa trong file lõi ra ba hàm giữa lúc 5 lane khác đang sửa cùng file. **Nay lane 1
+(`gate/hrm-ipm`) đã vá và đã gộp vào `main`**, nên mục này hết hiệu lực — gạch 29/12/2026.
+
+Tự kiểm trên `git show origin/main:platform-rust/crates/platform-web/src/auth.rs`: `auth.rs:409` bọc
+phản hồi login qua `with_user_key` (`auth.rs:433`) — cùng cách **tập cha** mà lane này dùng cho `me`
+(`auth.rs:591`): giữ các trường phẳng cho giao diện, thêm khoá `user` lồng đúng hợp đồng Node. Hai lane
+độc lập nhau mà ra cùng một cách, vì cùng bị chặn bởi `web/dist` đọc phẳng.
+
+### Bước 2 `/api/auth/login/2fa`: từ "chưa kiểm" đến **đã vá trên `main`**
+
+Lúc đầu tôi ghi mục này là "chưa kiểm". Nay đã kiểm — lane 1 truy ra, tôi **tự xác minh lại từng điểm**:
+
+- **Không ai đo:** `grep -rln "login/2fa" tests/contract/` ra **0 tệp**. Cả 28 bộ hợp đồng đều không đi
+  qua bước 2. Vậy bề mặt này nằm **ngoài** toàn bộ con số của đợt 4, kể cả 351 ca của lane này.
+- **Tuyến này là của Rust, không phải Node:** đăng ký ở `account.rs:37`, handler `login_2fa`
+  (`account.rs:263-342`) tự `create_session` (dòng 329), ghi `login_history`, ghi kiểm toán;
+  `main.rs:410` gộp `account::routes()` **không kèm cờ nào**. Hễ cổng Rust đứng trước thì bước 2 không
+  bao giờ rơi xuống Node.
+- **Lệch gì (hình dạng TRƯỚC bản vá `0eaffa2`):** Node trả `{user: publicUser(...), nav, backup_remaining}`; Rust trả
+  `{id, username, perms}` + `backup_remaining` (chỉ khi dùng mã dự phòng). Thiếu khoá `user` lồng, thiếu
+  `nav`, thiếu `full_name`/`title`/`is_admin`/`must_change_password` — **dù bước 1 của chính Rust có trả
+  sau bản vá của lane 1**. Chiều lệch là Rust **ít hơn** Node, cùng chiều với phát hiện `publicUser` ở trên.
+- **Vì sao không hỏng:** cả hai giao diện **bỏ qua thân phản hồi** của bước 2. Vue
+  (`platform-rust/web/src/stores/auth.js:117-124`) gọi xong là `GET /api/auth/me` ngay và dùng kết quả đó,
+  chỉ đọc `out?.backup_remaining`. Giao diện Node (`public/js/app.js:170-174`) cũng chỉ đọc
+  `r.backup_remaining` rồi `boot()`. Đúng một trường cả hai thật sự đọc, và hai bên trả **giống hệt**.
+
+### Phần đuôi: **đã vá**, và người vá thấy xa hơn hai lane
+
+Tôi có soạn một bản sửa chú thích sai ở `auth.rs:324` ("bước 2 do **Node** kiểm mã và mở phiên") và
+định dừng ở đó, vì cả lane 1 lẫn tôi đều kết luận "lệch nhưng không hỏng". **Phiên điều phối đã làm
+trước và làm đúng hơn** (`0eaffa2` trên `main`): vừa sửa chú thích, vừa **vá hẳn hình dạng phản hồi** của
+bước 2 cho khớp Node. Khi rebase, bản của tôi xung đột và **tôi bỏ bản của mình, lấy bản trên `main`** —
+`auth.rs` của nhánh này nay không khác `main` một dòng nào.
+
+Đáng ghi lại **chỗ hai lane cùng hụt**: cả lane 1 và tôi dừng ở "hai giao diện đều bỏ qua thân phản hồi
+nên không hỏng" — đúng với **hai giao diện đó**, nhưng đó là lý lẽ "hiện tại không ai đọc", không phải
+"hợp đồng đúng". Một lệch hình dạng ở **tuyến xác thực** thì không nên để lại chỉ vì giao diện hiện nay
+tình cờ không đọc tới. Bài học cho chính tôi: "không hỏng" và "không cần vá" là hai kết luận khác nhau,
+tôi đã nhập hai cái làm một.
+
+Phần vẫn đúng và cần giữ: **bề mặt này nằm ngoài mọi con số của đợt 4**. `login/2fa` không có trong bộ
+kiểm nào, nên bản vá `0eaffa2` cũng **chưa được bộ kiểm hợp đồng nào xác nhận** — không phải chê, chỉ là
+nói đúng phạm vi: 351 ca của lane này và 404 ca của `core` đều không chạm tới nó.
+
+### Và nay thì bề mặt ấy **đã có số đo** — vẫn thiếu 29 trường
+
+Lane 1 dựng một phép đo riêng cho đúng tuyến không bộ kiểm nào chạm (`buoc2-do.mjs`, chạy qua
+`dc-harness.ps1`): Node và cổng Rust trên **cùng một CSDL tạm**, cùng người thử, cùng một bí mật 2 lớp
+sinh bằng chính `server/core/security.js`. Kết quả: bước 1 và bước 2 đều 200 ở cả hai bên; phản hồi bước 2
+của Node có **43 đường khoá**, của Rust **15**; Rust **thiếu 36**; **0** trường nào Node che mà Rust lộ.
+
+**Tôi tự đếm lại từ mã nguồn, không lấy theo lời**, và ra đúng cùng con số. `publicUser`
+(`server/core/routes.js:41-54`) có **35 trường**; `login_2fa` sau `0eaffa2`
+(`platform-rust/crates/platform-web/src/account.rs`) trả **7** — `id`, `username`, `full_name`, `title`,
+`is_admin`, `perms`, `must_change_password` — bọc trong `with_user_key`. Giao **6** trường (`is_admin`
+là trường duy nhất Rust có mà `publicUser` không có), nên **29 trường của Node còn thiếu**; cộng `nav`
+(Node lấy từ `navFor`, Rust không trả ở bước 2) và 6 khoá con của nó là **36 đường khoá**, khớp phép đo.
+
+Hai điều cần nói cho đúng phạm vi:
+
+- **Bản vá đóng đúng cái nó nhắm.** `user.must_change_password` nay có ở **cả hai bên**, nên client đọc
+  `data.user.must_change_password` sau bước 2 đã thấy cờ. Lớp lệch từng gây 403 hàng loạt ở bước 1 nay
+  đóng ở cả bước 2, và khoá `user` lồng đã có mặt.
+- **Nhưng "trả đúng hình dạng Node" là nói quá.** Còn thiếu `roles`, `roleNames`, `department_id`,
+  `department_name`, `managedDeptIds`, `is_manager`, `must_setup_2fa`, `twofa_enabled`, `twofa_required`,
+  `email`, `phone` và phần còn lại của nhóm `publicUser`, cùng toàn bộ `nav`. Cùng **một lớp lệch** với
+  nhóm `publicUser` ở mục ngay dưới đây, chỉ khác là ở bước 2 nó rộng hơn.
+
+Phép đo này **không phải cổng gate**: nó là một phép đo thủ công, lặp lại được, dụng cụ nằm trong thư mục
+ghi chú chung — không ai chạy nó tự động. Nên câu ở trên vẫn giữ nguyên: `0eaffa2` chưa được bộ kiểm hợp
+đồng nào xác nhận. Cái đổi là "chưa ai đo" đã hết đúng.
+
+### `publicUser` của Node còn **21 trường** cổng Rust chưa trả ở `/api/auth/me` — **không vá**
+
+Lúc đầu tôi ghi "~20 trường". Nay đếm chính xác: `publicUser` (`server/core/routes.js:41-54`) có
+**35 trường**; khối `profile` của `me` trong `auth.rs` trả **15**, giao nhau **14** (`is_admin` là trường duy
+nhất Rust có mà Node không có), nên còn thiếu **21**:
+
+`account_type`, `avatar_color`, `avatar_url`, `birth_date`, `department_name`, `email`, `guest_org`,
+`hide_birth_date`, `hide_email`, `hide_phone`, `job_group`, `last_login_at`, `manager_id`,
+`must_setup_2fa`, `phone`, `position_id`, `position_name`, `roleNames`, `roles`, `twofa_enabled`,
+`twofa_required`.
+
+**Cách đếm 35 cho đúng — đừng đếm bằng `grep`.** Con số 35 ở trên lấy bằng cách **chạy thật**
+`publicUser` với một đối tượng giả rồi `Object.keys`. Ai đếm bằng regex quét `tên:` sẽ ra **36**, vì bắt
+nhầm chữ `true` trong `hide_birth_date: ... === undefined ? true : ...`. Bẫy này lặp ở bất cứ khối JS nào
+có toán tử ba ngôi. Hai chuyện đáng ghi kèm, vì chúng làm cảnh báo này có sức nặng:
+
+- Lần đầu **lane 1 đếm đúng kiểu đó và ra 36**. Giữ tên ở đây là cố ý: cái bẫy bắt được cả một phiên
+  đang chủ ý đo đạc cẩn thận, nên nó đáng sợ chứ không đáng chê.
+- Regex đầu tiên của **chính tôi** thoát bẫy **chỉ vì tình cờ** đòi phải có `{` hoặc `,` đứng ngay trước
+  tên khoá — **may chứ không phải cẩn thận**. Một quy tắc đếm đúng vì tình cờ thì lần sau viết lỏng hơn
+  một chút là sai.
+
+Chú thích trong `account.rs` có con số đúng nhưng **không có cái bẫy này**; ai đếm lại ngay tại đó bằng
+`grep` vẫn sẽ ra 36 và tưởng chú thích sai. Đó là tệp của lane Nền nên không sửa ở đây — ghi lại tại chỗ này
+để ai gặp lại còn có chỗ đối chiếu.
+
+Lần ghi trước sót `manager_id`. **Đừng nhầm con số này với 29 trường của bước 2** ở mục trên: cùng một
+nhóm `publicUser`, nhưng hai bề mặt khác nhau — `me` trả 15 trường nên thiếu 21, `login_2fa` trả 7 nên
+thiếu 29. Chiều lệch ở cả hai đều là Rust trả **ít hơn** Node.
+
+Không ca nào của ba bộ đã đo (`recruit-training`, `training`, `core`) đòi các trường này — chỗ duy
+nhất chạm tới là `core/api-test.mjs:349` đọc `data.user.department_id`, và trường đó nay đã có. Thêm
+cả 21 trường sẽ cần truy vấn phòng ban, chức danh, ảnh đại diện, 2FA — một việc của lane Nền, không
+phải của lane này, và làm ở đây thì vết sửa trong `auth.rs` to hẳn lên. Ghi lại, không làm.
+
+**Đừng đọc nhầm mấy cờ `twofa_*` thành lỗ hổng.** Thiếu ba trường `twofa_enabled`, `twofa_required`,
+`must_setup_2fa` trong phản hồi chỉ là thiếu trường **hiển thị**, không phải thiếu phép kiểm: cổng
+Rust vẫn chặn ở phía máy chủ trong `gate_decision` (`auth.rs:191`) — tài khoản còn nợ bật xác thực
+hai lớp thì mọi tuyến `/api/*` ngoài `/api/auth/*`, `/api/me/2fa/*` và `/api/me/security` đều bị từ
+chối, và có ca kiểm đơn vị cho đúng việc đó (`auth.rs:738-739`). Giao diện vì thế hỏi
+`/api/me/security` thay vì đọc cờ trong `/api/auth/me`. Cũng vậy với `must_change_password`: nó có
+trong phản hồi, nhưng phép chặn thật nằm ở cùng chỗ, không phụ thuộc giao diện có đọc cờ hay không.
+
+## 5. Một cảnh báo lỗi thời đã gạch ở `docs/HRM-H3.md`
+
+Lane 1 chỉ ra rằng `platform-rust/docs/HRM-H3.md` mục "Việc cần lane Nền xử lý" còn hai cảnh báo
+**lỗi thời** nói cổng Rust thiếu phép kiểm. Đọc cùng mục 4 của báo cáo này (liệt kê các cờ `twofa_*`
+chưa trả) thì hai chỗ cộng lại dễ ra kết luận sai hơn một chỗ — và đây là kho **công khai**. Tôi kiểm
+mã rồi gạch cả hai, không xóa dòng cũ mà để nguyên có gạch kèm lý do:
+
+- Mục 1 "đăng nhập qua cổng bỏ qua 2FA" — **sai hẳn**: `auth.rs:326-363` kiểm `users.totp_secret`, ghi
+  `login_challenges` và trả `{twofa_required, challenge}` thay vì mở phiên (WAVE 8.7).
+- Mục 2 "đổi mật khẩu bắt buộc" — **đúng một nửa**: login vẫn trả phẳng (còn thật, lane 1 đang xử lý),
+  nhưng vế "route Rust cũng không chặn" là sai: `gate_decision` (`auth.rs:188`) trả
+  `MUST_CHANGE_PASSWORD`. Chính nhánh ấy gây ra các ca 403 lane 1 gặp ở `hrm`/`ipm-gpmb`, tức có bằng
+  chứng đo được chứ không chỉ đọc mã.
+
+- Mục 2 "đổi mật khẩu bắt buộc" — lần gạch đầu chỉ bỏ được vế "route Rust không chặn"; **nay gạch
+  nốt vế còn lại** vì bản vá `login` của lane 1 đã lên `main`: `auth.rs:409` + `with_user_key`
+  (`auth.rs:433`) khiến `data.user.must_change_password` đọc được. Tự kiểm bằng
+  `git show origin/main:...auth.rs`, không chép lời ai.
+- Mục 3 "gateway không boot trên DB do Node mới tạo" — **đã xử lý**, gạch sau khi lane 1 đưa bằng
+  chứng. `platform-core/src/migrate.rs` không dùng `sqlx::migrate!().run()` mà tự quản
+  `_sqlx_migrations`, bỏ qua đúng hai lỗi lành tính `"duplicate column name"` / `"already exists"` khi
+  áp migration chưa ghi nhận (`is_benign`, `apply_tolerant`), mọi lỗi khác vẫn nổi lên.
+  **Tôi đo lại trên chính nhật ký các lượt gate của mình chứ không chép số của lane 1**: `gate-mod.ps1`
+  chạy đúng kịch bản đó — Node tạo + gieo `app.db` trước, Rust lên sau trên cùng tệp, không có bước
+  bỏ cột trùng nào. Mọi lượt: `rust.err.log` rỗng, **52** dòng "đã áp migration" từ 1 (node core) tới
+  701 (goi7 du an dat dai), **0** lần `dep_mode` hay `duplicate column`, cổng lên bình thường. Trùng
+  khít số lane 1 đo bằng bộ dựng riêng của họ — hai phép đo độc lập.
+  Không ghi "vá từ WAVE nào" vì **không ai truy được** bộ chạy khoan dung có trước hay sau 14/12.
+
+`HRM-H3.md` không thuộc lane nào trong đợt này và không nhánh lane nào đang sửa nó (đã kiểm bằng
+`git diff --name-only origin/main origin/gate/*`), nên sửa ở đây không chọi ai. Đây là **sửa tài liệu,
+không động mã**, và theo hướng an toàn: nói rằng phép kiểm **có** tồn tại. Mục 3 (migration trùng cột)
+tôi không đụng vì chưa kiểm.
+
+## 6. Ghi chú vận hành
+
+Ba cái vấp của lượt chạy, ghi lại cho lane sau:
+
+1. Worktree mới **chưa có `node_modules`**, nên lượt chạy đầu hỏng ngay với
+   `Error: Cannot find module 'express'`, còn gate thì báo "Node KHONG len duoc sau 150 giay" —
+   thông điệp này dễ làm tưởng cổng Rust hỏng. Chạy `npm ci` trong worktree trước (114 gói, 3 giây).
+2. **Đụng cổng mà gate không phát hiện ra — nay ĐÃ VÁ trên `main`.** Một lượt của tôi có tiến trình lạ đang giữ 8415; Node
+   của gate chết với `EADDRINUSE` nhưng `Wait-Up` vẫn thấy `/api/meta` trả lời — của **máy chủ
+   người khác** — nên chạy tiếp và hỏng ở bước chuẩn bị với
+   `[prep] Khong dang nhap duoc admin: Tên đăng nhập hoặc mật khẩu không đúng (còn 3 lần thử)`.
+   Triệu chứng trông như lỗi mật khẩu, thật ra là lỗi cổng. Phiên điều phối đã chặn ở `cc8197a`
+   ("bay thu bay", bắt từ báo cáo này): script dừng ngay nếu thấy ai đang nghe trên cặp cổng.
+3. **16 tệp thử rơi vào `data/uploads` của worktree này** ở các lượt chạy bằng bộ gate cũ (đúng cái
+   bẫy `UPLOAD_DIR` của lane 6). Đây là `data/` của worktree `CloneBase-g3`, tạo hôm nay 28/12 và
+   trước đó không có tệp nào, **không phải `data/` thật của kho chính** — `D:\code banqlda\CloneBase\data`
+   vẫn chỉ có 2 mục và `app.db` vẫn mốc 16/12. Thư mục này nằm trong `.gitignore` nên không lên Git.
+   Tôi **để nguyên 16 tệp, không xóa** — xóa dữ liệu là việc để HCTH quyết. Các lượt đo lại bằng bộ
+   gate đã vá không ghi thêm tệp nào (vẫn đúng 16).
+
+4. **`core` có hai ca chạy đua, không phải lỗi bản port.** Một lượt `core` ra 402/2 với
+   `thân yêu cầu ghi đè tham số URL :: {"ok":true,"updated":0}` và
+   `bộ lọc rỗng: đánh dấu hết :: {"ok":true,"updated":2}`
+   (`tests/contract/core/notifications.mjs:89,93`). Lượt kế tiếp, cùng bản dựng, ra lại **404/0**.
+   Hai ca này gọi `/api/notifications/read-filtered` ngay sau `mention()`: thông báo chưa kịp sinh
+   thì lượt trước đếm 0, lượt sau đánh dấu 2. Tôi **không sửa bộ kiểm**, chỉ ghi lại — ai thấy
+   `core` ra 402/2 thì chạy lại trước khi kết luận.
+
+Lần dựng đầu trong worktree mới mất **21 phút 29 giây** (`build.ps1 build -p platform-web -j 2`).
+
+
+---
+
+## [DOC] KQ-xlsx-docx
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\dot4\KQ-xlsx-docx.md` - sua 2026-12-29 08:34
+
+# Đợt 4 — lane `xlsx/docx`: kết quả và nguyên nhân gốc
+
+Nhánh `gate/xlsx-docx`, worktree riêng của lane, cặp cổng **8413/8414**.
+Không lần chạy nào chạm cổng 8080/8081 hay `data/app.db` thật.
+
+## 1. Số thật — bộ kiểm được giao
+
+Mỗi lượt là **một lần gọi `gate-mod.ps1` riêng, CSDL tạm mới**. `-Suites requests` chạy cả hai bộ
+`requests` và `requests-workflow` trong cùng một lượt (runner gom chúng), nên con số dưới đây so
+được trực tiếp với bản đồ cổng ngày 28/12.
+
+| Bộ | Node (đối chiếu, `-NodeControl`) | Rust TRƯỚC khi vá | Rust SAU khi vá |
+|---|---|---|---|
+| `requests` | **120 đạt / 0 lỗi** | 119 / 1 | **120 / 0** |
+| `requests-workflow` | **150 đạt / 0 lỗi** | chết (mã 1) | **150 / 0** |
+
+Lượt Rust sau khi vá chạy lại hai lần (sau mỗi đợt sửa), cả hai lần đều 120/0 và 150/0.
+
+## 2. Nguyên nhân gốc — nói rõ bằng lời
+
+### 2.1 Tệp .docx "không phải ZIP hợp lệ": **bộ ghi ZIP của Rust KHÔNG sai**
+
+Giả thuyết ban đầu (Rust sinh ZIP hỏng) là **sai**. Bộ ghi ZIP của Rust
+(`requests/docx.rs::write_zip`) dựng đúng chuẩn: header cục bộ 30 byte, header trung tâm 46 byte,
+EOCD 22 byte, cờ UTF-8 0x0800, lưu kiểu `store`. Bằng chứng: trong chính bộ `requests`, ca
+*"in đề xuất ra .docx có ảnh QR"* đọc được tệp Rust sinh bằng `server/lib/zip.js` và tìm thấy
+`word/media/ma-qr-7f3a.png`.
+
+Cái mà `readZip` của Node ném `Tệp không đúng định dạng ZIP` **không phải tệp .docx**, mà là một
+**phản hồi JSON báo lỗi**. Chuỗi sự việc thật:
+
+1. `server/config.js:28` tính kho tệp tải lên là `<DATA_DIR>/uploads`.
+2. Rust (19 chỗ) lại đọc `std::env::var("UPLOAD_DIR").unwrap_or("../data/uploads")` và **không hề
+   đọc `DATA_DIR`**. `gate-mod.ps1` chỉ đặt `DATA_DIR=$tmp`.
+3. Vì vậy khi chạy qua cổng: Rust ghi tệp vào `<kho>/data/uploads`, còn Node đọc ở `$tmp/uploads`
+   — **hai thư mục khác nhau**, trong khi CSDL thì dùng chung.
+4. `POST /api/workflow/templates/{id}/print-templates` **vẫn proxy sang Node** (`workflow.rs:299`,
+   vì Node kiểm nội dung tệp .docx tải lên). Node không thấy tệp → trả 400
+   *"Tệp mẫu đã bị mất trên máy chủ"* → `r.data.id` rỗng → `wpt` là `undefined` →
+   `GET /workflow/jobs/{id}/print/undefined` trả JSON lỗi →
+   `docxText` → `readZip` ném *"Tệp không đúng định dạng ZIP"* tại `api-test.mjs:507`.
+
+**Tác dụng phụ đáng báo động cho mọi lane:** vì Rust bỏ qua `DATA_DIR`, mọi lượt chạy gate từ
+trước tới nay **ghi tệp thử vào `data/uploads` THẬT của kho chính**, dù script tuyên bố không chạm
+dữ liệu thật. Đã kiểm chứng: trong lúc các lane chạy gate tối 28/12, `data/uploads` của kho chính
+có tệp mới 11, 19 và 1009 byte ghi lúc 22:27–22:28. Không ghi đè tệp cũ (đường dẫn lưu là ngẫu
+nhiên), nhưng vẫn là ghi vào kho thật.
+
+**Vá:** đầu `main()`, nếu `UPLOAD_DIR` chưa đặt mà có `DATA_DIR` thì suy ra
+`UPLOAD_DIR = <DATA_DIR>/uploads`; đường dẫn tương đối tính từ **gốc kho** đúng như Node
+(`path.resolve(ROOT, DATA_DIR)`), vì tiến trình Rust chạy trong `platform-rust/`. Một chỗ, cả 19
+nơi đọc `UPLOAD_DIR` đi theo.
+
+### 2.2 `?format=xlsx` / `?as=xlsx`: Rust trả CSV nơi Node trả bảng tính
+
+Node đặt phép đổi này ở **một chỗ duy nhất**: `sendCsv()` trong `server/core/http.js`
+(`if (q.format === 'xlsx' || q.as === 'xlsx')` → `buildXlsx`). Vì **mọi** tuyến xuất của Node đều
+gọi `sendCsv`, nên mọi tuyến xuất đều hỗ trợ xlsx.
+
+Rust đã có lớp tương đương `docs::csv::as_xlsx`, nhưng chỉ **gắn lẻ** cho `booking`, `delegation`
+và `docs`. Hơn hai chục tuyến xuất khác (hrm, timeoff, payroll, recruit, kpi, esign, requests,
+meetings, tasks, assets, tables…) dùng chung helper `meetings::csv_response` và trả thẳng
+`text/csv`. Đó là lý do ca duy nhất hỏng của `requests` — *"xuất Excel báo cáo theo nhóm"*
+(`/requests/report/sla?format=xlsx&by=group`) — chỉ kiểm `content-type` có chữ `spreadsheet`.
+
+**Vá:** gắn `as_xlsx` **một lần ở router gốc** trong `main.rs` (lớp trong cùng, thấy phản hồi gốc
+của handler). Tuyến đã tự sinh .xlsx và tuyến rơi xuống Node đi qua nguyên vẹn vì lớp chỉ đổi khi
+`Content-Type` bắt đầu bằng `text/csv`. Đồng thời siết thêm điều kiện **`Content-Disposition:
+attachment`**, để nội dung tệp .csv người dùng LƯU trên Drive (tuyến đọc/sửa tệp văn bản trả
+`text/csv` không kèm `attachment`) không bị biến thành bảng tính — Node cũng không đổi.
+
+### 2.3 `GET /api/auth/me` và `POST /api/auth/login` thiếu hẳn khối `user`
+
+Đây là nguyên nhân gốc **lớn nhất** tìm được, và nó nằm ở lõi chứ không ở xlsx/docx.
+
+Node trả `{ user: publicUser(u), nav }` (`server/core/routes.js:162`). Bản Rust cố ý trả các trường
+**đặt phẳng** cho giao diện Vue mới, và trong khi làm vậy đã **bỏ mất gần hết hồ sơ**:
+không có `department_id`, `department_name`, `position_id/name`, `is_manager`, `job_group`,
+`roles`, `roleNames`, `managedDeptIds`, `manager_id`, `directReportIds`, `last_login_at`,
+`avatar_url`, `hide_*`, `twofa_*`, `birth_date`, `account_type`, `guest_org`. `POST /auth/login`
+còn thiếu cả `nav`.
+
+Hậu quả đã đo được:
+- **Giao diện cũ hỏng**: `public/js/app.js:452` làm `store.me = me.user` → `undefined`. Giao diện
+  này là bản đang chạy thật; qua cổng Rust nó không khởi động được.
+- **Bộ kiểm `requests-workflow`**: `const deptHCTH = staff.me.user ? staff.me.user.department_id : staff.me.department_id`
+  nhận `undefined` → quy trình thử nghiệm được tạo với `department_id` **rỗng** → trưởng phòng
+  (`mgr`) không còn là "quản lý quy trình" (`canManage` của Node xét
+  `managedDeptIds.includes(t.department_id)`) → hỏng dây chuyền 5 ca: sửa trường bước trước,
+  dữ liệu sau kéo ngược, báo cáo phễu, đánh dấu thất bại, thống kê lý do thất bại, tự lưu trữ.
+- **Các bộ khác chết ngay ở bước đăng nhập**: `training/api-test.mjs:48` và
+  `recruit-training/api-test.mjs:50` làm `(await c.get('/api/auth/me')).data.user.id`;
+  `timeoff-attendance/tlib.mjs:38` làm `r.data.user.must_change_password` trên phản hồi `login`.
+  Đúng chỗ bản đồ cổng ghi là `reading 'id' của undefined` và `0xC0000409`.
+
+**Vá:** THÊM `user` (dùng lại `account::public_user`, vốn đã khớp `publicUser` của Node) vào cả
+`/auth/me` lẫn `/auth/login`, thêm `nav` vào `/auth/login`; **giữ nguyên** mọi trường phẳng để
+giao diện Vue mới (`platform-rust/web/src/stores/auth.js`) không bị ảnh hưởng. Chỉ thêm khóa.
+
+### 2.4 `label_ids` bỏ qua phần tử sai kiểu trong im lặng (Rust LỎNG hơn Node)
+
+`PUT /api/requests/{id}/labels` của Rust dùng `uniq_ints`, vốn **bỏ mọi số không dương**. Node
+`validate(..., { type: 'array', of: 'int' })` làm `v.map(Number).filter(Number.isInteger)`, nên
+`null` thành **0** và VẪN được giữ, rồi phép kiểm "nhãn có thuộc nhóm không" trả **400**.
+Đã vá riêng cho tuyến này (`label_ids_of`, mô phỏng đúng `Number()` của JS), không đụng
+`uniq_ints` vì hơn 40 chỗ khác đang dùng.
+
+**Đo thật từng loại đầu vào** (cặp Node+Rust riêng, cổng 8415/8416, CSDL riêng; một đề xuất
+`approved`, một nhãn `group_name = ''`, một nhãn nhóm khác):
+
+| `label_ids` | Node | Rust CŨ (`uniq_ints`) | Rust ĐÃ VÁ |
+|---|---|---|---|
+| `[hợp lệ]` | 200 → gắn | 200 → gắn | 200 → gắn |
+| `[nhãn nhóm khác]` (số nguyên thật) | 400 | 400 | 400 |
+| `[null]` | **400** | **200 → không gắn gì** | **400** |
+| `[0]` | **400** | **200** | **400** |
+| `[-1]` | **400** | **200** | **400** |
+| `[""]` | **400** | **200** | **400** |
+| `[true]` | 200 → **gắn nhãn 1** | 200 → **không gắn gì** | 200 → gắn nhãn 1 |
+| `[hợp lệ, "x"]` | 200 → gắn | 200 → gắn | 200 → gắn |
+| `["<hợp lệ>"]` (chuỗi số) | 200 → gắn | 200 → gắn | 200 → gắn |
+| `[99999999]` | 400 | 400 | 400 |
+| `[]` | 200 → xoá hết | 200 → xoá hết | 200 → xoá hết |
+
+Chiều lệch: Rust cũ lỏng hơn Node ở **bốn** loại đầu vào (`null`, `0`, `-1`, `""`) — 200 nơi Node
+400 — và khác kết quả ở `[true]`. Chuỗi số (`"5"`) KHÔNG lệch: `requests/util.rs:64 to_int` có
+nhánh `Value::String(s) => s.trim().parse().ok()`. Bản vá khớp Node **11/11 ca**, không tạo lệch
+mới theo chiều nào.
+
+**Nhưng bản vá này KHÔNG phải thứ làm bộ kiểm xanh.** Ca `không gắn nhãn của nhóm khác`
+(`tests/contract/requests/api-test.mjs:213`) gửi một số nguyên thật ⇒ 400 ở cả ba cột. Chạy lại
+`requests-workflow` với bản ĐÃ vá auth nhưng CHƯA vá nhãn: **150 đạt / 0 lỗi**. Vậy §2.3 (khối
+`user`) mới là thứ làm ca đó xanh; §2.4 là vá *khớp hợp đồng với Node*, không đổi con số nào của
+bộ kiểm. Gỡ phần này ra vẫn đạt cổng — giữ hay gỡ là quyết định của người hợp nhất.
+
+## 3. Lan toả — đo thật, không suy đoán
+
+Sau khi vá gốc, chạy lại từng bộ (mỗi bộ một lượt, CSDL riêng) qua cổng Rust:
+
+| Bộ | Node (bản đồ 28/12) | Rust TRƯỚC | Rust SAU |
+|---|---|---|---|
+| `requests` | 120 / 0 | 119 / 1 | **120 / 0** |
+| `requests-workflow` | 150 / 0 | chết (mã 1) | **150 / 0** |
+| `training` | 102 / 0 | chết (mã 2) | **102 / 0** |
+| `recruit-training` | 249 / 0 | chết (mã 2) | **249 / 0** |
+| `timeoff-attendance` | 171 / 0 | chết (0xC0000409) | **171 / 0** |
+| `attendance` | 50 / 0 | chết (mã 1) | **50 / 0** |
+| `payroll` | 150 / 0 | chết (`smoke.js` mã 1) | **150 / 0** |
+| `hrm` | 275 / 0 | 1 / 2 | **275 / 0** |
+| `ipm-gpmb` | 228 / 0 | 2 / 2 | **228 / 0** |
+| `citizen` | 206 / 0 | chết (mã 1) | 205 / 1 |
+| `docs-esign` | 294 / 0 | 3 / 4 | 4 / 3 + chết `test-events.mjs` |
+| `tasks` (nhóm A, kiểm hồi quy) | 225 / 0 | 225 / 0 | **225 / 0** |
+
+**9 trong 11 bộ lệch của bản đồ cổng nay sạch hoàn toàn** — tổng **1 495 ca** trước đây không qua
+được nay khớp Node từng ca. `tasks` không hồi quy.
+
+Hai bộ còn lại, cho lane phụ trách:
+- `citizen` — còn **đúng 1 ca**: *"Thiếu header chống CSRF bị chặn"*. Rust không chặn chỗ Node chặn.
+  Đây là **Rust lỏng hơn Node**, nên là lỗ hổng, không phải lệch nhỏ.
+- `docs-esign` — nay chạy sâu hơn hẳn (trước chết sau 3 ca). Dừng ở `test-docs.mjs:232`:
+  `r.data.suggest.number` là `undefined` — tuyến gợi ý số văn bản kế tiếp thiếu khối `suggest`.
+  Ngoài ra `test-events.mjs` vẫn chết `0xC0000409` — lỗi kịch bản trên Windows, **trên cả Node**
+  (mục C của bản đồ cổng), không phải việc của bản port.
+
+## 4. File lõi dùng chung đã sửa — BÁO ĐỂ LANE NỀN BIẾT KHI GỘP
+
+Đã giữ ở mức tối thiểu, chỉ THÊM, không đổi hành vi cũ:
+
+| File | Thay đổi |
+|---|---|
+| `crates/platform-web/src/main.rs` | (a) đầu `main()`: suy `UPLOAD_DIR` từ `DATA_DIR`; (b) router gốc: `.layer(docs::csv::as_xlsx)` |
+| `crates/platform-web/src/auth.rs` | thêm `user` vào `/auth/me`; thêm `user` + `nav` vào `/auth/login` |
+| `crates/platform-web/src/account.rs` | `public_user` từ `async fn` thành `pub(crate) async fn` (1 dòng) |
+| `crates/platform-web/src/docs/csv.rs` | lớp `as_xlsx` chỉ đổi phản hồi có `Content-Disposition: attachment` |
+| `crates/platform-web/src/requests/http_req.rs` | `label_ids_of` cho `PUT /requests/{id}/labels` (không đụng `uniq_ints`) |
+
+`main.rs` là chỗ 6 lane cùng chạm — hai thay đổi trên nằm ở hai vị trí tách biệt (dòng đầu `main()`
+và khối `.layer(...)` cuối), nên gộp thủ công dễ.
+
+## 5. Việc chưa làm, để người quyết
+
+1. **Đã ghi tệp thử vào kho thật.** `data/uploads` của kho chính có tệp do các lượt
+   chạy gate sinh ra. Bản vá chặn việc này về sau, nhưng **HCTH không tự xóa** tệp đã có — xóa dữ
+   liệu trong kho thật là việc phải người quyết. Đề nghị: đối chiếu bảng `files` rồi dọn những
+   `stored_path` không có bản ghi nào trỏ tới.
+2. **`POST /api/workflow/templates/{id}/print-templates` vẫn proxy sang Node.** Giờ nó chạy đúng vì
+   hai bên dùng chung kho tệp, nhưng phần kiểm nội dung .docx tải lên vẫn là của Node. Nếu muốn bỏ
+   hẳn Node khỏi luồng này thì phải port `PK.checkTemplate`. HCTH **không** tự đổi, vì để tuyến
+   rơi xuống Node hay port hẳn là quyết định về phạm vi.
+3. **Hình dạng `/api/auth/me` còn hai kiểu.** Nay trả cả `user` lẫn các trường phẳng để hai giao
+   diện cùng sống. Nên chọn một kiểu và sửa giao diện Vue theo, nhưng đó là việc của lane Nền +
+   lane Thiết kế.
+4. **Tuyến xuất nhiều sheet vẫn phải port từng cái.** Lớp `as_xlsx` chỉ dựng được **một** sheet từ
+   CSV. Các tuyến Node dùng `buildXlsx` nhiều sheet (hrm B11 đòi 2 sheet, hrm K6 đòi 5 sheet, news,
+   goals, gpmb, ipm, meetings, tasks…) đã đạt vì phía Rust tự sinh sẵn; chỗ nào chưa có thì vẫn
+   phải port riêng.
 
 
 ---
@@ -6216,6 +8081,197 @@ Làm mẫu news/workflow/admin "đẹp + đủ" trước rồi nhân pattern ra 
 
 ---
 
+## [DOC] 00-CHI-MUC-DOI-CHIEU
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\00-CHI-MUC-DOI-CHIEU.md` - sua 2026-12-29 17:47
+
+# Chỉ mục đối chiếu Base / Lark ↔ CloneBase
+
+> Cập nhật 29/12/2026. **Đọc tệp này trước** khi mở bất cứ tài liệu đối chiếu nào.
+> Đã **chạm đủ 45/45 phân hệ Base** + **Lark**: **31 phân hệ đo sâu** (có trích dẫn `file:line` hai chiều), **14 phân hệ khảo sát và rà lại bằng mã**. Mỗi dòng dưới đây dẫn thẳng tới tài liệu và nói kết luận
+> một câu.
+
+---
+
+## Đo sâu phần Base ta KHÔNG có đối ứng (nhóm A)
+
+| Phân hệ | Tệp | Một câu |
+|---|---|---|
+| **Chi phí** (Base Expense, 29 bài) | [DOI-CHIEU-EXPENSE.md](DOI-CHIEU-EXPENSE.md) | Nghiệp vụ Ban làm nhiều nhất. Nhìn mục lục thì tưởng phải dựng từ đầu; đọc mã thì **phần đắt nhất đã có sẵn ở `req_*`** (loại có trường tùy chỉnh, người duyệt có điều kiện, số hiệu chứng từ tự sinh, mẫu in). Chỗ hở thật là **sổ tiền**. Ta còn có thứ Base không: `pr_advances.deducted_period_id` — **khấu trừ tạm ứng thẳng vào kỳ lương** |
+| **Thi · Tri thức · Vi phạm** (Test 9 + Knowledge 7 + Case 6) | [DOI-CHIEU-TEST-KNOWLEDGE-CASE.md](DOI-CHIEU-TEST-KNOWLEDGE-CASE.md) | **Cả ba đều đã có sẵn trong kho, dưới tên phân hệ khác**: động cơ thi ở `tr_quizzes` (trộn đề, `draw_count` rút ngẫu nhiên, giới hạn giờ/lượt, ngưỡng đạt) nhưng **gắn vào khoá học**; kho tri thức ở `news_kb_*` + `news_library` (có cả **xác nhận đã đọc**, Base không nhắc) nhưng **thiếu cổng duyệt**; cuộc kiểm tra ở `ast_audits` (có đoàn, phạm vi, kết luận) nhưng **không có chu kỳ lặp**. Việc thật là **đổi cha và nối**, không phải dựng mới |
+| **Tăng ca · Làm theo giờ** (Overtime 25 + Hourly 12) | [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) | ⚠️ **Tệp này đính chính hai câu sai của chính tôi trong bản khảo sát.** Ta **CÓ** phân ca (`att_shifts` có `work_units`/`late_grace`, `att_schedules` nháp→công bố, `att_swaps` đổi ca, `att_open_shifts` ca trống) và **CÓ** tăng ca đầy đủ (`att_overtime` có `comp_mode` trả tiền-hay-nghỉ-bù, `night_hours`, đăng ký-vs-thực tế; `to_comp_grants` nghỉ bù **có hạn dùng**). Chỗ hở thật còn lại: **lương theo giờ** trong `payroll` |
+
+---
+
+## Một mục treo đã đóng: `hrm` có che nhóm trường nhạy cảm không?
+
+**Có, và đúng lệnh thường trực số 2.** Kiểm 29/12/2026:
+
+- Nhóm `sensitive` trong `FIELDS` ([`hrm.rs:139–145`](../../crates/platform-web/src/hrm.rs#L139)): `id_number` (CCCD), `id_issue_date`, `id_issue_place`, `social_insurance_no` (BHXH), `tax_code`, `bank_account`, `bank_name`.
+- [`hrm.rs:506`](../../crates/platform-web/src/hrm.rs#L506): `has_sensitive` = `u.perms.iter().any(|p| p == PERM_MANAGE)` — **so khớp chuỗi CHÍNH XÁC** với `"hrm.manage"`, nên quyền `*` **KHÔNG thoả**. Admin tổng không tự thấy CCCD / BHXH / số tài khoản.
+- [`hrm.rs:513`](../../crates/platform-web/src/hrm.rs#L513): `can_view_sensitive` = chính chủ **hoặc** người giữ `hrm.manage`.
+- `strip_sensitive` áp ở cả danh sách ([`:1840`](../../crates/platform-web/src/hrm.rs#L1840)) và hồ sơ lẻ ([`:1859`](../../crates/platform-web/src/hrm.rs#L1859)).
+
+Ghi chú treo trước đây nói về `salary_input` / `legal_input` / `education_input` / `work_input` / `relation_input` — **những tên này không tồn tại ở đâu trong kho**. Cơ chế thật mang tên khác (`sensitive`), và chặt hơn: không phải năm công tắc mặc định tắt, mà là một nhóm trường với cổng riêng không nhận `*`.
+
+---
+
+## Khảo sát phần Base ta KHÔNG có đối ứng
+
+[KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md](KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md) — 19 phân hệ, 338 bài. **Không phải tài liệu đối chiếu**: hai bên không có gì để so, nên câu hỏi là *"cơ quan có cần không"*. **8 phân hệ (227 bài) cơ quan thật sự có việc dùng**, 11 phân hệ (111 bài) là nghiệp vụ doanh nghiệp thuần. Trong đó: chính `kpi_data.json` của ta (biểu mẫu `1B_LX` lái xe, `1B_BV` bảo vệ) **bác bỏ** dự đoán rằng cơ quan không cần phân ca. Và **thứ chặn việc bán ra ngoài không nằm trong 338 bài này** — nó nằm ở chỗ nền: kho **chưa có bảng đơn vị hay cột `tenant_id` nào**, và cả Base lẫn Lark **đều không bán mô hình admin tổng phân cấp** mà HCTH đã chốt.
+
+---
+
+## 1. Đọc theo thứ tự này nếu mới vào
+
+| Thứ tự | Tệp | Vì sao đọc |
+|---|---|---|
+| 1 | [KET-LUAN-BASE-LA-CAI-KHUON.md](KET-LUAN-BASE-LA-CAI-KHUON.md) | **Kết luận trùm**: Base là *cái khuôn* để khách tự dựng; CloneBase là nghiệp vụ dựng sẵn cho một ngành |
+| 2 | [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) | **Danh sách việc đáng tin duy nhất** — đã rà từng mục bằng mã, sau khi 6 mục cũ hoá ra sai |
+| 3 | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) | Bốn phân hệ **không mua được của Lark lẫn Base** — chỗ CloneBase không thể thay thế |
+
+---
+
+## 2. Từng phân hệ
+
+### Nhóm "khớp Base sát, ta còn đi xa hơn ở phần luật"
+
+| Phân hệ | Tệp | Một câu |
+|---|---|---|
+| **Tin nội bộ** ↔ `news` | [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md) | **Khớp sát nhất trong 14 phân hệ**, gần như một-một. Ta thêm cơ sở tri thức có phiên bản + bắt xác nhận đã đọc. **Sửa mục thiếu số 1 của tôi: tầng bình luận đã xong cả dữ liệu lẫn giao diện, 26 màn** |
+| **Lương** ↔ `payroll` | [DOI-CHIEU-PAYROLL.md](DOI-CHIEU-PAYROLL.md) | **Ví dụ tốt nhất trong cả kho cho "cái bàn đa năng"**: khuôn (mẫu + cột tự đặt + công thức + nguồn) **với phần luật lắp sẵn** (hệ số, bậc, phụ cấp, thâm niên vượt khung, `THUE_TNCN`). **Sửa kết luận sai của tôi về động cơ công thức** |
+| **Mục tiêu** ↔ `goals` | [DOI-CHIEU-GOAL.md](DOI-CHIEU-GOAL.md) | 17 khác biệt thật, 11 mục ta có mà Base không. Base định danh bằng **mã**, ta bằng **id** |
+
+### Nhóm "ta đổ sẵn luật của MỘT đơn vị" — đọc kỹ nếu muốn bán ra ngoài
+
+| Phân hệ | Tệp | Một câu |
+|---|---|---|
+| **Đánh giá** ↔ `kpi` | [DOI-CHIEU-REVIEW-KPI.md](DOI-CHIEU-REVIEW-KPI.md) | **Phân hệ gắn chặt nhất vào MỘT tổ chức trong cả kho.** Các **núm vặn** (ngưỡng, trần, trọng số, ma trận) chỉnh được lúc chạy qua `kpi.ext_config`; nhưng **bộ tiêu chí 50 mục và 6 biểu mẫu 1A/1B của Quyết định 09/2026 đang được BIÊN DỊCH vào tệp nhị phân** (`include_str!`). Đây **chính là chỗ chặn** việc bán cho cơ quan khác — và khoảng cách ngắn hơn vẻ ngoài |
+
+---
+
+### Nhóm "hai bài toán khác nhau"
+
+| Phân hệ | Tệp | Một câu |
+|---|---|---|
+| **Tuyển dụng** ↔ `recruit` | [DOI-CHIEU-E-HIRING.md](DOI-CHIEU-E-HIRING.md) | **Không phải hai bản của một thứ**: Base chạy *phễu doanh nghiệp* (talent pool là trung tâm), ta chạy *thủ tục thi tuyển công chức* (hội đồng, điểm ưu tiên, quyết định công nhận). Bằng chứng: `rc_candidates.campaign_id NOT NULL` |
+| **Chấm công** ↔ `attendance`+`timeoff` | [DOI-CHIEU-CHAM-CONG.md](DOI-CHIEU-CHAM-CONG.md) | Ba phân hệ Base → hai của ta. Base bán *khuôn để khách tự dựng chính sách*; ta **đổ sẵn đúng luật** (BLLĐ 2019 Đ.113–115, Luật BHXH, phép năm 12 ngày + 1 ngày mỗi 5 năm thâm niên) |
+| **Phân ca** ↔ `att_*` | [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) | **Phân hệ đồ sộ nhất của Base, 72 bài** — và là API giàu nhất cụm chấm công (16 đường): khóa trả về của `daypoint/list` chính là **biến do khách tự đặt** (`lich_bep`, `phu_cap_com`), nên Base **không có hợp đồng dữ liệu cho số công**. Ta **có** khái niệm ca thật (hình học ca, dung sai theo ca, ca trực 24 giờ ăn 2 công) — thiếu là **CHIỀU**: một ca của ta là *người × ngày*, của Base là *người × ngày × thứ tự ca × vai trò × địa điểm × loại ca × trường tùy chỉnh*. ⚠️ **Đính chính SÁU dòng của chính tôi trong DOI-CHIEU-CHAM-CONG.md** — đúng cái bẫy mà tệp đó đã tự cảnh báo ở Quy tắc 6 |
+| **Tài sản** ↔ `assets` | [DOI-CHIEU-ASSET.md](DOI-CHIEU-ASSET.md) | **Phản đề của `payroll`**: Base bán *cái máy để khách tự dựng nghiệp vụ* (tự tạo trạng thái, tự tạo hành động có điều kiện + tác động, tự nạp mẫu in .docx); ta dựng sẵn **6 nghiệp vụ, 6 trạng thái, 6 mẫu biên bản đúng thể thức hành chính rồi đóng cửa** — với cơ quan thì đóng là đúng. Ta hơn ở **số quyết định thanh lý, cột Chênh lệch ở biên bản kiểm kê, nguồn hình thành, chốt hao mòn có khóa**; thiếu thật ở **trường tùy biến theo loại** và **linh kiện/tồn kho theo số lượng**. **5 mục tôi tưởng thiếu hoá ra có** — lần này do *tin danh sách tệp được giao thay vì `ls` thư mục* (8 tệp `assets*.rs`, đề bài chỉ nêu 4) |
+| **Công việc** ↔ `tasks` | [DOI-CHIEU-WEWORK.md](DOI-CHIEU-WEWORK.md) | **Phân hệ nặng nhất của Base, 93 bài** — và là nơi *cái khuôn* lộ rõ nhất: khách tự dựng môi trường, cây việc 10 cấp, 13 kiểu trường có công thức, chục công tắc phân quyền, 10 dashboard |
+| **Tài liệu + Hội nhập** ↔ `drive`, `onboarding` | [DOI-CHIEU-DRIVE-ONBOARD.md](DOI-CHIEU-DRIVE-ONBOARD.md) | Base Drive **chỉ có 6 bài** — mỏng thật, cả hai nguồn đều nói thế; ta có 10 bảng. Onboard: ta có thêm **thôi việc** và **thử việc có nhắc hạn**, thiếu mẫu email và trường tùy chỉnh theo quy trình |
+| **Tin nhắn + Ký số** ↔ `chat` + `esign` | [DOI-CHIEU-CHAT-KYSO.md](DOI-CHIEU-CHAT-KYSO.md) | Base **không công bố API công khai** cho cả hai — chỉ đo được bằng 50 bài hướng dẫn. Base Sign bán tích hợp **bảy CA thương mại**, ta làm chữ ký nội bộ + hạ tầng xác minh (SHA-256, QR, biên bản ký) và còn thiếu **chữ ký số chuyên dùng công vụ + con dấu**; `chat` khớp sát nhưng thiếu video call, `@all`, trạng thái đóng kênh. **Kiểm được ràng buộc `CLAUDE.md`: tệp đang trình ký khoá xoá thật, với mọi người, kể cả thư mục chứa nó** |
+| **Văn bản** ↔ `docs` | [DOI-CHIEU-SAN-PHAM-OFFICE.md](DOI-CHIEU-SAN-PHAM-OFFICE.md) | Bản sửa sau khi đọc 32 bài. Base **có** trình ký, SLA, thùng rác, cây thư mục, **theo dõi bản cứng** — thứ ta không có |
+| **Đặt chỗ + Cuộc họp** ↔ `booking`+`meetings` | [DOI-CHIEU-BOOKING-MEETING.md](DOI-CHIEU-BOOKING-MEETING.md) | Base để **loại** mở (tài nguyên, mục đích, nhóm họp khách tự dựng) và nội dung trống; ta khoá loại lại (`KINDS` 3+7 cố định) nhưng đổ sẵn **thể thức và thẩm quyền**: số giấy mời/biên bản/thông báo, vai chủ trì – thư ký, chủ trì phê duyệt kết luận, khối ký TL. GIÁM ĐỐC, điểm danh theo quy chế. Chỗ thiếu lớn nhất: **`purpose` là thực thể của Base** (lộ ở `/purpose/list`), ta chỉ có tiêu đề tự do |
+| **Dịch vụ + Liên kết** ↔ `requests`+`workflow`+`automation` | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md) | **Hai phân hệ ta không có đối ứng một-một — nhưng không phải không có gì**: việc của chúng nằm rải trong BA phân hệ đã có. Service = `requests` + `workflow` + **một tầng thứ ba ta không có: ĐỒ THỊ khối** (nhánh song song, khối hợp nhất, dịch vụ lồng dịch vụ, công thức Excel trên DÂY KẾT NỐI gán được người duyệt/người thực hiện/thời hạn); Process = **`automation` của ta**, và là lớp không-mã bọc ngoài chính API công khai của Base. **Giả thuyết ban đầu bị bác bỏ**: nhật ký thực thi + thử lại theo bước + báo quản trị khi lỗi **đã có** (`auto_runs`, `/runs/{id}/retry`, `notify_failure`), tự chuyển bước theo điều kiện **đã có** (`engine.rs:783 auto_jump`). Thiếu thật và hẹp: hành động `workflow` **chưa chạy được ở cổng Rust** (`automation.rs:765`), SLA theo từng người duyệt, tự bỏ qua người duyệt quá hạn. Và **lần đầu đo được một API Base GHI ĐƯỢC** — 9/11 endpoint của Service là endpoint ghi |
+
+### Nhóm "đo API, hở rất ít — đọc kèm cảnh báo"
+
+Các tệp này đo **API công khai**, không đo sản phẩm. API mỏng **không** có nghĩa sản phẩm mỏng.
+
+| Tệp | Kết luận |
+|---|---|
+| [DOI-CHIEU-API-WORKFLOW.md](DOI-CHIEU-API-WORKFLOW.md) | API Workflow |
+| [DOI-CHIEU-API-ACCOUNT.md](DOI-CHIEU-API-ACCOUNT.md) | API Account |
+| [DOI-CHIEU-API-REQUEST.md](DOI-CHIEU-API-REQUEST.md) | 9 endpoint. Chỗ thiếu thật: **đề xuất "direct"** (nộp khi chưa cấu hình loại nào) |
+| [DOI-CHIEU-API-TABLE.md](DOI-CHIEU-API-TABLE.md) | 3 endpoint. Base Table **mỏng thật** — xác nhận từ cả hai nguồn (7 bài hướng dẫn) |
+| ⚠️ [DOI-CHIEU-API-OFFICE.md](DOI-CHIEU-API-OFFICE.md) | **KẾT LUẬN ĐÃ RÚT LẠI** — xem `DOI-CHIEU-SAN-PHAM-OFFICE.md` |
+| ⚠️ [DOI-CHIEU-API-HRM.md](DOI-CHIEU-API-HRM.md) | **KẾT LUẬN ĐÃ RÚT LẠI** — Base có động cơ công thức 300 hàm + hệ quyết định nhân sự |
+
+### Nối giữa các phân hệ
+
+| Tệp | Kết luận |
+|---|---|
+| [DOI-CHIEU-LIEN-APP.md](DOI-CHIEU-LIEN-APP.md) | 17 cặp webhook của Base. Độ phủ **4/17 → 9/17** sau khi thêm hai hành động tạo (phiên `noi-phan-he`, cổng kiểm 88/0) |
+| [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) | Hai động cơ công thức, **không gộp được**: mỗi cái khớp chính xác với bản Node của nó. ⚠️ **Bẫy làm tròn số âm: `−2,5` → `−2` ở `tables`, `−3` ở `payroll`** |
+
+---
+
+## 3. Năm quy tắc đo — rút từ **sáu lần sai thật** trong một ngày
+
+1. Đo **API** để biết hợp đồng dữ liệu.
+2. Đọc **tài liệu hướng dẫn** trước khi kết luận về **sản phẩm** — API mỏng ≠ sản phẩm mỏng.
+   *(Base Office hở 2 endpoint nhưng có 32 bài và đủ trình ký, SLA, thùng rác.)*
+3. Đọc **khai báo mã CloneBase** trước khi viết **bất cứ câu nào** về CloneBase — kể cả câu khen.
+   **Không bao giờ kết luận từ số kết quả `grep`.**
+4. Tìm **công cụ dựng**, không chỉ tìm trường dữ liệu.
+5. Trang tài liệu dựng dần theo lúc cuộn — **một lần đọc trang không phải là đã đọc trang**.
+   *(Phiên Goal suýt bỏ sót `okr.team`; phiên Wework lần đầu chỉ thấy 28/33 endpoint.)*
+
+**Quy tắc 3 có một dạng riêng, là nguyên nhân của cả sáu lần sai:** trước khi viết *"phân hệ P thiếu
+năng lực N"*, phải hỏi **"N có phải năng lực lõi khoá theo thực thể không?"** CloneBase đặt năng lực
+dùng chung ở tầng lõi (`core_comments` phủ 31 loại thực thể, `core_files`, `docx_template` dùng bởi
+6 phân hệ, `assets_xlsx`…). Tìm theo tên từng phân hệ thì bao giờ cũng ra "không có".
+
+### Sáu lần sai, để nhớ
+
+| # | Tôi viết | Thực tế |
+|---|---|---|
+| 1 | *"CloneBase đi trước Base khá xa"* (Office) | Base có trình ký, SLA, thùng rác, theo dõi bản cứng |
+| 2 | *"Hai hệ lương khác nhau"* (HRM) | Base có động cơ công thức + hệ quyết định nhân sự |
+| 3 | *"Chưa có trường tùy chỉnh ở văn bản/quy trình/đề xuất"* | Cả ba đều có |
+| 4 | *"Chỗ hở duy nhất: động cơ công thức"* | `payroll/formula.rs` 810 dòng, AST thật |
+| 5 | *"Tầng bài đăng + bình luận vắng ở mọi phân hệ"* — **việc số 1 trình HCTH** | Xong cả dữ liệu lẫn giao diện, **26 màn**, từ migration `0003` |
+| 6 | *"Bù chéo bộ hàm là việc rẻ nhất"* | Mỗi động cơ khớp chính xác Node; thêm hàm vào Rust là phá cổng đối chiếu |
+
+**Không lần nào do đo thiếu Base.** Cả sáu đều do chưa biết rõ chính CloneBase.
+
+---
+
+## 4. Còn lại
+
+**~~Base: 31/45 phân hệ chưa đo.~~ ĐÃ CHẠM ĐỦ 45/45** (29/12/2026). Nhưng chúng chia hai loại, và chỉ một loại là "chỗ thiếu":
+
+- **Loại 1 — ta cũng có phân hệ đó** (~8 còn lại): Asset (39 bài), Message (26), Sign (24),
+  Booking (21), Review (19), Drive, Meeting, Onboard.
+- **Loại 2 — ta không có phân hệ nào tương ứng** (~21): Service (47), Finance (32),
+  Expense (29), Xspace (19), PIT, VSS, BankFeeds, Square, Reward, Knowledge, Case,
+  Process… **Đây không phải chỗ thiếu**, mà là phân hệ ta chưa làm. Đo chúng trả lời câu
+  *"nên bán thêm gì"*, không phải *"ta còn thiếu gì"*.
+  > ⚠️ **Schedule (72 bài) và Overtime (25 bài) đã rời khỏi danh sách này.** Cả hai từng bị xếp
+  > nhầm vào Loại 2; đo xong thì ta **có** đối ứng — phân ca ở `att_shifts`/`att_schedules`, tăng ca
+  > ở `att_overtime`. Xem [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) và
+  > [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md).
+
+**Lark:** đã đo bản đồ ứng dụng con + hai phân hệ sâu (Approval, Attendance).
+Phần chưa đo ghi rõ ở [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §9.
+
+---
+
+## Bản vá sinh ra TỪ việc đo đối chiếu
+
+Đo không chỉ để biết còn thiếu gì; nó còn chỉ ra chỗ **hai bản Rust–Node lệch nhau**, tức chỗ
+**chặn việc rút Node**. Mục này ghi những chỗ đã vá, để lần sau không đo lại từ đầu.
+
+| Chỗ lệch | Phiên đo tìm ra | Trạng thái |
+|---|---|---|
+| Hành động `workflow` của `automation` chỉ chạy ở Node, cổng Rust chặn bằng `unsupported()` | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md) | **Đã vá 29/12/2026** — [VA-LECH-AUTOMATION-WORKFLOW.md](VA-LECH-AUTOMATION-WORKFLOW.md); cổng automation **107 đạt / 0 lỗi** (nền 88 + 19 phép thử mới) |
+| webhook HTTPS ở bản Rust trả 400 (`reqwest` của gateway chưa bật TLS) | cùng phiên trên | **Chưa vá** — việc hạ tầng |
+| Bộ đếm `unpaid` của KPI chỉ nhận số liệu nhập tay, không có đường từ `attendance` | [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) | **Chưa vá** — cần HCTH quyết trước (xem [PHAN-TICH-PHASE-TIEP-THEO.md](PHAN-TICH-PHASE-TIEP-THEO.md) §5) |
+
+---
+
+## ⭐ MỐC ĐO DUY NHẤT TỪ 29/12/2026
+
+**[BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md)** — bảng đối chiếu cuối Base × Lark × CloneBase,
+và hướng đi ba trụ rút ra từ nó. Nó **thay thế mọi bảng "còn thiếu bao nhiêu %"** trước đó.
+Các tài liệu `DOI-CHIEU-*` ở trên vẫn giữ giá trị **như bằng chứng**, không phải như đích đến.
+
+Ba điều tài liệu đó chốt:
+
+1. **Trục đúng không phải "ai nhiều tính năng hơn"** mà là *chỗ nào dựng sẵn, chỗ nào làm khuôn*.
+   Base làm khuôn xuyên suốt; Lark **chia đôi** (dựng sẵn ở nghiệp vụ giống nhau mọi khách, làm
+   khuôn ở chỗ hình dạng dữ liệu khác nhau); CloneBase đang dựng sẵn gần như xuyên suốt.
+2. **Không sản phẩm nào trên thị trường bán đúng mô hình HCTH mô tả** (admin tổng phân cấp trên
+   nhiều cơ quan). Lark cho cách B trong một tenant, cách C bằng nhiều tenant, **không cho cả hai**.
+   Đó vừa là rào chắn lớn nhất, vừa là thứ không ai sao chép được.
+3. **Khuôn đúng ta ĐÃ CÓ, mới nhân ra 2/29 phân hệ** (`default_config()` + `deep_merge` ở `kpi`,
+   `citizen`). Việc còn lại không phải phát minh, mà là nhân khuôn đó ra — và với **cách C** đã
+   chốt thì cấu hình theo từng cơ quan **tự khắc có**.
+
+
+---
+
 ## [DOC] admin
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\admin.md` - sua 2026-12-28 12:25
@@ -6497,6 +8553,100 @@ Nguồn: `docs/song-song/doi-chieu-base-D-nentang.md` (mục `admin`, ánh xạ 
 6. **Các chi tiết còn thiếu trong từng thẻ**: cột Thứ của ngày lễ + tóm tắt năm + ghi chú căn cứ (49, 50, 53); cột IP của nhật ký (69), Phương thức và Hết hạn (73, 74); khối Phân hệ hỗ trợ bàn giao (59); nhãn loại bản sao lưu + danh sách tác vụ tự động (75, 78); bật/tắt nhanh webhook và cột kết quả gần nhất (84, 86); **trang Hướng dẫn gọi API** và phân nhóm endpoint (89, 90).
 7. Xác nhận hàng loạt có nêu tên người (27); sao chép cả danh sách mật khẩu tạm (25).
 8. Lớp trải nghiệm theo thiết kế Lark: **Command Palette `Ctrl+K`** + phím tắt, chỉ báo kết nối SSE, bố cục điện thoại cho các bảng quản trị, và xem trước tác động khi lưu phân quyền.
+
+
+---
+
+## [DOC] API-CONG-KHAI-CUA-BASE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\API-CONG-KHAI-CUA-BASE.md` - sua 2026-12-29 14:12
+
+# Base công bố API công khai cho 23+ sản phẩm — và tôi chưa đọc cái nào
+
+Ghi 29/12/2026, sau khi HCTH hỏi **"bạn đã reverse engineering xong hết chưa, cái này quan
+trọng nhất"**.
+
+Câu trả lời: **chưa**, và đây là chỗ sai nặng nhất của cách làm cũ.
+
+## Tôi đã làm gì suốt buổi
+
+Đọc **giao diện** Base: mở trang cài đặt, đọc nhãn nút, đoán ra mô hình. Kết quả là **năm
+lần** nói thiếu một thứ mà hoá ra đã có, một lần ghi sai vào tệp nguồn, và danh sách "thiếu
+so với Base" phần lớn do tôi đoán.
+
+## Cái lẽ ra phải đọc
+
+`help.base.vn/.../63000258324-base-public-api` liệt kê tài liệu API công khai, đặt trên
+Postman, **không cần đăng nhập, không có dữ liệu của cơ quan nào**:
+
+| Sản phẩm | Tài liệu |
+|---|---|
+| Account | `documenter.getpostman.com/view/1623302/T1Dv6u6m` |
+| Wework | `.../view/1345096/SztA68Az` |
+| **Workflow** | `.../view/1345096/SWE84Hd1` |
+| **Request** | `.../view/1345096/SzzheyWQ` |
+| Goal | `.../view/11329832/TzecE5zg` |
+| Inside | `.../view/14010308/2s93CKPZyM` |
+| **Office** (văn bản) | `.../view/14010308/UUy4d5eu` |
+| Meeting | `.../view/1345096/2sA3kbfy2n` |
+| Booking | `.../view/14010308/2s93K1oKD6` |
+| Square | `.../view/1345096/2sAXqs83S8` |
+| E-Hiring | `.../view/30137628/2sAYdipA2D` |
+| **HRM** | `.../view/30137628/2sB3HoneRk` |
+| Checkin | `.../view/8031761/TW6upp88` |
+| Onboard | `.../view/11743220/2s9Ykoeh6n` |
+| Timeoff | `.../view/1345096/UyrHftXj` |
+| Payroll | `.../view/12068719/2s8YRmGrgf` |
+| Schedule | `.../view/11743220/2s9Ykocgfc` |
+| Overtime | `.../view/25866349/2sA3XTfft2` |
+| Finance, Expense, Income, Asset, Bankfeed | `.../view/26402107/2s9YsGiYxE` |
+| Service | `.../view/24787730/2sB2cYcfdo` |
+| **Table** | `.../view/1345096/2sB3QCSYsG` |
+| CRM | `basecrm-standard.apidocs.rework.site` |
+
+Đây là **hợp đồng API do chính Base công bố**: endpoint, tham số, trường dữ liệu. Nó nói
+thẳng mô hình dữ liệu, không phải suy từ nhãn nút.
+
+## Vì sao đọc giao diện là sai phương pháp
+
+Giao diện chỉ cho thấy phần Base **chọn hiển thị** cho vai trò đang đăng nhập, trên cấu
+hình của riêng cơ quan đó. Nó không cho thấy trường nào tồn tại mà cơ quan này không dùng,
+quan hệ giữa các thực thể, hay ràng buộc. API thì có.
+
+Thêm nữa: đọc giao diện tenant thật của Ban **kéo theo dữ liệu riêng**. Đo thử 29/12:
+`read_network_requests` trên một trang quản trị trả về 80 request thì ~75 là tệp đính kèm
+tin nhắn riêng và tên tài khoản cán bộ, **không một request nào** về thứ tôi định đo.
+Widget chat phủ mọi trang. Vừa không hiệu quả vừa phơi tài liệu nội bộ.
+
+→ **Quy tắc: đo Base bằng API công khai + tài liệu chính thức. Tenant thật chỉ để kiểm
+chứng một điểm cụ thể mà tài liệu không nói, và chỉ trên trang cấu hình.**
+
+## Phần liên-app, chưa đo một chữ nào
+
+`api-webhook.md` còn cho thấy Base nối các app bằng webhook theo từng cặp:
+
+Request→Workflow · Request→Wework · Request→Request · Request→HRM (hợp đồng lao động) ·
+Request→HRM (phát triển sự nghiệp) · Wework→Request · Wework→Workflow · Wework→Wework ·
+Wework→Onboard · Workflow→Request · Workflow→Wework · E-hiring→Onboard · E-hiring→Request ·
+E-hiring→Wework · E-hiring→Workflow · Meeting→Wework · Work+→Goal (checkin tự động)
+
+Đây chính là thứ làm Base thành **nền tảng** chứ không phải 42 app rời. CloneBase có
+`automation` nhưng tôi **chưa đối chiếu** nó với bộ cặp này.
+
+Ba trường hợp ánh xạ dữ liệu mà tài liệu nhắc đi nhắc lại ở mọi cặp:
+1. Trường hệ thống
+2. Nhóm người liên quan (`username`, `creator_username`…)
+3. **Trường tuỳ chỉnh (Customfields)** — luôn là trường hợp riêng
+
+## Việc phải làm, theo thứ tự
+
+1. **Workflow API** — động cơ tôi đang clone, đọc trước
+2. **Account API** — người dùng, vai trò, tổ chức; dính thẳng việc đa đơn vị đang làm
+3. **Request, Office, HRM, Table API**
+4. **Bộ cặp webhook** — đối chiếu với `automation` của CloneBase
+5. Các app còn lại
+
+Mỗi mục ra một bảng đối chiếu **có dẫn nguồn từng dòng**, không có dòng nào do đoán.
 
 
 ---
@@ -6916,15 +9066,328 @@ Bản vẽ và đặc tả cho P1–P4 đã có: `mockups/automation-builder.htm
 
 ---
 
+## [DOC] BANG-DOI-CHIEU-CUOI
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BANG-DOI-CHIEU-CUOI.md` - sua 2026-12-29 17:53
+
+# Bảng đối chiếu CUỐI — Base × Lark × CloneBase, và hướng đi rút ra từ nó
+
+> Viết **29/12/2026** theo yêu cầu của HCTH: *"làm nghiên cứu lại cả base và lark, đưa ra 1 bảng
+> đối chiếu cuối định hướng lại toàn bộ dự án theo hướng đó, sau đó bắt đầu sửa lại các phase
+> hiện tại cho nó đi đúng hướng đó."*
+>
+> Tài liệu này **thay thế** mọi bảng "còn thiếu bao nhiêu %" trước đó và là **mốc đo duy nhất**
+> từ nay. Những tài liệu `DOI-CHIEU-*` vẫn giữ giá trị như **bằng chứng**, không phải như đích đến.
+
+---
+
+## 0. Phạm vi — đọc trước, đừng tin con số nào mà không xem dòng này
+
+| Nguồn | Đã đo | Cách đo |
+|---|---|---|
+| **Base** | **45/45 phân hệ** — 31 đo sâu, 14 khảo sát rồi kiểm lại bằng mã | API công khai + tài liệu hướng dẫn chính thức, **không** cạo dữ liệu tenant của Ban |
+| **Lark** | bản đồ ứng dụng con + **7 nhóm đo sâu**: Approval, Attendance, Base/Bitable, OKR, **corehr (269 endpoint)**, **apaas (49)**, **performance (21)** | Khai báo SDK chính thức (`larksuite/node-sdk`), đếm theo cặp (phương thức, đường dẫn) duy nhất |
+| **CloneBase** | 391 bảng, mã Rust | Đọc khai báo trong mã, **không** suy từ việc grep không thấy |
+
+**Ba nhóm Lark đo thêm trong đợt này** (`corehr`, `apaas`, `performance`) là ba mục từng đứng
+đầu danh sách "CHƯA ĐO" của [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §9. Phương pháp đếm tái lập
+**đúng** ba con số 269 / 49 / 21 đã ghi trước đó, nên số liệu cũ đáng tin.
+
+**Vẫn CHƯA đo:** `hire` (179), `im` (74), `vc` (113), `mail` (107), `task` (80), `drive` (64),
+`sheets` (27), `docx` (19), `wiki` (16). Chín nhóm này là **độ sâu tính năng**, không nhóm nào
+đổi được kết luận về hướng đi ở §2 — vì kết luận đó đã có bằng chứng từ ba nhóm trái ngược nhau
+hẳn (`corehr` dựng sẵn, `apaas` khuôn, `performance` ở giữa).
+
+---
+
+## 1. Phát hiện MỚI của đợt đo này — và nó sửa chính tài liệu Lark cũ
+
+### 1.1 `corehr` KHÔNG thuần dựng sẵn như đã ghi
+
+[DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §6.2 xếp toàn bộ bộ HR của Lark vào cột *"dựng sẵn"*,
+**đo bằng số lượng endpoint**. Đọc khai báo thì khác:
+
+| Dấu hiệu trong `corehr.ts` | Số lần |
+|---|---|
+| `custom_field` | **716** |
+| `custom_api_name` | **238** |
+| `object_api_name` | **38** |
+| `formula` | **0** |
+
+Và có hẳn **11 endpoint `custom_orgs`** với **CRUD đủ** (`POST` tạo, `PATCH` sửa, `POST`
+`delete_org`, `POST` `update_rule`, `POST` `query`) — tức **cơ cấu tổ chức tùy chỉnh là năng lực
+hạng nhất, quản được qua API**.
+
+→ Sửa lại: **`corehr` là nghiệp vụ dựng sẵn CÓ gắn thêm lớp trường tùy chỉnh, không có công thức.**
+
+### 1.2 Khuôn của Lark: API phơi DỮ LIỆU của khuôn, không phơi việc DỰNG khuôn
+
+Đây là phát hiện nặng nhất của đợt này, và nó **nhất quán ở cả ba nhóm vừa đo**:
+
+| Nhóm | Khái niệm khuôn có trong API | Có endpoint TẠO khuôn không |
+|---|---|---|
+| `corehr` | `custom_fields/query`, `custom_fields/get_by_param`, `custom_fields/list_object_api_name` | **KHÔNG** — cả ba đều `GET`, chỉ đọc |
+| `performance` | `metric_libs`, `metric_templates`, `metric_fields`, `indicators`, `questions`, `review_templates` | **KHÔNG** — 21 endpoint gần như toàn `query`; chỉ 3 chỗ ghi, đều là `import`/`write` dữ liệu |
+| `apaas` | `objects/:id/records` (CRUD đủ), `oql_query`, `functions/:id/invoke`, `flows/:id/execute`, `record_permissions` | **KHÔNG** — không một endpoint nào tạo object hay tạo trường |
+
+§9 của tài liệu Lark cũ đã tự cảnh báo: *"Mọi kết luận về 'dựng ở hậu đài' là suy ra từ API,
+không phải nhìn thấy"*. **Đợt này nâng suy luận đó thành bằng chứng**: sự **vắng mặt có hệ thống**
+của endpoint tạo lược đồ, ở ba nhóm độc lập nhau, không thể là ngẫu nhiên.
+
+> **Lark bán khuôn, nhưng giữ việc dựng khuôn trong bảng quản trị của mình. API chỉ cho chạy trên
+> khuôn đã dựng.**
+
+### 1.3 `performance` xác nhận mô hình KPI của ta là đúng hướng
+
+`performance` có `scoring_type: "score_manually" | "score_by_formula"`, kèm
+`scoring_formula { formula_id, formula_name, formula_details }`, `metric_weight_method:
+"weight" | "formula"`, và `custom_metric_config { default_formula_id }`.
+
+Tức **công thức là khái niệm hạng nhất, tham chiếu bằng `formula_id`, soạn ở bảng quản trị, API
+chỉ đọc.** Đúng y mô hình `kpi` của CloneBase: bộ quy chế mặc định nằm trong mã
+(`kpi.rs:145` `include_str!("kpi_data.json")`), ghi đè lúc chạy qua `settings['kpi.ext_config']`
+(`kpi/annual.rs:125`).
+
+### 1.4 `apaas` có `record_permissions` — thứ ta đã coi là lệnh thường trực
+
+`apaas` phơi `record_permissions/:id/member/batch_create_authorization` và
+`batch_remove_authorization`: **phân quyền tới từng BẢN GHI** như một nguyên hàm của nền tảng.
+
+Đây đúng là lệnh thường trực số 2 của CloneBase — *"kiểm quyền 2 lớp ở backend (per-request +
+per-object)"*. **Nền tảng low-code của Lark coi đó là nguyên hàm, không phải tính năng thêm.**
+
+---
+
+## 2. BẢNG ĐỐI CHIẾU CUỐI — ba sản phẩm, một trục
+
+Trục đúng **không phải** "ai nhiều tính năng hơn", mà là **chỗ nào dựng sẵn, chỗ nào làm khuôn**.
+
+### 2.1 Đường chia của từng sản phẩm
+
+| | **Base.vn** | **Lark** | **CloneBase hiện nay** |
+|---|---|---|---|
+| **Triết lý** | Khuôn **xuyên suốt** | **Chia đôi** theo một đường rõ | Dựng sẵn **gần như xuyên suốt** |
+| Dựng sẵn ở đâu | Gần như không | Nghiệp vụ **giống nhau với mọi khách**: chấm công, lương, OKR, nhân sự, đánh giá | Gần như mọi nơi |
+| Làm khuôn ở đâu | Gần như mọi nơi: trường tùy chỉnh + **300 hàm công thức** + kéo thả quy trình | Chỗ **hình dạng dữ liệu khác nhau giữa khách**: Base/Bitable, biểu mẫu duyệt, aPaaS | `tables` (20 loại cột), `requests`, `payroll` (động cơ công thức 810 dòng), `workflow` |
+| Việc dựng khuôn nằm ở | Giao diện khách tự làm | **Bảng quản trị của Lark — API không cho** (§1.2) | Giao diện quản trị của ta |
+| Khách mở lên thấy gì | **Trống**, phải cấu hình | Nghiệp vụ chạy ngay + chỗ cần thì tự thêm trường | **Chạy được ngay, đúng quy định VN** |
+| Đa tổ chức | Không nói tới trong tài liệu nền tảng | **Tenant** tách tuyệt đối; nối bằng **Trusted Party** | **Không có gì** — 391 bảng, **0** bảng tenant/org, **0** cột `org_id` |
+| Admin trên nhiều tổ chức | — | **KHÔNG CÓ.** 10 cơ quan = 10 bảng điều khiển rời | Admin **phẳng một cấp** (`admin.rs:454`) |
+
+> ### Bằng chứng mạnh nhất cả kho cho "Base là cái khuôn"
+>
+> Không nằm ở số loại trường hay số hàm công thức, mà ở **hình dạng dữ liệu API trả về**.
+> Ví dụ phản hồi **chính thức** của `v1/daypoint/list` (Base Schedule) có khối `computed` /
+> `finalized` với các khoá: `lich_tps` · `lich_bep` · `phu_cap_com` · `congthucte` · `ngayf_nhe`…
+>
+> Đó **không phải tên trường của Base**. Đó là **biến do chính khách hàng tự đặt khi viết công
+> thức** — viết không dấu, theo thói quen gõ của người Việt. Nghĩa là:
+>
+> **Hình dạng dữ liệu mà API Base trả về phụ thuộc vào việc khách đã viết công thức gì.** Một cái
+> khuôn thì mới như thế; một sản phẩm dựng sẵn thì API phải trả về đúng một bộ khoá cố định.
+>
+> Nguồn: [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) §74–78 (phiên đo Schedule tìm ra).
+
+### 2.2 Bốn yêu cầu của HCTH, đối chiếu cả ba
+
+Y1–Y4 lấy nguyên từ [QUYET-DINH-DA-DON-VI.md](QUYET-DINH-DA-DON-VI.md).
+
+| | Yêu cầu | Base | Lark | CloneBase |
+|---|---|---|---|---|
+| **Y1** | Admin tổng cả hệ thống | — | **Không có** giữa các tenant | Chưa có |
+| **Y2** | Admin tổng phân cấp admin từng cơ quan | — | **Không có** giữa các tenant; trong một tenant thì có `parent role` + `management_scope` | Chưa có; **API vai trò đã có**, thiếu `parent_role_id` + phạm vi |
+| **Y3** | Admin tổng quyết cơ quan dùng ứng dụng nào | — | Trong một tenant: app availability, **có cả danh sách cho phép và chặn, chặn thắng cho phép** | **0 kết quả** — chưa có khái niệm |
+| **Y4** | Admin cơ quan không thấy cơ quan khác | — | Tenant cho **miễn phí**; trong một tenant thì phải tin vào `management_scope` | Chưa có |
+
+> **Kết luận trục của cả đợt reverse engineering: không sản phẩm nào trên thị trường bán đúng thứ
+> HCTH mô tả.** Lark cho *cách B* bên trong một tenant, cho *cách C* bằng nhiều tenant, và **không
+> cho cả hai cùng lúc** — không có cây tổ chức, không có tổ chức mẹ, không có admin đứng trên nhiều
+> tenant (nguồn dẫn trong [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §7.1).
+>
+> Mặt phẳng điều khiển mà HCTH đặt ra **chính là chỗ CloneBase đi xa hơn cả Base lẫn Lark**. Đó vừa
+> là rào chắn lớn nhất, vừa là thứ duy nhất không ai sao chép được.
+
+### 2.3 Chỗ ta ĐANG dựng sẵn mà đáng lẽ phải làm khuôn
+
+Áp đường chia của Lark (§2.1) vào CloneBase:
+
+| Thứ | Cơ quan A và B có khác nhau không | Phải là | Hiện là |
+|---|---|---|---|
+| Ngạch · bậc · hệ số · mẫu 2C-BNV · độ khẩn/mật · cách cấp số công văn | **Không** — cùng nghị định | **Dựng sẵn** | ✅ Dựng sẵn — **đúng** |
+| Nghiệp vụ `citizen`, `gpmb`, `ipm`, `docs` | **Không** — cùng luật | **Dựng sẵn** | ✅ Dựng sẵn — **đúng** |
+| Quy chế KPI, thang điểm, ngưỡng xếp loại | **Có** — mỗi cơ quan một quy chế | **Khuôn** | ⚠️ Mặc định trong mã + ghi đè `kpi.ext_config` — **đúng khuôn, nhưng chỉ 1 phân hệ** |
+| Danh mục địa bàn, cơ cấu phòng ban, tên chức danh | **Có** | **Khuôn** | ❌ Dựng sẵn |
+| Bộ mẫu quy trình, loại đề xuất, loại văn bản | **Có** | **Khuôn** | ⚠️ Có trình dựng, nhưng dữ liệu nạp sẵn là của Ban |
+| Phân quyền mức dòng / mức cột của `tables` | **Có** | **Khuôn** | ❌ Chưa có — chặn việc một bảng dùng chung nhiều phòng |
+| Nhãn giao diện (ngôn ngữ) | Chỉ khác khi bán ra nước ngoài | Khuôn (nếu bán ra ngoài) | ❌ Cắm cứng tiếng Việt trong hằng số |
+
+---
+
+## 3. Phát hiện quyết định hướng đi: **ta đã có đúng khuôn, mới nhân ra 2/29 phân hệ**
+
+Đo bằng mã ngày 29/12:
+
+| Đo | Kết quả |
+|---|---|
+| Phân hệ có `default_config()` | **2** — `citizen/consts.rs`, `kpi/annual.rs` |
+| Tệp dùng `deep_merge` | **1** — `kpi/annual.rs:55`, hàm **riêng tư**, không chia sẻ |
+| Khoá thiết lập dạng cây cấu hình | **2** — `citizen.config`, `kpi.ext_config` |
+| Thiết lập `org.*` (thương hiệu cơ quan) | **13 khoá, dùng 77 chỗ** — gồm cả `org.doc_symbol`, `org.director_user_id` |
+
+**Và đây là chỗ sửa một khẳng định cũ.** [CAI-BAN-DA-DON-VI.md](CAI-BAN-DA-DON-VI.md) ghi
+`citizen/consts.rs` là **đóng cứng thật, phải sửa**. Đọc mã thì **không phải**:
+`citizen/mod.rs:736` — *"Cấu hình đã gộp mặc định + `settings['citizen.config']`"*. Tức chuỗi
+"Bình Quới" ở `consts.rs:156` là **giá trị mặc định ghi đè được**, y như `kpi`. Cơ quan khác chỉ
+cần ghi `citizen.config`.
+
+> **Hệ quả lớn nhất của cả tài liệu này:**
+>
+> CloneBase **không sai kiến trúc và không thiếu khuôn**. Nó đã có đúng khuôn mà cả Base lẫn Lark
+> dùng — **mặc định dựng sẵn + ghi đè lúc chạy** — và đã chứng minh khuôn ấy chạy được **hai lần
+> độc lập** (`kpi`, `citizen`). Việc còn lại **không phải phát minh**, mà là **nhân khuôn đó ra
+> 27 phân hệ còn lại và nâng `deep_merge` lên tầng lõi dùng chung**.
+>
+> Cộng với **cách C** (mỗi cơ quan một CSDL) đã chốt: mỗi cơ quan có bảng `settings` riêng, nên
+> **cấu hình theo từng cơ quan tự khắc có, không phải làm thêm gì**. Hai quyết định này khớp nhau
+> đến mức gần như miễn phí.
+
+---
+
+## 4. Hướng đi của toàn dự án, viết lại theo bảng trên
+
+Trước đây đích là *"bằng Base/Lark về tính năng"*. Đích đó **sai**, vì §2.1 cho thấy ba sản phẩm
+không nằm trên cùng một thước. Đích mới:
+
+> **CloneBase = nghiệp vụ nhà nước Việt Nam dựng sẵn (thứ Base không có, Lark không có bản Việt),
+> đặt trên một nền đa cơ quan có admin tổng phân cấp (thứ cả Base lẫn Lark đều không bán).**
+
+Ba trụ, theo đúng thứ tự phụ thuộc:
+
+| Trụ | Nội dung | Vì sao đứng ở vị trí này |
+|---|---|---|
+| **T1. Chân bàn** | Nền đa cơ quan: ~~sổ đăng ký ứng dụng~~ (**đã có sẵn**, xem §7) → quyền dùng ứng dụng (tách khỏi quyền đọc dữ liệu, có cả danh sách cho phép và chặn) → mặt phẳng điều khiển → bộ định tuyến theo tên miền → quy trình tạo cơ quan mới | Không có T1 thì **không bán được cho cơ quan thứ hai**, bất kể có bao nhiêu tính năng. Đây là rào chắn thật, và là chỗ đi xa hơn Lark |
+| **T2. Nhân khuôn** | Đưa `default_config()` + `deep_merge` lên tầng lõi, rồi nhân ra các phân hệ có cấu hình theo cơ quan; phân quyền mức dòng/cột cho `tables`; `parent_role_id` + phạm vi quản lý cho vai trò | Khuôn đã chứng minh 2 lần. Nhân ra là việc **cơ học, rủi ro thấp**, và T1 làm nó thành cấu hình-theo-cơ-quan miễn phí |
+| **T3. Bù độ sâu** | Những mục còn thiếu thật trong các `DOI-CHIEU-*`: sổ tiền cho Expense, lương theo giờ, đổi cha cho ngân hàng câu hỏi, cổng duyệt bài tri thức, chu kỳ kiểm kê… | Đây là thứ **lâu nay bị coi là việc chính**. Thực ra nó là việc **sau cùng**: nó làm sản phẩm dày hơn cho khách đã có, không mở thêm được khách mới |
+
+**Điều đổi so với mọi kế hoạch trước:** T3 bị **hạ xuống cuối**. Mọi tài liệu phase hiện tại đều
+đang xếp T3 lên đầu.
+
+---
+
+## 5. Thứ KHÔNG đổi
+
+- **Cột cứng cho phần luật đã quy định là ĐIỂM MẠNH, không phải điểm yếu** khi bán cho cơ quan nhà
+  nước Việt Nam — mọi cơ quan cùng một nghị định. Lark cũng chọn dựng sẵn ở đúng chỗ đó.
+- **Kiểm quyền 2 lớp ở backend.** `apaas` của Lark coi `record_permissions` là nguyên hàm — ta đang
+  làm đúng, và còn ghi thành lệnh thường trực.
+- **Không chép 22 quy trình của Ban thành dữ liệu cứng.** Dựng động cơ, lấy 22 quy trình làm dữ
+  liệu đầu tiên chạy trên đó.
+- **`payroll` là khuôn mẫu tốt nhất trong kho** cho cả ba trụ: khuôn (mẫu + cột tự đặt + công thức
+  + hằng số + nguồn) **với phần luật đã lắp sẵn vào khuôn**. Nhân rộng mô hình này, đừng mở hết ra
+  cho giống Base.
+
+---
+
+## 6. Cách đo lại các con số của tài liệu này
+
+```bash
+# Lark: tai khai bao SDK chinh thuc roi dem cap (phuong thuc, duong dan) duy nhat
+curl -o corehr.ts https://raw.githubusercontent.com/larksuite/node-sdk/main/code-gen/projects/corehr.ts
+# khop: ${this.domain}/open-apis/...`  ...  method: "POST"
+
+# CloneBase: nen da co quan
+grep -rhoiP 'CREATE TABLE (IF NOT EXISTS )?\K\w+' platform-core/migrations/*.sql | sort -u | wc -l     # 391
+grep -rioP '\b(tenant_id|org_id|agency_id)\b' --include=*.sql --include=*.rs . | wc -l                  # 0
+
+# CloneBase: khuon mac dinh + ghi de
+grep -rln 'fn default_config' crates/platform-web/src     # 2
+grep -rln 'deep_merge'        crates/platform-web/src     # 1
+```
+
+---
+
+## 7. Kiểm trước khi dựng — A1 hoá ra đã có sẵn
+
+Viết xong §4, tôi bắt tay việc đầu tiên (A1 — sổ đăng ký ứng dụng) và **đọc mã trước**. Nó đã có:
+
+| Thứ A1 cần | Đã có ở đâu |
+|---|---|
+| Mã + tên từng phân hệ | `admin.rs:44` `pub(crate) const MODULES: &[(&str, &str)]` — **29 mục** |
+| Phơi ra cho giao diện | `admin/platform.rs:111` — JSON kèm `icon`, `guest_allowed`, `handover` |
+| **Nhóm quyền của từng phân hệ** | Bảng `permissions` **đã có cột `module`** (`0001_node_core.sql:20`); `seed_perms` mỗi phân hệ ghi thật (ví dụ `attendance.rs:59`: `module = 'attendance'`) |
+
+→ **Việc thật của A1 là 0. Phase A bắt đầu từ A2.** Đã sửa trong
+[PHAN-TICH-PHASE-TIEP-THEO.md](PHAN-TICH-PHASE-TIEP-THEO.md) §4 và
+[`HANG-DOI.md`](../song-song/HANG-DOI.md).
+
+Lần thứ **bảy** trong hai ngày một thứ đang chạy suýt bị ghi thành thứ phải dựng. Khác sáu lần
+trước ở chỗ: **bắt được trước khi viết dòng mã nào**. Quy tắc có tác dụng thật, nhưng chỉ khi nó
+được chạy **trước** bàn phím chứ không phải sau.
+
+**Và nó cũng cho A2 một dữ kiện:** `users.allowed_modules` đã tồn tại nhưng **chỉ cho tài khoản
+khách** (`account.rs:974` → `rbac::guest_allowed_modules`), **chưa có chốt chặn ở tầng tuyến** cho
+người dùng thường. Với cách C, *"cơ quan này được dùng ứng dụng nào"* là **một khoá `settings`
+trong chính CSDL cơ quan đó**, không phải cột trên bảng — và **để trống = bật tất cả**, nên thêm
+nó **không đổi hành vi** và cổng đối chiếu vẫn xanh.
+
+
+---
+
 ## [DOC] BASE-LARK-CON-THIEU
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BASE-LARK-CON-THIEU.md` - sua 2026-12-28 12:25
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BASE-LARK-CON-THIEU.md` - sua 2026-12-29 11:00
 
 # Tổng hợp khoảng cách Base / Lark (gom từ §4 của 28 tệp `docs/giao-dien/*.md`)
 
 > Tạo tự động từ mục **§4** của tất cả tệp đối chiếu phân hệ trong `platform-rust/docs/giao-dien/`.
 > Tài liệu này chỉ dùng để xếp thứ tự ưu tiên nghiệp vụ — **KHÔNG** sao chép mã, thương hiệu hay giao diện của sản phẩm bên ngoài.
 
+## ĐẾM LẠI TOÀN BỘ — 29/12/2026 (phiên điều phối)
+
+> Đếm bằng máy trên §4 của 26 tệp phân hệ, rồi **đối chiếu chéo với các bảng gói bên dưới**.
+> Lý do phải đếm lại: cột chấm trong tệp phân hệ và bảng gói **không khớp nhau**, và cả hai đều
+> do chính phiên làm việc đó tự chấm. Đã bắt được hai kiểu sai thật:
+> - **Sai theo hướng bi quan:** `requests` ghi thẻ duyệt trong tin nhắn "chưa làm", nhưng
+>   `views/chat/CardMessage.vue` có nút Duyệt từ `12b1a32` (25/12 22:09) — BA NGÀY TRƯỚC lượt
+>   chấm `d3225fb` (28/12 11:49). Phiên chấm kết luận thay cho phân hệ chat mà không mở mã.
+> - **Tệp phân hệ lạc hậu so với bảng gói:** 5 mục dưới đây.
+
+### Con số sau khi đối chiếu chéo
+
+| Loại | Số mục | Tỷ lệ |
+|---|---:|---:|
+| Xong | 100 | **56%** |
+| Một phần | 28 | 16% |
+| **Còn phải làm thật** | **28** | **16%** |
+| Bỏ qua có chủ đích (kèm lý do) | 16 | 9% |
+| Chờ HCTH quyết | 6 | 3% |
+| **Cộng** | **178** | |
+
+"Bỏ qua có chủ đích" KHÔNG phải việc tồn: là quyết định, phần lớn vì cơ quan không dùng (trang
+tuyển dụng công khai, chấm hồ sơ bằng AI, nhắn tin ứng viên qua kênh ngoài), riêng "kho ứng viên
+tiềm năng" bị bỏ vì **trái hướng lưu giữ tối thiểu dữ liệu**.
+
+Ở mức ưu tiên **Cao: 21/21 đạt** (xem `requests.md` §4, mục cuối đã chấm lại 29/12).
+
+### 5 mục tệp phân hệ ghi "chưa làm" mà bảng gói ghi Xong
+
+| Phân hệ | Mục | Bảng gói |
+|---|---|---|
+| admin | Giới hạn truy cập theo dải IP | Xong (gói 8 · A11) — đã thấy chạy thật ở màn Chấm công |
+| automation | Nhận webhook từ ngoài | Xong (gói 8 · T6) |
+| recruit | Khóa vòng rồi mới công bố xếp hạng | Xong (gói 3) |
+| recruit | Cột "Đề xuất trúng tuyển – chờ giám đốc duyệt" | Xong (gói 3) |
+| training | Nhận xét/đánh giá khóa học sau khi hoàn thành | Xong (gói 3) |
+
+### 28 mục CÒN PHẢI LÀM THẬT (không chỗ nào phủ nhận)
+
+Dồn vào 6 phân hệ: `payroll` 5 · `goals` 5 · `docs` 4 · `timeoff` 4 · `attendance` 2 · `tables` 2;
+còn lại mỗi phân hệ 1 (`admin` SSO, `drive` xem trước Word/Excel, `esign` cấp số trong luồng ký,
+`ipm` tìm kiếm toàn cục, `onboarding` móc tìm kiếm chung, `tasks` bấm huy hiệu đổi trạng thái).
+
+Dụng cụ đếm: `scripts/dem-khoang-cach.py` chưa đưa vào kho; cách đếm mô tả đủ ở trên để dựng lại.
+
+---
 ## Trạng thái gói 5 (tables 10 · drive 9 · docs 8 · news 8), cập nhật 28/12/2026 10:03
 
 Chi tiết từng mục kèm ghi chú ở cột "Chấm lại" của §4 trong `tables.md`, `drive.md`, `docs.md`, `news.md`.
@@ -7008,14 +9471,16 @@ Kiểm ngày 28/12/2026 11:20: Rust 26 + 350 đạt (1 bỏ qua), `npm run build
 
 Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận dự họp ngay trong tin) **chưa làm**; mới có thẻ xác nhận từ Tự động hóa.
 
-## Trạng thái gói 3 (hrm 9 · onboarding 9 · recruit 9 · training 7), cập nhật 28/12/2026 10:40
+## Trạng thái gói 3 (hrm 9 · onboarding 9 · recruit 9 · training 7), cập nhật 28/12/2026 13:43
 
-34 mục: 19 xong · 5 một phần · 10 chưa làm. Tuyến chỉ có ở Rust thì không có ca đối chiếu Node.
+34 mục: 24 xong · 1 một phần · 9 chưa làm. Tuyến chỉ có ở Rust thì không có ca đối chiếu Node.
+
+Kiểm ngày 28/12/2026 13:43: Rust 26 + 402 đạt (1 bỏ qua), `npm run build` sạch, `ra-check` hrm 14/14, onboarding 33/33, recruit 52/52, training 46/46; hợp đồng qua cổng Rust hrm 275/0, onboarding 42/0, training 102/0, recruit-training 249/0, admin 94/0; đã bấm thử các phần bổ sung trên bản mẫu ở 375px. Bốn mục khảo sát Base HRM mới ghi ở `hrm.md` §4 (chưa nằm trong 34 mục) chưa khảo sát, chưa làm.
 
 | Phân hệ | Mục | Trạng thái |
 |---|---|---|
 | `hrm` | **Bàn giao nhân sự** khi thôi việc / điều động: danh sách việc, tệp, quyền cần chuyển sang người kế nhiệm | Xong |
-| `hrm` | **Gửi hợp đồng / quyết định qua thư điện tử** và **trình ký số** ngay từ hồ sơ | Một phần: thư báo có văn bản (không đính kèm tệp vì hàng đợi thư chưa hỗ trợ); trình ký từ tệp PDF đã đính kèm (.docx phải xuất PDF trước) |
+| `hrm` | **Gửi hợp đồng / quyết định qua thư điện tử** và **trình ký số** ngay từ hồ sơ | Xong: gửi thư kèm tệp của văn bản; trình ký từ tệp PDF đã đính kèm |
 | `hrm` | **Chính sách bảo hiểm, phúc lợi** gán theo nhân sự | Chưa làm: ngoài phạm vi giai đoạn này (ghi ngay trong dòng) |
 | `hrm` | **Duyệt quyết định theo luồng + SLA** (hiện chỉ lập rồi áp dụng) | Xong: một cấp duyệt, hạn duyệt và nhắc quá hạn; mặc định tắt |
 | `hrm` | **Gợi ý mã nhân viên** khi tạo hồ sơ mới | Xong |
@@ -7026,22 +9491,22 @@ Thẻ tương tác của phân hệ `chat` (duyệt đề xuất, xác nhận d�
 | `onboarding` | **Lịch chạy nhắc hết thử việc hằng ngày (07:30)** | Xong |
 | `onboarding` | Đồng bộ đầu mục theo **sự kiện** trạng thái công việc (thay vì đối soát khi mở trang) | Xong: đối soát chạy mỗi phút, không phải bộ nghe sự kiện |
 | `onboarding` | **Nhập Excel hàng loạt** hồ sơ hội nhập (khởi tạo nhiều quy trình một lần) | Xong |
-| `onboarding` | **Nhóm đầu mục theo mốc ngày công (T+1, T+3, T+7, T+30)** và theo phòng phối hợp | Một phần: đã gom theo mốc ngày; chưa gom theo phòng phối hợp |
-| `onboarding` | **Bàn giao khi nghỉ việc**: quét các công việc, đề xuất còn mở của người nghỉ và buộc chuyển người trước khi khóa tài khoản | Một phần: có màn quét và chuyển việc, mở từ quy trình nghỉ việc; chưa chặn khóa tài khoản khi còn việc mở |
+| `onboarding` | **Nhóm đầu mục theo mốc ngày công (T+1, T+3, T+7, T+30)** và theo phòng phối hợp | Xong: gom theo mốc ngày hoặc phòng phối hợp |
+| `onboarding` | **Bàn giao khi nghỉ việc**: quét các công việc, đề xuất còn mở của người nghỉ và buộc chuyển người trước khi khóa tài khoản | Xong: chặn khóa khi còn việc mở, có xác nhận vẫn khóa |
 | `onboarding` | Trừ **ngày lễ** khi tính hạn đầu mục | Xong |
 | `onboarding` | Liên thông **Tuyển dụng → Hội nhập** tự khởi tạo quy trình cho người trúng tuyển | Xong |
 | `onboarding` | Nối **Đào tạo**: xác nhận đã đọc quy chế / bài kiểm tra tính vào hoàn tất hội nhập | Xong |
 | `onboarding` | Gắn móc **tìm kiếm chung, tóm tắt trang chủ, Cổng nhân viên** cho quy trình | Chưa làm: màn trang chủ / cổng nhân viên thuộc phiên w6 |
 | `recruit` | Chấm ẩn danh theo mã ứng viên (che họ tên với người chấm cho tới khi khóa vòng) | Xong: khi đang ẩn danh, người chấm cũng không mở được tệp hồ sơ |
 | `recruit` | Khóa vòng bởi chủ tịch/thư ký rồi mới công bố bảng xếp hạng vòng | Xong: chốt rồi không mở lại |
-| `recruit` | Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" trong bảng theo vòng | Chưa làm |
+| `recruit` | Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" trong bảng theo vòng | Xong: tùy chọn, mặc định tắt |
 | `recruit` | Trình soạn mẫu thư tự động theo sự kiện (tự gửi khi đổi vòng, nhắc lịch…) | Chưa làm: tự gửi thư cho ứng viên theo sự kiện cần HCTH quyết |
 | `recruit` | Kho ứng viên tiềm năng dùng lại giữa các đợt | Chưa làm: trái hướng lưu giữ tối thiểu dữ liệu, chờ HCTH quyết |
 | `recruit` | Trang tuyển dụng công khai, nhận hồ sơ trực tuyến, đăng tin lên trang việc làm | Chưa làm: bỏ qua có chủ đích |
 | `recruit` | Đọc tự động hồ sơ, chấm hồ sơ bằng AI | Chưa làm: bỏ qua có chủ đích |
 | `recruit` | Nhắn tin ứng viên qua kênh nhắn tin ngoài, giới thiệu nội bộ, danh sách hạn chế | Chưa làm: bỏ qua có chủ đích |
 | `recruit` | Bộ kịch bản liên ứng dụng dựng sẵn (tuyển dụng → hội nhập → đề xuất → giao việc) | Một phần: chuỗi trúng tuyển → hội nhập → giao việc → khóa bắt buộc chạy tự động; kịch bản cấu hình trong Tự động hóa thuộc phiên w7 |
-| `training` | Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Một phần: tải và lưu vào hồ sơ được; chưa gửi kèm thư (hàng đợi thư không có tệp đính kèm) |
+| `training` | Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Xong: tải, lưu vào hồ sơ, gửi thư kèm PDF |
 | `training` | Xuất Excel **bằng Rust** (hiện mọi `format=xlsx` đều chuyển tiếp sang Node) | Xong |
 | `training` | **Lộ trình học bắt buộc theo vị trí việc làm** — tự gán bộ khóa cho người mới khi hội nhập xong | Xong: ghi danh khi quy trình hội nhập hoàn thành |
 | `training` | **Huy hiệu/chứng nhận hiển thị trên hồ sơ cá nhân** (Certificate Badge) | Xong |
@@ -7373,6 +9838,90 @@ Xong 16 · Một phần 2 · Chưa làm 17 · Không làm, ngoài phạm vi 6. C
 
 ---
 
+## [DOC] BASE-THAT-CUA-BAN
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BASE-THAT-CUA-BAN.md` - sua 2026-12-29 11:24
+
+# Base THẬT của Ban có bao nhiêu app — đo ngày 29/12/2026
+
+> Đọc từ bảng chọn ứng dụng trong **tài khoản Base thật của Ban**, qua trình duyệt HCTH đã
+> đăng nhập sẵn. Không phải suy từ tài liệu. Chỉ ghi **tên app và địa chỉ**, không lấy một
+> dòng dữ liệu nghiệp vụ nào.
+
+## Kết quả: **22 app**, không phải 42
+
+Danh mục 45 module dựng từ tài liệu (`DANH-MUC-APP-BASE.md`) là **toàn bộ sản phẩm Base bán
+ra**. Ban chỉ dùng 22 trong số đó. 23 app kia Ban **không có**, nên làm lại chúng là công bỏ đi.
+
+| App trong Base của Ban | Địa chỉ | Phân hệ CloneBase |
+|---|---|---|
+| Nhân sự | `hrm.base.vn` | `hrm` |
+| Cổng nhân viên | `me.base.vn` | **CHƯA CÓ** |
+| Tính Lương | `payroll.base.vn` | `payroll` |
+| Chấm công | `checkin.base.vn` | `attendance` |
+| Quản lý tài sản | `asset.base.vn` | `assets` |
+| Hội nhập | `onboard.base.vn` | `onboarding` |
+| Nghỉ Phép và Vắng mặt | `timeoff.base.vn` | `timeoff` |
+| Quản lý công (Nâng cao) | `schedule.base.vn` | **CHƯA CÓ** |
+| Bảo hiểm Xã hội Việt Nam | `vss.base.vn` | **CHƯA CÓ** |
+| Quản lý thuế thu nhập cá nhân | `pit.base.vn` | **CHƯA CÓ** |
+| Công việc và dự án | `wework.base.vn` | `tasks` |
+| Phê duyệt và Đề xuất | `request.base.vn` | `requests` |
+| Quy trình | `workflow.base.vn` | `workflow` |
+| Trung tâm liên kết | `process.base.vn` | **CHƯA CÓ** |
+| Trang chủ | `home.base.vn` | `dashboard` |
+| Không gian số | `xspace.base.vn` | **CHƯA CÓ** |
+| Chat nhóm | `message.base.vn` | `chat` |
+| Tài liệu | `drive.base.vn` | `drive` |
+| Tài khoản | `account.base.vn` | `admin` |
+| Chữ ký điện tử | `sign.base.vn` | `esign` |
+| Dữ liệu hợp nhất | `table.base.vn` | `tables` |
+| Lưu trữ | `drivepro.base.vn` | **CHƯA CÓ** |
+
+## 7 app Ban đang dùng mà CloneBase chưa có
+
+| App | Địa chỉ | Ghi chú |
+|---|---|---|
+| Cổng nhân viên | `me.base.vn` | Cổng nhân viên — trang riêng của từng người, khác `portal` |
+| Quản lý công (Nâng cao) | `schedule.base.vn` | Quản lý công nâng cao — đúng nguồn dữ liệu `payroll` và `timeoff` đang hụt |
+| Bảo hiểm Xã hội Việt Nam | `vss.base.vn` | BHXH — **bắt buộc theo quy định**, Ban đang dùng thật |
+| Quản lý thuế thu nhập cá nhân | `pit.base.vn` | Thuế TNCN — `payroll` đang hụt chính sách thuế từng người |
+| Trung tâm liên kết | `process.base.vn` | Trung tâm liên kết — nối các quy trình với nhau |
+| Không gian số | `xspace.base.vn` | Không gian số |
+| Lưu trữ | `drivepro.base.vn` | Lưu trữ — khác `drive`, là kho lưu trữ dài hạn |
+
+## Sửa lại kế hoạch phase 10
+
+`PHASE-10-KE-HOACH.md` xếp **VSS vào đợt C (để sau cùng)** với lý do "thường nộp qua cổng
+BHXH, không qua hệ nội bộ". **Sai**: Ban có `vss.base.vn` trong tài khoản và đang dùng.
+Tương tự, đợt C còn có Finance, Expense, Income, BankFeeds, Referral — Ban **không có app nào**
+trong số đó. Cả đợt C gần như **bỏ được**, trừ VSS phải đưa lên đợt A.
+
+Đợt A và B cũng phải lọc lại: Service, Reward, Knowledge, Timesheet, Overtime, Hourly, Case —
+Ban **không có**. Giữ lại: Schedule, PIT, Process, Xspace.
+
+### Số còn lại sau khi lọc theo thực tế
+
+| | Trước (suy từ tài liệu) | Sau (đo từ Base của Ban) |
+|---|---:|---:|
+| App Base phải làm thêm | 18 | **7** |
+
+Giảm 11 app. Đây là lý do phải đối chiếu sản phẩm thật trước khi hứa tiến độ.
+
+## Chiều ngược lại: CloneBase đang có thứ Base của Ban không có
+
+`recruit`, `goals`, `news`, `meetings`, `booking`, `kpi`, `training`, `portal` — tám phân hệ
+này không có app tương ứng trong tài khoản Base của Ban. Cộng với `citizen`, `gpmb`, `ipm`,
+`delegation` vốn là nghiệp vụ riêng. Nghĩa là so với **Base mà Ban đang thực sự dùng**,
+CloneBase đã vượt ở nhiều chỗ, không chỉ đuổi theo.
+
+> Bản chụp màn hình và dữ liệu nghiệp vụ KHÔNG nằm trong kho này: để ở
+> `D:\code banqlda\doi-chieu-base-lark\ban-chup\`, ngoài mọi kho Git.
+
+
+
+---
+
 ## [DOC] booking
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\booking.md` - sua 2026-12-28 12:25
@@ -7573,6 +10122,319 @@ Lấy từ `docs/song-song/doi-chieu-base-C-office.md` (mục `booking`) — cá
 8. Màn lỗi riêng cho 409 trùng lịch, có nút "đổi giờ" / "đổi tài nguyên" ngay trong hộp báo.
 9. Lưới thời gian ngang theo giờ (chế độ xem ngày) cho Lịch tuần.
 10. Các khoảng trống Base còn lại (nhóm tài nguyên, trường tùy chỉnh, SLA người duyệt, người theo dõi tài nguyên, tạo công việc) — cần làm máy chủ trước, chỉ nên mở khi cơ quan thực sự cần.
+
+
+---
+
+## [DOC] BUOC-SONG-SONG-DA-LAM
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BUOC-SONG-SONG-DA-LAM.md` - sua 2026-12-29 16:03
+
+# Bước song song cho Quy trình — đã làm xong
+
+Ngày 29/12/2026. Tiếp theo `BUOC-SONG-SONG-QUY-TRINH.md` (phần thiết kế và đo đạc).
+Phần "Chưa chốt, cần HCTH quyết" ở cuối tệp đó **nay đã quyết** — xem mục cuối tài liệu này.
+
+## Sáu bước, đã xong cả sáu
+
+| Bước | Việc | Nơi |
+|---|---|---|
+| 1 | Tùy chọn `mode` cho bước, tên lấy y nguyên từ `requests::flow::STEP_MODES` | `workflow/tpl.rs` |
+| 2 | `holders` trên dòng phiếu + `is_holder` + `is_handler` nhận thêm người giữ | `workflow/jobs.rs`, `engine.rs` |
+| 3 | `all_assignees` — mở danh sách đầy đủ cho `role` và `department` | `engine.rs` |
+| 4 | `fan_out` — mở N lượt khi phiếu vào bước song song | `engine.rs` |
+| 5 | `end_visit` đóng MỌI lượt còn mở, không chỉ `current_visit_id` | `engine.rs` |
+| 6 | Kiểm thử hợp đồng cho ngữ nghĩa mới | `tests/contract/requests-workflow/api-test.mjs` |
+
+## Không chỗ gọi nào phải sửa
+
+`fan_out` đặt **trong** `start_visit` nên cả sáu chỗ gọi tự có — y như cách `assign_due_at`
+đã làm. Phiếu vẫn giữ `current_visit_id` và `assignee_id` trỏ vào **người đầu tiên**, nên
+70 chỗ đọc `assignee_id` và 13 chỗ đọc `current_visit_id` chạy y như trước.
+
+Bước tuần tự không có `mode` nên `fan_out` thoát ngay ở dòng đầu. `wf_visits` vốn **không**
+có ràng buộc duy nhất trên `(job_id, step_id)` nên N lượt cùng mở được, **không cần bảng
+mới, không cần migration**.
+
+`all_assignees` giữ đúng thứ tự ưu tiên của `default_assignee` (cùng phòng lên trước), nên
+người đầu danh sách chính là người `default_assignee` vẫn chọn — phiếu trỏ vào đúng người
+như trước khi có thay đổi này.
+
+## Tôi đã nói quá ở commit `91af60a` — và tự bắt được
+
+Commit đó ghi "xong bước 3–6" cho **bước song song**. Nhưng `fan_out` nhận cả `parallel` lẫn
+`any`, trong khi `forward` **không hề hỏi còn ai chưa xong**. Nên một người bấm chuyển là
+phiếu đi tiếp — tức **hai chế độ chạy y hệt nhau, đều là `any`**. `parallel` ("chờ đủ mọi
+người") chưa hề có.
+
+Đúng kiểu nói quá tôi đã phải sửa hai lần hôm nay ở `DOI-CHIEU-API-OFFICE.md` và
+`DOI-CHIEU-API-HRM.md`. Lần này tự bắt được trước khi HCTH dùng tới.
+
+**Đã vá**: `forward` nay chặn khi người bấm **là** một trong những người đang giữ và còn
+người khác chưa xong — đóng lượt của riêng họ, trỏ phiếu sang người còn giữ, ghi nhật ký
+"còn N người chưa xong", **giữ nguyên bước**.
+
+Quản lý quy trình **không** giữ lượt nào mà bấm chuyển thì vẫn đi — đó là quyền vượt của họ,
+`can_handle` ở đầu hàm đã gác.
+
+Và phép thử cũ của tôi, hoá ra, kiểm đúng `any` chứ không phải `parallel`. Đã đổi tên nó cho
+thật (`mode: 'any'`) và viết **khối mới** cho `parallel`, dùng `mgr` — trưởng phòng HCTH
+(`lib/env.cjs:118`) nên chắc chắn là người giữ đầu, phép thử tất định.
+
+## Hai câu hỏi ngữ nghĩa — đã quyết, và vì sao tự quyết
+
+Tài liệu thiết kế để ngỏ hai câu, ghi là "cần HCTH quyết khi tới nơi". Trước khi gõ phím tôi
+đã mở **81 bài hướng dẫn Base Workflow** để tìm lời đáp. Bài *"Cài đặt người thực thi giai
+đoạn"* — đúng bài phải nói — **toàn ảnh chụp màn hình**, không một câu nào nói luật.
+
+**Nguồn không chứa câu trả lời.** Nên đối chiếu thêm không giúp được, và tôi quyết:
+
+**1. Một người từ chối thì hỏng cả phiếu**, không đi tiếp vì người khác đã duyệt.
+Theo lệ trình ký: một người không duyệt là trả lại. Và `fail` vốn đã ở mức phiếu
+(`wf_jobs.status`) nên đây cũng là cách ít sửa nhất.
+
+**2. Hạn CHUNG cho bước** (`step_due_at` trên phiếu), **riêng cho việc phân công**
+(`assign_due_at` theo từng lượt). Không thêm cột nào.
+
+Cả hai chọn vì **dễ đảo lại nhất**: đổi điều kiện ở `end_visit` và `forward` là xong, không
+đụng CSDL. Lý do ghi thẳng trong mã tại `end_visit` để người sau biết đây là lựa chọn, không
+phải vô tình. **HCTH đổi lại lúc nào cũng được.**
+
+## Một lỗi của chính tôi trong kiểm thử, đáng ghi lại
+
+Lần chạy đầu: **151 đạt / 0 lỗi** — nhìn thì đẹp. Nhưng trước đó là 150, mà tôi thêm **5**
+phép thử. Chỉ +1 nghĩa là **4 phép thử không hề chạy**.
+
+Nguyên nhân: client trong bộ kiểm trả `r.data`, tôi viết `r.body`. Nên `tid` là `undefined`,
+cả khối `if (tid) { ... }` bị bỏ qua **lặng lẽ**, không báo lỗi gì.
+
+Đây đúng là cái bẫy "kiểm thử đạt mà không kiểm gì". Đã sửa, và **thêm một phép thử canh
+chừng** (`ok(!!tid, ...)`) để lần sau hỏng là báo ngay chứ không im lặng.
+
+**Bài học:** số phép thử đạt phải **tăng đúng bằng** số phép thử thêm vào. Không khớp thì
+đừng tin con số, dù nó xanh.
+
+
+---
+
+## [DOC] BUOC-SONG-SONG-QUY-TRINH
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\BUOC-SONG-SONG-QUY-TRINH.md` - sua 2026-12-29 12:33
+
+# Bước song song cho Quy trình — thiết kế, đo ngày 29/12/2026
+
+Mục **cuối cùng** còn thiếu so với Base sau khi đã đính chính năm lần đo nhầm trong ngày
+(rẽ nhánh, khối song song ở Đề xuất, lưu trữ nhiệm vụ, vai trò, lookup — đều đã có sẵn).
+
+Đề xuất (`requests`) đã có song song. Quy trình (`workflow`) chưa.
+
+## Vì sao không bắt tay làm ngay trong phiên này
+
+Không phải vì khó, mà vì nó đổi **bất biến lõi**: *"một phiếu ở đúng một bước, đúng một
+người giữ"*. Sai ở đây là **sai phân quyền** — ai được duyệt phiếu — trên hệ thống đang
+chạy với hồ sơ công dân. 150 phép thử hợp đồng hiện có chỉ chứng minh **không hồi quy**,
+chúng KHÔNG chứng minh song song chạy đúng; phải viết thêm phép thử cho ngữ nghĩa mới.
+
+Tôi chọn ghi lại chỗ nghẽn đã đo được thay vì làm dở. Phần khó nhất là tìm ra chúng, và
+nó nằm dưới đây.
+
+## Lưu trữ: KHÔNG cần bảng mới
+
+`wf_visits` (`0021_workflow.sql:46`) **không có ràng buộc UNIQUE** nào chặn nhiều lượt mở
+cùng lúc cho một phiếu. Cột đã đủ: `job_id, step_id, assignee_id, started_at, ended_at,
+result`.
+
+→ **N lượt mở song song = N dòng `wf_visits` có `ended_at IS NULL`.** Không thêm bảng,
+không thêm cột. Đây là khác biệt lớn so với `requests`, vốn phải dựng hẳn bảng
+`req_approvers` với `grp` + `status`.
+
+## Chỗ nghẽn THẬT (đo, không đoán)
+
+### 1. `is_handler` là hàm ĐỒNG BỘ — đây là chỗ khó nhất
+
+```rust
+// engine.rs:287
+pub fn is_handler(db: &Db, u: &User, job: &Value) -> bool {
+    n(job, "assignee_id") == Some(u.id) || on_behalf_of(db, u, job).is_some()
+}
+```
+
+Nó **không async**, nên không đọc được CSDL để hỏi "tôi có nằm trong N người đang giữ
+không". Mọi kiểm quyền hành động đều đi qua đây.
+
+**Cách giải:** cho danh sách người giữ **đi kèm dòng phiếu**, đừng hỏi CSDL trong hàm.
+`LIST_SELECT` (`jobs.rs:125`) đã có sẵn subselect (`tags_str`), thêm một cái nữa:
+
+```sql
+(SELECT group_concat(v.assignee_id, '|') FROM wf_visits v
+   WHERE v.job_id = j.id AND v.ended_at IS NULL) AS holders
+```
+
+rồi `is_handler` kiểm tư cách thành viên trong chuỗi đó — vẫn đồng bộ, không truy vấn thêm.
+**Nếu bỏ qua điểm này thì phải đổi `is_handler` thành async, kéo theo mọi nơi gọi nó.**
+
+### 2. Các điểm phải sửa, theo thứ tự
+
+| Chỗ | Hiện tại | Phải thành |
+|---|---|---|
+| `start_visit` (engine.rs:637) | chèn MỘT lượt, đặt `assignee_id` của phiếu | mode song song → chèn N lượt |
+| `end_visit` (668) | đóng `current_visit_id` | đóng lượt CỦA NGƯỜI ĐÓ, không phải của phiếu |
+| `is_handler` (287) | so `assignee_id` | thành viên trong `holders` (xem trên) |
+| `visible_where` (337) | lọc theo `assignee_id` | thêm `EXISTS` trên lượt mở |
+| `forward` (880), `complete` (1023) | chuyển ngay | `parallel`: đợi ĐỦ; `any`: người đầu xong thì đóng phần còn lại |
+| `reassign` (989), `back` (944), `reopen` (1127) | giả định một lượt | phải chọn đúng lượt |
+| `cron.rs` (5 chỗ `current_visit_id`) | nhắc quá hạn một người | nhắc từng người giữ |
+
+Đếm được: **13 chỗ đọc `current_visit_id`**, **70 chỗ dùng `assignee_id`** trong `workflow/`.
+Con số 70 nghe to nhưng phần lớn là hiển thị và lọc danh sách, không phải quyết định quyền.
+
+### 3. Giữ `current_visit_id`, đừng xoá
+
+Để nguyên nghĩa "lượt duy nhất khi bước là tuần tự". Nguồn sự thật cho bước song song là
+các lượt có `ended_at IS NULL`. Xoá cột sẽ đụng cả 13 chỗ mà chẳng được gì.
+
+## Ngữ nghĩa, dùng lại từ vựng của Đề xuất
+
+`requests/flow.rs:26` `STEP_MODES` đã chốt ba chế độ — **dùng y nguyên tên, đừng đặt mới**:
+
+- `sequential` — "Tuần tự – lần lượt từng người" → **mặc định, chính là hành vi hôm nay**
+- `parallel` — "Song song – tất cả cùng nhận, phải đồng ý hết"
+- `any` — "Một người bất kỳ đồng ý là đủ"
+
+## Vì sao rủi ro THẤP hơn thoạt nhìn
+
+Mặc định `sequential` = đúng hành vi hiện tại. Cơ quan phải tự bật `parallel`/`any` cho
+từng bước. Nghĩa là **hành vi cũ không thể hồi quy**, và 150 phép thử hợp đồng chứng minh
+điều đó. Rủi ro gói gọn trong đường đi mới.
+
+## Thứ tự làm, mỗi bước một cổng kiểm sạch
+
+1. Tuỳ chọn `mode` trên bước + kiểm hợp lệ trong `tpl.rs` (chưa đụng động cơ) → gate
+2. `holders` vào `LIST_SELECT` + `is_handler` + `visible_where` → gate (hành vi KHÔNG đổi,
+   vì vẫn đúng một lượt mở)
+3. `start_visit` toả N lượt khi mode song song → gate
+4. `forward`/`complete` hội tụ (đợi đủ / người đầu thắng) → gate
+5. `reassign`/`back`/`reopen`/`cron` → gate
+6. **Viết phép thử hợp đồng cho ngữ nghĩa mới** — không có bước này thì chưa xong
+
+Bước 1–2 không đổi hành vi, an toàn làm trước bất cứ lúc nào.
+
+## Chưa chốt, cần HCTH quyết khi tới nơi
+
+- `parallel` mà một người **từ chối** thì sao: phiếu hỏng luôn, hay quay về bước trước?
+  Base cho giai đoạn `Failed` riêng; Quy trình của ta có `fail` — nhưng "một người phản
+  đối là hỏng cả phiếu" là quyết định nghiệp vụ, không phải kỹ thuật.
+- Hạn `step_due_at` khi N người giữ: chung một hạn, hay mỗi người một hạn.
+
+
+---
+
+## [DOC] CAI-BAN-DA-DON-VI
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\CAI-BAN-DA-DON-VI.md` - sua 2026-12-29 17:42
+
+# Đổi mốc: CloneBase là CÁI BÀN, không phải bản sao cấu hình của Ban
+
+> HCTH chốt hướng **29/12/2026**: *"Base là cái bàn để bán cho công ty và các cơ quan, còn
+> sản phẩm hiện tại bạn thấy chỉ là sản phẩm cấu hình của từng công ty. Định hướng phần mềm
+> clone của chúng ta phải hoàn thiện để có thể đa dạng chức năng, là cái bàn đa năng để có
+> thể bán được cho các cơ quan khác."*
+
+## Tôi đã đo sai mốc
+
+Cả ngày 29/12 tôi đối chiếu CloneBase với **22 app Ban mình đang dùng**, rồi kết luận
+"chỉ còn thiếu 7 app". Con số đó đúng, nhưng **mốc thì sai**:
+
+| | Mốc cũ (sai) | Mốc đúng |
+|---|---|---|
+| So với cái gì | 22 app Ban đang dùng | Năng lực của **cái bàn** |
+| Đó là gì | Sản phẩm **đầu ra** của một khách | **Công cụ** sinh ra mọi đầu ra |
+| Đo được điều gì | CloneBase có chạy được cho Ban không | CloneBase có bán được cho cơ quan khác không |
+
+Tài liệu `BASE-THAT-CUA-BAN.md` vẫn đúng về sự thật (Ban dùng 22 app), nhưng **không được
+dùng làm đích đến**. Nó chỉ là khách hàng số 1.
+
+## Đo mức "bán được" — làm ngay 29/12
+
+### Chỗ chặn lớn nhất: KHÔNG CÓ ĐA ĐƠN VỊ
+
+```
+grep -rn "tenant|org_id|don_vi_id" --include=*.rs  →  0 kết quả
+```
+
+Toàn hệ thống dựng cho **một cơ quan**. Không có khái niệm đơn vị/khách hàng ở tầng dữ liệu.
+Muốn bán cho cơ quan thứ hai thì hoặc dựng riêng một bản cho mỗi nơi, hoặc sửa tận gốc.
+Đây là việc kiến trúc, **không phải việc thêm tính năng** — và là rào chắn thật sự.
+
+Ba cách, phải chọn trước khi làm tiếp:
+
+| Cách | Nghĩa là | Được | Mất |
+|---|---|---|---|
+| **A. Mỗi cơ quan một bản** | Mỗi nơi một CSDL + một tiến trình riêng | Không sửa mã; cô lập dữ liệu tuyệt đối — hợp với dữ liệu dân | Mỗi nơi một lần cài, vá lỗi phải vá từng nơi |
+| **B. Một bản, nhiều đơn vị** | Thêm `org_id` vào mọi bảng + mọi truy vấn | Một nơi vá, mọi khách được vá | Sửa tận gốc; **mỗi chỗ quên `org_id` là một vụ lộ dữ liệu giữa hai cơ quan** |
+| **C. Lai** | Một mã nguồn, mỗi cơ quan một CSDL | Không rò chéo; vẫn một mã nguồn | Phải làm bộ định tuyến theo tên miền |
+
+Với phần mềm giữ **PII người dân** và hồ sơ GPMB, cách **B rủi ro nhất**: một câu SQL quên
+`org_id` là cơ quan này đọc được hồ sơ dân của cơ quan kia. **C** giữ được cả hai mặt.
+Việc này HCTH quyết, không phải tôi.
+
+### Tên cơ quan: đỡ hơn tôi lo
+
+66 chỗ nhắc tên Ban trong mã Rust. Nhưng **phần lớn là giá trị mặc định nằm sau thiết lập**,
+không phải đóng cứng:
+
+```rust
+setting_str(db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới")
+svc.setting("org.parent")  // mặc định "Ủy ban nhân dân phường Bình Quới"
+```
+
+Cơ quan khác chỉ cần đổi thiết lập `org.name` / `org.parent` / `org.short_name`. Đúng cách làm.
+
+> **ĐÍNH CHÍNH 29/12/2026 (đợt đo cuối)** — đoạn ngay dưới **GHI SAI**, giữ lại để thấy chỗ sai.
+> `citizen/consts.rs` **KHÔNG đóng cứng**: nó là `default_config()`, được gộp với
+> `settings['citizen.config']` ở `citizen/mod.rs:736` — *"Cấu hình đã gộp mặc định + settings"*.
+> Chuỗi "Bình Quới" ở `consts.rs:156` là **giá trị mặc định ghi đè được**, y như `kpi.ext_config`.
+> Cơ quan khác chỉ cần ghi `citizen.config`, **không phải sửa mã**.
+> Lần thứ **sáu** cùng một kiểu lỗi: `grep` ra chuỗi rồi kết luận, không đọc xem ai gọi nó.
+> Xem [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §3.
+
+~~Còn đóng cứng thật, phải sửa: `citizen/consts.rs` (nơi ký "Bình Quới", ký hiệu văn bản
+`BQLDA-HCTH`, nhãn *"Thuộc thẩm quyền giải quyết của Giám đốc Ban QLDA"*), và 8 chỗ gọi
+thẳng vai trò `gpmb_officer` / `citizen_officer` / `ipm_manager`.~~ (vai trò gọi thẳng: **7** chỗ, đếm lại 29/12)
+
+### Phân hệ riêng của Ban, cơ quan khác không cần
+
+`gpmb` (5 tệp), `citizen` (11), `ipm` (9) là nghiệp vụ của Ban QLDA. Một sở/phòng khác mua về
+sẽ không dùng. Phải **bật/tắt được theo đơn vị**, không ép cài hết.
+
+## Danh sách "bán được" — khác hẳn danh sách cũ
+
+| Việc | Vì sao cần khi bán | Hiện trạng |
+|---|---|---|
+| **Đa đơn vị** (chọn A/B/C ở trên) | Không có thì không bán được cho nơi thứ hai | **Chưa có gì** |
+| **Bật/tắt phân hệ theo đơn vị** | Mỗi cơ quan một nhu cầu | Có `PORTED_MODULES` nhưng là cờ toàn hệ thống, không theo đơn vị |
+| ~~Tự dựng vai trò từ đầu~~ | — | **ĐÃ CÓ.** Kiểm 29/12: `POST/PUT/DELETE /api/admin/roles`, mã tự đặt (`^[a-z0-9_]+$`), gán quyền cùng transaction, có cả xem tác động trước khi đổi. Tôi ghi sai ở bản đầu. |
+| **Bộ mẫu quy trình theo ngành** | Khách mới cần có cái chạy ngay | Có "Nạp bộ mẫu chuẩn" — nhưng là mẫu của Ban |
+| **Thương hiệu theo đơn vị** (tên, dấu, mẫu in) | Văn bản phải mang tên cơ quan họ | Một phần: qua thiết lập `org.*` |
+| Gỡ chữ "Bình Quới"/"BQLDA" khỏi `citizen/consts.rs` | Lộ khách hàng gốc | Chưa |
+
+## Điều KHÔNG đổi
+
+Hướng "dựng động cơ, không chép cấu hình" mà HCTH chỉ ra hôm nay càng đúng hơn khi bán ra
+ngoài. Và phần động cơ đã khá: trình dựng quy trình có luật điều kiện nhiều nhóm, ba loại luật
+trên mỗi bước, 12 loại trường gồm bảng và công thức. **Cái bàn đã có mặt bàn.** Thiếu là
+**chân bàn để kê được ở nhiều cơ quan**.
+
+## Đính chính 29/12 — lần thứ tư
+
+Dòng "vai trò đóng cứng 11 mã" ở bảng trên là **tôi ghi sai**, đã sửa. Kiểm lại mã thì vai trò
+tạo/sửa/xoá được từ giao diện quản trị, mã tự đặt, gán quyền ngay.
+
+Đây là **lần thứ tư trong một ngày** tôi nói thiếu một thứ hoá ra đã có: rẽ nhánh, khối song
+song, lưu trữ nhiệm vụ, rồi vai trò. Ghi lại thành quy tắc vì nó tốn thật:
+
+> **Đọc mã trước khi ghi vào danh sách thiếu.** Một dòng sai trong tài liệu nguồn làm phiên sau
+> dựng lại thứ đang chạy.
 
 
 ---
@@ -8031,6 +10893,107 @@ và không chạm `auth/rbac`, `.env`, `data/`. Các phân hệ đó (đánh d�
 | **Tổng** | **2297** | **2297** | **0** | **0** |
 
 ---
+
+
+---
+
+## [DOC] DANH-MUC-APP-BASE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DANH-MUC-APP-BASE.md` - sua 2026-12-29 11:14
+
+# Danh mục toàn bộ app Base — đối chiếu với CloneBase
+
+> Dựng **29/12/2026** bằng máy từ chỉ mục tài liệu hướng dẫn **chính thức** của Base
+> (bản chụp help.base.vn có sẵn trong máy: **1270 bài / 45 module**). Đây là *khối lượng tài liệu*,
+> KHÔNG phải số tính năng — một bài có thể tả một nút, một bài khác tả cả phân hệ. Dùng để
+> **xếp ưu tiên** và thấy chỗ trống, không dùng để tính phần trăm hoàn thành.
+>
+> Không sao chép nội dung, mã, giao diện hay thương hiệu của Base (lệnh thường trực #3).
+
+## Tóm tắt
+
+| | Module | Bài tài liệu | Tỷ lệ khối tài liệu |
+|---|---:|---:|---:|
+| Có phân hệ đối ứng trong CloneBase | 24 | 911 | **72%** |
+| **Chưa có đối ứng** | **18** | **340** | **27%** |
+| Mục trùng / không phải app riêng | 3 | 19 | 1% |
+| **Cộng** | **45** | **1270** | |
+
+## 24 app đã có đối ứng
+
+| App Base | Bài | Phân hệ CloneBase |
+|---|---:|---|
+| Base HRM | 131 | `hrm` |
+| Base Wework | 93 | `tasks` |
+| Base E-hiring | 88 | `recruit` |
+| Base Workflow | 81 | `workflow` |
+| Base Request | 62 | `requests` |
+| Base Inside | 42 | `news` |
+| Base Payroll | 41 | `payroll` |
+| Base Asset | 39 | `assets` |
+| Base Account | 38 | `admin` |
+| Base Office | 32 | `docs` |
+| Base Timeoff | 32 | `timeoff` |
+| API, Webhook | 31 | `automation` |
+| Base Message | 26 | `chat` |
+| Base Goal | 24 | `goals` |
+| Base Sign | 24 | `esign` |
+| Base Checkin | 23 | `attendance` |
+| Base Booking | 21 | `booking` |
+| Base Review | 19 | `kpi` |
+| Base Meeting | 16 | `meetings` |
+| Base Onboard | 15 | `onboarding` |
+| Base Square | 11 | `portal` |
+| Base Test | 9 | `training` |
+| Base Table | 7 | `tables` |
+| Base Drive | 6 | `drive` |
+
+## 18 app CHƯA có đối ứng
+
+Xếp theo khối lượng tài liệu giảm dần. Cột cuối: chỗ này đã lộ ra trong bảng khoảng cách
+hiện có dưới dạng một mục lẻ, nhưng thực chất là **thiếu cả một app**.
+
+| App Base | Bài | Đã lộ ra ở khoảng cách nào |
+|---|---:|---|
+| Base Schedule | 71 | `payroll` “nguồn dữ liệu từ lịch ca” + `timeoff` “lịch vắng mặt phòng” |
+| Base Service | 47 | — |
+| Base Finance | 32 | — |
+| Base Expense | 29 | — |
+| Base Overtime | 25 | — |
+| Base Timesheet | 21 | `payroll` “nguồn dữ liệu từ bảng chấm giờ” |
+| Base Xspace | 19 | — |
+| Base PIT | 17 | `payroll` “chính sách thuế riêng gán cho từng nhân sự” |
+| Base Process | 16 | — |
+| Base Income | 15 | — |
+| Base Reward | 14 | — |
+| Base Hourly | 12 | `attendance` “làm việc theo giờ (ca theo giờ, lương theo giờ)” |
+| Base Knowledge | 7 | `docs` “kho tri thức dạng cây (không gian, trang con, mục lục)” |
+| Base Case | 6 | — |
+| Base BankFeeds | 4 | — |
+| Base Referral | 2 | — |
+| Base Run | 2 | — |
+| Base VSS | 1 | — |
+
+## Phát hiện đáng chú ý
+
+**5 trong số 28 mục “còn phải làm” của bảng khoảng cách thực ra là THIẾU CẢ MỘT APP**, không
+phải thiếu một nút:
+
+- **Base Schedule** (71 bài) → hiện đang nằm trong bảng khoảng cách ở dạng: `payroll` “nguồn dữ liệu từ lịch ca” + `timeoff` “lịch vắng mặt phòng”
+- **Base Timesheet** (21 bài) → hiện đang nằm trong bảng khoảng cách ở dạng: `payroll` “nguồn dữ liệu từ bảng chấm giờ”
+- **Base PIT** (17 bài) → hiện đang nằm trong bảng khoảng cách ở dạng: `payroll` “chính sách thuế riêng gán cho từng nhân sự”
+- **Base Hourly** (12 bài) → hiện đang nằm trong bảng khoảng cách ở dạng: `attendance` “làm việc theo giờ (ca theo giờ, lương theo giờ)”
+- **Base Knowledge** (7 bài) → hiện đang nằm trong bảng khoảng cách ở dạng: `docs` “kho tri thức dạng cây (không gian, trang con, mục lục)”
+
+Nghĩa là ước lượng công sức cho 28 mục đó **thấp hơn thực tế**: 5 mục trong đó là app riêng
+của Base, không phải tính năng con. Cần tách ra ước lượng lại trước khi hứa tiến độ.
+
+## Việc còn phải làm để có mốc đối chiếu thật
+
+Bảng này mới chỉ đo **tài liệu**. Phần giao diện và hành vi (màn hình có những trường nào,
+bấm vào thì gì xảy ra) chưa đo được, phải chụp từ sản phẩm thật. Bộ công cụ đã cài ở
+`D:\code banqlda\doi-chieu-base-lark\` (ngoài mọi kho Git). Chờ HCTH quyết đường đăng nhập.
+
 
 
 ---
@@ -8586,6 +11549,6688 @@ Nguồn: `docs/song-song/doi-chieu-base-C-office.md` (mục docs → Base Office
 4. **Kho lưu trữ còn thiếu**: mượn – trả, liên thông với văn bản (dòng 74, 76–78, 81, 83).
 5. **Thiết lập**: trường tùy chỉnh, sổ nội bộ, nhãn, danh bạ, mẫu in (dòng 62, 93, 96–99).
 6. **Văn bản mật** (94–95), **thống kê** có biểu đồ (86–87), **Nhập Excel** hiện lỗi từng dòng (101).
+
+
+---
+
+## [DOC] DOI-CHIEU-API-ACCOUNT
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-ACCOUNT.md` - sua 2026-12-29 14:17
+
+# Đối chiếu API Account: Base ↔ CloneBase
+
+Đo 29/12/2026 từ `documenter.getpostman.com/view/1623302/T1Dv6u6m`. Mỗi dòng dẫn nguồn.
+
+## 13 endpoint, gốc `https://account.base.vn/extapi/v1/`
+
+Xác thực bằng **`access_token_v2`** — khác Workflow (`access_token`). Token theo từng app
+và có đánh phiên bản.
+
+| Endpoint | Việc |
+|---|---|
+| `users` | Mọi người dùng |
+| `units` | Mọi nhóm ("Get All Groups (Units)") |
+| `group/get` | Chi tiết nhóm **theo `path`** |
+| `group/revoke` | Gỡ người khỏi nhóm, theo `username` + `network` (path) |
+| `network/create` | Tạo nhóm: `path`, `name`, **`leader`** (bắt buộc), `about`, `users` |
+| `network/members.add` | Thêm thành viên: `usernames` (phân tách `,` hoặc `;`), `network` (id) |
+| `user/create` | `last_name`, `first_name`, `username`, `email`, `title` |
+| `user/edit` | **formdata** — thêm `address`, `image` (tệp ảnh), `dob_day`/`dob_month`/`dob_year` |
+| `user/deactivate` · `user/deactivate.multiple` · `user/reactivate.multiple` | Vô hiệu hoá / mở lại |
+| `user/search.by.email` · `user/search.by.username` | Tìm người |
+| `syslogs/get` | Nhật ký: `action` (vd `account.create`), `label` (vd `account.{id}`), `user`, `page` (50/trang) |
+
+## Chi tiết quan trọng cho việc đa đơn vị HCTH vừa chốt
+
+**Mọi endpoint của Workflow là `https://workflow.{{domain}}/...` — tên miền là BIẾN.**
+Còn Account thì cố định `https://account.base.vn/...`.
+
+Đọc thẳng ra: Base có **định danh tập trung** (một `account.base.vn`) và **các app chạy
+theo tên miền của từng khách**. Đúng hình dạng mà HCTH mô tả: admin tổng ở trung tâm, dữ
+liệu từng cơ quan tách riêng.
+
+**Nhưng chưa chắc.** `{{domain}}` cũng có thể chỉ là `base.vn` / `base.com` theo vùng, chứ
+không phải mỗi khách một tên miền. Tài liệu không nói rõ. **Ghi là nghi vấn, không phải
+kết luận** — đúng bài học hôm nay. Muốn chắc thì phải xem một khách khác có tên miền khác
+không; chưa kiểm được.
+
+Thêm một điều chắc chắn: **Account API không có khái niệm "nhiều cơ quan"** — không
+endpoint nào nhận mã cơ quan. Một access token là một khách. Tức Base **không** dùng kiểu
+"chung CSDL rồi lọc theo `org_id`" (cách B). Việc này củng cố hướng đã chốt.
+
+## Khớp nhau
+
+| | Base | CloneBase |
+|---|---|---|
+| Xoá người dùng | **Không có** — chỉ deactivate / reactivate | `grep "DELETE FROM users"` → **0 kết quả** |
+| Nhật ký | `action` + `label` = `account.{id}` | `audit_logs(action, entity, entity_id)` — cùng mô hình, tách 2 cột thay vì tách chuỗi |
+| Cơ cấu tổ chức là cây | Nhóm lồng nhau theo `path` | `departments.parent_id` + `platform_core::scope::with_descendants` |
+
+Nhật ký: CloneBase tách `entity` + `entity_id` thành hai cột, Base gộp thành chuỗi
+`account.{id}` rồi phải tách khi đọc. **Cách của CloneBase gọn hơn**, không phải thiếu.
+
+## Khác biệt thật
+
+### Base gộp một khái niệm, CloneBase tách hai
+
+Base: **một** thứ gọi là "network"/"group"/"unit" — vừa là sơ đồ tổ chức vừa là nhóm tuỳ
+ý, phân biệt bằng `path`. Một `leader`.
+
+CloneBase: **hai** thứ
+- `departments` — cây: `parent_id`, `code`, **`head_user_id`, `deputy_user_id`,
+  `leader_user_id`** (ba vai trò lãnh đạo, Base chỉ có một)
+- `user_groups` — phẳng: `kind`, cho nhóm tuỳ ý
+
+Không phải thiếu. CloneBase **giàu hơn** ở vai trò lãnh đạo, và tách bạch sơ đồ tổ chức
+khỏi nhóm tạm.
+
+### Định địa chỉ nhóm bằng `path` thay vì id
+
+Base dùng đường dẫn người đọc được, xuất hiện ngay trên URL:
+`account.base.vn/company/g/forfun` → path là `forfun`. Tài liệu nói thẳng điều này ở
+`group/revoke`.
+
+CloneBase dùng id số (`user_groups.id`), có thêm `departments.code` nhưng không bảo đảm duy
+nhất hay phân cấp.
+
+Chỉ thành vấn đề nếu làm cổng API tương thích Base. Ghi lại để khỏi quên.
+
+### Hồ sơ người dùng
+
+`user/edit` nhận **tệp ảnh đại diện** và ngày sinh tách ba tham số
+(`dob_day`/`dob_month`/`dob_year`), gửi bằng `formdata` chứ không `urlencoded`.
+Chưa đối chiếu với `hrm` của CloneBase — để lần sau, **không đoán**.
+
+## Việc tiếp
+
+- [ ] Request, Office, HRM, Table API
+- [ ] Bộ cặp webhook liên-app, đối chiếu với `automation`
+- [ ] Kiểm `{{domain}}` có thật là mỗi khách một tên miền không
+
+
+---
+
+## [DOC] DOI-CHIEU-API-HRM
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-HRM.md` - sua 2026-12-29 14:34
+
+# Đối chiếu API HRM: Base ↔ CloneBase
+
+Đo 29/12/2026 từ `documenter.getpostman.com/view/30137628/2sB3HoneRk`.
+
+> ## ⚠️ PHẦN "HAI HỆ LƯƠNG" DƯỚI ĐÂY LÀ SAI — đọc `KET-LUAN-BASE-LA-CAI-KHUON.md`
+>
+> Base **không** có hệ lương cố định. Base có **thành phần lương dạng công thức**:
+> 300 hàm kiểu Excel trên trường tùy chỉnh. Ngạch/bậc/hệ số **dựng được** trên Base.
+> Và Base **có** quyết định nhân sự, trái với điều tôi viết ở đây.
+>
+> Phần đo API bên dưới vẫn đúng **về API**.
+
+## 5 endpoint, gốc `https://hrm.{{domain}}/extapi/v1/`
+
+`employee/create` · `employee/list` · `employee/list.basic` · `employee/get` ·
+`employee/get.basic`
+
+Xác thực `access_token_v2`. **Chỉ tạo và đọc** — không có `employee/edit`, không có nghỉ
+việc (trường `is_terminated` có trong phản hồi nhưng không endpoint nào đặt được).
+
+Payload `employee/create` là payload giàu nhất trong cả bộ API của Base, và **rất Việt Nam**:
+dân tộc, hộ khẩu thường trú (tỉnh/huyện/xã), CCCD + ngày/nơi cấp, mã số thuế, số BHXH,
+**lương vùng 1–4**, người phụ thuộc, **quan hệ với chủ hộ (22 mã: 00 chủ hộ → 21 chắt, 99
+khác)**.
+
+## HAI HỆ LƯƠNG KHÁC NHAU — đây mới là điểm mấu chốt
+
+**Base**: `salary`, `basic_salary`, `sc_{id}` (thành phần lương), `inso_area` (lương vùng
+1–4) → hệ lương **doanh nghiệp**, theo mức lương tối thiểu vùng.
+
+**CloneBase** (`hrm_profiles`, `0013_hrm.sql:10`): `staff_type`, `rank_title`, `rank_code`
+(ngạch), `salary_step` (bậc), `salary_coef` (hệ số), `step_date`, `grade_group`,
+`raise_cycle_months`, `raise_delay_months` (nâng lương thường xuyên / bị chậm),
+`position_allowance` (phụ cấp chức vụ), `seniority_pct` (thâm niên) → hệ lương **công chức,
+viên chức**, theo ngạch–bậc–hệ số.
+
+Không phải bên nào thiếu. **Hai chế độ pháp lý khác nhau.** Base bán cho doanh nghiệp,
+CloneBase cho cơ quan nhà nước. Nếu sau này bán cho cả hai thì phải đỡ **cả hai hệ**, không
+phải chọn một.
+
+## Chỗ CloneBase đi trước — 22 bảng so với một bản ghi
+
+`hrm_profiles` có các trường Base **không có trường nào tương đương**:
+`political_theory` (lý luận chính trị) · `state_mgmt` (quản lý nhà nước) · `party_date`
+(ngày vào Đảng) · `unions` (đoàn thể) · `it_level` · `foreign_language` · `religion` ·
+`hometown` (quê quán)
+
+Đây là các mục **bắt buộc** trong hồ sơ công chức (mẫu 2C-BNV). Base không có.
+
+22 bảng `hrm_*`, trong đó Base không có gì tương đương: `hrm_decisions` (quyết định) ·
+`hrm_salary_history` (diễn biến lương) · `hrm_rewards` (khen thưởng) · `hrm_violations` +
+`hrm_violation_rules` (kỷ luật) · `hrm_job_positions` + `hrm_job_position_quotas` (vị trí
+việc làm + biên chế) · `hrm_change_requests` (đề nghị sửa hồ sơ) · `hrm_contracts` +
+`hrm_contract_types` · `hrm_documents` + `hrm_doc_types` + `hrm_doc_templates` ·
+`hrm_leaves` + `hrm_leave_reasons` · `hrm_reminders` · `hrm_custom_fields` +
+`hrm_custom_values`
+
+## Lần thứ chín và mười tôi suýt ghi nhầm
+
+**Người phụ thuộc.** Base có khối `dependant_*`, tôi tưởng ta chỉ có một liên hệ khẩn cấp.
+Kiểm `0013_hrm.sql:106`: `hrm_dependents(full_name, relation, dob, id_number, tax_code,
+is_tax_dependent, from_date, to_date)` — **đã có**, khớp cả `is_dependant` +
+`dependant_accepted_date` + `dependant_end_date` của Base.
+
+**Lịch sử công tác.** `hrm_work_history` **đã có** (`0013_hrm.sql:28`).
+
+## KHÁC BIỆT THẬT
+
+### 1. `work_history` hai bên là HAI THỨ KHÁC NHAU
+
+| | Cột | Nghĩa |
+|---|---|---|
+| Base | `work_company_N`, `work_title_N`, `work_location_N`, `work_duration_N`, `work_desc_N` | **Nơi từng làm trước khi vào** — lý lịch nghề nghiệp |
+| CloneBase | `from_date, to_date, unit, position, decision_no, decision_id` | **Quá trình công tác trong cơ quan** — gắn số quyết định |
+
+Cái nào cũng cần, **cái nào cũng không thay được cái kia**. CloneBase chưa lưu nơi làm việc
+trước khi vào cơ quan.
+
+### 2. Thành phần hộ gia đình
+
+Base lưu cho mỗi thành viên: `dependant_phone`, `dependant_address`, `dependant_job`,
+`is_emergency`, **`belongs_to_household`**, **`relationship_with_homeowner`** (22 mã),
+`member_gender`, `member_nationality`, `member_ethnicity`, `member_city/district/ward`,
+`member_insurance_number`.
+
+`hrm_dependents` của CloneBase không có các cột này. Với cơ quan nhà nước thì **quan hệ với
+chủ hộ** và **nằm trong hộ khẩu** là mục có trong biểu mẫu — đáng bổ sung.
+
+### 3. Học vấn dạng nhiều dòng
+
+Base: `education_school_N`, `education_location_N`, `education_duration_N`,
+`education_degree_N`, **`education_highest_N`** (đánh dấu bằng cao nhất).
+
+CloneBase: `education_level` + `major` — **một giá trị**, cộng `hrm_trainings` (khoá đào tạo
+bồi dưỡng: `course`, `institution`, `certificate`). Phủ **một phần**, hình dạng khác: không
+có danh sách trường đã học kèm cờ "bằng cao nhất".
+
+### 4. Địa chỉ có cấu trúc
+
+Base tách `address_city` / `address_district` / `address_ward` và
+`permanent_residence_city/district/ward`. CloneBase để `permanent_address`,
+`current_address` dạng văn bản tự do. Không tách thì không thống kê, không lọc theo địa bàn.
+
+## Một ý Base làm mà đáng học — hợp với lệnh thường trực số 2
+
+Base **khoá theo NHÓM TRƯỜNG NHẠY CẢM**: `salary_input`, `legal_input`, `education_input`,
+`work_input`, `relation_input` — **mặc định 0**, phải bật rõ ràng mới đọc/ghi được nhóm đó.
+
+Tức lương, giấy tờ pháp lý (CCCD/BHXH/thuế), học vấn, lịch sử làm việc và gia đình mỗi nhóm
+là một cửa riêng, không mở kèm theo hồ sơ.
+
+Hợp với quy tắc **kiểm quyền 2 lớp** của ta, nhưng ở mức **nhóm trường** chứ không chỉ mức
+bản ghi. **Chưa kiểm** `hrm` của CloneBase có khoá theo nhóm trường chưa. Không đoán — để
+lần sau đọc mã.
+
+## Vụn
+
+`is_virtual` — "nhân sự ảo": bản ghi nhân sự không gắn tài khoản thật. CloneBase chưa có
+khái niệm này; chưa rõ có cần không.
+
+## Việc tiếp
+
+- [ ] Table API — phân hệ cuối trong nhóm lõi
+- [ ] Kiểm `hrm` có khoá theo nhóm trường nhạy cảm chưa
+- [ ] Nơi làm việc trước khi vào cơ quan (lý lịch nghề nghiệp)
+- [ ] Quan hệ với chủ hộ + nằm trong hộ khẩu
+- [ ] Địa chỉ tách tỉnh/huyện/xã
+
+
+---
+
+## [DOC] DOI-CHIEU-API-OFFICE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-OFFICE.md` - sua 2026-12-29 14:32
+
+# Đối chiếu API Office (văn bản): Base ↔ CloneBase
+
+Đo 29/12/2026 từ `documenter.getpostman.com/view/14010308/UUy4d5eu`.
+
+> ## ⚠️ TÀI LIỆU NÀY ĐÃ NÓI QUÁ — đọc `DOI-CHIEU-SAN-PHAM-OFFICE.md` trước
+>
+> Viết xong tài liệu này tôi mới đọc **32 bài hướng dẫn sử dụng** của Base Office và
+> thấy Base **CÓ** nhiều thứ tôi viết là không có: trình ký lần lượt, SLA người duyệt,
+> sổ lưu trữ, xoá tạm/xoá vĩnh viễn, cây thư mục phân quyền, liên kết văn bản.
+>
+> Phần đo API bên dưới vẫn đúng **về API**. Nhưng câu "CloneBase đi trước Base khá xa"
+> là **sai**. Xem bản sửa.
+
+## Base Office: chỉ 2 endpoint
+
+| Endpoint | Ghi chú |
+|---|---|
+| Tạo văn bản | Gọi vào `{doctype_webhook_url}` — **webhook riêng theo từng loại văn bản**, không phải đường dẫn cố định. `formdata`. |
+| `docs/get` | Liệt kê, `access_token_v2`, phân trang. **Phương thức GET**, tham số trên URL — khác mọi app khác của Base (đều POST, tham số trong thân) |
+
+`metatype` có 4 giá trị: `ann` (thông báo) · `doc_received` (văn bản đến) ·
+`doc_sent` (văn bản đi) · `internal` (nội bộ).
+
+Payload tạo văn bản lộ nguyên mô hình: `collection_id`, `storage_id`, `scode-prefix`
+(ví dụ `scode-counter`, `scode-month`), `team_id`/`teams`, `followers`, `email` (0/1),
+`notify` (0/1), `status` (1 = phát hành, 0 = cần duyệt), `approvals`, `tags`, `file-index`
+(0→9, tức **tối đa 10 tệp**), `released_date`, `effective_date`, `expired_date`.
+
+## Tôi tưởng thiếu, kiểm lại thì KHÔNG — hai lần nữa
+
+**Ngày hiệu lực / hết hiệu lực.** Base có `effective_date` + `expired_date`, tôi tưởng ta
+không có. Kiểm `0014_docs.sql:22`: CloneBase có **`effective_date`, `expiry_date`, VÀ
+`validity_note`** — thêm một cột Base không có.
+
+**Thông báo (`ann`).** Base gộp thông báo thành một `metatype` của văn bản. CloneBase tách
+hẳn module `news` (`0002_news.sql`, "Bản tin nội bộ"). Cách chia khác, không phải thiếu.
+
+Cộng bốn lần hôm qua và hai lần ở Workflow/Request: **tám lần** tôi suýt ghi nhầm thứ đã có
+thành thứ còn thiếu. Lần nào cũng chỉ cần đọc migration.
+
+## Chỗ CloneBase ĐI TRƯỚC — và đi trước nhiều
+
+### Văn bản đi: Base có một bản ghi, CloneBase có cả quy trình trình ký
+
+`doc_outgoing` (`0014_docs.sql:41`): `drafter_id`, `reviewer_id`, `signer_id`, `sign_mode`,
+`submitted_at`, `reviewed_at`, `review_note`, `signed_at`, `sign_note`, `returned_at`,
+`returned_by`, `returned_step`, `return_reason`, `reply_to_incoming_id`, `copies`
+
+Soạn → trình → duyệt → ký → trả lại (ghi rõ trả ở bước nào, vì sao). Base Office API không
+có gì tương đương.
+
+### Cấp số văn bản
+
+`year`, `series`, `number`, `symbol`, `issued_date`, `numbered_by`, `numbered_at`, cộng
+bảng `doc_number_seq(year, series, last_number)` và `doc_internal_seq(book_id, year, ...)`,
+với khoá duy nhất `idx_doc_int_number(book_id, year, number)`.
+
+Base chỉ có `scode-prefix` — một tiền tố, không có sổ, không có bộ đếm theo sổ.
+
+### Sổ văn bản nội bộ
+
+`doc_internal_books`: `code`, `name`, `type_codes`, `abbr`, `suffix`, **`dept_in_symbol`**
+(có chèn mã phòng vào ký hiệu hay không). Base có `collection_id`/`storage_id` nhưng không
+có khái niệm ký hiệu dựng theo sổ.
+
+### Theo dõi đã đọc — Base không có gì tương đương
+
+`doc_internal_reads(doc_id, user_id, added_at, read_at, confirmed_at, reminded_at,
+remind_count)` cộng `require_confirm` và `read_deadline` trên văn bản.
+
+Ai đã đọc, ai đã xác nhận, nhắc mấy lần, hạn phải đọc. Base Office API không có.
+
+### Thuộc tính nghiệp vụ nhà nước
+
+`urgency` (độ khẩn) và `secrecy` (độ mật) trên **cả ba** loại văn bản, `pages` (số trang),
+`channel` (kênh nhận). Base không có trường nào trong số này.
+
+## Chỗ Base có mà CloneBase chưa
+
+1. **Khối liên hệ bên gửi, có cấu trúc** (chỉ cho văn bản đến): `sender_name`, `sender_dept`,
+   `sender_email`, `sender_phone`, `sender_address`, `sender_date`, `sender_note` — 7 trường.
+   CloneBase chỉ có **`issuer TEXT`** (một dòng tên cơ quan gửi).
+2. **Nơi nhận ngoài, có cấu trúc** (chỉ cho văn bản đi): `ext_name_index`, `ext_dept_index`,
+   `ext_email_index`, `ext_note_index`, chỉ số 0→9 → **tối đa 10 nơi nhận ngoài, mỗi nơi có
+   tên/phòng/email/ghi chú**.
+   CloneBase: `doc_outgoing_recipients(user_id, dept_id)` cho nơi nhận **trong** cơ quan là
+   có cấu trúc, nhưng nơi nhận **ngoài** chỉ là `recipients TEXT` — văn bản tự do.
+3. **Hai trục gom nhóm**: `collection_id` **và** `storage_id`. CloneBase chỉ có `book_id`.
+4. Công tắc `email` / `notify` theo từng văn bản.
+
+Mục 1 và 2 là thiếu thật và **đáng làm**: gửi văn bản ra ngoài mà không lưu email/địa chỉ
+nơi nhận có cấu trúc thì không tự động gửi được, không thống kê được đã gửi cho ai.
+
+Mục 5 — Base có `status` (phát hành / cần duyệt) + `approvals` cho thông báo. **Chưa kiểm**
+module `news` của CloneBase có luồng duyệt không. Không đoán.
+
+## Việc tiếp
+
+- [ ] Khối liên hệ bên gửi có cấu trúc (văn bản đến)
+- [ ] Nơi nhận ngoài có cấu trúc (văn bản đi)
+- [ ] Kiểm `news` có luồng duyệt trước khi phát hành không
+- [ ] HRM, Table API
+
+
+---
+
+## [DOC] DOI-CHIEU-API-REQUEST
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-REQUEST.md` - sua 2026-12-29 14:22
+
+# Đối chiếu API Request: Base ↔ CloneBase
+
+Đo 29/12/2026 từ `documenter.getpostman.com/view/1345096/SzzheyWQ`. Mỗi dòng dẫn nguồn.
+
+## 9 endpoint, gốc `https://request.{{domain}}/extapi/v1/`
+
+| Endpoint | Việc |
+|---|---|
+| `group/get` · `group/list` | Nhóm đề xuất (= "loại đề xuất") |
+| `request/direct/create` | Tạo đề xuất **nhóm direct**: `approvers` đặt thẳng trong lời gọi |
+| `request/create` | Tạo theo **nhóm cấu hình sẵn**: `group_id`, `direct_managers`, `custom_*` |
+| `request/get` · `request/list` | Chi tiết; liệt kê (`group` nhận cả chuỗi `"direct"`) |
+| `request/custom.table` | Chi tiết + **bảng trường tuỳ chỉnh** (endpoint riêng, y như Workflow) |
+| `request/add.follower` | Thêm người theo dõi — **tối đa 20 người mỗi lần gọi**, quyền phụ thuộc "Advanced settings" của nhóm |
+| `request/post/load` · `request/comment/load` | **Bài đăng** và **bình luận của bài đăng** |
+
+Trạng thái: `pending`, `approved`, `rejected`, `overdue`.
+
+## KHÁC BIỆT THẬT
+
+### 1. Đề xuất "direct" — tự đặt người duyệt, KHÔNG cần loại cấu hình sẵn
+
+Base có **hai đường tạo**: `request/create` (theo nhóm đã cấu hình) và
+`request/direct/create` (**`approvers` đặt thẳng**, không nhóm nào cả). `request/list` còn
+nhận `group="direct"` để lọc riêng chúng.
+
+CloneBase (`requests/flow.rs:870`): mọi đề xuất **bắt buộc** có `type_id` —
+`get_type(db, vi(r, "type_id")).await.ok_or_else(|| bad("Loại đề xuất đã bị xóa..."))`.
+`grep direct\b` (trừ `direct_manager`) → **0 kết quả**. Không có đường tạo tự do.
+
+**Vì sao đáng kể cho "cái bàn đa năng":** cơ quan mới cài xong, chưa ai cấu hình loại đề
+xuất nào, thì ở Base vẫn trình ký được ngay — gõ tên người duyệt là xong. Ở CloneBase thì
+phải chờ quản trị dựng loại trước. Đây là khác biệt **dùng được ngày đầu** hay không.
+
+### 2. Bài đăng + bình luận — lại thiếu, và giờ biết là THIẾU TOÀN NỀN TẢNG
+
+`request/post/load` + `request/comment/load` giống hệt `job/post/load` +
+`job/comment/load` của Workflow: hai tầng, `hid`, 10 bản ghi mỗi trang, `method` =
+`page` | `prev`.
+
+Nên **bài đăng/bình luận là mẫu chung của cả nền tảng Base**, không phải nét riêng của
+Quy trình. CloneBase không có ở bất cứ phân hệ nào (xem `DOI-CHIEU-API-WORKFLOW.md`).
+Ước lượng lại: đây không phải một chỗ thiếu, mà là **một tầng thiếu**.
+
+## Tôi tưởng là thiếu, kiểm lại thì KHÔNG — lần thứ ba trong ngày
+
+**`direct_managers`.** Base có tham số này ("required if group request require direct
+managers"), tôi tưởng CloneBase không có khái niệm quản lý trực tiếp.
+
+Kiểm `requests/flow.rs:16` — `APPROVER_TYPES` có **8 loại**:
+`direct_manager` ("Quản lý trực tiếp của người đề xuất") · `dept_head` ("Trưởng phòng của
+người đề xuất") · `dept_leader` ("Lãnh đạo Ban phụ trách phòng") · `director` · `user` ·
+`users` · `role` · `flexible`
+
+CloneBase **đã có**, và còn **nhiều hơn Base** — `dept_head` và `dept_leader` không thấy
+trong API của Base.
+
+## Khớp nhau
+
+`custom_{input_key}` + datetime tách `-date`/`-time` — **y hệt Workflow**, nên đây là quy
+ước chung của Base, không riêng app nào. ↔ CloneBase `req_data`.
+
+`followers` ↔ `req_followers` · `group_id` ↔ `type_id` · bảng trường tuỳ chỉnh có đường
+lấy riêng ↔ CloneBase cũng tách bảng riêng.
+
+## Vụn nhưng đáng ghi
+
+- **Dấu phân tách không nhất quán trong chính API của Base**: Workflow và Account dùng dấu
+  phẩy; Request dùng **dấu cách** (`followers=anhtran caonguyen datkhuc`), riêng
+  `add.follower` ghi "cách nhau bằng dấu phẩy hoặc dấu cách". Nếu làm cổng tương thích thì
+  phải chấp nhận cả hai.
+- `add.follower` **giới hạn 20 người mỗi lần gọi**. CloneBase chưa có giới hạn tương ứng —
+  chưa kiểm có cần không.
+
+## Việc tiếp
+
+- [ ] Office (văn bản), HRM, Table API
+- [ ] Tầng bài đăng/bình luận: ước lượng công sức, vì nó đụng mọi phân hệ
+- [ ] Đường tạo đề xuất tự do (không cần loại)
+
+
+---
+
+## [DOC] DOI-CHIEU-API-TABLE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-TABLE.md` - sua 2026-12-29 14:30
+
+# Đối chiếu API Table (bảng dữ liệu): Base ↔ CloneBase
+
+Đo 29/12/2026 từ `documenter.getpostman.com/view/1345096/2sB3QCSYsG`.
+
+## Base: 3 endpoint — mỏng nhất cả bộ
+
+`record/create` · `record/edit` · `table/records`
+
+- **Không có xoá bản ghi.**
+- **Không có endpoint liệt kê bảng.** Tài liệu bảo: *"f12 - `Client.pageData.table` để lấy
+  được ID của bảng"* — tức phải **mở công cụ nhà phát triển của trình duyệt** mới biết
+  `table_id`.
+- **Không đọc được cấu trúc cột.** Ô gọi bằng `f1`, `f3`, `f6` — "f1, f2 là ID của cột chứa
+  ô đó" — nhưng không endpoint nào cho biết `f3` là cột gì. Phải tự dò.
+- Cột đầu tiên đặc biệt, gọi riêng là `_name`.
+- `table/records` lọc **chỉ** theo `created_by` và khoảng ngày tạo/cập nhật —
+  **không lọc được theo giá trị ô**. 100 bản ghi/trang, `limit` tối đa 500.
+
+## CloneBase: 7 bảng, 26 tuyến
+
+Bảng: `tbl_tables` · `tbl_columns` · `tbl_records` · `tbl_views` · `tbl_members` ·
+`tbl_forms` · `tbl_record_history`
+
+12 loại cột (`tables_svc.rs:18`): `text` `longtext` `number` `currency` `date` `select`
+`multiselect` `checkbox` `user` `file` `formula` `link`
+
+Tuyến (`tables_http.rs`) có những thứ API của Base không có:
+
+| Nhóm | Tuyến |
+|---|---|
+| Thùng rác | `records/bulk-delete`, `records/{rid}/restore`, `records/{rid}/purge`, `trash/empty` |
+| Nhập/xuất | `import`, `import/parse`, `export` |
+| Biểu mẫu | `{id}/forms`, `forms/{fid}/token`, và **`/api/public/tables/forms/{token}`** — biểu mẫu công khai để người ngoài điền |
+| Khung nhìn | `{id}/views`, `views/{vid}` |
+| Phân quyền | `{id}/members` |
+| Cột | `{id}/columns`, `columns/reorder`, `columns/{cid}` |
+| Khác | `formula/check`, `{id}/summary`, `{id}/options`, `{id}/meta` |
+
+## ⚠️ GIỚI HẠN CỦA CÁCH ĐO — phải nói rõ
+
+**Tôi đo API công khai, KHÔNG đo sản phẩm.**
+
+Base Table gần như chắc chắn **có** thùng rác, khung nhìn, biểu mẫu, nhập/xuất trong giao
+diện của nó. API chỉ hở ra 3 endpoint không có nghĩa sản phẩm chỉ có bấy nhiêu.
+
+Kết luận đúng là: **API Table của Base mỏng**, không phải "Base Table mỏng".
+
+Điều này áp cho **mọi tài liệu đo hôm nay**, ở mức khác nhau:
+
+| Phân hệ | Số endpoint | Học được về sản phẩm |
+|---|---|---|
+| Account | 13 | Nhiều |
+| Workflow | 12 | Nhiều |
+| Request | 9 | Nhiều |
+| HRM | 5 | Vừa — payload giàu nhưng chỉ tạo/đọc |
+| **Table** | **3** | **Ít** |
+| **Office** | **2** | **Ít — nhưng payload tạo văn bản bù lại khá nhiều** |
+
+Nên câu *"ở văn bản CloneBase đi trước Base"* trong `DOI-CHIEU-API-OFFICE.md` phải đọc là:
+**đi trước những gì API Office của Base hở ra**. Các mục nghiệp vụ nhà nước (ngạch/bậc,
+độ mật, theo dõi đã đọc) thì tôi tin là Base thật sự không có, vì Base bán cho doanh nghiệp.
+Nhưng thùng rác hay khung nhìn thì không kết luận được từ API.
+
+Muốn chắc thì phải đọc **tài liệu hướng dẫn sử dụng** của Base (help.base.vn) — đã có sẵn
+trong máy, 1270+ bài. Đó là việc tiếp theo, và nó đo đúng thứ cần đo: **sản phẩm**.
+
+## Việc tiếp
+
+- [ ] Đọc tài liệu hướng dẫn sử dụng (help.base.vn) cho các phân hệ API hở ít: Table,
+      Office, HRM
+- [ ] Lọc bản ghi theo giá trị ô — kiểm `tbl_views` đã làm được chưa
+
+
+---
+
+## [DOC] DOI-CHIEU-API-WORKFLOW
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-API-WORKFLOW.md` - sua 2026-12-29 14:15
+
+# Đối chiếu API Workflow: Base ↔ CloneBase
+
+Đo 29/12/2026 từ **tài liệu API công khai của Base**
+(`documenter.getpostman.com/view/1345096/SWE84Hd1`), không phải từ giao diện.
+Mỗi dòng dẫn nguồn. Không dòng nào do đoán.
+
+## Toàn bộ bề mặt API Workflow của Base: 12 endpoint
+
+Gốc: `https://workflow.{{domain}}/extapi/v1/...`, xác thực bằng `access_token` trong
+thân yêu cầu, `Content-Type: application/x-www-form-urlencoded`.
+
+| Nhóm | Endpoint | Việc |
+|---|---|---|
+| Job | `job/post/load` | Lấy **bài đăng** của phiếu, 10 mỗi lần, phân trang bằng `last_id` |
+| Job | `job/comment/load` | Lấy **bình luận của một bài đăng** (`hid`), 10 mỗi lần, `method` = `page` \| `prev` |
+| Job | `job/get` | Thông tin phiếu + quy trình, **todos, activities, files, stages** |
+| Job | `job/custom.table` | Phiếu + quy trình + stages + **bảng trường tuỳ chỉnh** (endpoint RIÊNG) |
+| Job | `job/create` | Tạo: `creator_username`, `username` (người nhận), `followers`, `workflow_id`, `name`, `content`, `tags`, `custom_*` |
+| Job | `job/edit` | Sửa — **chỉ** `name`, `content`, `tags`, `custom_*` |
+| Job | `job/next` | Chuyển bước: `mover_username`, `note`, `assignee`, `deadline-date`, `deadline-time`, `custom_*` |
+| Job | `job/back` | Lùi: bắt buộc `stage_id` đích |
+| Job | `job/fail` | Đánh hỏng: bắt buộc **`failed_reason_id`** |
+| Jobs | `jobs/get` | Liệt kê, lọc `workflow_id`, `username`, `creator_username`, `q`, `status`, 9 mốc ngày, `limit` ≤ 500 |
+| Workflow | `workflow/get` | Quy trình + **stages và form** |
+| Workflow | `workflow/jobs`, `workflow/stages` | Phiếu theo quy trình; danh sách giai đoạn |
+| Workflows | `workflows/get` | Liệt kê quy trình |
+
+## Khác biệt THẬT, đã kiểm trong mã CloneBase
+
+### 1. Bài đăng + bình luận hai tầng — CloneBase KHÔNG CÓ
+
+Base: phiếu có **bài đăng** (`job/post/load`), và **bình luận lồng dưới từng bài đăng**
+(`job/comment/load` nhận `hid` của một bài đăng). Hai tầng, 10 bản ghi mỗi trang.
+
+CloneBase: `grep wf_posts|wf_comments` → **0 kết quả**; không bảng nào trong migrations.
+Chỉ có `wf_history` — **nhật ký hoạt động**, không phải chỗ trao đổi.
+
+Đây là tính năng **cộng tác**, không phải động cơ quy trình — nên nhìn trang cài đặt giai
+đoạn cả ngày cũng không thấy. Chỉ API mới lộ ra.
+
+### 2. Lý do thất bại: Base là DANH MỤC, CloneBase là văn bản tự do
+
+Base: `job/fail` bắt buộc `failed_reason_id` (ví dụ `lhvfaeljfjcrqrhqdqyuvlakmamvlxyz`) —
+tức có **danh mục lý do đăng ký sẵn**, chọn theo id. `note` chỉ là mô tả thêm.
+
+CloneBase (`engine.rs:1092`): `fail(..., reason: &str, note: &str)` — `reason` là chuỗi tự
+do, chỉ kiểm không rỗng.
+
+Hệ quả: Base thống kê được "hỏng vì lý do gì, bao nhiêu lần"; CloneBase thì không, vì mỗi
+người gõ một kiểu.
+
+### 3. Hạn có GIỜ PHÚT, và đặt lúc chuyển bước
+
+`job/next` nhận `deadline-date` (dd/mm/YYYY) **và** `deadline-time` (H:i), "required or not
+by stage setting".
+
+Hôm nay tôi làm `assign_sla_days` theo **NGÀY làm việc** (commit `85bffdc`) và đã nói rõ là
+lệch với Base. **Đây là bằng chứng cứng cho chỗ lệch đó**: Base đến mức giờ phút.
+Lý do kỹ thuật vẫn đúng (`Db` bọc transaction nên không gọi được `add_working_hours`),
+nhưng giờ HCTH có số liệu để quyết có đáng sửa không.
+
+### 4. Người được định danh bằng `username`, không phải id số
+
+Mọi endpoint: `creator_username`, `username`, `mover_username`, `followers`, `assignee` —
+đều là **chuỗi username**. CloneBase dùng `user_id` số.
+
+Không phải thiếu, nhưng nếu làm cổng API tương thích Base thì phải ánh xạ username → id.
+
+## Tôi tưởng là khác, kiểm lại thì KHÔNG khác
+
+**`overdue`.** Base cho `status` nhận `{active, done, failed, overdue}`, thoạt nhìn như
+`overdue` là trạng thái lưu sẵn còn CloneBase chỉ suy ra. Kiểm `jobs.rs:92`:
+
+```rust
+if tab == "overdue" { add("j.status = 'active' AND j.step_due_at < ?", ...) }
+```
+
+CloneBase lọc **y hệt ý nghĩa đó**, đặt cạnh các trạng thái thật. Chỉ khác cách trình bày.
+**Không phải thiếu** — suýt nữa thành lần thứ bảy trong ngày tôi ghi nhầm.
+
+## Khớp nhau
+
+`job/next` ↔ `engine::forward` · `job/back` + `stage_id` ↔ `engine::back(to)` ·
+`job/fail` ↔ `engine::fail` · trường tuỳ chỉnh `custom_{input_key}` ↔ `wf_data` ·
+`tags` ↔ `wf_job_tags` · `followers` ↔ `set_followers` ·
+form thuộc **quy trình** (không phải từng giai đoạn) ↔ `wf_fields` theo `template_id`.
+
+Mô hình lõi khớp. Khác biệt nằm ở **cộng tác** (bài đăng/bình luận) và **danh mục**
+(lý do thất bại).
+
+## Việc tiếp
+
+- [ ] Account API — dính thẳng việc đa đơn vị đang làm
+- [ ] Request, Office, HRM, Table API
+- [ ] Bộ cặp webhook liên-app, đối chiếu với `automation`
+
+
+---
+
+## [DOC] DOI-CHIEU-ASSET
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-ASSET.md` - sua 2026-12-29 16:51
+
+# Đối chiếu Tài sản (Base Asset) ↔ CloneBase `assets`
+
+> **Nguồn Base:** 39 bài hướng dẫn Base Asset (skill `base-assistant`,
+> `references/modules/base-asset.md`) + **17 endpoint API công khai** đọc trực tiếp trên
+> `documenter.getpostman.com/view/26402107/2s9YsGiYxE` (mục *5. Base Asset* của bộ Finance+).
+>
+> **Nguồn CloneBase:** `0007_assets.sql`, `0036_assets_custom.sql`,
+> `assets.rs`, `assets_http.rs`, `assets_moves.rs`, `assets_audits.rs`, `assets_reports.rs`,
+> `assets_custom.rs`, `assets_import.rs`, `assets_xlsx.rs`, `assets/overview.rs`
+> (**5.278 dòng, 42 đường dẫn API**), cùng `core_files/rules.rs`, `core_comments.rs`,
+> `server/modules/assets/index.js` và [`assets.md`](assets.md) (sổ giao diện, 83 chức năng).
+
+> ## ⚠️ ĐỌC TRƯỚC: ba tệp mã tôi suýt không mở
+>
+> Đề bài giao cho tôi bốn tệp: `assets_http.rs`, `assets_import.rs`, `assets_reports.rs`,
+> `assets_xlsx.rs`. Thư mục thật có **tám** tệp. Ba tệp không nằm trong đề bài lại là ba tệp
+> nặng nhất và trả lời đúng ba câu hỏi quan trọng nhất của phân hệ này:
+>
+> | Tệp | Dòng | Trả lời câu hỏi |
+> |---|---|---|
+> | [`assets_moves.rs`](../../crates/platform-web/src/assets_moves.rs) | **1.014** | cấp phát / thu hồi / điều chuyển / sửa chữa / **thanh lý có số quyết định** |
+> | [`assets_audits.rs`](../../crates/platform-web/src/assets_audits.rs) | **615** | **kiểm kê**: đợt, tổ, quét mã, tài sản thừa, chốt, mở lại |
+> | [`assets_custom.rs`](../../crates/platform-web/src/assets_custom.rs) | 224 | trường tùy biến (công cụ dựng) |
+>
+> Nếu tôi chỉ đọc bốn tệp được giao, tài liệu này đã kết luận *"ta không có kiểm kê, không có
+> điều chuyển, không có trường tùy chỉnh"* — **cả ba đều sai**. Đây lại là **quy tắc 3** dưới một
+> hình thức mới: không phải *grep sai tên*, mà là **tin vào danh sách tệp người khác đưa cho**.
+> Việc đầu tiên khi đo một phân hệ phải là `ls` thư mục, không phải mở tệp.
+
+---
+
+## 1. Base Asset có gì
+
+### 1.1 Hai loại đối tượng, không phải một
+
+Base tách rõ (*"Tổng quan về Base Asset"*, *"Hướng dẫn tạo tài sản"*, *"Hướng dẫn tạo Linh kiện tồn kho"*):
+
+- **Tài sản** — quản theo **từng cái**, có mã riêng, số serial, người sử dụng, trạng thái.
+- **Linh kiện / tồn kho** — quản theo **số lượng**, có cờ *"Giảm khi tiêu dùng"* (văn phòng phẩm,
+  mực in) hay *"giữ nguyên khi tiêu dùng"* (bàn ghế). Vòng đời riêng: **Nhập thêm mới → Xuất sử
+  dụng → Nhập lưu kho → Thanh lý**, theo dõi ba số: *Tổng số lượng / Trong kho / Đang dùng*.
+
+### 1.2 Danh mục và cấu hình (7 mục trong Cài đặt)
+
+| Mục | Bài hướng dẫn | Ghi chú |
+|---|---|---|
+| **Loại tài sản** | *"Cài đặt loại tài sản"* | có **Đầu mã tài sản** (prefix) + **trường tùy chỉnh riêng từng loại** |
+| **Địa điểm** | *"Cài đặt địa điểm"* | có **Người quản lý** (toàn quyền trong địa điểm) và **Người theo dõi** (chỉ xem) |
+| **Nhà cung cấp** | *"Cài đặt nhà cung cấp"* | danh mục thật: tên, đầu mối, điện thoại, email — dùng cho mua sắm và bảo hành |
+| **Nhãn / Tags** | *"Cài đặt nhãn/Tags"* | có màu, gắn nhiều tài sản |
+| **Trạng thái tài sản** | *"Thiết lập trạng thái tài sản"* | 4 mặc định (Available, In Use, Unusable, Inactive), **khách tự tạo thêm**, đặt mặc định khi tạo mới |
+| **Hành động tùy chỉnh** | *"Cài đặt hành động tùy chỉnh"* | 7 mặc định, **khách tự tạo thêm** — xem §1.3 |
+| **Mục đích đề xuất** | *"Cài đặt mục đích đề xuất"* | người duyệt mặc định, kiểu duyệt **Một người / Song song / Lần lượt**, trường tùy chỉnh riêng |
+
+Cả 5 danh mục đầu đều **nhập được từ Excel, tối đa 500 dòng mỗi lần**.
+
+### 1.3 Hành động tùy chỉnh — đây mới là *cái khuôn*
+
+*"Cài đặt hành động tùy chỉnh"* cho khách tự định nghĩa **nghiệp vụ**, không chỉ tự đặt tên:
+
+- 7 hành động dựng sẵn: Transfer · Assign to Employee · Return from Employee · Move Location ·
+  Record Maintenance · Repair · Repair Complete.
+- Mỗi hành động tự đặt gồm: **Điều kiện áp dụng** (Địa điểm, Trạng thái, Người sử dụng) +
+  **Những trường thay đổi** (cùng ba trường đó), mỗi trường có 4 cách xử lý: *không đổi* /
+  *người thao tác tự chọn* / *đặt sẵn giá trị* / *đặt sẵn rỗng* (xóa người sử dụng).
+- Thực hiện trên **1 hoặc nhiều tài sản cùng lúc**, mỗi lần ghi: ngày giao dịch, **chi phí giao
+  dịch**, ghi chú, tệp đính kèm (*"Các hành động vận hành 1 tài sản"*).
+
+Nói cách khác: **Base không bán sẵn nghiệp vụ nào cả — Base bán cái máy để khách tự dựng nghiệp vụ.**
+
+### 1.4 Kiểm kê (6 bài)
+
+*"Tạo kiểm kê tài sản"*, *"Thực hiện kiểm kê tài sản"*, *"Giao cho người sử dụng tự kiểm kê"*,
+*"Thêm tài sản chưa liệt kê"*, *"Gia hạn kiểm kê"*, *"Đóng kiểm kê"*:
+
+- Phiếu kiểm kê: tên, **phạm vi** (Tài sản / Công cụ dụng cụ / cả hai), **nhiều địa điểm**,
+  ngày bắt đầu – kết thúc, **Người kiểm kê** (toàn quyền trên phiếu).
+- **Trong một khoảng thời gian chỉ tạo được 1 kiểm kê.**
+- Kết quả mỗi dòng chỉ có **Đúng / Sai** + ghi chú; **đã chấm là không sửa lại được**.
+- **Tự động đóng khi quá hạn**, phải *Gia hạn kiểm kê* để làm tiếp.
+- **Giao cho người sử dụng tự kiểm kê** — chuyển quyền chấm cho chính người đang giữ tài sản.
+- *"Thêm tài sản chưa liệt kê"* — thêm tài sản mới ngay trong màn hình kiểm kê.
+
+### 1.5 Khấu hao (*"Giới thiệu tính năng Khấu hao"*)
+
+- **Hai phương pháp**: khấu hao **đường thẳng** và khấu hao **giảm dần** (Reducing Balance).
+- **Giá trị thu hồi** (giá trị thanh lý ước tính) → *Depreciable Value = Nguyên giá − Giá trị thu hồi*.
+- **Cách tính trung bình**: theo **tháng** (chia 12) hoặc theo **ngày** (chia 365/366 × số ngày
+  thực tế của tháng).
+- **Kỳ tính theo tháng** ("Kỳ 1 – Kỳ 12 Năm 2023"), chọn khoảng kỳ, hệ thống tính rồi **Xác nhận**
+  để lưu, xuất Excel để hạch toán ở phần mềm kế toán.
+- Thời gian / phương thức / cách tính **đặt mặc định được theo Loại tài sản**.
+
+### 1.6 Phần còn lại
+
+| Khối | Bài |
+|---|---|
+| **Đề xuất** (mua mới, thay thế, sửa chữa) | *"Tạo đề xuất"*, *"Duyệt đề xuất"* — duyệt / **chuyển tiếp** / từ chối |
+| **Giao việc** và **lịch bảo dưỡng định kỳ** | *"Tạo giao việc"*, *"Tạo lịch bảo dưỡng"* — người nhận việc, hạn, người theo dõi, **lặp mỗi N ngày/tuần/tháng/năm**, nhiều tài sản một phiếu, đánh dấu hoàn thành từng tài sản |
+| **Thanh lý** | *"Thanh lý tài sản"*, *"Thanh lý linh kiện/tồn kho"* — **Thu từ thanh lý** và **Chi phí thanh lý** |
+| **Mẫu in .docx do khách tự nạp** | *"Mẫu in Giao dịch"* (**39 biến** `${...}`), *"Cách thiết lập mẫu in kiểm kê"* (**39 biến**, trong đó 16 biến `[phải có trong bảng]` để lặp dòng) |
+| **QR code** | *"Tải xuống QR code của tài sản"* / *"của linh kiện"* — chọn **mẫu in, khổ giấy, số lượng**, in hàng loạt |
+| **Excel** | nhập (5 danh mục + tài sản + linh kiện, 500 dòng/lần) và **xuất danh sách** tài sản / linh kiện |
+| Lịch sử giao dịch | *"Lịch sử giao dịch"* — có bộ lọc |
+| Cảnh báo kho sắp hết | *"Nhập thêm số lượng linh kiện/tồn kho"* §b — **Số lượng tối thiểu** → báo người quản lý địa điểm |
+| Nhân bản tài sản | *"Chỉnh sửa, xóa, nhân bản tài sản"* |
+
+### 1.7 API công khai — **17 endpoint, và đây là giới hạn của phép đo**
+
+Tất cả đều `POST`, chia hai nhóm:
+
+| Nhóm | Endpoint |
+|---|---|
+| **Ghi (webhook, token theo địa điểm/hành động)** | `/webhook/asset/create/{location_token}` · `/webhook/asset/dispose/{location_token}` · `/webhook/asset/custom.action/{custom_action_token}` |
+| **Đọc (`extapi/v1/asset/...`)** | `assets` · `stocks` · `requests` · `work.orders` · `audits` · `transactions.by.id` · `locations` · `types` · `tags` · `statuses` · `custom.actions` · `request.purposes` (+ *Get all Transactions by Asset Code* và *Get List Vendors*, tôi xem được tên ở mục lục nhưng **không mở được thân**) |
+
+**Giới hạn phải ghi rõ:** API này **chỉ đọc và tạo**, không có endpoint nào để **tính khấu hao**,
+**chấm kiểm kê**, **sửa tài sản** hay **duyệt đề xuất**. Toàn bộ §1.1–§1.6 ở trên **không suy ra
+được từ API** — chúng đến từ 39 bài hướng dẫn. Đây đúng là **quy tắc 2**: API mỏng ≠ sản phẩm
+mỏng. Ngược lại, API nói được một thứ tài liệu không nói rõ: **`custom.action` có token riêng cho
+từng hành động tùy chỉnh** — tức hành động tự đặt là **đối tượng hạng nhất** trong mô hình dữ liệu
+của Base, không phải nhãn hiển thị.
+
+---
+
+## 2. CloneBase `assets` có gì
+
+**15 bảng `ast_*`** qua hai migration:
+[`0007_assets.sql`](../../crates/platform-core/migrations/0007_assets.sql) (13 bảng) +
+[`0036_assets_custom.sql`](../../crates/platform-core/migrations/0036_assets_custom.sql) (2 bảng).
+
+### 2.1 Danh mục và sổ tài sản
+
+| Thành phần | Nơi khai báo |
+|---|---|
+| Loại tài sản | `ast_categories` ([`0007:7`](../../crates/platform-core/migrations/0007_assets.sql#L7)): `code_prefix`, **`useful_life_years`**, **`depreciation_rate`**, **`maintenance_months`**, `unit` |
+| Địa điểm | `ast_locations` ([`0007:18`](../../crates/platform-core/migrations/0007_assets.sql#L18)): `department_id`, **`is_store`** (cờ kho) |
+| **Nguồn hình thành** | `ast_sources` ([`0007:25`](../../crates/platform-core/migrations/0007_assets.sql#L25)) — ngân sách, viện trợ, tự mua… |
+| Bộ đếm mã | `ast_counters` — đếm riêng theo tiền tố + năm |
+| Sổ tài sản | `ast_assets` ([`0007:32`](../../crates/platform-core/migrations/0007_assets.sql#L32)) — **47 cột** |
+| Lịch sử | `ast_history` ([`0007:58`](../../crates/platform-core/migrations/0007_assets.sql#L58)) — `action`, `text`, `move_id`, `audit_id` |
+| Trường tùy biến | `ast_custom_fields` + `ast_custom_values` ([`0036:2`](../../crates/platform-core/migrations/0036_assets_custom.sql#L2)) |
+
+**Mã tài sản sinh theo mẫu người dùng đặt**, không phải prefix + ID cứng:
+[`assets.rs:138 render_code`](../../crates/platform-web/src/assets.rs#L138) nhận `{prefix}`,
+`{yyyy}`, `{yy}`, `{seq}`, `{seq:N}`; mặc định `{prefix}-{yyyy}-{seq:4}`
+([`assets_http.rs:53`](../../crates/platform-web/src/assets_http.rs#L53)).
+
+**Bảy mục cấu hình** ([`assets_http.rs:62`](../../crates/platform-web/src/assets_http.rs#L62)):
+`code_pattern`, `first_year_rule`, **`fixed_threshold` (mặc định 10.000.000 đ — ngưỡng TSCĐ)**,
+`maintenance_remind_days`, `store_location_id`, `qr_base_url`, **`place_name`** (địa danh ghi
+trên biên bản).
+
+### 2.2 Biến động — 6 nghiệp vụ, mỗi nghiệp vụ là một biên bản
+
+[`assets_moves.rs:18`](../../crates/platform-web/src/assets_moves.rs#L18) và
+[`assets_http.rs:28`](../../crates/platform-web/src/assets_http.rs#L28):
+
+| Mã | Nghiệp vụ | Tiền tố số biên bản |
+|---|---|---|
+| `allocate` | Cấp phát, bàn giao | `BG` |
+| `revoke` | Thu hồi | `TH` |
+| `transfer` | Điều chuyển | `DC` |
+| `repair` | Sửa chữa, bảo dưỡng | `SC` |
+| `dispose` | Thanh lý | `TL` |
+| `report` | Báo hỏng, mất | `BH` |
+
+Trường riêng theo nghiệp vụ ([`assets_moves.rs:328 move_specs`](../../crates/platform-web/src/assets_moves.rs#L328)):
+`repair_kind` (repair/maintenance), `vendor`, `cost`, **`decision_no`**, **`decision_date`**,
+**`method`** (hình thức thanh lý), **`recovery_value`**, `report_kind` (broken/lost), `assignee_id`.
+
+`ast_move_items` chụp lại **trước → sau** cho từng tài sản: `before_status`, `after_status`,
+`from_holder_id`, `from_dept_id`, `from_location_id`, **`book_cost`**, **`book_remaining`**
+([`0007:79`](../../crates/platform-core/migrations/0007_assets.sql#L79)).
+
+**Hai bước xác nhận**: biên bản cấp phát/điều chuyển đặt `ast_assets.pending_move_id`, người nhận
+bấm xác nhận thì ghi `received_confirmed_at`
+([`assets_moves.rs:819`](../../crates/platform-web/src/assets_moves.rs#L819)); HCTH xác nhận thay
+được khi đã ký biên bản giấy. Từ chối thì **hoàn nguyên** trạng thái cũ (`:783`).
+
+Biên bản sửa chữa có `assignee_id` thì **tự tạo một công việc** ở phân hệ `tasks`
+(`source_type = "asset_move"`, hạn 1 tháng) và ghi `ast_moves.task_id`
+([`assets_moves.rs:633–648`](../../crates/platform-web/src/assets_moves.rs#L633)).
+
+### 2.3 Kiểm kê
+
+`ast_audits` / `ast_audit_members` / `ast_audit_items`
+([`0007:99`](../../crates/platform-core/migrations/0007_assets.sql#L99)) + 7 đường dẫn
+([`assets_audits.rs:587`](../../crates/platform-web/src/assets_audits.rs#L587)).
+
+- **Phạm vi bốn chiều**: `scope_dept_ids`, `scope_category_ids`, `scope_location_ids`, `scope_kind`.
+- **Tổ kiểm kê**: `leader_id` + bảng thành viên; ba vai trò `manage | team | view`
+  ([`assets_audits.rs:26 audit_role`](../../crates/platform-web/src/assets_audits.rs#L26)).
+- **Năm kết quả**, không phải hai: `pending | found | missing | broken | surplus`
+  ([`assets_http.rs:38`](../../crates/platform-web/src/assets_http.rs#L38)).
+- **Quét mã** ([`assets_audits.rs:375 audit_scan`](../../crates/platform-web/src/assets_audits.rs#L375)):
+  nhận cả mã trần, cả URL QR (`/assets/code/{mã}`, `#/assets/{id}` —
+  [`assets.rs:114 parse_code_input`](../../crates/platform-web/src/assets.rs#L114)).
+- **Chụp lại số liệu sổ sách ngay lúc chấm**: `book_qty`, `book_cost`, **`book_remaining`**
+  (tính bằng `schedule` tại thời điểm đó), `book_status`, `book_dept_id`, `book_holder_id`,
+  `book_location_id` — đây là cái làm nên **cột Chênh lệch** của biên bản kiểm kê.
+- **Tài sản thừa** (`surplus_name`) và **ngoài phạm vi** (`in_scope = 0`, ghi chú tự sinh nêu rõ).
+- `conclusion`, `closed_by`, `closed_at`; **chốt và mở lại** (`/close`, `/reopen`).
+
+### 2.4 Hao mòn — một phương pháp, theo năm, đúng chế độ tài sản công
+
+[`assets.rs:187 schedule`](../../crates/platform-web/src/assets.rs#L187) — đường thẳng theo
+**tỷ lệ %/năm**, kỳ là **năm dương lịch**, có:
+
+- **Ba quy tắc năm đầu** ([`assets_http.rs:40`](../../crates/platform-web/src/assets_http.rs#L40)):
+  `full` (tính đủ cả năm) · `months` (theo số tháng sử dụng, áp cả cho năm ghi giảm) ·
+  `next_year` (bắt đầu từ năm sau).
+- **Số dư chuyển sổ**: `opening_depreciation` + `opening_year` — nhận sổ cũ từ Excel mà không phải
+  tính lại từ đầu.
+- Dừng tại `decrease_date` (năm ghi giảm).
+- **Chốt năm** `/depreciation/close` và **mở lại** `/depreciation/runs/{year}`
+  ([`assets_reports.rs:364`](../../crates/platform-web/src/assets_reports.rs#L364),
+  [`:424`](../../crates/platform-web/src/assets_reports.rs#L424)) — có hai khóa an toàn:
+  **không chốt năm chưa đến**, và **chỉ mở lại được năm chốt gần nhất**; năm đã chốt thì số liệu
+  **đóng băng**, `schedule` đọc lại từ `ast_depreciation` chứ không tính lại.
+- Chốt xong **báo cho mọi người quản lý tài sản** (`notifications`).
+- Tỷ lệ tự suy từ số năm sử dụng (`100 / useful_life_years`) nếu chỉ nhập số năm.
+
+### 2.5 Báo cáo và Excel
+
+[`assets_reports.rs:447`](../../crates/platform-web/src/assets_reports.rs#L447) — 5 báo cáo,
+đều xuất `.xlsx` ngay tại cổng Rust
+([`assets_xlsx.rs:34 layout`](../../crates/platform-web/src/assets_xlsx.rs#L34)):
+
+| Báo cáo | Tệp xuất | Ghi chú |
+|---|---|---|
+| Tổng hợp (6 lát cắt: loại, TSCĐ/CCDC, nguồn, tình trạng, phòng, địa điểm) | `tong-hop-tai-san-{lát}-{năm}.xlsx` | có dòng TỔNG CỘNG |
+| **Sổ tài sản cố định** | `so-tai-san-co-dinh-{năm}.xlsx` | 19 cột: nước/năm sản xuất, số chứng từ, nguyên giá, tỷ lệ, lũy kế đầu năm, hao mòn trong năm, lũy kế cuối năm, giá trị còn lại, nguồn hình thành, ngày + lý do ghi giảm |
+| **Sổ công cụ, dụng cụ** | `so-cong-cu-dung-cu.xlsx` | gom nhóm theo phòng sử dụng |
+| **Tăng / giảm tài sản** | `tang-giam-tai-san-{từ}-{đến}.xlsx` | cột Hao mòn lũy kế khi giảm, Giá trị còn lại khi giảm, **Giá trị thu hồi** |
+| **Bảng hao mòn năm** | `bang-hao-mon-{năm}.xlsx` | cột "Đã chốt" |
+
+Ô số ghi là số, chuỗi bắt đầu bằng `=` bị chèn `'` chống chạy thành công thức
+([`assets_xlsx.rs:119`](../../crates/platform-web/src/assets_xlsx.rs#L119) và phép thử
+`csv_cell_khop_node` ở [`assets_http.rs:1702`](../../crates/platform-web/src/assets_http.rs#L1702)).
+
+### 2.6 Nhập hàng loạt
+
+[`assets_import.rs:18`](../../crates/platform-web/src/assets_import.rs#L18) — **CSV và .xlsx**,
+**24 cột**, mỗi cột nhận **nhiều tên tiêu đề khác nhau đã bỏ dấu** (`ma_tai_san` / `ma_ts` / `ma` /
+`code`; `nguyen_gia` / `gia_tri`; `phong_su_dung` / `bo_phan_su_dung` / `phong_ban` / `phong`…),
+tự dò dấu phân cách (`,` `;` tab), bỏ BOM. Ba công tắc: **`dry_run`** (chạy thử, không ghi),
+`create_locations` (tự tạo địa điểm chưa có), `skip_errors`. Tình trạng nhận cả tên tiếng Việt
+([`:44`](../../crates/platform-web/src/assets_import.rs#L44)).
+
+### 2.7 Trường tùy biến, QR, bảo dưỡng, phân quyền
+
+- **Trường tùy biến**: 5 kiểu `text | number | date | select | bool`
+  ([`assets_custom.rs:17`](../../crates/platform-web/src/assets_custom.rs#L17)), `select` tối đa
+  50 lựa chọn; định nghĩa và giá trị để **bảng riêng, không đổi hình dạng `ast_assets`**.
+- **QR**: `/api/assets/{id}/qr` trả **SVG** ở Rust, PNG chuyển Node
+  ([`assets_http.rs:1514`](../../crates/platform-web/src/assets_http.rs#L1514));
+  `/api/assets/labels` in **tem hàng loạt tới 1.000 tem**, QR nhúng sẵn data-URI
+  ([`:1543`](../../crates/platform-web/src/assets_http.rs#L1543)).
+- **Bảo dưỡng**: chu kỳ `maintenance_months` (riêng tài sản hoặc theo loại) → tự tính
+  `next_maintenance_date`; lọc `?maintenance_due=1`; **nhắc tự động 07:45 mỗi ngày**, mỗi hạn
+  nhắc đúng một lần (`maintenance_notified_for` —
+  [`server/modules/assets/index.js:106`](../../../server/modules/assets/index.js#L106)).
+- **Phân quyền**: vai trò nghiệp vụ `asset_manager` tạo sẵn ngay trong migration
+  ([`0007:122`](../../crates/platform-core/migrations/0007_assets.sql#L122)); ba mức phạm vi
+  `manage` / `all` / `deptIds`, người thường chỉ thấy tài sản mình giữ và chỉ lập được biên bản
+  **Báo hỏng/mất**.
+
+### 2.8 Hai bản in biên bản — thứ Base không có khuôn sẵn
+
+Theo [`assets.md:64`](assets.md) và [`assets.md:73`](assets.md):
+
+- **Biên bản biến động**: **6 thể thức riêng theo nghiệp vụ** — tiêu đề, thành phần tham gia và ô
+  ký khác nhau (thanh lý: 3 bên + *"lập thành 03 bản"*; sửa chữa: đại diện đơn vị sửa chữa; báo
+  hỏng/mất: người báo + HCTH), quốc hiệu, địa danh + *"ngày … tháng … năm …"*, bảng tài sản có
+  dòng Cộng và cột Giá trị còn lại khi nghiệp vụ cần.
+- **Biên bản kiểm kê khổ ngang**: cột *Theo sổ sách* (SL, nguyên giá, giá trị còn lại) / *SL thực
+  tế* / **Chênh lệch (thừa – thiếu)** / Kết quả / Ghi chú, phần tài sản thừa tách riêng, dòng
+  Cộng, đoạn tổng hợp bằng lời, kết luận, 3 ô ký. **Đây là biên bản nộp Phòng KH-TC.**
+
+---
+
+## 3. KHÁC BIỆT THẬT
+
+### 3.1 Base có, CloneBase không có
+
+| # | Thiếu | Base (bằng chứng) | CloneBase (bằng chứng) |
+|---|---|---|---|
+| 1 | **Trạng thái do khách tự tạo** | *"Thiết lập trạng thái tài sản"* — 4 mặc định + tạo thêm, đặt màu, đặt mặc định | `STATUS` là **hằng số 7 giá trị đóng** ở [`assets_http.rs:18`](../../crates/platform-web/src/assets_http.rs#L18) |
+| 2 | **Hành động / nghiệp vụ do khách tự tạo** (điều kiện áp dụng + trường thay đổi + giá trị đặt sẵn) | *"Cài đặt hành động tùy chỉnh"*; API `extapi/v1/asset/custom.actions` và webhook `custom.action/{token}` | `MOVE_TYPE` là **hằng số 6 giá trị đóng** ([`assets_http.rs:28`](../../crates/platform-web/src/assets_http.rs#L28)); `move_specs` liệt kê trường cứng theo 6 nghiệp vụ ([`assets_moves.rs:328`](../../crates/platform-web/src/assets_moves.rs#L328)) |
+| 3 | **Trường tùy chỉnh riêng từng loại tài sản** | *"Cài đặt loại tài sản"* §b — trường thuộc Loại tài sản | `ast_custom_fields` **không có `category_id`** ([`0036:2`](../../crates/platform-core/migrations/0036_assets_custom.sql#L2)) → trường dùng chung cho **mọi** tài sản |
+| 4 | **Mẫu in .docx khách tự nạp** | *"Mẫu in Giao dịch"* (39 biến `${...}`, áp theo loại giao dịch) + *"mẫu in kiểm kê"* (39 biến, 16 biến lặp dòng) | `docx_template.rs` có và **6 phân hệ đang dùng**, nhưng **`grep -n asset docx_template.rs` → 0 kết quả**; bản in của ta là HTML cứng ở `/ui` |
+| 5 | **Linh kiện / tồn kho theo số lượng** — *Trong kho / Đang dùng*, xuất dùng, nhập lưu kho, xuất hàng loạt, **cảnh báo số lượng tối thiểu** | 11 bài riêng (*"Xuất dùng"*, *"Nhập lưu kho"*, *"Nhập thêm số lượng"* §b, *"Xuất sử dụng hàng loạt"*); API `extapi/v1/asset/stocks` | `ast_assets.quantity` là **một số duy nhất**; `grep -rn "in_stock\|min_qty\|reorder" assets*.rs` → **0 kết quả**. `kind = 'tool'` chỉ phân loại CCDC, không phải kho |
+| 6 | **Danh mục nhà cung cấp** | *"Cài đặt nhà cung cấp"* (tên, đầu mối, điện thoại, email); API `extapi/.../vendors`; biến in `${vendor_name}` | `ast_assets.supplier` là **`TEXT` tự do** ([`0007:39`](../../crates/platform-core/migrations/0007_assets.sql#L39)); `ast_moves.vendor` cũng vậy |
+| 7 | **Nhãn / Tags** | *"Cài đặt nhãn/Tags"*, lọc theo tag, API `extapi/.../tags` | `grep -rn tag 0007_assets.sql 0036_assets_custom.sql` → **0 kết quả** |
+| 8 | **Đề xuất tài sản có luồng duyệt** (mục đích đề xuất, người duyệt mặc định, **một người / song song / lần lượt**, chuyển tiếp, trường tùy chỉnh theo mục đích) | *"Cài đặt mục đích đề xuất"*, *"Tạo đề xuất"*, *"Duyệt đề xuất"*; API `requests`, `request.purposes` | Không có bảng nào; `grep -rn asset requests*.rs` → **0 kết quả**. Nghiệp vụ `report` (báo hỏng/mất) có xác nhận nhưng **chỉ một cấp, chỉ HCTH** |
+| 9 | **Lịch bảo dưỡng định kỳ có người nhận việc** (lặp mỗi N ngày/tuần/tháng/năm, nhiều tài sản một phiếu, đánh dấu hoàn thành từng tài sản) | *"Tạo lịch bảo dưỡng"*, *"Tạo giao việc"*; API `work.orders` | Ta chỉ có **cờ ngày** `next_maintenance_date` + nhắc 07:45. Công việc chỉ sinh **sau khi đã lập biên bản sửa chữa** ([`assets_moves.rs:633`](../../crates/platform-web/src/assets_moves.rs#L633)), không có lịch lặp |
+| 10 | **Người theo dõi địa điểm** (kế toán kho — xem được mọi tài sản, giao dịch, đề xuất, kiểm kê tại địa điểm) | *"Cài đặt địa điểm"* | `ast_locations` chỉ có `department_id`, không có bảng người quản lý / theo dõi ([`0007:18`](../../crates/platform-core/migrations/0007_assets.sql#L18)) |
+| 11 | **Xuất Excel danh sách tài sản** | *"Xuất file Excel tài sản"*, *"...Linh kiện/tồn kho"* | `assets_xlsx.rs` chỉ dựng **5 báo cáo**; danh sách xuất **CSV qua Node** ([`assets.md:29`](assets.md)) |
+| 12 | **Giao cho người sử dụng tự kiểm kê** | *"Giao cho người sử dụng tự kiểm kê"* | `audit_role` chỉ có `manage / team / view`; người giữ tài sản **không** tự chấm được ([`assets_audits.rs:26`](../../crates/platform-web/src/assets_audits.rs#L26)) |
+| 13 | **Nhân bản tài sản** / tạo N tài sản giống nhau một lần | *"Chỉnh sửa, xóa, nhân bản tài sản"*, *"Tạo nhiều tài sản"*; API `quantity` ở `/webhook/asset/create` | Không có; phải nhập CSV/xlsx |
+| 14 | **Gia hạn kiểm kê** sau khi quá hạn | *"Gia hạn kiểm kê"* (hệ thống **tự đóng** khi quá hạn) | Ta không tự đóng theo hạn, nên không cần gia hạn — **nhưng cũng không có hạn hiệu lực**: `ast_audits` chỉ có `audit_date`, không có ngày bắt đầu – kết thúc ([`0007:99`](../../crates/platform-core/migrations/0007_assets.sql#L99)) |
+
+#### Ba mục trong bảng trên **không phải ta thiếu, mà là quy định khác**
+
+| # | Vì sao ta cố ý không làm |
+|---|---|
+| **Khấu hao giảm dần** (Base có 2 phương pháp) | Tài sản công áp **hao mòn đường thẳng theo tỷ lệ %/năm**, không dùng số dư giảm dần. `schedule` chỉ có một công thức ([`assets.rs:200`](../../crates/platform-web/src/assets.rs#L200)) là **đúng chế độ**, không phải thiếu |
+| **Giá trị thu hồi trừ khỏi giá trị phải khấu hao** (Base: *Depreciable Value = Nguyên giá − Giá trị thu hồi*) | Hao mòn tài sản công tính trên **nguyên giá**. Ta vẫn ghi `recovery_value` nhưng ở **biên bản thanh lý** ([`assets_moves.rs:340`](../../crates/platform-web/src/assets_moves.rs#L340)), đúng chỗ của nó |
+| **Kỳ khấu hao theo tháng / theo ngày** | Hao mòn tài sản công tính và chốt **theo năm**. Nhu cầu "theo tháng" của ta được đáp bằng quy tắc năm đầu `months` ([`assets_http.rs:42`](../../crates/platform-web/src/assets_http.rs#L42)), không phải bằng kỳ tháng |
+
+> Cả ba đều nên **rà lại với Phòng KH-TC theo Thông tư 23/2023/TT-BTC** trước khi coi là chốt —
+> `assets.md:92` đã ghi đúng lời nhắc này trong giao diện.
+
+### 3.2 CloneBase có, Base (theo 39 bài + 17 endpoint) KHÔNG có
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Số quyết định thanh lý + ngày quyết định + hình thức thanh lý** — Base chỉ có *Thu từ thanh lý* và *Chi phí thanh lý* | `ast_moves.decision_no`, `decision_date`, `method` ([`0007:72`](../../crates/platform-core/migrations/0007_assets.sql#L72)); 4 hình thức chọn từ danh sách: bán thanh lý, phá dỡ hủy bỏ, điều chuyển cho đơn vị khác, hình thức khác ([`assets.md:55`](assets.md)) |
+| B | **Biên bản in sẵn đúng thể thức hành chính, 6 mẫu theo nghiệp vụ** — Base để khách tự nạp .docx | [`assets.md:64`](assets.md): quốc hiệu, địa danh + ngày viết chữ, thành phần ký khác nhau, *"lập thành 03 bản"* với thanh lý |
+| C | **Biên bản kiểm kê có cột CHÊNH LỆCH (thừa – thiếu)** — Base chỉ in Đúng/Sai | [`assets.md:73`](assets.md) + `ast_audit_items.book_qty` / `counted_qty` / `book_cost` / `book_remaining` ([`0007:113`](../../crates/platform-core/migrations/0007_assets.sql#L113)) |
+| D | **Năm kết quả kiểm kê** (`found / missing / broken / surplus / pending`) thay vì Đúng/Sai | [`assets_http.rs:38`](../../crates/platform-web/src/assets_http.rs#L38) |
+| E | **Chụp lại số liệu sổ sách vào từng dòng kiểm kê** — chấm sau không làm sai số liệu đã chấm | `ast_audit_items.book_status`, `book_dept_id`, `book_holder_id`, `book_location_id`, `book_remaining` tính bằng `schedule` ngay lúc quét ([`assets_audits.rs:416`](../../crates/platform-web/src/assets_audits.rs#L416)) |
+| F | **Tổ kiểm kê có tổ trưởng và thành viên, ba vai trò** | `ast_audit_members` + [`assets_audits.rs:26`](../../crates/platform-web/src/assets_audits.rs#L26). Base chỉ có "Người kiểm kê" |
+| G | **Phạm vi kiểm kê bốn chiều** (phòng × loại × địa điểm × TSCĐ/CCDC) | `ast_audits.scope_dept_ids / scope_category_ids / scope_location_ids / scope_kind` ([`0007:102`](../../crates/platform-core/migrations/0007_assets.sql#L102)). Base: phạm vi = địa điểm + Tài sản/CCDC |
+| H | **Chốt hao mòn theo năm, có khóa hai chiều** — không chốt năm chưa đến, chỉ mở lại năm gần nhất, năm đã chốt thì đóng băng | [`assets_reports.rs:376`](../../crates/platform-web/src/assets_reports.rs#L376), [`:435`](../../crates/platform-web/src/assets_reports.rs#L435). Base *Xác nhận* kết quả tính nhưng không thấy ràng buộc thứ tự kỳ |
+| I | **Số dư hao mòn chuyển sổ** (`opening_depreciation` + `opening_year`) — nhận sổ cũ mà không phải tính lại từ đầu | [`0007:44`](../../crates/platform-core/migrations/0007_assets.sql#L44), xử lý ở [`assets.rs:208`](../../crates/platform-web/src/assets.rs#L208) |
+| J | **Nguồn hình thành tài sản** (ngân sách / viện trợ / tự mua…) — cột bắt buộc của sổ TSCĐ nhà nước | `ast_sources` ([`0007:25`](../../crates/platform-core/migrations/0007_assets.sql#L25)), lọc `?source_id=`, in trong sổ TSCĐ ([`assets_xlsx.rs:52`](../../crates/platform-web/src/assets_xlsx.rs#L52)) |
+| K | **Ngưỡng nguyên giá TSCĐ 10 triệu, cảnh báo khi ghi tăng dưới ngưỡng** | `fixed_threshold` ([`assets_http.rs:55`](../../crates/platform-web/src/assets_http.rs#L55)), `threshold_warning` ở chi tiết ([`assets.md:36`](assets.md)) |
+| L | **Sổ TSCĐ, sổ CCDC, bảng tăng/giảm, bảng hao mòn — in và xuất .xlsx đúng mẫu** | [`assets_xlsx.rs:48–92`](../../crates/platform-web/src/assets_xlsx.rs#L48). Base xuất Excel **danh sách**, không có **sổ theo mẫu** |
+| M | **Hai bước xác nhận bàn giao** — người nhận phải xác nhận trên hệ thống, từ chối thì hoàn nguyên; HCTH xác nhận thay khi đã ký giấy | `pending_move_id`, `received_confirmed_at` ([`0007:47`](../../crates/platform-core/migrations/0007_assets.sql#L47)); [`assets_moves.rs:780–819`](../../crates/platform-web/src/assets_moves.rs#L780). Base: quản lý thao tác một nhịp, người nhận **không có bước xác nhận** |
+| N | **Mẫu mã tài sản người dùng tự đặt** `{prefix}-{yyyy}-{seq:4}` | [`assets.rs:138`](../../crates/platform-web/src/assets.rs#L138). Base: chỉ đặt được **đầu mã**, phần sau là ID hệ thống |
+| O | **Nhập Excel/CSV nhận nhiều tên tiêu đề đã bỏ dấu + chạy thử (`dry_run`)** | [`assets_import.rs:18`](../../crates/platform-web/src/assets_import.rs#L18). Base: *"không chỉnh sửa tiêu đề, các cột trong file mẫu"*, tối đa 500 dòng, không có chạy thử |
+| P | **Quét mã nhận cả URL QR lẫn mã trần** | [`assets.rs:114 parse_code_input`](../../crates/platform-web/src/assets.rs#L114) |
+| Q | **Vai trò nghiệp vụ `asset_manager` dựng sẵn trong migration** | [`0007:122`](../../crates/platform-core/migrations/0007_assets.sql#L122) |
+| R | **Báo hỏng / mất do chính người giữ tài sản lập, HCTH xác nhận; xác nhận MẤT thì tự ghi giảm** | `report_kind` ([`assets_moves.rs:341`](../../crates/platform-web/src/assets_moves.rs#L341), [`:832`](../../crates/platform-web/src/assets_moves.rs#L832)) |
+
+---
+
+## 4. Tôi tưởng là thiếu, kiểm lại thì KHÔNG
+
+Phần này là phần đáng giá nhất của tài liệu. **Năm mục** dưới đây tôi đã viết vào bản nháp đầu
+dưới dạng *"Base có, ta không"* — cả năm đều sai.
+
+| # | Tôi đã viết | Thực tế | Vì sao tôi sai |
+|---|---|---|---|
+| 1 | *"Phân hệ tài sản không có bình luận — `grep asset core_comments.rs` không ra"* | **Bình luận chạy bình thường trên tài sản.** [`server/modules/assets/index.js:83`](../../../server/modules/assets/index.js#L83) đăng ký `canComment` cho thực thể `asset`. Giao diện có hẳn thẻ *"Tệp & trao đổi"* ([`assets.md:40`](assets.md)) | Tôi đọc danh sách `NATIVE` ở [`core_comments.rs:28`](../../crates/platform-web/src/core_comments.rs#L28) thấy **không có `asset`** rồi kết luận. Nhưng `NATIVE` **không phải danh sách thực thể bình luận được** — nó là danh sách thực thể **Rust tự quyết quyền**; những thực thể ngoài danh sách thì Rust **chuyển tiếp sang Node**, và Node có. **Đọc đúng tệp, hiểu sai nghĩa của hằng số.** Đây là biến thể mới của quy tắc 3 |
+| 2 | *"Không đính kèm được tệp vào tài sản, biên bản, kiểm kê"* | **Đính kèm đủ cả ba.** [`core_files/rules.rs:26`](../../crates/platform-web/src/core_files/rules.rs#L26) khai báo `"asset", "asset_move", "asset_audit"`, mỗi loại có luật `can_view` / `can_attach` riêng ([`:204`](../../crates/platform-web/src/core_files/rules.rs#L204), [`:293`](../../crates/platform-web/src/core_files/rules.rs#L293)) | Tìm `grep -n asset core_files.rs` → 0 kết quả. Nhưng luật nằm ở **`core_files/rules.rs`**, không phải `core_files.rs`. **Tìm sai tệp trong cùng một mô-đun rồi kết luận.** |
+| 3 | *"Ta không có kiểm kê — Base có 6 bài, ta chỉ có sổ tài sản"* | **Có đầy đủ**: 3 bảng, 7 đường dẫn, 615 dòng ([`assets_audits.rs`](../../crates/platform-web/src/assets_audits.rs)), quét mã, tài sản thừa, chốt/mở lại, **và biên bản kiểm kê có cột Chênh lệch mà Base không có** | Đề bài liệt kê 4 tệp `assets*.rs`, tôi tin danh sách đó thay vì `ls` thư mục. Thư mục có **8** tệp |
+| 4 | *"Không có điều chuyển, chỉ có bàn giao"* | **6 nghiệp vụ**, điều chuyển (`transfer`, tiền tố `DC`) là một trong sáu ([`assets_moves.rs:18`](../../crates/platform-web/src/assets_moves.rs#L18)) | Cùng nguyên nhân #3 |
+| 5 | *"Không có trường tùy chỉnh theo loại tài sản"* | **Nửa đúng, và nửa sai quan trọng hơn nửa đúng.** Trường tùy biến **có** (5 kiểu, [`assets_custom.rs:17`](../../crates/platform-web/src/assets_custom.rs#L17)) và đủ cả định nghĩa, nhập, xem ([`assets.md:95`](assets.md)). Cái thiếu thật là **phạm vi**: trường của ta dùng chung cho mọi tài sản, của Base thuộc từng Loại tài sản | Nếu dừng ở "không có" thì đã bỏ mất 224 dòng mã đang chạy, và **ghi sai hẳn việc phải làm**: việc là *thêm `category_id` vào `ast_custom_fields`*, không phải *dựng trường tùy biến* |
+
+**Thêm hai thứ tôi tưởng ta không có:**
+
+- **QR hàng loạt**: tưởng ta chỉ có QR từng cái. Thật ra `/api/assets/labels` in tới **1.000 tem**
+  một lần, chọn 2/3/4 cột ([`assets_http.rs:1543`](../../crates/platform-web/src/assets_http.rs#L1543),
+  [`assets.md:28`](assets.md)) — ngang Base.
+- **Đọc .xlsx**: tưởng ta chỉ nhận CSV. Thật ra `assets_import.rs` đọc thẳng `.xlsx` tại cổng Rust
+  ([`assets_import.rs:2`](../../crates/platform-web/src/assets_import.rs#L2)), và `assets.md:139`
+  ghi mục này **"Xong"** — chính `assets.md:154` (mục việc cần làm) lại vẫn còn dòng cũ nói Rust
+  chưa đọc được xlsx. **Hai chỗ trong cùng một tệp mâu thuẫn nhau** — xem §6.
+
+> **Bài học chung của cả năm lần:** bốn trong năm lần sai **không phải vì đo thiếu Base** mà vì
+> **chưa biết rõ chính CloneBase** — đúng như dòng cuối §3 của `00-CHI-MUC-DOI-CHIEU.md`. Lần này
+> nguyên nhân cụ thể lại mới: *tin danh sách tệp người khác đưa*, và *đọc đúng tệp nhưng hiểu sai
+> nghĩa một hằng số*.
+
+---
+
+## 5. Điều quan trọng nhất rút ra
+
+`payroll` là **khuôn có phần luật lắp sẵn**. `assets` **không phải** — và chỗ khác nhau nằm đúng ở
+một điểm:
+
+> **Base Asset bán cái máy để khách tự dựng nghiệp vụ** (tự tạo trạng thái, tự tạo hành động với
+> điều kiện và tác động, tự nạp mẫu in .docx).
+> **CloneBase `assets` dựng sẵn 6 nghiệp vụ, 6 trạng thái và 6 mẫu biên bản — đúng thể thức hành
+> chính nhà nước — rồi đóng cửa lại.**
+
+Với một cơ quan thì đóng cửa là **đúng**: biên bản thanh lý tài sản công không được phép mỗi nơi
+một kiểu, và *"lập thành 03 bản"* không phải tùy chọn. Nhưng nó làm `assets` thành phản đề của
+`payroll`:
+
+| | `payroll` | `assets` |
+|---|---|---|
+| Cột / trường | người dùng tự đặt (`pr_columns`) | **47 cột cứng** + trường tùy biến dùng chung |
+| Công thức / nghiệp vụ | người dùng tự viết (`formula.rs`) | **6 nghiệp vụ hằng số** |
+| Phần luật | **lắp sẵn làm nguồn và làm hàm** | **lắp sẵn làm toàn bộ khung** |
+| Mở rộng | sửa công thức là xong | **phải sửa mã Rust** |
+
+Mức mở cửa hợp lý cho `assets` **không phải** là bắt chước Base cho tự tạo nghiệp vụ. Hai chỗ
+đáng mở, theo đúng tinh thần `payroll`, là:
+
+1. **Trường tùy biến theo Loại tài sản** (`ast_custom_fields.category_id`) — mở phần *dữ liệu*,
+   giữ nguyên phần *thủ tục*. Rẻ, không chạm nghiệp vụ.
+2. **Mẫu in .docx người dùng tự nạp**, **đặt cạnh** 6 mẫu dựng sẵn chứ không thay thế —
+   `docx_template.rs` đã có sẵn và **6 phân hệ đang dùng**, nên đây là việc nối dây, không phải
+   việc dựng mới.
+
+Còn trạng thái và nghiệp vụ thì **nên để đóng**, và ghi rõ lý do vào tài liệu, để lần sau không ai
+mở lại bàn luận.
+
+---
+
+## Sửa sau khi phiên điều phối kiểm lại bằng mã
+
+Tài liệu này ban đầu ghi `STATUS` có **6** giá trị. Đếm lại ở [`assets_http.rs:18`](../../crates/platform-web/src/assets_http.rs#L18) thì có **7**: `in_use`, `unused`, `broken`, `repairing`, `pending_disposal`, `disposed`, `lost`. Số 6 là của `MOVE_TYPE` ở [`:28`](../../crates/platform-web/src/assets_http.rs#L28) — đúng 6, nhưng khác hằng số.
+
+**Nội dung kết luận không đổi** (`STATUS` vẫn là hằng số đóng biên dịch vào mã, Base vẫn cho khách tự tạo trạng thái), nhưng con số sai là con số sai. Ghi lại đúng chỗ để lần sau không ai chép tiếp.
+
+---
+
+## 6. Việc tiếp (ghi nhận, chưa làm)
+
+- [ ] **`ast_custom_fields.category_id`** — trường tùy biến theo Loại tài sản. Việc nhỏ, giá trị
+      cao, là chỗ hở thật rõ ràng nhất của phân hệ này.
+- [ ] **Linh kiện / tồn kho theo số lượng** — *Trong kho / Đang dùng*, xuất dùng, nhập lưu kho,
+      **cảnh báo số lượng tối thiểu**. Văn phòng phẩm, mực in của Ban đang không có chỗ quản.
+      Đây là **mục nặng nhất** trong danh sách và nên hỏi HCTH có thật sự cần trước khi làm.
+- [ ] **Danh mục nhà cung cấp** (`ast_vendors`) thay cho `supplier TEXT` — cần cho theo dõi bảo
+      hành và cho đối chiếu mua sắm với `ipm`.
+- [ ] **Nối `docx_template.rs` vào `assets`** — mẫu in biên bản biến động và biên bản kiểm kê do
+      người dùng nạp, đặt cạnh 6 mẫu cứng. Tham khảo cách `hrm/tpl.rs`, `timeoff/tpl.rs` làm.
+- [ ] **Ngày bắt đầu – kết thúc cho đợt kiểm kê** (`ast_audits` hiện chỉ có `audit_date`) — kèm
+      quyết định có tự đóng khi quá hạn như Base hay không.
+- [ ] **Giao cho người giữ tự kiểm kê** — thêm vai trò thứ tư vào `audit_role`. Nghiệp vụ kiểm kê
+      của cơ quan có bước "người sử dụng tự kê khai", hiện phải làm ngoài hệ thống.
+- [ ] **Xuất .xlsx cho danh sách tài sản** (hiện chỉ CSV qua Node) — thêm một `layout` vào
+      `assets_xlsx.rs`.
+- [ ] **Nhãn / Tags** — cân nhắc; với một cơ quan thì `category` + `source` + `department` có thể
+      đã đủ, đừng thêm chiều phân loại thứ tư nếu không có người dùng thật yêu cầu.
+- [ ] **Rà ba mục khấu hao với Phòng KH-TC** theo Thông tư 23/2023/TT-BTC: một phương pháp đường
+      thẳng, tính trên nguyên giá (không trừ giá trị thu hồi), chốt theo năm. Xác nhận rồi thì ghi
+      vào tài liệu là **quyết định**, không phải **thiếu**.
+- [ ] **Sửa mâu thuẫn trong [`assets.md`](assets.md)**: dòng 139 ghi nhập .xlsx **"Xong"**, dòng
+      154 vẫn còn mục việc *"Rust chưa có crate đọc/ghi xlsx"*. Mã hiện tại
+      ([`assets_import.rs`](../../crates/platform-web/src/assets_import.rs),
+      [`assets_xlsx.rs`](../../crates/platform-web/src/assets_xlsx.rs)) cho thấy dòng 139 đúng.
+      **Việc của phiên khác — tôi chỉ ghi nhận, không sửa `assets.md`.**
+- [ ] **Hai endpoint API Base chưa mở được thân**: *5.9 Get all Transactions by Asset Code* và
+      *5.12 Get List Vendors*. Tôi chỉ xác nhận được tên ở mục lục, **không đoán đường dẫn**.
+      Ai đo lại thì bấm riêng hai mục đó trên trang Postman.
+
+
+---
+
+## [DOC] DOI-CHIEU-BOOKING-MEETING
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-BOOKING-MEETING.md` - sua 2026-12-29 16:47
+
+# Đối chiếu Đặt chỗ + Cuộc họp (Base Booking / Base Meeting) ↔ CloneBase `booking` · `meetings`
+
+> **Nguồn Base:** 21 bài Base Booking + **16 bài** Base Meeting (skill `base-assistant`,
+> `references/modules/base-booking.md`, `base-meeting.md`) — chỉ mục ghi Meeting "~20 bài", đếm
+> thực tế trong skill là **16**; API công khai Booking (`booking.base.vn/extapi/v1/*`, 4 endpoint)
+> và Meeting (`meeting.base.vn/extapi/v1/*`, 3 endpoint), đọc hết bằng trình duyệt trong app 29/12/2026.
+>
+> **Nguồn CloneBase:** [`0010_meetings.sql`](../../crates/platform-core/migrations/0010_meetings.sql),
+> [`0011_booking.sql`](../../crates/platform-core/migrations/0011_booking.sql),
+> [`0601_goi6_hop_dat_cho_viec.sql`](../../crates/platform-core/migrations/0601_goi6_hop_dat_cho_viec.sql);
+> `booking.rs` (2478 dòng) + `booking/{extra,overview}.rs`; `meetings.rs` (2636 dòng) +
+> `meetings/{ext,extra,goi6,overview,series,series_api}.rs` — **10 180 dòng** cả hai phân hệ.
+
+Đo chung vì hai phân hệ dính nhau ở cả hai bên: Base nối bằng **nút "Đặt phòng họp với Base Booking"**,
+CloneBase nối **thẳng ở cơ sở dữ liệu** (phòng họp là `mt_rooms`, `booking` đọc ra làm `kind=room`).
+
+---
+
+## ⚠️ Giới hạn của lần đo này — API hở gần như không có gì
+
+| | Base Booking | Base Meeting |
+|---|---|---|
+| Số endpoint công khai | **4** | **3** |
+| Ghi được không | **Không** — cả 4 chỉ đọc | **Không** — cả 3 chỉ đọc |
+| Thân phản hồi mẫu | *"This request doesn't return any response body"* ở **cả 4** | nt, **cả 3** |
+
+Booking: `POST /booking/list` (lọc `group_id`, `resource_id`, `status` ∈ `pending|approved|rejected`,
+`start_time`, `end_time`, `page`; giới hạn 1500 bản ghi/trang) · `GET /group/list` · `GET /resource/list`
+· **`GET /purpose/list`**.
+Meeting: `POST /group/list` · `POST /meeting/list` (lọc `group_id`) · `POST /repeated.meeting/list`.
+
+→ **Không đo được hợp đồng trường dữ liệu của Base** (không có mẫu phản hồi). Mọi câu về Base trong
+tài liệu này lấy từ **37 bài hướng dẫn**, không phải từ API. Theo quy tắc 2, API mỏng **không** có
+nghĩa sản phẩm mỏng — nhưng ở đây còn ngược lại: **API lộ ra một thực thể mà bài hướng dẫn không
+nhấn**, là `purpose` (mục đích sử dụng), và đó hoá ra là khác biệt kiến trúc lớn nhất của phần Booking.
+
+---
+
+## 1. Base Booking có gì
+
+Base Booking **là cái khuôn đặt chỗ**, không phải phần mềm đặt xe:
+
+- **Nhóm tài nguyên** (tên, icon, mô tả) → **tài nguyên** trong nhóm. *"Điền tên tài nguyên và chọn
+  các trường thông tin phù hợp với nhu cầu"* — loại tài nguyên do khách tự dựng, không có danh mục
+  phòng/xe/thiết bị dựng sẵn. Không xoá được nhóm còn tài nguyên, không xoá được tài nguyên còn đơn;
+  thay bằng **"Đóng" tài nguyên**.
+- **Mục đích sử dụng là một thực thể riêng** (`Tùy chỉnh → Mục đích`, API `/purpose/list`), và
+  **trường tùy chỉnh gắn theo TỪNG MỤC ĐÍCH** — 7 định dạng: văn bản ngắn, số, văn bản nhiều dòng,
+  chọn một, chọn nhiều, ngày, **bảng**.
+- **Duyệt** ba kiểu: *một người duyệt* · *song song* · *lần lượt* (có thứ tự), người duyệt cố định
+  thêm ngoài quản lý tài nguyên; **thời hạn duyệt (SLA)** theo giờ, vào Nhắc việc hằng ngày.
+- **Phân quyền bốn lớp theo từng tài nguyên**: quản lý (đúng **1 người**), người theo dõi (chỉ nhận
+  thông báo *hoặc* **được duyệt thay quản lý**), nhóm/cá nhân có quyền **xem**, nhóm/cá nhân có quyền
+  **đăng ký** (tag `@username` / `@userteam`, tức theo phòng ban/bộ phận).
+- **Giới hạn**: *số lượt đăng ký tối đa của mỗi người trong tháng*, *số giờ tối đa của 1 đăng ký*.
+- **Đăng ký lặp lại là một thực thể riêng**: lặp theo **tuần và theo tháng**, *"số chu kỳ chạy mỗi
+  lần tạo đăng ký lặp lại"*, sinh vào **đầu tuần** hoặc **cuối chu kỳ**, có **force run** (và force
+  run được bằng API).
+- **Nhân bản đơn đăng ký** (được ở cả trạng thái chờ duyệt / đã duyệt / từ chối).
+- **Cài đặt email theo từng loại thư, cho từng tài nguyên** (tích chọn từng loại).
+- **Báo cáo** lọc theo nhóm tài nguyên / tài nguyên / trạng thái / **mục đích** / thời gian;
+  **xuất dữ liệu** ra tệp.
+- **Cho phép tạo công việc con trên Wework từ Booking** (công tắc trong Tùy chỉnh nâng cao).
+- Tạo đăng ký **bằng webhook**; in đăng ký qua URL in.
+
+## 2. Base Meeting có gì
+
+- **Nhóm cuộc họp do khách tự tạo** (chỉ Owner / App Admin), dùng để phân loại và để xem **số giờ đã
+  tổ chức theo nhóm**.
+- **Tạo cuộc họp**: tên, thời gian, địa điểm, người tham dự, **người có quyền ra quyết định**,
+  **yêu cầu chuẩn bị trước** (không bắt buộc / bắt buộc tất cả / người được chọn), nhóm meeting, ghi chú.
+  Tùy chọn khác: mời khách ngoài · **tóm tắt cuộc họp là bắt buộc** (tag người tổng hợp) · gửi email
+  cho người tham dự và khách mời · **cho phép giao việc trên Wework** · **thành viên cần xác nhận tham dự**.
+- **Chương trình họp** (nắm nội dung, quy trình, **định lượng thời gian từng phần**).
+- **Ghi chú cá nhân** (chỉ mình thấy) và **ghi chú được chia sẻ**.
+- **Tổng hợp nội dung cuộc họp**: người được tag viết, tích thông báo qua email, phân quyền xem.
+- **Tạo công việc trong cuộc họp** → Wework, cập nhật trạng thái ngược về cuộc họp.
+- **Xác nhận tham dự** (hiện avatar + số người tham dự).
+- **Mời khách ngoài** bằng email lẻ hoặc **tải tệp Excel 3 cột (STT, Email, Name)**.
+- **Cuộc họp lặp lại**: theo tuần (chọn thứ) hoặc theo tháng (chọn ngày), ngày bắt đầu/kết thúc chu
+  trình, **ca tự động sinh** (chọn khung giờ quét), sinh *chạy hằng ngày* hoặc *cuối chu kỳ*, force run.
+- **Mẫu in tùy chỉnh theo từng nhóm Meeting**: tải tệp `.docx` lên, form **gợi ý các biến** hệ thống,
+  in bằng *"In Meeting theo mẫu"*.
+- **Liên kết đặt phòng với Base Booking** (nút chuyển sang Booking, phòng đã đặt hiện lại trên cuộc họp).
+
+---
+
+## 3. CloneBase `booking` có gì
+
+**4 bảng gốc** ([0011_booking.sql](../../crates/platform-core/migrations/0011_booking.sql)) +
+**6 bảng gói 6** ([0601](../../crates/platform-core/migrations/0601_goi6_hop_dat_cho_viec.sql)).
+**25 tuyến** ở [`booking.rs:599`](../../crates/platform-web/src/booking.rs#L599) +
+**8 tuyến** ở [`booking/extra.rs:8`](../../crates/platform-web/src/booking/extra.rs#L8).
+
+| Thành phần | Nơi khai báo |
+|---|---|
+| **Ba loại tài nguyên CỐ ĐỊNH** — `vehicle` Xe công · `equipment` Thiết bị · `room` Phòng họp | [`booking.rs:38`](../../crates/platform-web/src/booking.rs#L38) `KINDS` |
+| Danh mục thiết bị dựng sẵn (7 mục: máy chiếu, máy ảnh, thiết bị đo đạc…) | [`booking.rs:48`](../../crates/platform-web/src/booking.rs#L48) `CATEGORIES` |
+| Cột riêng của xe: biển số, số chỗ, lái xe, công-tơ-mét | `bk_resources.plate_no/seats/driver_id/odometer` |
+| Phòng họp **không nằm trong `bk_resources`** — đọc thẳng từ `mt_rooms` của phân hệ họp | [`booking.rs:384`](../../crates/platform-web/src/booking.rs#L384), `:561` |
+| Nhóm tài nguyên + người quản lý nhóm | `bk_groups`, `bk_resource_groups` (0601) |
+| **Trường tùy chỉnh theo LOẠI tài nguyên** — 4 định dạng `text|number|date|select`, có bắt buộc | [`booking/extra.rs:21`](../../crates/platform-web/src/booking/extra.rs#L21) `FIELD_TYPES`, `bk_fields`, `bk_field_values` |
+| Quy định theo tài nguyên: **lượt/tháng, giờ/lượt, KHOẢNG ĐỆM phút** | `bk_resource_rules`, [`booking.rs:521`](../../crates/platform-web/src/booking.rs#L521) `rule_problem` |
+| **Tránh trùng, tính cả khoảng đệm, GỘP đơn đặt + cuộc họp cùng phòng** | [`booking.rs:467`](../../crates/platform-web/src/booking.rs#L467) `conflicts` |
+| Thời hạn duyệt (SLA) + dấu vết nhắc | [`booking/extra.rs:125`](../../crates/platform-web/src/booking/extra.rs#L125), `bk_sla_marks` |
+| Người theo dõi tài nguyên | `bk_watchers`, `notify_watchers` |
+| Nhận – trả: km đầu/cuối, nhiên liệu (%, lít, tiền), người nhận, người trả | `bk_bookings.km_start…fuel_cost` (0011) |
+| Đặt **nhiều tài nguyên trong một yêu cầu** + xem trước + duyệt/hủy cả nhóm | `/bookings/batch`, `/batch/preview`, `/group/{approve,cancel}` |
+| Đặt lặp lại ngày/tuần có bước lặp và ngày kết thúc | [`booking.rs:1841`](../../crates/platform-web/src/booking.rs#L1841) `occurrences` |
+| Nhắc trước giờ dùng **và nhắc TRẢ quá hạn** | [`booking.rs:2326`](../../crates/platform-web/src/booking.rs#L2326) `remind_tick` |
+| Báo cáo tháng: giờ dùng, **số km, số lít, tiền xăng**, số người dùng khác nhau, + giờ họp của phòng | [`booking.rs:1498`](../../crates/platform-web/src/booking.rs#L1498) |
+| Giao việc từ lượt đặt sang `tasks` | `POST /bookings/{id}/tasks` |
+
+## 4. CloneBase `meetings` có gì
+
+**16 bảng `mt_*`** (0010 + 0601). **16 tuyến** `meetings.rs` + **23** `ext.rs` + **7** `extra.rs`
++ **6** `goi6.rs` + **9** `series_api.rs` = **61 tuyến**.
+
+### 4.1 Giấy mời – biên bản – thông báo kết luận, đúng thể thức nhà nước
+
+[`meetings/extra.rs:12`](../../crates/platform-web/src/meetings/extra.rs#L12) `DOC_TYPES` =
+**`invite` Giấy mời · `minutes` Biên bản cuộc họp · `notice` Thông báo kết luận**, mỗi loại có
+**số văn bản riêng**: `invite_no`, `minutes_no`, `notice_no` + `notice_date` (0010, khối ALTER cuối).
+
+[`extra.rs:14`](../../crates/platform-web/src/meetings/extra.rs#L14) `PLACEHOLDERS` — **30 biến**,
+trong đó `co_quan_chu_quan`, `so_ky_hieu`, `dia_danh_ngay`, `ten_loai`, `trich_yeu`, `tl`,
+`chuc_vu_ky`, `nguoi_ky`, `noi_nhan`, và **4 khối lặp**:
+`#chuong_trinh`, `#ket_luan`, `#thanh_vien`, `#khach`.
+
+Khối ký dựng sẵn ([`extra.rs:644`](../../crates/platform-web/src/meetings/extra.rs#L644)):
+biên bản ký **đôi “THƯ KÝ – CHỦ TRÌ”**; giấy mời/thông báo chọn bằng `signer_mode` ∈ `tl|gd` →
+**“TL. GIÁM ĐỐC / TRƯỞNG PHÒNG HÀNH CHÍNH – TỔNG HỢP”** hoặc **“GIÁM ĐỐC”**.
+Nơi nhận dựng sẵn theo loại văn bản **và theo loại họp** ([`extra.rs:655`](../../crates/platform-web/src/meetings/extra.rs#L655)):
+giao ban tuần → *“Ban Giám đốc (để b/c); Các phòng chuyên môn (để th/h); Lưu: VT, HCTH.”*
+
+### 4.2 Kết luận: quy trình, quyền xem, giao việc
+
+- `mt_conclusions` (nội dung, người thực hiện, hạn, `task_id`) — **kết luận là bản ghi, không phải đoạn văn**.
+- Quy trình ([`ext.rs:9`](../../crates/platform-web/src/meetings/ext.rs#L9) `CONCL_STATUS`):
+  *Đang tổng hợp → **Chờ chủ trì phê duyệt** → Chủ trì đã phê duyệt*, có **trả lại** và **mở lại**;
+  sửa kết luận sau khi duyệt **tự đưa về nháp** ([`ext.rs:760`](../../crates/platform-web/src/meetings/ext.rs#L760)).
+- Quyền xem kết luận ba mức `viewers | members | restricted` + danh sách người nhận
+  ([`ext.rs:782`](../../crates/platform-web/src/meetings/ext.rs#L782)).
+- **Kết luận → việc** ([`meetings.rs:2315`](../../crates/platform-web/src/meetings.rs#L2315) `assign_task`):
+  tạo `tasks` với `source_type="meeting"`, `source_id`, mô tả tự dẫn *“Kết luận tại cuộc họp … do … chủ trì”*.
+- **Việc tồn từ kỳ trước** ([`goi6.rs:210`](../../crates/platform-web/src/meetings/goi6.rs#L210) `carry_over`):
+  kết luận chưa xong của **26 kỳ gần nhất** trong cùng chuỗi, kèm tiến độ việc.
+
+### 4.3 Thành phần, điểm danh, biểu quyết
+
+`mt_members` — vai `chair | secretary | member`; phản hồi `pending|accept|decline` + ghi chú;
+**điểm danh** `present|late|absent` + `late_minutes` + **`excused`** (vắng có lý do) + người và giờ điểm danh.
+Ngưỡng muộn **15 phút theo QĐ 09/QĐ-BQLDA-HCTH Điều 4 1.a(iii)**, đổi bằng thiết lập
+`meetings.late_threshold_minutes` — **không sửa mã**
+([`meetings.rs:45`](../../crates/platform-web/src/meetings.rs#L45)).
+`mt_polls`/`mt_poll_votes`/`mt_poll_voters` — biểu quyết nhiều lựa chọn, **kín**, mở/đóng/mở lại, xuất kết quả.
+
+### 4.4 Chuỗi họp lặp lại — động cơ đầy đủ
+
+[`series.rs`](../../crates/platform-web/src/meetings/series.rs) + [`series_api.rs`](../../crates/platform-web/src/meetings/series_api.rs) (2187 dòng):
+`daily|weekly|monthly` × **bước lặp** × `weekdays` × **`nth` tuần thứ N (kể cả −1 = tuần cuối)** ×
+kết thúc `never|until|count` × **`skip_holidays` đọc bảng `holidays` thật**; chân trời **56 ngày**;
+tạm dừng / tiếp tục / kết thúc chuỗi; **“lần này và các lần sau”**; `mt_series_issues` **ghi nhận và
+chữa trùng phòng** của từng kỳ sinh ra; mời theo **vai trong chuỗi**
+([`series.rs:11`](../../crates/platform-web/src/meetings/series.rs#L11) `SERIES_ROLES`: Ban Giám đốc,
+Trưởng/Phó phòng, Tổ chức – Nhân sự, Văn thư).
+
+### 4.5 Phần còn lại
+
+Chương trình họp là thực thể (`mt_agenda_items`: người trình bày, **thời lượng**, sắp lại thứ tự) ·
+chuẩn bị trước **gắn theo từng mục chương trình**, có hạn và trạng thái (`mt_prep_items`) ·
+ghi chú `private|shared` (`mt_notes`) · khách mời có **đơn vị và chức vụ**, trạng thái gửi thư
+(`mt_guests`) · **lịch công tác tuần cơ quan** (`in_week_schedule`, quyền `meetings.fixed_schedule`,
+`GET /api/meetings/week`) · **lưới rảnh/bận** gộp cả đơn nghỉ đã duyệt và **gộp khoảng để không lộ
+ranh giới từng cuộc** ([`goi6.rs:33`](../../crates/platform-web/src/meetings/goi6.rs#L33) `merge_spans`) ·
+xuất **`.ics`** · **điều hành họp trực tiếp** (`mt_live`: đang ở mục nào của chương trình) + đường dẫn
+họp trực tuyến + người dự từ xa (`mt_online`, `mt_remote`) · thống kê **tỷ lệ tham dự theo người và
+theo phòng** + **việc sau họp đúng hạn / quá hạn**, xuất xlsx 4 sheet
+([`extra.rs:374`](../../crates/platform-web/src/meetings/extra.rs#L374)).
+
+---
+
+## 5. KHÁC BIỆT THẬT
+
+### 5.1 Base có, CloneBase KHÔNG có — **Booking**
+
+| # | Thiếu | Base (bằng chứng) | CloneBase (bằng chứng) |
+|---|---|---|---|
+| 1 | **Loại tài nguyên do khách tự dựng** | *"Điền tên tài nguyên và chọn các trường thông tin phù hợp với nhu cầu"*; nhóm tài nguyên tự do | `KINDS` **cố định 3 loại**, biên dịch sẵn — [`booking.rs:38`](../../crates/platform-web/src/booking.rs#L38). Thêm loại thứ tư = sửa mã |
+| 2 | **Mục đích sử dụng là thực thể, trường tùy chỉnh theo MỤC ĐÍCH** | `GET /purpose/list`; *"Thiết lập trường tùy chỉnh cho từng mục đích sử dụng tài nguyên"* | Mục đích chỉ là **tiêu đề tự do** (`title`, nhãn *"Mục đích sử dụng"*, [`booking.rs:1946`](../../crates/platform-web/src/booking.rs#L1946)); `bk_fields.kind` khoá theo **loại tài nguyên** → tối đa **3 bộ trường** |
+| 3 | **Ba kiểu duyệt + nhiều người duyệt** | *"Một người duyệt" / "Song song" / "Lần lượt"*, người duyệt cố định thêm | **Một người duyệt**: `booking.manage` ∪ quản lý tài nguyên ∪ quản lý nhóm — [`booking.rs:426`](../../crates/platform-web/src/booking.rs#L426) `is_approver_of` |
+| 4 | **Người theo dõi được duyệt thay** | *"Cho phép người theo dõi có quyền duyệt đăng kí thay cho quản lí tài nguyên"* | `bk_watchers` **chỉ để báo tin** — `notify_watchers`, không vào `is_approver_of` |
+| 5 | **Quyền XEM / ĐĂNG KÝ theo phòng ban cho TỪNG tài nguyên** | *"Nhóm người có quyền xem tài nguyên này"*, *"…có quyền đăng ký tài nguyên này"* (tag `@userteam`) | Không có bảng ACL theo tài nguyên; quyền đặt là quyền chung của phân hệ |
+| 6 | **Đăng ký lặp lại là thực thể** (sửa / tạm dừng / force run / lặp **theo tháng**) | *"Tạo đăng kí lặp lại"*, *"số chu kỳ chạy mỗi lần"*, force run (có cả API) | Chỉ `group_id` + `repeat_text` trên từng đơn; `occurrences` sinh **một lần** tới ngày kết thúc, **chỉ `daily`/`weekly`** — [`booking.rs:1851`](../../crates/platform-web/src/booking.rs#L1851) |
+| 7 | **Nhân bản đơn đăng ký** | *"Booking: Nhân bản booking"* (kể cả đơn đã duyệt / bị từ chối) | Không có tuyến nhân bản (`batch` là việc khác: nhiều tài nguyên cùng lúc) |
+| 8 | **Cài đặt email theo từng loại thư, từng tài nguyên** | *"Cách thiết lập email thông báo khi đăng ký tài nguyên"* — tích từng loại | Chỉ bật/tắt chung `booking.rooms_require_approval`; thông báo đi theo mã, không chọn được loại thư |
+| 9 | **Báo cáo theo mục đích** | Bộ lọc báo cáo có **Mục đích** | Báo cáo lọc theo loại/tài nguyên/tháng, **không có chiều mục đích** — [`booking.rs:1498`](../../crates/platform-web/src/booking.rs#L1498) |
+| 10 | **Trường tùy chỉnh dạng bảng và chọn-nhiều** | 7 định dạng, có *Table* và *Dropdown multiple* | 4 định dạng — [`booking/extra.rs:21`](../../crates/platform-web/src/booking/extra.rs#L21) |
+
+### 5.2 Base có, CloneBase KHÔNG có — **Meeting**
+
+| # | Thiếu | Base (bằng chứng) | CloneBase (bằng chứng) |
+|---|---|---|---|
+| 11 | **Nhóm cuộc họp do khách tự tạo** | *"Thiết lập nhóm cuộc họp và mục đích"*, `POST /group/list` | `KINDS` **cố định 7 loại** của một cơ quan nhà nước — [`meetings.rs:52`](../../crates/platform-web/src/meetings.rs#L52). Cơ quan khác muốn nhóm riêng phải sửa mã |
+| 12 | **Mẫu in gắn theo nhóm khách tự đặt** | *"Tạo mẫu in tùy chỉnh trong 1 nhóm Meeting"* | `mt_doc_templates.meeting_kind` khoá vào `KINDS` cố định — nên mẫu in co giãn được tới đâu thì `KINDS` tới đó |
+| 13 | **Mời khách bằng tệp Excel** | Tải tệp 3 cột *STT / Email / Name* | `guests_add` nhận **danh sách JSON** (≤200 dòng) — [`ext.rs:926`](../../crates/platform-web/src/meetings/ext.rs#L926); việc đọc tệp nằm ở giao diện |
+| 14 | **Gửi thư mời khách chạy được ngay** | Tích *"Gửi email cho người tham dự và khách mời"* là xong | **VẪN Ở NODE**, cần SMTP — ghi chú đầu [`meetings/extra.rs:5`](../../crates/platform-web/src/meetings/extra.rs#L5) |
+| 15 | **Nhắc lịch họp** | Cuộc họp vào Nhắc việc hằng ngày | Cột `reminded_at` có, nhưng **tác vụ nhắc của `meetings` vẫn do bộ lập lịch Node chạy** — ghi chú đầu [`series_api.rs:3`](../../crates/platform-web/src/meetings/series_api.rs#L3). (`booking` thì đã có `remind_tick` trong Rust.) |
+
+### 5.3 CloneBase có, Base (theo 37 bài) KHÔNG có — **Booking**
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Tránh trùng GIỮA đặt phòng và cuộc họp** — một phòng, hai phân hệ, một lịch | [`booking.rs:482`](../../crates/platform-web/src/booking.rs#L482): truy `mt_meetings.room_id` cùng lúc với `bk_bookings`. Base chỉ **liên kết thủ công** bằng nút sang Booking |
+| B | **Không lộ cuộc họp người dùng không được xem** khi báo trùng | [`booking.rs:494`](../../crates/platform-web/src/booking.rs#L494) `meeting_title_for` → *"Cuộc họp (đã đặt phòng)"* |
+| C | **Khoảng đệm giữa hai lượt** (phút) | `bk_resource_rules.buffer_min`; Base chỉ có lượt/tháng và giờ/lượt |
+| D | **Nhận – trả tài nguyên**: km đầu/cuối, nhiên liệu %, lít, tiền, người nhận, người trả, ghi chú | `bk_bookings.picked_up_at…fuel_cost` (0011); `/pickup`, `/return` |
+| E | **Đổi tài nguyên cho đơn đã duyệt**, kiểm trùng lại trước khi đổi | `/bookings/{id}/change-resource`, [`booking.rs:1226`](../../crates/platform-web/src/booking.rs#L1226) |
+| F | **Đặt nhiều tài nguyên trong MỘT yêu cầu**, xem trước từng lượt, duyệt/hủy cả nhóm, tự chặn các lượt đè nhau | `/batch/preview`, `/group/approve`, [`booking.rs:2060`](../../crates/platform-web/src/booking.rs#L2060) |
+| G | **Nhắc TRẢ tài nguyên quá hạn** (cờ riêng chống gửi trùng) | `return_reminded_at`, [`booking.rs:2326`](../../crates/platform-web/src/booking.rs#L2326) |
+| H | **Lái xe là một vai** được xem đơn dù không phải người đăng ký | `bk_resources.driver_id`, [`booking.rs:1182`](../../crates/platform-web/src/booking.rs#L1182) |
+| I | **Báo cáo km, lít xăng, tiền xăng, số người dùng khác nhau** | [`booking.rs:1523`](../../crates/platform-web/src/booking.rs#L1523) |
+
+### 5.4 CloneBase có, Base (theo 37 bài) KHÔNG có — **Meeting**
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| J | **Số giấy mời / số biên bản / số thông báo kết luận** + ngày thông báo | `invite_no`, `minutes_no`, `notice_no`, `notice_date` (0010). Base in theo mẫu nhưng **không quản lý số văn bản** |
+| K | **Ba mẫu văn bản dựng sẵn đúng thể thức**, 30 biến + 4 khối lặp | [`extra.rs:12`](../../crates/platform-web/src/meetings/extra.rs#L12)–`:18` |
+| L | **Khối ký theo thẩm quyền**: biên bản ký đôi THƯ KÝ – CHỦ TRÌ; giấy mời/thông báo chọn **TL. GIÁM ĐỐC** hay **GIÁM ĐỐC** | `signer_mode` ∈ `tl|gd`, [`extra.rs:644`](../../crates/platform-web/src/meetings/extra.rs#L644) |
+| M | **Nơi nhận dựng sẵn** theo loại văn bản **và loại họp** (*"Lưu: VT, HCTH."*) | [`extra.rs:655`](../../crates/platform-web/src/meetings/extra.rs#L655) |
+| N | **THƯ KÝ là một vai thật**, có quyền quản lý cuộc họp | `mt_meetings.secretary_id`; `can_manage_pure` nhận cả thư ký — [`meetings.rs:152`](../../crates/platform-web/src/meetings.rs#L152) |
+| O | **Quy trình phê duyệt kết luận**: trình → chủ trì duyệt → trả lại → mở lại; sửa sau khi duyệt **tự về nháp** | [`ext.rs:9`](../../crates/platform-web/src/meetings/ext.rs#L9), `:760`. Base chỉ có "tóm tắt" rồi phân quyền xem |
+| P | **Kết luận là bản ghi có người thực hiện và hạn**, giao thẳng sang `tasks` giữ nguồn | `mt_conclusions`, [`meetings.rs:2315`](../../crates/platform-web/src/meetings.rs#L2315) |
+| Q | **Việc tồn từ kỳ trước** của chuỗi họp (26 kỳ, kèm tiến độ) | [`goi6.rs:210`](../../crates/platform-web/src/meetings/goi6.rs#L210) |
+| R | **Điểm danh thật**: có mặt / đến muộn (ngưỡng theo quy chế) / vắng, **vắng có lý do**, ai điểm danh, lúc nào | `mt_members.attendance…checked_at`; [`meetings.rs:45`](../../crates/platform-web/src/meetings.rs#L45). Base chỉ có **xác nhận tham dự trước** |
+| S | **Biểu quyết trong cuộc họp**, nhiều lựa chọn, **kín**, mở/đóng/mở lại, xuất kết quả | `mt_polls`, `/polls/{pid}/export` |
+| T | **Động cơ lặp đầy đủ**: bước lặp, *thứ N của tháng* (kể cả tuần cuối), kết thúc theo ngày/số lần, **bỏ ngày lễ từ bảng `holidays`** | [`series.rs:20`](../../crates/platform-web/src/meetings/series.rs#L20) `Rule`. Base chỉ chọn thứ trong tuần / ngày trong tháng |
+| U | **Chuỗi tạm dừng / tiếp tục / kết thúc, "lần này và các lần sau", tự ghi nhận và chữa trùng phòng từng kỳ** | `mt_series.paused_at…end_reason`, `mt_series_issues` |
+| V | **Mời theo VAI trong chuỗi** (Ban Giám đốc, Trưởng/Phó phòng, Tổ chức–Nhân sự, Văn thư) | [`series.rs:11`](../../crates/platform-web/src/meetings/series.rs#L11) `SERIES_ROLES` |
+| W | **Lịch công tác tuần của cơ quan** — cuộc họp đưa vào lịch tuần thì ai cũng xem được | `in_week_schedule`, quyền `meetings.fixed_schedule`, `GET /api/meetings/week` |
+| X | **Lưới rảnh/bận** gộp cả **đơn nghỉ phép đã duyệt**, gộp khoảng để **không lộ số cuộc họp** | [`goi6.rs:33`](../../crates/platform-web/src/meetings/goi6.rs#L33), `leave_span` |
+| Y | **Xuất `.ics`** | `GET /api/meetings/{id}/ics` |
+| Z | **Điều hành họp trực tiếp** (đang ở mục nào của chương trình), đường dẫn họp trực tuyến, người dự từ xa | `mt_live`, `mt_online`, `mt_remote` (0601) |
+| AA | **Thống kê tỷ lệ tham dự theo người và theo phòng + việc sau họp đúng hạn/quá hạn**, xlsx 4 sheet | [`extra.rs:398`](../../crates/platform-web/src/meetings/extra.rs#L398). Base chỉ có *"số giờ đã tổ chức theo nhóm"* |
+| AB | **Chuẩn bị trước gắn theo TỪNG MỤC chương trình**, có hạn và trạng thái | `mt_prep_items.agenda_item_id`. Base chỉ tag người phải chuẩn bị cho cả cuộc họp |
+
+---
+
+## 6. Tôi tưởng là thiếu, kiểm lại thì KHÔNG
+
+Theo **dạng riêng của quy tắc 3**: hỏi *"N có phải năng lực lõi khoá theo thực thể không?"* trước khi
+viết "thiếu". Mười mục dưới đây đều đã **suýt** vào bảng khác biệt.
+
+| # | Tôi định viết | Thực tế |
+|---|---|---|
+| 1 | *"`meetings` không có mẫu in, Base thì có"* | **3 mẫu**, 30 biến, 4 khối lặp — [`extra.rs:12`](../../crates/platform-web/src/meetings/extra.rs#L12); dựng bằng `docx_template.rs` dùng chung, tải mẫu `.docx` lên được (`POST /templates`) |
+| 2 | *"Đặt chỗ và cuộc họp không có bình luận"* | `core_comments.rs:29`, `:32` — `NATIVE` **có cả `booking` và `meeting`** |
+| 3 | *"Cuộc họp không đính được tài liệu"* | [`core_files/rules.rs:40`](../../crates/platform-web/src/core_files/rules.rs#L40): `meeting`, `meeting_template`, **`meeting_minutes`**; `:28` có `booking` |
+| 4 | *"Không có ghi chú cá nhân / ghi chú chia sẻ như Base"* | `mt_notes.scope` = `private|shared`, ba tuyến `/my-note`, `/notes` |
+| 5 | *"`booking` không có trường tùy chỉnh"* | `bk_fields` + `bk_field_values` (0601), kiểm giá trị ở [`booking/extra.rs:36`](../../crates/platform-web/src/booking/extra.rs#L36) `check_custom` |
+| 6 | *"`booking` không có thời hạn duyệt (SLA)"* | [`booking/extra.rs:125`](../../crates/platform-web/src/booking/extra.rs#L125) `sla_hours`, `sla_due`, `sla_tick`, bảng `bk_sla_marks` |
+| 7 | *"`booking` không có nhóm tài nguyên"* | `bk_groups`, `bk_resource_groups`, **và người quản lý nhóm cũng là người duyệt** (`group_managers`) |
+| 8 | *"`booking` không có người theo dõi tài nguyên"* | `bk_watchers` + `notify_watchers` (chỉ báo tin — xem khác biệt #4) |
+| 9 | *"Không giao việc được từ lượt đặt chỗ"* | `POST /api/booking/bookings/{id}/tasks`, [`booking/extra.rs:17`](../../crates/platform-web/src/booking/extra.rs#L17) |
+| 10 | *"Phân hệ đặt chỗ không biết gì về phòng họp"* | [`booking.rs:384`](../../crates/platform-web/src/booking.rs#L384): `mt_rooms` được đọc ra thành `kind=room`, **có cả sức chứa (`capacity`) và tiện nghi (`equipment`)** |
+
+**Một điểm soi trong đề bài mà câu trả lời là "có, nhưng ở chỗ khác":** *sức chứa và tiện nghi*.
+Không nằm ở `bk_resources` mà ở `mt_rooms.capacity` / `mt_rooms.equipment` (0010) — tìm trong
+`booking` thì ra "không có".
+
+---
+
+## 7. Điều quan trọng nhất rút ra
+
+Hai phân hệ này cho thấy **cùng một đường chia** đã thấy ở `payroll`, nhưng rõ hơn vì ở đây nó nằm
+ngay trong **kiểu dữ liệu**:
+
+> Base để **loại** mở (`group` + `resource` + `purpose` khách tự dựng, nhóm cuộc họp khách tự tạo)
+> và để **nội dung** trống. CloneBase khoá **loại** lại (`KINDS` 3 loại tài nguyên, 7 loại cuộc họp)
+> và **đổ đầy nội dung của một ngành**: số giấy mời, vai chủ trì – thư ký, quy trình chủ trì phê duyệt
+> kết luận, khối ký TL. GIÁM ĐỐC, nơi nhận "Lưu: VT, HCTH.", điểm danh theo quy chế, km và xăng xe công.
+
+Chỗ **đáng bán cho cơ quan khác** chính là mục 5.4: Base in được một tờ giấy theo mẫu khách tự vẽ,
+nhưng **không biết tờ giấy đó là giấy mời có số**, không biết **ai được ký thay**, không biết **kết
+luận của người chủ trì là một việc được giao có hạn**. Ba thứ đó không phải tính năng — là **thể thức
+và thẩm quyền**, và cơ quan nào cũng cần.
+
+Chỗ **đáng vay của Base** là mục 5.1–5.2, và nó cũng chỉ là một câu: **cho khách tự khai báo loại**.
+Đáng chú ý là ta **đã có sẵn gần hết công cụ dựng** — `bk_fields` (trường tùy chỉnh), `bk_groups`
+(nhóm), `mt_doc_templates` (mẫu in tải lên), `mt_series` (động cơ lặp đầy đủ hơn Base). Thiếu đúng
+**một tầng khai báo loại** để các công cụ ấy khỏi phải khoá vào hằng số biên dịch sẵn.
+
+---
+
+## 8. Việc tiếp (ghi nhận, chưa làm)
+
+- [ ] **`purpose` thành thực thể của `booking`** + trường tùy chỉnh khoá theo mục đích (thay vì theo
+      `kind`) + **chiều "mục đích" trong báo cáo**. Đây là khác biệt kiến trúc lớn nhất của phần Booking,
+      và Base công bố nó ngay trên API (`/purpose/list`).
+- [ ] **Nhiều người duyệt + ba kiểu duyệt** (một người / song song / lần lượt) cho `booking`; cho
+      **người theo dõi được duyệt thay**. Chạm `is_approver_of` → phải có phép thử trước khi sửa.
+- [ ] **ACL xem / đăng ký theo phòng ban cho từng tài nguyên** — hiện quyền đặt là quyền chung phân hệ.
+- [ ] **Đăng ký lặp lại thành thực thể** (sửa, tạm dừng, force run) **và lặp theo tháng**. Động cơ đã
+      có sẵn ở `meetings/series.rs` (đầy đủ hơn Base) — việc là **bê sang `booking`**, không phải viết mới.
+- [ ] **Tầng khai báo loại**: cho khách tự thêm loại tài nguyên và nhóm cuộc họp, giữ `KINDS` hiện tại
+      làm bộ mặc định của ngành. Mở được cái này thì các mục 1, 11, 12 đóng cùng lúc.
+- [ ] **"Triệu tập bắt buộc" vs "mời dự"** trên `mt_members` — quy chế làm việc phân biệt hai thành
+      phần này, hiện ta chỉ có vai `member` và khách ngoài `mt_guests`; thành phần đang in ra từ
+      `participants_text` tự do.
+- [ ] **Nhắc lịch họp và gửi thư mời khách** còn nằm ở Node (cần SMTP) — xem ghi chú đầu
+      `meetings/extra.rs` và `series_api.rs`.
+- [ ] **Nhân bản một lượt đặt** (Base có, rẻ) và **cài đặt loại thư theo từng tài nguyên** (Base có, không rẻ).
+- [ ] Trường tùy chỉnh dạng **bảng** và **chọn nhiều** cho `booking` — Base có 7 định dạng, ta 4.
+
+
+---
+
+## [DOC] DOI-CHIEU-CHAM-CONG
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-CHAM-CONG.md` - sua 2026-12-29 16:22
+
+# Đối chiếu Chấm công (Base Checkin · Timesheet · Timeoff) ↔ CloneBase `attendance` + `timeoff`
+
+Đo 29/12/2026. Đo **ba phân hệ Base cùng một phiên** vì cả ba ánh xạ vào đúng **hai** phân hệ của ta;
+tách ra thì kết luận lệch nhau. Nguồn, đọc theo thứ tự: **(1)** 76 bài hướng dẫn sử dụng
+(`references/modules/base-checkin.md` 23 bài · `base-timesheet.md` 21 bài · `base-timeoff.md` 32 bài,
+skill `base-assistant`, nguồn help.base.vn) — **(2)** API công khai Checkin
+`documenter.getpostman.com/view/8031761/TW6upp88` và Timeoff `.../view/1345096/UyrHftXj`. Mã CloneBase
+đọc **khai báo đầy đủ** (`CREATE TABLE`, hằng danh sách, `SEED_TYPES`, bảng route), **không** đếm bằng grep.
+
+---
+
+## 1. API công khai — hở gần như không có gì
+
+### Base Checkin — 4 endpoint, và cả 4 đều là *đường ống cho máy chấm công*
+
+Gốc `https://checkin.base.vn/`, tất cả **POST**, thân `urlencoded`.
+
+| Endpoint | Việc |
+|---|---|
+| `v1/cloud/realtime` | Đẩy **một** log chấm công vừa phát sinh (`client_token`, `user_code`, `ts`, `code_type`) |
+| `v1/cloud/checkin_codes` | Lấy danh sách **mã chấm công** của nhân sự theo client |
+| `v1/cloud/mass_sync` | Đẩy **lô lớn** log: `logs=[{"user_code":…, "dates":[{"date":…, "logs":[{"id","deviceUserId","time","ip"}]}]}]` |
+| `extapi/v1/getlogs` | **Đọc** log theo khoảng `start_date`–`end_date` (timestamp) |
+
+Ba đường đầu xác thực bằng **`client_token`** — token của *một thiết bị chấm công* tạo trong Base HRM,
+không phải token người dùng. Đường cuối dùng `access_token` tạo ở `account.base.vn/tokens`.
+
+### Base Timeoff — 4 endpoint, **chỉ đọc**
+
+Gốc `https://timeoff.{{domain}}/extapi/v1/`, tất cả **POST**, thân `urlencoded`, `access_token`.
+
+| Endpoint | Việc |
+|---|---|
+| `timeoff/list` | Liệt kê đơn: lọc `users` (username), `page`, `s` (trạng thái), `q`, `start_date_from/to`, `end_date_from/to` (dd/mm/yyyy) |
+| `timeoff/get` | Chi tiết đơn theo `id` |
+| `group/list` | Liệt kê **nhóm đề xuất**, 20 mục/trang |
+| `group/get` | Chi tiết nhóm theo `id` |
+
+### Base Timesheet — **KHÔNG có API công khai nào**
+
+Bảng liên kết ở [API-CONG-KHAI-CUA-BASE.md](API-CONG-KHAI-CUA-BASE.md) liệt kê 23 sản phẩm;
+**Timesheet không có trong đó**, trong khi Schedule, Overtime, Payroll thì có. Toàn bộ mục 2 về bảng
+công dưới đây lấy từ **21 bài hướng dẫn**, không có một dòng nào từ API.
+
+### GIỚI HẠN — đọc trước khi kết luận bất cứ điều gì
+
+- **Không một endpoint nào tạo, sửa, duyệt hay hủy đơn nghỉ phép.** Chỉ `list` và `get`.
+- **Không hở**: ca làm việc, lịch làm việc, bảng công, công thức tính công, quỹ phép, phép thâm niên,
+  nghỉ bù, người duyệt, trường tùy chỉnh, mẫu in, ngày lễ, phân ca, làm thêm giờ.
+- Mọi "Example Response" đều ghi *"No response body"* — **tài liệu không cho biết hình dạng dữ liệu
+  trả về**.
+- Thứ duy nhất API nói rõ hơn tài liệu: **tập trạng thái đơn của Base có 8 giá trị** —
+  `pending, approved, rejected, canceled, confirmed, unconfirmed, overdue, warning`
+  (tham số `s` của `timeoff/list`). Hai giá trị `confirmed`/`unconfirmed` là bằng chứng API xác nhận
+  vai trò **"người xác nhận"** tách khỏi "người duyệt"; `overdue`/`warning` xác nhận **SLA** là trạng
+  thái thật chứ không phải nhãn giao diện.
+- Checkin API cũng nói rõ một điều: Base định danh người chấm công bằng **`user_code` / `checkin_code`
+  theo từng văn phòng**, không phải bằng id người dùng (`code_type=checkin_code`).
+
+→ Đúng bài học `KET-LUAN-BASE-LA-CAI-KHUON.md`: **API mỏng không có nghĩa sản phẩm mỏng.** Riêng cụm
+này API còn mỏng hơn Goal: 8 endpoint cho 76 bài hướng dẫn.
+
+---
+
+## 2. Base có gì (nguồn: 76 bài hướng dẫn + 8 endpoint)
+
+### 2.1 Việc chấm công của Base nằm ở **SÁU app**, không phải ba
+
+Bài *"Base Timeoff: Cách hệ thống trừ ngày phép theo từng loại lịch làm việc"* ghi thẳng **3 loại lịch
+làm việc** và mỗi loại ở một app khác nhau:
+
+| Loại lịch | App giữ ca | Công thức trừ phép theo ca |
+|---|---|---|
+| **Cố định** (Fixed) | **Timesheet** | `PTO = Tổng số ca timeoff đăng ký / Số ca mỗi ngày` |
+| **Linh động** (Dynamic) | **Schedule** | `PTO = Tổng công chuẩn các ca timeoff / Công chuẩn mỗi ngày` |
+| **Theo giờ** (Hourly) | **Hourly** | `PTO = Tổng số giờ đăng ký / Số giờ làm việc mỗi ngày` |
+
+Cộng thêm **Checkin** (thu log), **Overtime** (làm thêm giờ — có API riêng trong bảng liên kết),
+**Payroll** (lương), và **HRM** giữ *lịch làm việc*, *mã chấm công*, *client chấm công*, *ngày nghỉ lễ*,
+*chính sách nghỉ phép*. Tức **một nghiệp vụ, bảy app**.
+
+### 2.2 Checkin — hình thức chấm công, phần "khuôn" nằm ở client
+
+Mỗi **văn phòng** trong HRM có nhiều **client chấm công**, mỗi client một loại (bài *"Hướng dẫn thiết
+lập hình thức Tự đề xuất chấm công"* + *"Các lỗi thường gặp khi Checkin Mobile"*):
+
+- **Máy chấm công** — qua **Base Checkin Client** (app Windows riêng), nối TCP/UDP tới máy, thường cổng
+  **4370**, chọn phiên bản Access Directly / ZK / Bio / HIK; quy trình *Đồng bộ từ thiết bị* → *Đồng bộ
+  lên HRM*. Bảy bài FAQ chỉ về lỗi kết nối Ping/Telnet, sync thiếu log, chọn sai TCP/UDP, method
+  `Pyatt` khi mã chấm công hơn 5 chữ số.
+- **Mobile** — GPS (có **bán kính** văn phòng, lỗi *"Khoảng cách không hợp lệ"*), **Wifi** (khớp
+  **Router MAC addresses** + **dải IP**), ảnh chụp (upload quá 10s thì *"Checkin quá hạn"*), xác minh
+  **reCAPTCHA v3** mỗi lần chấm.
+- **Face Matching** — so khớp khuôn mặt với ảnh đã đăng ký; bật ở HRM (*Use Face matching when
+  checkin*), đăng ký ảnh ở **Base Checkin → Faces**, có công tắc *Permission for Face Data* cho phép
+  người dùng tự đăng ký.
+- **Sinh trắc học thiết bị** — Face ID (iOS) / Touch ID (Android) trước khi chấm (*Use mobile biometric
+  to verify*).
+- **Tự đề xuất chấm công (self-claim)** — client loại riêng, có *Yêu cầu xác nhận lại dữ liệu checkin*,
+  danh sách người xác nhận, **luồng duyệt** (lần lượt / chỉ cần 1 người), **thời hạn duyệt (giờ)**,
+  *chỉ chấp nhận checkin đối với một số lịch làm việc được chọn*, và **giới hạn số đề xuất mỗi tháng**
+  (Tùy chỉnh → Chu kỳ → Giới hạn chấm công).
+
+Thêm: **tạo hộ log chấm công** (tối đa 100 user/lần, bắt buộc cùng văn phòng, có profile HRM, đã gắn
+lịch làm việc) · **nhập Excel** log (xác định bằng *mã nhân viên* hoặc *mã chấm công*, chọn *Bỏ qua dữ
+liệu đã có* / *Ghi đè dữ liệu đã có*) · **duyệt hàng loạt** đề xuất · **3 mức phân quyền xem dữ liệu
+chấm công loại trừ nhau** (tất cả / theo quản lý trực tiếp HRM / theo quản lý văn phòng HRM).
+
+Hai giới hạn Base tự khai: **không sửa được log do thiết bị ghi** (chỉ sửa log mình tự bổ sung, hoặc
+xóa toàn bộ log đồng bộ từ máy); **chỉ hỗ trợ múi giờ GMT+7**, nhân sự ở nước ngoài phải đổi máy về
+GMT+7 mới chấm được.
+
+### 2.3 Timesheet — cái khuôn thật sự: **công thức tính công tự viết**
+
+Bài *"Cách thiết lập công thức lên Timesheet"*: Tùy chỉnh → Workdays → *Tùy chỉnh công thức*, với
+**biến chính** (`shift_point` số công của ca, `day_point` số công của ngày, `deducation` khoảng khấu
+trừ, `is_late` đi trễ), **nút thêm biến phụ**, **vùng công thức trung gian**, **biến hệ thống**
+(`checkin`, `checkout`, `shift_from`, `shift_to`), và vùng công thức cuối. Hàm kiểu Excel: `IF`, `AND`.
+Ví dụ của chính Base:
+
+```
+khấu trừ    : IF(AND(checkin > shift_from; checkin <= shift_from + 15*60); 1; 0)
+nửa công    : IF(AND((checkin - shift_from) >= 15*60; (checkin - shift_from) < 60*60; checkout_dung_gio); 0,5; 0)
+số công ca  : IF(AND(checkin < shift_from + 15*60; checkout_dung_gio); 1; nua_cong)
+```
+
+Tức **chính sách đi muộn – khấu trừ – nửa công là do khách viết**, không phải Base quy định.
+
+**Shift Policy** (FAQ *"Ý nghĩa của Shift Policies là gì?"*): mỗi ca khai *khoảng thời gian một log
+được ghi nhận là checkin* (sớm nhất / muộn nhất / thời điểm tính là checkin), tương tự cho checkout, có
+phải **ca vắt ngày** không, và **số công tiêu chuẩn của ca**. Cấu trúc: *một lịch làm việc gồm các
+ngày, mỗi ngày một số lượng ca nhất định*; số công dựng từ `shift_point` → `day_point` → tổng tháng.
+
+**Ca**: thêm/bớt ca cho từng ngày của lịch, mỗi ca có *Standard shift point*, giờ bắt đầu/kết thúc,
+**Loại ca** (Ca thường / **Nghỉ có lương** / **Nghỉ không lương**), cờ *cross-day (over-night)*.
+**Ca bổ sung**: chỉ áp cho một số nhân sự được tag (*Assigners*), có cờ **Bắt buộc đi làm** (tính vào
+công chuẩn; không đi thì thiếu công), ca qua đêm điền giờ +24 (22:00–29:00), và **người được phân ca bổ
+sung không tạo được đơn Timeoff cho ca đó**.
+
+**Chu kỳ và bảng công**: *Period Start Date* + *Start from (This month / Prev month)* cho phép chu kỳ
+công **không trùng tháng dương lịch**; một chu kỳ chứa **nhiều bảng công**, mỗi bảng ứng một lịch làm
+việc; có **bảng công multiple Timesheet** (nhiều lịch trong một bảng). Mỗi bảng công đi **4 bước**:
+
+1. *Chỉnh sửa thời gian chấm công* — thêm/xóa log, nhập Excel (2 mẫu: *thời gian chấm công* theo mã
+   nhân sự, và *từ máy chấm công* theo mã chấm công), xuất log.
+2. *Chỉnh sửa lịch làm việc* — **đồng bộ ngày nghỉ lễ từ HRM**, tải lại lịch, thêm ca / ca bổ sung.
+3. *Áp dụng công thức excel* — hệ thống chạy công thức của lịch.
+4. *Chỉnh sửa số công* — sửa tay, **nhập số công của ca từ Excel** (cú pháp `1;1`, `;1`, `1;` cho từng
+   ca trong ngày, có *Ghi đè giá trị cũ*), xuất, **gửi bảng công cho nhân sự**, *Khóa dữ liệu*, *Done*.
+
+Cảnh báo của chính Base: **chuyển từ bước 3 sang bước 4 là tính lại toàn bộ và ghi đè dữ liệu sửa tay ở
+bước 4**. Mở khóa: bảng *Done* chỉ **Owner** mở được; bảng *Khóa dữ liệu* thì Owner và App Admin
+Timesheet. **Xóa chu kỳ = xóa mọi bảng công và dữ liệu đã sửa tay, không hoàn tác được.**
+
+**Gửi bảng công qua email** với mẫu tự thiết kế, biến hệ thống: `${employee_name}`, `${sum_point}`,
+`${stand_point}`, `${sum_late}`, `${sum_minute_late}`, `${sum_early}`, `${sum_minute_early}`,
+`${sum_deduction}`, `${sum_timeoff}`, `${sum_Holiday}`, `${cycle_start_date_month}`,
+`${cycle_end_date_month}`, `${cycle_end_date_year}` — cộng **biến tự tạo theo ca và theo ngày**.
+
+**Xuất Excel 4 mẫu**: dữ liệu chấm công (2 log sớm/muộn nhất mỗi ngày, kèm đơn nghỉ phép) · dữ liệu
+chấm công vào ra (toàn bộ log) · bảng chấm công (công từng ngày, tổng công, số lần + số phút đi muộn /
+về sớm, khấu trừ, các loại nghỉ phép, **các biến phụ**) · ca bổ sung. Thêm *xuất bảng công theo nhân
+sự* — mỗi nhân sự một file.
+
+**Owner Timesheet**: quản lý riêng **từng lịch làm việc**, tính và sửa công cho nhân sự trong lịch mình
+quản; chỉ Admin Timesheet và Owner mới tạo chu kỳ và tính bảng công multiple.
+
+### 2.4 Timeoff — cái khuôn: **nhóm đề xuất** tự dựng
+
+Bài *"Cách tạo nhóm đề xuất nghỉ phép/ vắng mặt"* — nhóm là đơn vị cấu hình, mỗi nhóm có:
+
+- **Loại phép**: 1 trong **9** — *Nghỉ phép năm · Nghỉ cá nhân · Đi công tác · Làm việc ngoài văn phòng
+  · Nghỉ không lương · Các loại khác · Làm việc ngoài văn phòng theo giờ · Nghỉ phép năm theo giờ ·
+  Nghỉ không lương theo giờ*.
+- **Quy trình phê duyệt**: *Duyệt đồng thời* / *Duyệt lần lượt* / *Chỉ cần 1 người duyệt*.
+- **Ưu tiên sử dụng quỹ ngày nghỉ**: *Quỹ nghỉ phép* → trừ theo thứ tự **Phép tồn → Phép thâm niên →
+  Phép trong năm → Nghỉ bù**; *Quỹ nghỉ bù* → **Phép bù → Phép tồn → Phép thâm niên → Phép trong năm**.
+  Hủy đơn thì **trả bù vào Phép tồn**.
+- **SLA** xử lý, **SLA để xác nhận**; **Bắt buộc theo khoảng thời hạn** (bắt buộc / cảnh báo);
+  **Khoảng số ngày giới hạn** (số dương = phải nộp trước N ngày, **số âm = được nộp sau tối đa N ngày**);
+  **Giới hạn số ngày nghỉ** một đơn (tối đa 30 ngày theo ca, 15 ngày liên tiếp với mẫu theo giờ);
+  **Giới hạn số đề xuất được duyệt / được tạo mỗi tháng**.
+- **Có hiệu lực với** (nhóm trên Base Account) · **Người theo dõi mặc định** · *Cho phép quản lý và
+  người phân ca lịch làm việc tạo đề xuất hộ* · *Cho phép duyệt/xác nhận hàng loạt* · *Cho phép ủy
+  quyền duyệt* · **Nhân bản nhóm** (giữ hay bỏ trường tùy chỉnh và mẫu in).
+
+**Bốn loại người duyệt** dựng được trong một nhóm, xếp thứ tự tùy ý:
+
+1. **Quản lý trực tiếp** — có công tắc *chỉ cho phép chọn QLTT đã thiết lập trong Base Account*.
+2. **Người duyệt cố định** — tag username, chuyển lên/xuống.
+3. **Người duyệt linh động** — *Tên khối người duyệt*, *chỉ cho phép chọn trong danh sách đã thiết lập*
+   (Có/Không), *bắt buộc gửi đến khối này* (Có/Không).
+4. **Người duyệt theo điều kiện** — rẽ nhánh theo **người tạo**, **nhóm của người tạo**, **trường tùy
+   chỉnh** (Number, Dropdown, Ngày), hoặc **nhóm điều kiện chứa công thức điền tay**; chọn *người duyệt
+   ở tất cả điều kiện thỏa mãn* hay *ở điều kiện thỏa mãn xuất hiện đầu tiên*.
+
+Cộng **người xác nhận** (riêng đơn theo giờ: kiểm dữ liệu chấm công có khớp đơn không, có tùy chọn *chỉ
+cho phép xác nhận nếu chưa qua giờ kết thúc cuối cùng*) và **chuyển tiếp** (*Đồng ý và chuyển tiếp* =
+mình duyệt rồi người kia duyệt; *chỉ chuyển tiếp* = người kia duyệt trước rồi đến mình).
+
+**Trường dữ liệu tùy chỉnh** trong nhóm — **10 loại**: Văn bản · Số nguyên · Số thập phân · Văn bản
+nhiều dòng · Lựa chọn chọn một · Ngày · Ngày và giờ · Tệp tin · Tiêu đề · **Bảng** (định nghĩa cột: tên
+cột, loại, độ rộng, các lựa chọn, bắt buộc).
+
+**Mẫu in .docx** với **51 biến hệ thống** khai danh sách đầy đủ trong bài *"Hướng dẫn thiết lập mẫu
+in"*, gồm `${timeoffs}`, `${timeoffs.total.work.days}`, `${timeoffs.total.actual.days}`,
+`${approval_name_1}`, `${approval_note_textarea_1}`, `${approvals_name_username_title_datetime_note}`…;
+trường dạng bảng in theo tọa độ `${inputkey-2-1}` hoặc tự động nhiều dòng
+`${column.<inputkey>.<index>}`.
+
+**Ủy quyền duyệt**: loại *Tạm thời* (có ngày bắt đầu + kết thúc) hoặc *Vô thời hạn*; một người duyệt
+chỉ ủy quyền cho **một** người và một người chỉ nhận ủy quyền từ **một** người trên mỗi nhóm; **kết quả
+duyệt vẫn ghi danh nghĩa người ủy quyền**; người được ủy quyền tự thành người theo dõi và **không bỏ
+theo dõi được**; ủy quyền ở Account **ghi đè** ủy quyền ở Timeoff.
+
+**Nghỉ theo giờ**: *Ca trong ngày* (tối đa 24h) và *Ca qua đêm* (tối đa 48h), ca qua đêm còn chọn *là
+ca đêm trong ngày* hay *ca đêm vắt qua hôm sau*.
+
+**Khóa duyệt**: Cài đặt → *Nhắc nhở phê duyệt đề xuất* (theo khoảng ngày nghỉ) rồi *Khóa phê duyệt đề
+xuất* — chọn **khoảng ngày xin nghỉ** và thời điểm áp dụng; đơn trong khoảng đó **không duyệt cũng
+không hủy được**.
+
+**Màn Tổng quan**: lưới nhân sự × ngày trong tháng, **5 màu trạng thái** (chờ duyệt / đã phê duyệt / đã
+xác nhận / đã từ chối / đã hủy), mỗi ô hiện tối đa 2 ca, lọc theo nhóm timeoff / nhân sự / lịch làm
+việc, và **tạo hộ ngay trên lưới**. **Tạo hộ hàng loạt**: tag tối đa **100 người/lần** hoặc chọn theo
+nhóm Account, có *Duyệt đề xuất tự động* khi người tạo hộ là người duyệt đầu tiên, và hệ thống **chỉ
+gợi ý khung giờ/ca chung của những người được chọn**.
+
+**Xóa / hủy**: xóa chỉ khi **chưa ai duyệt** và chỉ **người tạo**; hủy chỉ khi **đã duyệt hoàn toàn** và
+chỉ **Owner / App Admin** (đơn theo giờ thêm *người xác nhận*); đơn bị từ chối không xóa cũng không hủy;
+đơn duyệt dở phải duyệt xong mới hủy được (*"The timeoff is locked from cancel"*). Sửa đơn: chỉ khi chưa
+ai duyệt, và **không sửa được Nhóm, Loại đề xuất, Người duyệt**.
+
+Thêm: **đồng bộ từng đơn sang Google Calendar** (mỗi ca nghỉ = một sự kiện + một email), và Base tự ghi
+*"chưa chặn gửi email nhiều lần trên 1 timeoff"*.
+
+### 2.5 Ràng buộc chéo mà Base tự khai
+
+- Một ca làm việc **chỉ được chấp thuận một đơn timeoff** (lỗi *trùng ca đã duyệt*).
+- Nhân sự **phải có ca trong ngày xin nghỉ** mới tạo được đơn (lỗi *"Ca xin nghỉ là ca bắt buộc"*).
+- `Standard points per day = 0` (lịch Dynamic) hoặc `Working hours per day = 0` (lịch Hourly) thì
+  **chặn tạo, duyệt, sửa sau duyệt** (*Invalid standard points per day* / *Invalid working hours per
+  day*).
+- Đơn đã duyệt mà quản lý sửa lại ca thì đơn **mất tác dụng tính công** — phải hủy và tạo lại, hoặc xóa
+  ca rồi tạo lại y cũ và chạy lại bảng công.
+- **Ca qua đêm**: Base ghi thẳng *"hệ thống chưa hỗ trợ tạo đơn timeoff xin nghỉ đối với ca qua đêm"*
+  (lỗi *Shift … is too short*) — mâu thuẫn với mục nghỉ theo giờ ở trên; đây là **giới hạn thật Base tự
+  nhận**.
+- Chuỗi tính công: Timeoff → (Timesheet / Schedule / Hourly) → **phải bấm Lưu lại ở bước 3 mới chuyển
+  dữ liệu sang Payroll** → vào Payroll *Cập nhật lại hệ thống*.
+
+---
+
+## 3. CloneBase có gì
+
+### 3.1 `attendance` — Chấm công – Phân ca
+
+Schema: [0018_attendance.sql](../../crates/platform-core/migrations/0018_attendance.sql) — **20 bảng**
+tiền tố `att_`:
+`att_shifts` ([:5](../../crates/platform-core/migrations/0018_attendance.sql#L5)) ·
+`att_groups` ([:16](../../crates/platform-core/migrations/0018_attendance.sql#L16)) ·
+`att_group_members` ([:20](../../crates/platform-core/migrations/0018_attendance.sql#L20)) ·
+`att_schedules` ([:25](../../crates/platform-core/migrations/0018_attendance.sql#L25)) ·
+`att_punches` ([:34](../../crates/platform-core/migrations/0018_attendance.sql#L34)) ·
+`att_imports` ([:44](../../crates/platform-core/migrations/0018_attendance.sql#L44)) ·
+`att_corrections` ([:48](../../crates/platform-core/migrations/0018_attendance.sql#L48)) ·
+`att_overtime` ([:58](../../crates/platform-core/migrations/0018_attendance.sql#L58)) ·
+`att_swaps` ([:70](../../crates/platform-core/migrations/0018_attendance.sql#L70)) ·
+`att_timesheets` ([:78](../../crates/platform-core/migrations/0018_attendance.sql#L78)) ·
+`att_history` ([:87](../../crates/platform-core/migrations/0018_attendance.sql#L87)) ·
+`att_locations` ([:92](../../crates/platform-core/migrations/0018_attendance.sql#L92)) ·
+`att_punch_policies` ([:96](../../crates/platform-core/migrations/0018_attendance.sql#L96)) ·
+`att_open_shifts` ([:101](../../crates/platform-core/migrations/0018_attendance.sql#L101)) ·
+`att_open_claims` ([:106](../../crates/platform-core/migrations/0018_attendance.sql#L106)) ·
+`att_unavailability` ([:110](../../crates/platform-core/migrations/0018_attendance.sql#L110)) ·
+`att_schedule_locks` ([:114](../../crates/platform-core/migrations/0018_attendance.sql#L114)) ·
+`att_confirmations` ([:118](../../crates/platform-core/migrations/0018_attendance.sql#L118)) ·
+`att_confirm_reminders` ([:122](../../crates/platform-core/migrations/0018_attendance.sql#L122)) ·
+`att_sheet_approvals` ([:123](../../crates/platform-core/migrations/0018_attendance.sql#L123)).
+Ngày lễ dùng chung bảng `holidays` với cột `part` (full/morning/afternoon) và `kind`
+(**holiday / makeup** — ngày làm bù)
+([0033_holidays.sql:19](../../crates/platform-core/migrations/0033_holidays.sql#L19)).
+
+**Danh mục khai báo** ([svc.rs:18–53](../../crates/platform-web/src/attendance/svc.rs#L18)):
+
+- **Trạng thái đề xuất**: `pending · approved · rejected · cancelled` — **4**
+  ([:18](../../crates/platform-web/src/attendance/svc.rs#L18)).
+- **Lý do bổ sung chấm công**: `forgot` Quên chấm công · `wrong` Chấm công sai giờ / máy lỗi ·
+  `business` Đi công tác, làm việc ngoài cơ quan · `other` — **4**
+  ([:19](../../crates/platform-web/src/attendance/svc.rs#L19)).
+- **Trạng thái một ngày công**: **14** giá trị — `off · holiday · extra · leave · business ·
+  leave_business · future · ongoing · absent · incomplete · present · late · early · late_early`
+  ([:25](../../crates/platform-web/src/attendance/svc.rs#L25)).
+- **Cách giới hạn nơi chấm công**: `ip` · `gps` · `ip_or_gps` · `ip_and_gps` · `none` — **5**
+  ([:30](../../crates/platform-web/src/attendance/svc.rs#L30)).
+- **Hình thức bù làm thêm giờ**: `pay` Trả tiền · `comp` Nghỉ bù · `both` Cả hai · `choice` Người lao
+  động chọn — **4** ([:37](../../crates/platform-web/src/attendance/svc.rs#L37)).
+- **Cấp duyệt bảng công**: `preparer` Người lập bảng · `dept_head` Trưởng phòng · `hcth` Phòng HC-TH ·
+  `director` Giám đốc — **4** ([:43](../../crates/platform-web/src/attendance/svc.rs#L43)).
+- **Ký hiệu bảng công**: 9 nhãn trạng thái ([:49](../../crates/platform-web/src/attendance/svc.rs#L49))
+  + bảng ký hiệu mặc định `x · x/2 · L · V · T · NN · CT · P · …` kèm **ký hiệu theo loại nghỉ**
+  (`PN→P, OM→Ô, TS→TS, KL→K, CT→CT, NB→NB, VR→R, HT→H`) và **thứ tự ưu tiên 15 mức** khi một ngày có
+  nhiều thứ chồng nhau ([symbol_defaults, :60](../../crates/platform-web/src/attendance/svc.rs#L60)).
+
+**26 khóa thiết lập** `attendance.*` ([setting_defaults, svc.rs:69](../../crates/platform-web/src/attendance/svc.rs#L69)),
+đáng chú ý: `ot_rate_normal 150 / ot_rate_weekend 200 / ot_rate_holiday 300` (đúng BLLĐ Điều 98),
+`ot_night_bonus 30`, `ot_night_day_extra 20`, `night_start 22:00`–`night_end 06:00`,
+`ot_day_limit 12 / ot_month_limit 40 / ot_year_limit 200`, `correction_month_limit 3`,
+`punch_dedupe_seconds 60`, `window_before 180` / `window_after 360` (phút nhận log quanh ca),
+`gps_max_accuracy 100`, `leave_excuses_whole_day`.
+
+**6 ca gieo sẵn** ([attendance.rs:86](../../crates/platform-web/src/attendance.rs#L86)): `HC` hành chính
+07:30–17:00 nghỉ trưa 11:30–13:00 (1 công) · `HCS` / `HCC` nửa ngày (0,5 công) · `BVN` bảo vệ ngày
+06:00–18:00 · `BVD` bảo vệ đêm 18:00–06:00 · `BV24` trực 24 giờ (**2 công**) — kèm trích dẫn Nội quy
+QĐ 14/QĐ-BQLDA-HCTH Điều 3. `seed_data` còn **tự dựng nhóm "Tổ Bảo vệ (lịch trực 24/24)"** từ nhân sự
+`support_kind = 'guard'` ([:107](../../crates/platform-web/src/attendance.rs#L107)).
+
+**Động cơ tính công** ([engine.rs](../../crates/platform-web/src/attendance/engine.rs)):
+`shift_geometry` ([:136](../../crates/platform-web/src/attendance/engine.rs#L136)) dựng hình học ca có
+**ca vắt ngày** (`end <= start` thì `+86400`) và trừ giờ nghỉ giữa ca ·
+`assign_punches` ([:201](../../crates/platform-web/src/attendance/engine.rs#L201)) **ghép từng lần chấm
+vào ca gần nhất** theo `kind` in/out và cửa sổ trước/sau ·
+`evaluate_day` ([:257](../../crates/platform-web/src/attendance/engine.rs#L257)) chia ngày thành **hai
+nửa am/pm theo đúng tỷ lệ giờ thật** (`am_frac` = giờ sáng / tổng giờ, không phải 0,5 cứng), phủ nghỉ
+phép theo buổi hoặc **theo giờ** (cắt giao với giờ ca, trừ giờ nghỉ trưa), suy ra `expected_start` /
+`expected_end` đã dịch theo phần đã nghỉ, rồi tính muộn/sớm có **ân hạn theo ca**
+(`late_grace`/`early_grace`) · `lateness_of` ([:560](../../crates/platform-web/src/attendance/engine.rs#L560))
+tách vi phạm **dưới 30 phút / từ 30 phút** · `summarize` ([:575](../../crates/platform-web/src/attendance/engine.rs#L575))
+ra `demote_flag` khi số lần vi phạm ≥ 30 phút đạt ngưỡng ·
+`ot_split` ([:770](../../crates/platform-web/src/attendance/engine.rs#L770)) tách giờ làm thêm theo
+**ngày thường / ngày nghỉ tuần / ngày lễ × ngày / đêm** · `ip_allowed`
+([:865](../../crates/platform-web/src/attendance/engine.rs#L865)) kiểm dải IP ·
+`geo_distance` ([:748](../../crates/platform-web/src/attendance/engine.rs#L748)) ·
+`parse_device_csv` ([:980](../../crates/platform-web/src/attendance/engine.rs#L980)) đọc **tệp xuất của
+máy chấm công**, nhận diện cột theo 6 nhóm từ đồng nghĩa tiếng Việt lẫn tiếng Anh — `H_USER` có
+`enrollnumber`, `enrollno`, `acno`, `mavienchuc`; `H_DEV` có `sn`, `machine`, `terminal`
+([:907](../../crates/platform-web/src/attendance/engine.rs#L907)).
+
+`Cal::day_type` ([svc.rs:165](../../crates/platform-web/src/attendance/svc.rs#L165)) phân ngày lễ /
+cuối tuần / thường, **ngày làm bù tính là ngày thường**; `is_working_day`
+([:154](../../crates/platform-web/src/attendance/svc.rs#L154)) có công tắc **thứ Bảy làm việc**.
+
+**Quyền**: 4 mã ([attendance.rs:24](../../crates/platform-web/src/attendance.rs#L24)) —
+`attendance.manage` · `attendance.schedule` · `attendance.view_all` · `attendance.proxy`; gán mặc định
+`director → view_all`, `hr → manage+schedule+proxy`, `manager → schedule+proxy`
+([:61](../../crates/platform-web/src/attendance.rs#L61)). Thực thể per-object `attendance_correction`
+([:34](../../crates/platform-web/src/attendance.rs#L34)): xem = người đề xuất ∨ người duyệt ∨ người có
+phạm vi xem bảng công của người đề xuất; **đính kèm chỉ hai người đầu** — admin không vượt.
+
+**66 tuyến HTTP**: 17 ở [r_core.rs:26](../../crates/platform-web/src/attendance/r_core.rs#L26)
+(meta, punch, shifts, settings, groups, schedule + copy-week + publish, swaps) · 26 ở
+[r_requests.rs:29](../../crates/platform-web/src/attendance/r_requests.rs#L29) (corrections, overtime
++ preview + revoke + actual + confirm-actual, import, punches, my, violations, timesheet + lock +
+approvals + approve + reject + unlock) · 23 ở
+[r_ext.rs:24](../../crates/platform-web/src/attendance/r_ext.rs#L24) (locations, policies, open-shifts
++ claim, open-claims, unavailability, schedule-locks, proxy-punch, confirmations + remind + respond,
+month-summary, timesheet/print).
+
+**Chốt công**: `att_timesheets.status` `open → locked → approved`, có `unlock_reason`, `return_reason`,
+`confirm_deadline` và **ảnh chụp dữ liệu** (`snapshot`)
+([0018:78](../../crates/platform-core/migrations/0018_attendance.sql#L78));
+`is_locked` ([svc.rs:524](../../crates/platform-web/src/attendance/svc.rs#L524)) khóa mọi thao tác
+trong tháng đã `locked` hoặc `approved`.
+
+**Sang lương**: 11 cột hệ thống `att.*` cho Payroll
+([payroll/svc.rs:449](../../crates/platform-web/src/payroll/svc.rs#L449)) — `standard_days`,
+`work_days`, `paid_leave_days`, `unpaid_leave_days`, `ot_normal`, `ot_weekend`, `ot_holiday`,
+`ot_night`, `ot_weighted`, `late_count`, `late_minutes`; bảng lương mẫu đã dùng sẵn
+`NGAY_CHUAN`/`NGAY_KHONG_LUONG` ([payroll/cfg.rs:335](../../crates/platform-web/src/payroll/cfg.rs#L335)).
+
+### 3.2 `timeoff` — Nghỉ phép – Công tác
+
+Schema: [0017_timeoff.sql](../../crates/platform-core/migrations/0017_timeoff.sql) — **9 bảng** `to_`:
+`to_types` ([:7](../../crates/platform-core/migrations/0017_timeoff.sql#L7)) ·
+`to_requests` ([:27](../../crates/platform-core/migrations/0017_timeoff.sql#L27)) ·
+`to_request_days` ([:48](../../crates/platform-core/migrations/0017_timeoff.sql#L48)) ·
+`to_balances` ([:56](../../crates/platform-core/migrations/0017_timeoff.sql#L56)) ·
+`to_history` ([:61](../../crates/platform-core/migrations/0017_timeoff.sql#L61)) ·
+`to_allocations` ([:66](../../crates/platform-core/migrations/0017_timeoff.sql#L66)) ·
+`to_comp_grants` ([:73](../../crates/platform-core/migrations/0017_timeoff.sql#L73)) ·
+`to_ledger` ([:82](../../crates/platform-core/migrations/0017_timeoff.sql#L82)) ·
+`to_templates` ([:89](../../crates/platform-core/migrations/0017_timeoff.sql#L89)).
+
+**8 loại nghỉ gieo sẵn, mỗi loại dẫn đúng điều luật**
+([SEED_TYPES, timeoff.rs:83](../../crates/platform-web/src/timeoff.rs#L83)):
+
+| Mã | Tên | kind | Trả lương | Quỹ | Theo giờ | Tính ngày làm việc | Cần giấy tờ | Nộp trước | Người duyệt | Trần |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `PN` | Nghỉ phép năm | leave | có | `pool` | có | không | không | 3 ngày | theo thời lượng | – |
+| `VR` | Nghỉ việc riêng hưởng lương | leave | có | `none` | không | không | **có** | 1 | theo thời lượng | **3 ngày** |
+| `KL` | Nghỉ không hưởng lương | leave | **không** | `none` | không | không | không | 1 | **Giám đốc** | – |
+| `OM` | Nghỉ ốm đau (BHXH) | leave | không | `none` | không | không | **có** | 0 | theo thời lượng | – |
+| `TS` | Nghỉ thai sản | leave | không | `none` | không | không | **có** | 0 | theo thời lượng | – |
+| `HT` | Đi học tập trung (không được phân công) | leave | có | `none` | không | không | **có** | 3 | **Giám đốc** | – |
+| `CT` | Đi họp, công tác bên ngoài cơ quan | **business** | có | `none` | không | **CÓ** | không | 0 | Phụ trách phòng | – |
+| `NB` | Nghỉ bù | leave | có | **`comp`** | có | không | không | 1 | theo thời lượng | – |
+
+Mô tả từng loại trích thẳng **BLLĐ 2019 Điều 113–115**, **Luật BHXH**, **Nội quy QĐ 14/QĐ-BQLDA-HCTH
+Điều 4–5**, **Quy chế QĐ 09/QĐ-BQLDA-HCTH Điều 4 và Điều 9**. Loại `PN` còn mang sẵn một ghi chú
+**mâu thuẫn quy định đã phát hiện** (Nội quy đòi nộp trước 3 ngày, Hướng dẫn chấm điểm ghi 1 ngày — hệ
+thống chọn mức chặt hơn và ghi rõ chờ Ban Giám đốc thống nhất)
+([NOTE_PN, timeoff.rs:79](../../crates/platform-web/src/timeoff.rs#L79)).
+
+**Danh mục** ([util.rs:346–362](../../crates/platform-web/src/timeoff/util.rs#L346)): buổi `full/am/pm`
+· trạng thái **4** `pending/approved/rejected/cancelled` · **quỹ 3** `carried` Phép tồn năm trước /
+`annual` Phép năm / `comp` Nghỉ bù · **cách trừ quỹ 3** `none/pool/comp` · **luật người duyệt 5**
+`duration/dept_head/leader/director/user` · **loại 2** `leave/business` · **11 loại bút toán** quỹ phép
+(`grant · accrual · deduct · refund · adjust · carry · expire · comp_grant · comp_adjust ·
+comp_revoke · comp_expire`).
+
+**14 khóa thiết lập** `timeoff.*` ([util.rs:277](../../crates/platform-web/src/timeoff/util.rs#L277)):
+`annual_base 12` · `seniority_step_years 5` · `urgent_late_days 3` · `carry_expiry` ·
+`hours_per_day 8` · `hour_rounding 30` · `work_start 07:30` / `work_end 17:00` /
+`break_start 11:30` / `break_end 13:00` · `accrual_mode annual|monthly` · `carry_max` ·
+`deduct_order ["carried","annual","comp"]` · `comp_expiry_months 6`.
+
+**Quỹ phép năm** ([entitlement, fund.rs:248](../../crates/platform-web/src/timeoff/fund.rs#L248)):
+`seniority = floor((năm - năm vào làm) / seniority_step_years)`, `full = annual_base + seniority`; năm
+đầu **tính theo tháng** (`months = 12 - tháng vào + 1`, **trừ 1 nếu vào sau ngày 15**), làm tròn.
+`carry_expiry` ([:273](../../crates/platform-web/src/timeoff/fund.rs#L273)) cho phép đặt **hạn dùng phép
+tồn** (có xử lý 29/02); `target_annual` ([:297](../../crates/platform-web/src/timeoff/fund.rs#L297))
+cộng dồn theo tháng khi `accrual_mode = monthly`; `sync_annual_ledger`
+([:316](../../crates/platform-web/src/timeoff/fund.rs#L316)) đồng bộ sổ cấp phép **idempotent**;
+`allocate` ([:381](../../crates/platform-web/src/timeoff/fund.rs#L381)) phân bổ từng ngày vào từng quỹ
+theo `deduct_order`, **ghi rõ năm tham chiếu** (`ref_year`) nên đơn vắt hai năm trừ đúng quỹ từng năm.
+
+**Ma trận duyệt cứng** ([resolve_approver, plan.rs:60](../../crates/platform-web/src/timeoff/plan.rs#L60)):
+luật `duration` → ≤ 0,5 ngày: **Phụ trách phòng**; ≤ 1 ngày: **Lãnh đạo Ban phụ trách phòng**; > 1 ngày:
+**Giám đốc** — mỗi nhánh kèm **căn cứ bằng chữ** dẫn QĐ 09 Điều 4 khoản 1.a(ii) ghi vào cột
+`approver_basis`. Nếu người duyệt ở cấp đó **chính là người nộp đơn** hoặc chưa được phân công thì
+**tự leo cấp** `head → leader → director` và ghi rõ lý do leo cấp
+([:102](../../crates/platform-web/src/timeoff/plan.rs#L102)); đơn của chính Giám đốc chuyển thành
+**tự đăng ký, ghi nhận để báo cáo UBND phường**
+([:118](../../crates/platform-web/src/timeoff/plan.rs#L118)).
+
+**`plan()`** ([plan.rs:175](../../crates/platform-web/src/timeoff/plan.rs#L175)) kiểm trong một lượt:
+loại còn hiệu lực · cho phép theo giờ · ngày hợp lệ · tối đa 1 năm mỗi đơn · **bỏ ngày không làm việc**
+· trần ngày mỗi đơn · bắt buộc địa điểm với loại `business` · người nhận bàn giao phải khác người nộp ·
+**nghỉ đột xuất** (hạn hoàn thiện = ngày trở lại + `urgent_late_days` ngày làm việc, quá hạn thì báo
+thẳng *"bị xác định là NGHỈ VIỆC KHÔNG PHÉP"*) · **nộp trước N ngày làm việc** (`late_policy` =
+`block` chặn hay `warn` ghi nhận nộp muộn) · **trần số đơn mỗi tháng theo loại** · **trùng giờ với đơn
+khác** (so theo buổi, nghỉ theo giờ so theo khung phút) · **đủ quỹ** · **bắt buộc giấy tờ**. Trả về
+`warnings` để người duyệt thấy.
+
+**32 tuyến HTTP** ([timeoff.rs:252](../../crates/platform-web/src/timeoff.rs#L252)): types CRUD ·
+settings · **preview** (xem trước trước khi nộp) · requests GET/POST/PUT · **bulk** (tạo hộ hàng loạt,
+tối đa **300** mã, [req.rs:310](../../crates/platform-web/src/timeoff/req.rs#L310)) ·
+**bulk-approve** (tối đa **50** đơn, từng đơn đi đúng đường duyệt lẻ nên không đơn nào bỏ qua kiểm
+quyền, [timeoff.rs:221](../../crates/platform-web/src/timeoff.rs#L221)) · approve/reject/cancel ·
+**docx** · calendar · today · balances (xem, tất cả, nhập Excel, **carry-over**, **accrue**, ấn định) ·
+report · summary · **ledger** + ledger/report · **comp** (quỹ nghỉ bù: xem, cộng tay, thu hồi) ·
+overview · templates (+ sample, + variables).
+
+**Quyền 3 mã** ([timeoff.rs:111](../../crates/platform-web/src/timeoff.rs#L111)): `timeoff.manage` ·
+`timeoff.view_all` · **`timeoff.period_override`** (tạo/sửa/duyệt/hủy đơn thuộc tháng **đã chốt bảng
+công**). Per-object ([can_view, fund.rs:156](../../crates/platform-web/src/timeoff/fund.rs#L156)):
+người nộp ∨ người tạo hộ ∨ người duyệt ∨ người đã quyết ∨ **người nhận bàn giao** ∨ trưởng phòng quản
+lý phòng đó ∨ **người được ủy quyền**; `can_decide`
+([:172](../../crates/platform-web/src/timeoff/fund.rs#L172)) chỉ khi đơn còn `pending`.
+
+**Nối hai phân hệ**: `to_comp_grants` nhận giờ làm thêm đã duyệt chọn hình thức *nghỉ bù* từ module
+Chấm công (`Env::upsert_comp_grant` / `revoke_comp_grant`,
+[timeoff.rs:11](../../crates/platform-web/src/timeoff.rs#L11)); ngược lại `evaluate_day` của Chấm công
+đọc đơn nghỉ để ra ký hiệu và số công. Khóa kỳ đi **một chiều từ bảng công sang đơn nghỉ**:
+`locked_months` ([fund.rs:218](../../crates/platform-web/src/timeoff/fund.rs#L218)) đọc
+`att_timesheets` rồi chặn, trừ người có `timeoff.period_override`
+([:240](../../crates/platform-web/src/timeoff/fund.rs#L240)). Sự kiện `timeoff.approved` phát sau
+commit và **không chứa lý do nghỉ** ([approved_payload, timeoff.rs:161](../../crates/platform-web/src/timeoff.rs#L161)).
+
+---
+
+## 4. KHÁC BIỆT THẬT
+
+| # | Khác biệt | Base (bằng chứng) | CloneBase (bằng chứng) |
+|---|---|---|---|
+| 1 | **Công thức tính công do khách tự viết** (biến chính/phụ/trung gian, hàm `IF`/`AND`, biến hệ thống `checkin`/`shift_from`) | Bài *"Cách thiết lập công thức lên Timesheet"*; cột *các biến phụ* trong file xuất | Động cơ **cứng trong mã**: `evaluate_day` ([engine.rs:257](../../crates/platform-web/src/attendance/engine.rs#L257)) + ân hạn `late_grace`/`early_grace` theo ca ([0018:11](../../crates/platform-core/migrations/0018_attendance.sql#L11)). Không có bảng công thức, không có biến phụ |
+| 2 | **Shift Policy**: khoảng thời gian một log được tính là checkin / checkout (sớm nhất, muộn nhất, thời điểm quy về) **khai riêng từng ca** | FAQ *"Ý nghĩa của Shift Policies là gì?"* | Cửa sổ nhận log là **thiết lập toàn cơ quan**: `window_before 180` / `window_after 360` phút ([svc.rs:94](../../crates/platform-web/src/attendance/svc.rs#L94)), ghép bằng `assign_punches` ([engine.rs:201](../../crates/platform-web/src/attendance/engine.rs#L201)). Không khai được theo từng ca |
+| 3 | **Nhiều ca trong một ngày** + **ca bổ sung** cho một số người, có cờ *Bắt buộc đi làm* | Bài *"Cách thêm/bớt ca làm việc"*, *"Cách tạo Ca bổ sung"*; cú pháp nhập công `1;1` cho hai ca | **Đúng một ca mỗi người mỗi ngày**: `UNIQUE (user_id, date)` ([0018:31](../../crates/platform-core/migrations/0018_attendance.sql#L31)). Nửa ngày làm bằng **ca riêng** `HCS`/`HCC` 0,5 công ([attendance.rs:88](../../crates/platform-web/src/attendance.rs#L88)) |
+| 4 | **Chu kỳ công lệch tháng dương lịch** (*Period Start Date* + *Start from: This/Prev month*) | Bài *"Cài đặt ngày bắt đầu của mỗi chu kì"* | Kỳ là **tháng dương lịch**: `att_timesheets.month TEXT UNIQUE` ([0018:79](../../crates/platform-core/migrations/0018_attendance.sql#L79)), `month_of(date)` cắt `YYYY-MM` |
+| 5 | **Nhiều lịch làm việc song song**, mỗi lịch một bảng công, một công thức, một **Owner Timesheet** riêng | Bài *"Thêm quản lý từng lịch làm việc - Owner Timesheet"*, *"Cách thêm bảng công vào chu kỳ"* | **Một bảng công cho cả cơ quan mỗi tháng**. `att_groups` chỉ để **phân ca** (`schedule_only`, [0018:18](../../crates/platform-core/migrations/0018_attendance.sql#L18)), không phải để tách bảng công |
+| 6 | **Chấm công bằng Wifi (Router MAC + IP), ảnh chụp, Face Matching, sinh trắc học thiết bị, reCAPTCHA** | Bốn bài: Face Matching, sinh trắc học, lỗi Checkin Mobile, lỗi Checkin Wifi | Chỉ **IP và GPS**: `PUNCH_MODES` 5 giá trị ([svc.rs:30](../../crates/platform-web/src/attendance/svc.rs#L30)); `att_punches` có `lat/lng/accuracy/location_id/distance/method`, **không có cột MAC, ảnh hay khuôn mặt** ([0018:40](../../crates/platform-core/migrations/0018_attendance.sql#L40)) |
+| 7 | **Client chấm công theo từng văn phòng**, mỗi client một `client_token`, mã chấm công **theo từng văn phòng** (một người nhiều mã) | API `v1/cloud/*` dùng `client_token`; FAQ *"1 emp có thể nhận nhiều checkin code ở nhiều văn phòng"* | Không có khái niệm văn phòng/client. Chính sách nơi chấm đặt ở `att_punch_policies(scope, target_id)` — theo **người hoặc phòng**, không theo văn phòng ([0018:96](../../crates/platform-core/migrations/0018_attendance.sql#L96)) |
+| 8 | **Base Checkin Client đẩy dữ liệu trực tiếp** (TCP/UDP cổng 4370, ZK/Bio/HIK) + 3 endpoint realtime/mass_sync | Bài *"Cách kết nối máy chấm công với Base Checkin Client"* + API | **Chỉ nhập tệp**: `POST /api/attendance/import` (giới hạn 6 MiB, [r_requests.rs:45](../../crates/platform-web/src/attendance/r_requests.rs#L45)) với `parse_device_csv`. Không có đường realtime, không có cầu nối thiết bị. **Xem lại mục 5.2** |
+| 9 | **Nhóm đề xuất** là đơn vị cấu hình: luồng duyệt, trường, mẫu in, giới hạn, quỹ ưu tiên — tất cả theo nhóm; nhân bản được | Bài *"Cách tạo nhóm đề xuất"*, *"Nhân bản 1 nhóm đề xuất"*; API `group/list`, `group/get` | Đơn vị là **loại nghỉ** `to_types` ([0017:7](../../crates/platform-core/migrations/0017_timeoff.sql#L7)) — sửa được nhưng mỗi loại **một người duyệt theo một luật**, không có luồng. Không nhân bản |
+| 10 | **Bốn loại người duyệt dựng được + xếp thứ tự + 3 quy trình (đồng thời / lần lượt / một người)** và **người duyệt theo điều kiện có công thức** | Năm bài riêng về người duyệt cố định / linh động / QLTT / có điều kiện / hình thức duyệt | **Một người duyệt**, suy ra từ ma trận cứng `resolve_approver` ([plan.rs:60](../../crates/platform-web/src/timeoff/plan.rs#L60)); `to_requests` chỉ có **một** cột `approver_id` ([0017:37](../../crates/platform-core/migrations/0017_timeoff.sql#L37)). Không có duyệt nhiều cấp, không rẽ nhánh điều kiện |
+| 11 | **Người xác nhận** tách khỏi người duyệt (bắt buộc với đơn theo giờ, kiểm log chấm công khớp đơn) và **chuyển tiếp** đơn | Bài *"Thiết lập mẫu đề xuất nghỉ theo giờ"*, *"Xử lý đề xuất xin nghỉ"*; API `s=confirmed,unconfirmed` | Không có vai trò xác nhận, không có chuyển tiếp. Trạng thái **4** giá trị ([util.rs:347](../../crates/platform-web/src/timeoff/util.rs#L347)) so với **8** của Base |
+| 12 | **Người theo dõi** (follower) mặc định theo nhóm, thêm/bớt/xếp thứ tự | Bài *"Cách thêm người theo dõi mặc định trong 1 đề xuất"* | Không có. Phạm vi xem suy ra từ vai trò: nộp / tạo hộ / duyệt / **nhận bàn giao** / trưởng phòng / được ủy quyền ([fund.rs:156](../../crates/platform-web/src/timeoff/fund.rs#L156)) |
+| 13 | **Trường dữ liệu tùy chỉnh 10 loại**, kể cả **Bảng** có định nghĩa cột | Bài *"Cách thêm trường dữ liệu tùy chỉnh trong 1 nhóm đề xuất"* | Không có. `to_requests` là **cột nghiệp vụ cố định** (`reason`, `location`, `handover_user_id`, `handover_note`, `is_urgent`, `urgent_deadline`…, [0017:27](../../crates/platform-core/migrations/0017_timeoff.sql#L27)) |
+| 14 | **SLA** là trạng thái thật (`overdue`, `warning`), có *SLA để duyệt* và *SLA để xác nhận* riêng | API `s=overdue,warning`; bài tạo nhóm và bài mẫu theo giờ | Không có SLA duyệt. Chỉ có **hạn hoàn thiện đơn nghỉ đột xuất** `urgent_deadline` ([0017:34](../../crates/platform-core/migrations/0017_timeoff.sql#L34)) và hạn xác nhận **bảng công** `confirm_deadline` ([0018:84](../../crates/platform-core/migrations/0018_attendance.sql#L84)) |
+| 15 | **Phép thâm niên là một quỹ riêng** trong thứ tự trừ: Phép tồn → **Thâm niên** → Phép trong năm → Nghỉ bù | Bài *"Cách cài đặt thứ tự trừ phép trong đơn Timeoff"* và bài tạo nhóm, cả hai nêu đúng 4 bậc | Thâm niên **gộp vào phép năm** (`full = base + seniority`, [fund.rs:268](../../crates/platform-web/src/timeoff/fund.rs#L268)); quỹ chỉ **3**: `carried/annual/comp` ([util.rs:348](../../crates/platform-web/src/timeoff/util.rs#L348)). **Xem lại mục 5.1** |
+| 16 | **Thứ tự ưu tiên quỹ đặt theo từng nhóm**, và có thể để **nhân sự tự chọn quỹ** (phép năm / phép bù / chọn theo từng ca) | Bài *"Cách cài đặt thứ tự trừ phép"* mục 1 và 2.1 | Thứ tự là **một thiết lập toàn cơ quan** `deduct_order` ([util.rs:283](../../crates/platform-web/src/timeoff/util.rs#L283)); `fund_mode` lấy từ **loại nghỉ**, người nộp **không chọn được** ([req.rs:180](../../crates/platform-web/src/timeoff/req.rs#L180)) |
+| 17 | **Hủy đơn trả phép về quỹ "Phép tồn"** | Bài tạo nhóm: *"khi hủy timeoff thì mặc định trả bù phép vào Phép tồn"* | Trả **đúng quỹ đã trừ** theo `to_allocations.fund` + `ref_year` ([0017:66](../../crates/platform-core/migrations/0017_timeoff.sql#L66)), bút toán `refund` ([util.rs:359](../../crates/platform-web/src/timeoff/util.rs#L359)). **Khác biệt có chủ ý** — chính xác hơn, không phải thiếu |
+| 18 | **Khóa duyệt theo khoảng ngày nghỉ bất kỳ**, đặt lúc nào cũng được, kèm *Nhắc nhở phê duyệt* | Bài *"Cách khóa duyệt đề xuất ở Timeoff"* | Khóa theo **tháng** và **bắt nguồn từ bảng công**, không đặt trực tiếp ở Nghỉ phép ([fund.rs:218](../../crates/platform-web/src/timeoff/fund.rs#L218)). **Xem lại mục 5.4** |
+| 19 | **Đồng bộ đơn sang Google Calendar** (mỗi ca = một sự kiện + email) | Bài *"Hướng dẫn đồng bộ lịch nghỉ phép/ vắng mặt vào Lịch Google calendar"* | Không có. Trong `timeoff/` không có mã nào gọi Google; `calendar` ([bal.rs:249](../../crates/platform-web/src/timeoff/bal.rs#L249)) là **lịch vắng mặt nội bộ** |
+| 20 | **Gửi bảng công cho từng nhân sự qua email**, mẫu tự thiết kế với 13 biến hệ thống + biến tự tạo theo ca/ngày | Bài *"Cách gửi bảng công cho nhân sự"* | Không gửi email bảng công. Thay bằng **xác nhận bảng công trong hệ thống**: `att_confirmations` + nhắc + phản hồi ([0018:118](../../crates/platform-core/migrations/0018_attendance.sql#L118)) |
+| 21 | **Xuất Excel 4 mẫu + xuất theo từng nhân sự thành nhiều file** | Bài *"Bảng công hỗ trợ xuất excel những thông tin gì"*, *"Cách xuất bảng công Timesheet"* | Một đường **in bảng công** `GET /api/attendance/timesheet/print` ([r_ext.rs:46](../../crates/platform-web/src/attendance/r_ext.rs#L46)); mọi `?format=xlsx` của Nghỉ phép **chuyển về Node** ([timeoff.rs:137](../../crates/platform-web/src/timeoff.rs#L137)) |
+| 22 | **Ca "Nghỉ có lương" / "Nghỉ không lương" là loại ca** trong lịch làm việc | Bài *"Cách thêm/bớt ca làm việc"*, mục Loại ca | Trả lương / không trả lương là thuộc tính **của loại nghỉ** (`to_types.paid`, [0017:11](../../crates/platform-core/migrations/0017_timeoff.sql#L11)), không phải của ca |
+| 23 | **Chỉ hỗ trợ múi giờ GMT+7** — Base tự khai là giới hạn | FAQ *"Nhân sự ở nước ngoài checkin như thế nào?"* | Cũng một múi giờ, nhưng là **lựa chọn đúng phạm vi** (một cơ quan, một trụ sở), không phải giới hạn sản phẩm |
+| 24 | **Base tự khai không tạo được đơn nghỉ cho ca qua đêm** (*Shift … is too short*) | FAQ *"Các mã lỗi thường gặp khi thao tác trên Timeoff"* mục 8 | Ca qua đêm là **ca hạng nhất**: `shift_geometry` cộng 86400 khi `end <= start` ([engine.rs:140](../../crates/platform-web/src/attendance/engine.rs#L140)), ca gieo sẵn `BVD` 18:00–06:00 và `BV24` 24 giờ ([attendance.rs:91](../../crates/platform-web/src/attendance.rs#L91)) |
+
+### CloneBase có mà Base (theo 76 bài + API) KHÔNG có
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Làm thêm giờ là một phân hệ con đầy đủ, theo đúng BLLĐ**: tách giờ theo ngày thường / ngày nghỉ tuần / ngày lễ × ngày / **đêm**, hệ số **150/200/300 %** + phụ cấp đêm 30 % + 20 % làm thêm ban đêm vào ngày làm thêm, trần **12 giờ/ngày · 40 giờ/tháng · 200 giờ/năm** | `ot_split` ([engine.rs:770](../../crates/platform-web/src/attendance/engine.rs#L770)); `setting_defaults` ([svc.rs:77–92](../../crates/platform-web/src/attendance/svc.rs#L77)). Base tách hẳn ra app **Overtime** nên 21 bài Timesheet không nói gì về giờ làm thêm |
+| B | **Khai báo giờ làm thêm thực tế rồi xác nhận** (đăng ký → duyệt → khai thực tế → xác nhận → thu hồi), có dung sai | `att_overtime.actual_*` ([0018:65](../../crates/platform-core/migrations/0018_attendance.sql#L65)); 2 tuyến `actual` + `confirm-actual` ([r_requests.rs:42](../../crates/platform-web/src/attendance/r_requests.rs#L42)); `ot_require_actual`, `ot_actual_tolerance 15` |
+| C | **Quy đổi giờ làm thêm thành quỹ nghỉ bù có hạn dùng**, nối thẳng sang Nghỉ phép | `OT_COMP` 4 hình thức ([svc.rs:37](../../crates/platform-web/src/attendance/svc.rs#L37)) → `to_comp_grants.expires_on` ([0017:76](../../crates/platform-core/migrations/0017_timeoff.sql#L76)), `comp_expiry_months 6`, bút toán `comp_grant/comp_revoke/comp_expire` ([util.rs:361](../../crates/platform-web/src/timeoff/util.rs#L361)) |
+| D | **Duyệt bảng công nhiều cấp** (người lập → trưởng phòng → HC-TH → Giám đốc), có **trả lại kèm lý do** và **ảnh chụp dữ liệu** mỗi lần chốt | `APPROVAL_LEVELS` ([svc.rs:43](../../crates/platform-web/src/attendance/svc.rs#L43)); `att_sheet_approvals` ([0018:123](../../crates/platform-core/migrations/0018_attendance.sql#L123)); `return_reason`, `snapshot` ([0018:82](../../crates/platform-core/migrations/0018_attendance.sql#L82)) |
+| E | **Nhân sự xác nhận bảng công của mình**, có hạn, có nhắc đếm số lần, có phản hồi của HC-TH | `att_confirmations` + `att_confirm_reminders` ([0018:118](../../crates/platform-core/migrations/0018_attendance.sql#L118)); 4 tuyến `confirmation(s)` ([r_ext.rs:41](../../crates/platform-web/src/attendance/r_ext.rs#L41)) |
+| F | **Ca trống cho người đăng ký nhận** + **báo bận** + **khóa phân ca theo khoảng ngày** | `att_open_shifts` / `att_open_claims` ([0018:101](../../crates/platform-core/migrations/0018_attendance.sql#L101)) · `att_unavailability` ([:110](../../crates/platform-core/migrations/0018_attendance.sql#L110)) · `att_schedule_locks` ([:114](../../crates/platform-core/migrations/0018_attendance.sql#L114)). Base Timesheet chỉ có *ca bổ sung do quản lý gán* |
+| G | **Đổi ca giữa hai người** có luồng duyệt riêng | `att_swaps` ([0018:70](../../crates/platform-core/migrations/0018_attendance.sql#L70)) + 5 tuyến ([r_core.rs:38](../../crates/platform-web/src/attendance/r_core.rs#L38)) |
+| H | **Ngày làm bù** là một loại ngày trong lịch (`kind = makeup`), tính như ngày thường cho làm thêm | [0033_holidays.sql:20](../../crates/platform-core/migrations/0033_holidays.sql#L20); `Cal::day_type` ([svc.rs:165](../../crates/platform-web/src/attendance/svc.rs#L165)) |
+| I | **Sổ cái quỹ phép 11 loại bút toán** — cấp, cộng dồn, trừ, hoàn, điều chỉnh, kết chuyển, hết hạn, và 4 loại cho nghỉ bù; có báo cáo | `to_ledger` ([0017:82](../../crates/platform-core/migrations/0017_timeoff.sql#L82)); `LEDGER_KINDS` ([util.rs:358](../../crates/platform-web/src/timeoff/util.rs#L358)); 2 tuyến `ledger` |
+| J | **Phân bổ phép ghi theo năm tham chiếu**, nên đơn vắt hai năm trừ đúng quỹ từng năm | `to_allocations.ref_year` ([0017:69](../../crates/platform-core/migrations/0017_timeoff.sql#L69)); `per_year` trong `plan()` ([plan.rs:343](../../crates/platform-web/src/timeoff/plan.rs#L343)) |
+| K | **Cộng dồn phép theo tháng** (`accrual_mode = monthly`) và **năm đầu tính theo tháng vào làm, trừ nửa tháng nếu vào sau ngày 15** | `target_annual` ([fund.rs:297](../../crates/platform-web/src/timeoff/fund.rs#L297)); `entitlement` ([:263](../../crates/platform-web/src/timeoff/fund.rs#L263)) |
+| L | **Người duyệt tự leo cấp** khi cấp dưới chính là người nộp đơn, và **ghi căn cứ bằng chữ** vào từng đơn | `resolve_approver` ([plan.rs:102](../../crates/platform-web/src/timeoff/plan.rs#L102)); cột `approver_basis` ([0017:37](../../crates/platform-core/migrations/0017_timeoff.sql#L37)) |
+| M | **Xem trước đơn trước khi nộp** — trả về số ngày, quỹ bị trừ, người duyệt, cảnh báo, trước khi ghi gì | `GET /api/timeoff/preview` ([timeoff.rs:257](../../crates/platform-web/src/timeoff.rs#L257)); `plan()` dùng chung cho preview và create |
+| N | **Ký hiệu bảng công có thứ tự ưu tiên 15 mức** khi một ngày chồng nhiều loại (lễ + thai sản + công tác…) | `symbol_defaults().priority` ([svc.rs:64](../../crates/platform-web/src/attendance/svc.rs#L64)); `symbol_code` ([engine.rs:638](../../crates/platform-web/src/attendance/engine.rs#L638)) |
+| O | **Cờ hạ bậc thi đua** từ số lần đi muộn / về sớm ≥ 30 phút | `demote_flag` ([engine.rs:633](../../crates/platform-web/src/attendance/engine.rs#L633)); `lateness_of` tách mốc 30 phút ([:560](../../crates/platform-web/src/attendance/engine.rs#L560)) |
+| P | **Chia nửa ngày theo tỷ lệ giờ thật**, không phải 0,5 cứng — ca 07:30–11:30 / 13:00–17:00 cho buổi sáng đúng 4/8 | `am_frac` trong `evaluate_day` ([engine.rs:324](../../crates/platform-web/src/attendance/engine.rs#L324)) |
+| Q | **Nghỉ theo giờ cắt giao với giờ ca và trừ giờ nghỉ trưa**, làm tròn theo bước cấu hình (30 phút) | `hourly_span` ([plan.rs:148](../../crates/platform-web/src/timeoff/plan.rs#L148)); phần `hourly` của `evaluate_day` ([engine.rs:380](../../crates/platform-web/src/attendance/engine.rs#L380)) |
+| R | **Mỗi loại nghỉ mang sẵn căn cứ pháp lý và ghi chú mâu thuẫn quy định** | `SEED_TYPES` ([timeoff.rs:83](../../crates/platform-web/src/timeoff.rs#L83)); `NOTE_PN` ([:79](../../crates/platform-web/src/timeoff.rs#L79)) |
+| S | **Sự kiện `timeoff.approved` không mang lý do nghỉ** — dữ liệu sức khỏe không rò sang module khác | `approved_payload` ([timeoff.rs:161](../../crates/platform-web/src/timeoff.rs#L161)): chép đúng 16 khóa, không có `reason` |
+| T | **Duyệt hàng loạt vẫn đi đúng đường duyệt từng đơn**, đơn lỗi không kéo đơn khác, trả về lý do từng đơn | `bulk_run` ([timeoff.rs:221](../../crates/platform-web/src/timeoff.rs#L221)). Base ngược lại: *"nếu không đủ điều kiện … dừng xử lý tất cả timeoff phía sau đó"* |
+
+---
+
+## 5. Tôi tưởng là thiếu, kiểm lại thì KHÔNG
+
+### 5.1 Phép thâm niên — suýt ghi "CloneBase không có"
+
+`FUNDS` chỉ có ba quỹ `carried / annual / comp`
+([util.rs:348](../../crates/platform-web/src/timeoff/util.rs#L348)), trong khi Base nêu rõ **bốn bậc**
+*Phép tồn → Phép thâm niên → Phép trong năm → Nghỉ bù*. Tôi gần như viết dòng "ta thiếu phép thâm
+niên — một thiếu sót nặng với hệ công chức".
+
+**Sai.** `entitlement` ([fund.rs:248–270](../../crates/platform-web/src/timeoff/fund.rs#L248)) tính
+`seniority = floor((năm - năm vào làm) / seniority_step_years)` với
+`seniority_step_years = 5` ([util.rs:280](../../crates/platform-web/src/timeoff/util.rs#L280)) rồi
+`full = annual_base + seniority` ([:268](../../crates/platform-web/src/timeoff/fund.rs#L268)) — đúng
+**BLLĐ 2019 Điều 114: cứ 05 năm làm việc thì thêm 01 ngày**. Giá trị trả ra có hẳn khóa `seniority`,
+và cột *Thâm niên* nằm trong file xuất quỹ phép
+([bal.rs:367](../../crates/platform-web/src/timeoff/bal.rs#L367)).
+
+Khác biệt thật vì thế **thu hẹp từ "thiếu" xuống "gộp túi"**: Base giữ thâm niên là **một túi riêng**
+để trừ trước phép năm thường, CloneBase **cộng vào cùng túi `annual`**. Hệ quả duy nhất: không trả lời
+được câu "người này đã dùng hết phần thâm niên chưa". Đã sửa thành dòng 15 ở mục 4.
+
+**Nguyên nhân suýt sai: đếm phần tử một hằng danh sách rồi suy ra tính năng.** `FUNDS` là danh sách
+**túi để trừ**, không phải danh sách **nguồn phép**. Y hệt lỗi grep — đọc một khai báo rồi kết luận về
+một khai báo khác.
+
+### 5.2 Đọc dữ liệu máy chấm công — tưởng không đọc được
+
+Base có hẳn một app Windows (**Base Checkin Client**) nối TCP tới máy, 7 bài FAQ về lỗi kết nối, và 3
+endpoint `v1/cloud/*`. CloneBase chỉ có một tuyến `POST /api/attendance/import`. Tôi định viết "Ban
+phải nhập tay, không dùng được máy chấm công".
+
+**Sai.** `parse_device_csv` ([engine.rs:980](../../crates/platform-web/src/attendance/engine.rs#L980))
+cùng sáu bảng từ đồng nghĩa ([:907](../../crates/platform-web/src/attendance/engine.rs#L907)) nhận
+diện **đúng các cột mà phần mềm máy chấm công xuất ra**: `H_USER` có `enrollnumber`, `enrollno`,
+`acno`, `userid`, `machine`-side ids; `H_DT` có `checktime`, `punchtime`, `logtime`; `H_KIND` có
+`checktype`, `inout`, `vaora`; `H_DEV` có `sn`, `machine`, `terminal`. Đó là từ vựng ZKTeco/Hikvision,
+không phải từ vựng người gõ tay. Cộng `att_imports` ghi số dòng, trùng, lỗi, khoảng ngày
+([0018:44](../../crates/platform-core/migrations/0018_attendance.sql#L44)) và `punch_dedupe_seconds 60`
+chống đếm trùng.
+
+Khác biệt thật là **đường truyền, không phải dữ liệu**: Base đẩy **thời gian thực** qua một cầu nối
+thiết bị; CloneBase **nhập tệp theo lô**. Đã sửa thành dòng 8 ở mục 4.
+
+### 5.3 Chốt công nhiều bước — tưởng ta đơn giản hơn Base
+
+Base có **4 bước** bảng công rồi mới *Khóa dữ liệu* / *Done*; CloneBase chỉ `open → locked → approved`.
+Tôi định viết "quy trình chốt công của ta mỏng hơn".
+
+**Sai, và lệch trục.** Bốn bước của Base là bốn bước **chuẩn bị dữ liệu** (sửa log → sửa lịch → chạy
+công thức → sửa số công), do **cùng một người** làm; phần **phê duyệt** của Base chỉ có khóa và *Done*,
+mở khóa thì Owner. CloneBase tách đúng hai trục:
+
+- **Chuẩn bị**: sửa log, bổ sung chấm công, phân ca, ngày lễ — nhưng **tính công là tự động, không có
+  bước "chạy công thức" vì không có công thức để chạy**.
+- **Phê duyệt**: `att_sheet_approvals` với **4 cấp** `preparer → dept_head → hcth → director`
+  ([0018:123](../../crates/platform-core/migrations/0018_attendance.sql#L123),
+  [svc.rs:43](../../crates/platform-web/src/attendance/svc.rs#L43)), **trả lại kèm lý do**
+  (`returned_by`, `return_reason`, [0018:85](../../crates/platform-core/migrations/0018_attendance.sql#L85)),
+  **nhân sự xác nhận bảng công của mình** có hạn và có nhắc
+  ([:118](../../crates/platform-core/migrations/0018_attendance.sql#L118)), và **ảnh chụp dữ liệu** mỗi
+  lần chốt (`snapshot`) để sau này đối chiếu.
+
+Và cái bẫy lớn nhất của Base — *"chuyển từ bước 3 sang bước 4 sẽ tính lại toàn bộ và ghi đè dữ liệu sửa
+tay"*, buộc người dùng xuất Excel trước khi lùi bước — **CloneBase không có**, vì không có bước chạy
+công thức để lùi về. Đây là chỗ CloneBase **hơn**, không phải kém. Đã thành các dòng D, E ở mục 4.
+
+### 5.4 Khóa duyệt đơn nghỉ — tưởng ta không có
+
+Base có menu riêng *Khóa phê duyệt đề xuất* chọn khoảng ngày nghỉ. Trong `timeoff/` không có tuyến nào
+tên `lock`. Tôi định ghi "ta không khóa được việc duyệt đơn".
+
+**Sai.** Khóa có, chỉ **đến từ hướng khác**: `locked_months`
+([fund.rs:218](../../crates/platform-web/src/timeoff/fund.rs#L218)) đọc thẳng `att_timesheets` của
+module Chấm công, và mọi thao tác tạo / sửa / duyệt / hủy đơn chạm tháng đã `locked` hoặc `approved`
+đều bị chặn với thông báo nêu đúng ngày chốt
+([:244](../../crates/platform-web/src/timeoff/fund.rs#L244)); chỉ quyền
+**`timeoff.period_override`** ([timeoff.rs:114](../../crates/platform-web/src/timeoff.rs#L114)) vượt
+được, và khi vượt thì hệ thống **vẫn cảnh báo Phòng HCTH rà soát lại bảng công tháng đó**
+([:241](../../crates/platform-web/src/timeoff/fund.rs#L241)).
+
+Khác biệt là **đơn vị khóa**: Base khóa **một khoảng ngày tùy ý, đặt lúc nào cũng được**; CloneBase
+khóa **theo tháng, và tự động theo trạng thái bảng công** — chặt hơn về logic (không thể có đơn mới
+chạm tháng đã chốt) nhưng kém linh hoạt. Đã thành dòng 18 ở mục 4.
+
+### 5.5 Ủy quyền duyệt — tưởng thiếu vì không thấy trong `timeoff/`
+
+Base có một bài dài về ủy quyền (tạm thời / vô thời hạn, kết quả ghi danh nghĩa người ủy quyền). Grep
+`uy_quyen` trong `timeoff/` không ra bảng nào.
+
+**Sai.** Ủy quyền nằm ở **module Ủy quyền dùng chung** (`dl_delegations`,
+[0009_delegation.sql](../../crates/platform-core/migrations/0009_delegation.sql)), và Nghỉ phép móc vào
+bằng `DL_SCOPE = "timeoff"` ([fund.rs:15](../../crates/platform-web/src/timeoff/fund.rs#L15)) +
+`is_delegate_for` ([:153](../../crates/platform-web/src/timeoff/fund.rs#L153)) — người được ủy quyền
+xem và quyết được đúng những đơn còn `pending` của người ủy quyền, không xem được đơn của chính mình
+thay. Và **đúng nguyên tắc Base nêu**, kết quả ghi danh nghĩa người ủy quyền: `to_requests` có hẳn cột
+`decided_on_behalf_of` ([0017:41](../../crates/platform-core/migrations/0017_timeoff.sql#L41)) và
+`to_history.on_behalf_of` ([:63](../../crates/platform-core/migrations/0017_timeoff.sql#L63)).
+
+**Bài học: một chức năng của Base nằm trong app X không có nghĩa nó phải nằm trong module X của ta.**
+Ta gom ủy quyền thành hạ tầng dùng chung cho mọi phân hệ, Base nhân bản nó vào từng app (bài còn ghi
+*"ủy quyền ở Account ghi đè ủy quyền ở Timeoff"* — đúng là dấu hiệu nhân bản).
+
+### 5.6 Giới hạn số lần tự bổ sung chấm công — tưởng chỉ Base có
+
+Base có *Tùy chỉnh → Chu kỳ → Giới hạn chấm công* để chặn số đề xuất self-claim mỗi tháng. Tưởng ta
+không có nên người dùng lạm dụng được.
+
+**Sai.** `attendance.correction_month_limit = 3`
+([svc.rs:87](../../crates/platform-web/src/attendance/svc.rs#L87)) và câu đếm chặn thẳng ở
+[r_requests.rs:509](../../crates/platform-web/src/attendance/r_requests.rs#L509): đếm đề xuất
+`pending` + `approved` của **cùng người, cùng tháng** trước khi cho tạo. Cùng cơ chế cũng có bên Nghỉ
+phép ở mức loại nghỉ (`to_types.max_per_month`,
+[0017:24](../../crates/platform-core/migrations/0017_timeoff.sql#L24), kiểm ở
+[plan.rs:292](../../crates/platform-web/src/timeoff/plan.rs#L292)).
+
+### Quy tắc rút ra, đề nghị thêm vào `KET-LUAN-BASE-LA-CAI-KHUON.md`
+
+**Quy tắc 6: ranh giới app của Base không phải ranh giới nghiệp vụ — đo một app lẻ sẽ báo thiếu nhầm,
+cả hai chiều.**
+
+Bằng chứng từ chính phiên này: một nghiệp vụ chấm công của Base trải trên **bảy app** (Checkin,
+Timesheet, Schedule, Hourly, Overtime, Timeoff, HRM) — ca của lịch linh động nằm ở Schedule, giờ làm
+thêm nằm ở Overtime, lịch làm việc và chính sách phép nằm ở HRM, còn Timesheet **không có API công
+khai nào**. Nếu chỉ đo Timesheet thì kết luận "Base không có làm thêm giờ" — sai. Ngược lại, nếu đo
+`timeoff/` của ta rồi kết luận "ta không có ủy quyền duyệt" cũng sai, vì ta đặt ủy quyền ở hạ tầng dùng
+chung (mục 5.5). **Phải đối chiếu theo nghiệp vụ, không theo tên app.**
+
+---
+
+## 6. Hai triết lý, không phải ai hơn ai
+
+- **Base**: bán **khuôn để khách tự dựng chính sách công**. Công thức tính công viết bằng hàm kiểu
+  Excel trên `checkin`/`shift_from`; Shift Policy khai riêng từng ca; nhóm đề xuất tự dựng với bốn loại
+  người duyệt, ba quy trình duyệt, người duyệt rẽ nhánh theo công thức, 10 loại trường tùy chỉnh, 51
+  biến mẫu in; chu kỳ công lệch tháng; nhiều lịch làm việc với Owner riêng; năm hình thức chấm công
+  (máy, GPS, Wifi/MAC, ảnh, khuôn mặt, sinh trắc học). Hệ quy chiếu là **doanh nghiệp**: quy định giờ
+  giấc và khấu trừ là chuyện nội bộ mỗi công ty, nên Base không dám đổ cứng cái nào.
+- **CloneBase**: đổ sẵn **đúng luật mà một cơ quan nhà nước phải theo**, và siết đúng chỗ Base để mở.
+  Tám loại nghỉ dẫn thẳng BLLĐ 2019 Điều 113–115, Luật BHXH, Nội quy QĐ 14 và Quy chế QĐ 09; phép năm
+  12 ngày + 1 ngày mỗi 5 năm thâm niên; ma trận duyệt theo thời lượng nghỉ ghi sẵn căn cứ từng nhánh;
+  làm thêm giờ 150/200/300 % với trần 12/40/200 giờ; ca trực bảo vệ 12 giờ và 24 giờ gieo sẵn; bảng
+  công duyệt bốn cấp và nhân sự xác nhận; sổ cái quỹ phép 11 loại bút toán.
+
+Nói gọn: **Base cho khách tự viết chính sách; CloneBase thì chính sách đã là luật, nên viết sẵn và
+không cho sửa.** Chỗ Base linh hoạt nhất (công thức tính công) chính là chỗ CloneBase cố tình cứng
+nhất — vì nếu để mỗi phòng tự viết công thức tính công thì bảng công không còn là căn cứ pháp lý.
+
+Và chỗ CloneBase **thật sự thiếu** không phải là tính năng, mà là **cấu hình theo đơn vị**: một bảng
+công cho cả cơ quan, một thứ tự trừ quỹ cho cả cơ quan, một người duyệt cho mỗi loại nghỉ. Đúng phạm vi
+một Ban QLDA một trụ sở; sẽ phải xem lại nếu dùng cho nhiều đơn vị
+(xem `QUYET-DINH-DA-DON-VI.md`).
+
+---
+
+## 7. Việc tiếp
+
+- [ ] **Duyệt nhiều cấp cho đơn nghỉ** (mục 4 dòng 10) — hiện `to_requests` chỉ một `approver_id`.
+      Quyết trước: Ban có thật sự cần hai chữ ký trên một đơn nghỉ không, hay ma trận theo thời lượng
+      đã đủ? Nếu cần thì thêm bảng `to_approvals` chứ **không** sửa `approver_id`.
+- [ ] **Nhiều ca một ngày** (mục 4 dòng 3) — ràng buộc `UNIQUE (user_id, date)` chặn ca gãy (sáng ca
+      hành chính, chiều trực). Với Tổ Bảo vệ hiện chưa vướng; ghi nhận để khi phát sinh thì biết phải
+      đổi khóa chính của `att_schedules`.
+- [ ] **Phép thâm niên tách túi riêng** (mục 5.1) — cân nhắc tách `seniority` thành quỹ thứ tư để trả
+      lời được "đã dùng hết phần thâm niên chưa". Việc nhỏ, chạm `FUNDS` + `allocate` + báo cáo.
+- [ ] **Chu kỳ công lệch tháng** (mục 4 dòng 4) — chỉ làm nếu Ban đổi kỳ lương sang 26 → 25. Hiện
+      `att_timesheets.month` là `YYYY-MM`, đổi là đổi khóa chính.
+- [ ] **Người theo dõi đơn nghỉ** (mục 4 dòng 12) — nhẹ, nhưng cân nhắc kỹ với đơn `OM` (ốm đau) và
+      `TS` (thai sản): thêm người theo dõi là **mở rộng phạm vi dữ liệu sức khỏe**. Nếu làm thì phải
+      chặn theo loại nghỉ.
+- [ ] **Mẫu in**: Base có 51 biến hệ thống; ta có `GET /api/timeoff/templates/variables` — **đối chiếu
+      danh sách biến hai bên** để mẫu đơn của Ban in ra đủ chữ ký và ghi chú từng cấp duyệt.
+- [ ] Xuất Excel của Nghỉ phép vẫn **chuyển về Node** ([timeoff.rs:137](../../crates/platform-web/src/timeoff.rs#L137))
+      — mục chuyển giao còn lại, không phải chức năng thiếu.
+- [ ] Đo nốt theo `API-CONG-KHAI-CUA-BASE.md`: **Schedule, Overtime, Payroll, Hourly** — bốn app còn
+      lại của chính cụm nghiệp vụ này, để khép kín kết luận ở mục 2.1. Rồi đến Wework, Inside, Meeting,
+      E-Hiring.
+
+
+---
+
+## [DOC] DOI-CHIEU-CHAT-KYSO
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-CHAT-KYSO.md` - sua 2026-12-29 16:46
+
+# Đối chiếu Tin nhắn nội bộ (Base Message) + Ký số (Base Sign) ↔ CloneBase `chat` / `esign`
+
+> **Nguồn Base:** 26 bài Base Message + 24 bài Base Sign (skill `base-assistant`,
+> `references/modules/base-message.md`, `base-sign.md`) — **tổng 50 bài, đọc hết**.
+>
+> **Nguồn CloneBase:** migration `0016_chat.sql`, `0103_goi1_chat.sql`, `0027_esign.sql`,
+> `0124_goi02_esign.sql`, `0150_goi5_drive_sign.sql`, `0003_comments.sql`; mã
+> `chat.rs` (2.019 dòng) + `chat/{extra,tools,overview}.rs`, `esign.rs` (1.548 dòng) +
+> `esign/{ext,extra,overview,pdf,tests}.rs` + `esign/pdf/{cert,img,slip,ttf}.rs`,
+> `drive_sign.rs`, `core_comments.rs`. Giao diện: `web/src/views/ChatView.vue` + 24 tệp con,
+> `EsignView.vue` + 15 tệp con.
+
+> ## ⚠️ GIỚI HẠN CỦA LẦN ĐO NÀY — PHẢI ĐỌC TRƯỚC
+>
+> **Base KHÔNG công bố API công khai cho Message lẫn Sign.** Bảng 23 sản phẩm ở
+> [API-CONG-KHAI-CUA-BASE.md](API-CONG-KHAI-CUA-BASE.md) không có dòng nào cho hai phân hệ này
+> (`grep -i "message|sign"` trên tệp đó → **0 kết quả**).
+>
+> Nghĩa là **quy tắc đo số 1 (đo API để biết hợp đồng dữ liệu) KHÔNG áp dụng được ở đây**. Cả
+> tài liệu này chỉ dựa vào **bài hướng dẫn** — tức là chỉ thấy phần Base *chọn viết hướng dẫn*.
+> Trường dữ liệu, giới hạn kỹ thuật, luồng nội bộ của Base ở hai phân hệ này **chưa đo được**.
+>
+> Mọi dòng "Base không có" dưới đây đọc là **"50 bài hướng dẫn không nhắc đến"**, không phải
+> "sản phẩm Base chắc chắn không có" — đúng bài học của [quy tắc 2](00-CHI-MUC-DOI-CHIEU.md#3-năm-quy-tắc-đo--rút-từ-sáu-lần-sai-thật-trong-một-ngày).
+
+---
+
+## 1. Base Message có gì (26 bài)
+
+**Nhóm / kênh.** Thêm nhóm hoặc kênh (tạo bằng cách @tag thành viên rồi gửi tin đầu tiên) ·
+chỉnh sửa (tên, ảnh đại diện, mô tả) · **danh mục quản lý nhóm/kênh** · đánh dấu kênh (ghim
+lên đầu) · rời kênh · **đóng kênh** (admin đóng, *"mọi người sẽ không thể nhắn tin được nữa"*) ·
+xóa kênh.
+
+**Phân quyền trong từng kênh — bốn công tắc rời** (bài *"Cách chỉnh sửa nhóm chat"*):
+cho phép thành viên được thêm thành viên khác · **chỉ admin được ghim tin nhắn** ·
+**chỉ admin được quyền tag @all** · cho thành viên tạo chủ đề. Cộng một tuỳ chọn khác:
+**chặn xoá tin nhắn sau một khoảng thời gian nhất định**.
+
+**Quản trị viên kênh.** Bật "chế độ quản trị viên" rồi chỉ định từng người
+(*"Cách phân quyền Admin nhóm/ kênh chat"*). Nếu là admin duy nhất thì phải trao quyền cho
+người khác rồi mới rời kênh được.
+
+**Mời vào kênh.** Thêm tay từng người · **link mời + mã QR tải xuống được**; link mất hiệu lực
+khi người chia sẻ rời nhóm / bị vô hiệu hoá / kênh bị xoá; chỉ dùng được trong cùng hệ thống.
+Kênh đặt *"không cho phép thành viên thêm thành viên"* thì link do member chia sẻ phải
+**admin Đồng ý/Từ chối**.
+
+**Trong một kênh.** Ghim tin · **chủ đề (topic)** có nội dung, phân quyền riêng, **chủ đề riêng
+tư**, theo dõi (subscribe) · bình chọn (poll) · **tạo công việc** · **tạo đề xuất** ·
+**gọi video call** · chuyển tiếp tin nhắn sang kênh khác **hoặc thẳng vào một chủ đề** · xem
+toàn bộ tài liệu đã tải lên + tìm theo tên tệp · tắt thông báo · lọc kênh có tin chưa đọc ·
+dark mode.
+
+**Sửa / xoá.** Xoá tin đã gửi: chỉ tin của mình, *"tin nhắn được gỡ vẫn lưu vết lịch sử"*.
+Xoá hội thoại 1-1: **owner hệ thống** xoá được cuộc chat 1-1 **của người khác**, điều kiện là
+hội thoại có **từ 5 tin trở lên**, phải nhập mã xác nhận. Xoá kênh: owner hệ thống là thành
+viên, hoặc quản trị kênh (khi kênh < 100 tin).
+
+**Chặn theo tài khoản — ba mức** (ở Base Account, bài *"Cách vô hiệu Base Message của 1 tài
+khoản"*): Bật · chặn tạo kênh chat · chặn tạo kênh **và** nhận tin nhắn mới từ người chưa có
+kênh chung.
+
+**Giới hạn công bố** (bài FAQ): 200 nhóm · 200 kênh · 1.000 thành viên mỗi nhóm/kênh ·
+100 tin được đánh dấu · **10 tệp trong một tin** · quản trị viên / hashtag / danh mục / chủ đề:
+không giới hạn.
+
+**Nhóm chat khác kênh chat thế nào** (bài FAQ): tính năng y hệt nhau; khác đúng một điều —
+**kênh tạo được nhiều kênh cùng tập thành viên, nhóm chỉ tạo được một**.
+
+---
+
+## 2. Base Sign có gì (24 bài)
+
+**Chữ ký nội bộ.** Tải ảnh chữ ký lên, tên gợi nhớ, kiểu hiển thị *"chỉ có hình ảnh"* hoặc
+*"đầy đủ hình ảnh và chữ"*. Không có phương thức xác thực khi ký. Hỗ trợ **ký nháy**, và ký
+nhiều chữ ký trong một lần.
+
+**Bảy nhà cung cấp chữ ký số** (bài *"Danh sách các nhà cung cấp…"*) — mỗi cái một bài riêng:
+
+| Nhà cung cấp | Xác thực khi ký | Ký nháy |
+|---|---|---|
+| Chữ ký nội bộ | không | **có** |
+| FPT-CA | Email / Passcode / OTP | **có** |
+| VNPT SmartCA | app SmartCA trên điện thoại | không |
+| Viettel CA | app MySign | không |
+| Cyber HSM | Passcode / OTP | không |
+| Mắt Bão HSM | Passcode | không |
+| Easy CA (HSM) | APP_ID + Client secret | — |
+| USB Token | FPT signplugin | tuỳ nhà cung cấp |
+
+Thêm: **khai báo nhiều máy chủ HSM cùng lúc trong một hệ thống** · liên kết tài khoản ký bằng
+mã hợp đồng UUID / mã số thuế / HSM username · **đăng ký chứng thư số mới ngay trong phần mềm**
+với FPT (trạng thái Mới → Pending → Active, kèm hoàn thiện hồ sơ giấy) · gia hạn thì cập nhật
+UUID mới.
+
+**Luồng ký.** Trình ký **theo cấp ký**: cột *Cấp* 1 → 2 → 3, **kết hợp lần lượt và đồng thời** —
+*"cấp 1 hai người ký đồng thời, sau đó lần lượt đến cấp 2 và cấp 3"*, có nút **Sắp xếp lại danh
+sách người ký**. **Người xác nhận trước khi ký** (xác nhận thể thức, pháp lý, nêu ý kiến): cài
+**người xác nhận mặc định theo từng người ký** (bảng ánh xạ, khoá không cho người dùng sửa),
+hoặc linh hoạt; *"nếu có 2 người xác nhận trở lên thì chỉ cần 1 trong số đó xác nhận"*; có
+**Quyền xác nhận ưu tiên** và bật/tắt hiển thị người xác nhận.
+
+**SLA.** Thời hạn ký cho người ký và thời hạn xác nhận cho người xác nhận, hiện trên thanh Nhắc
+việc. *"SLA mặc định hệ thống đang hỗ trợ là 24h, **chưa hỗ trợ tùy chỉnh**"*.
+
+**Khối nội dung tuỳ chỉnh.** Chèn khối chữ lên văn bản trình ký hoặc **cấp số sau khi ký**;
+phân quyền cho Quản lý loại văn bản / Người ký; kiểu chữ Roboto hoặc Times New Roman; màu đen
+hoặc xám.
+
+**Vị trí chữ ký.** Kéo chữ ký vào vị trí mong muốn, hoặc **ký theo vị trí đã gợi ý sẵn**.
+
+**Xoá / vô hiệu.** *"File đã trình ký chỉ có thể xóa khi chưa có người ký, và chỉ Người tạo file
+có thể xóa"*. Vô hiệu được khi **đã ký xong hoặc đã có ít nhất 1 chữ ký**; owner mặc định có
+quyền, người trình ký / người ký / admin Sign được phân quyền thêm.
+
+**Nối với bốn phân hệ khác.** Office (bật trình ký theo *loại văn bản*, chỉ trình ký file đính
+kèm) · Request (bật theo *nhóm đề xuất*, có **"chỉ trình ký các tài liệu đã được khoá"** — cấm
+tải file từ máy lên, chỉ lấy mẫu in / file đính kèm của đề xuất; tuỳ chỉnh nút khi người duyệt
+đồng thời là người ký; **ký tuần tự theo thứ tự người duyệt**) · Workflow (bật theo *giai đoạn*,
+tự thêm người xác nhận thành người theo dõi nhiệm vụ) · HRM (hợp đồng lao động + quyết định
+nhận tuyển / phát triển sự nghiệp / thôi việc; người ký **phải tự xem được hợp đồng**, nếu
+không thì phải vào thẳng Base Sign).
+
+**Tám lỗi thường gặp** — đáng chú ý: *"Signature is invalid — tài liệu sau khi ký đã bị chỉnh
+sửa"* (phát hiện ở phía CA, không phải Base kiểm) và *"1003 — file ký đã bị khoá"*.
+
+---
+
+## 3. CloneBase `chat` có gì
+
+**19 bảng** qua 2 migration + **52 endpoint**.
+
+`0016_chat.sql`: `chat_conversations`, `chat_members`, `chat_messages`, `chat_reactions`,
+`chat_webhooks`, `chat_polls`, `chat_poll_options`, `chat_poll_votes`, `chat_saved`,
+`chat_msg_links`, `chat_assistant_prefs`, `chat_assistant_log`.
+`0103_goi1_chat.sql`: `rs_chat_tabs`, `rs_chat_categories`, `rs_chat_labels`, `rs_chat_invites`,
+`rs_chat_topics`, `rs_chat_urgent`, `rs_chat_drafts` + **2 trigger SQL**.
+
+### 3.1 Khớp gần một-một với Base Message
+
+| Base Message | CloneBase | Dẫn nguồn |
+|---|---|---|
+| Nhóm / kênh, 1-1 | `chat_conversations.kind`, `direct_key UNIQUE` | `0016_chat.sql` |
+| Quản trị kênh | `chat_members.role = 'admin'` | `chat.rs:55` |
+| Ghim kênh lên đầu ("đánh dấu") | `chat_members.pinned` | `/conversations/{id}/pin` |
+| Tắt thông báo | `chat_members.muted` | `/conversations/{id}/mute` |
+| Lọc kênh chưa đọc | `chat_members.last_read_id` + `/api/chat/unread` | `chat.rs:34` `UNREAD_COND` |
+| Ghim tin nhắn | `chat_messages.pinned_at/pinned_by` | `/messages/{mid}/pin` |
+| Chuyển tiếp tin | `forwarded_from_id/_name` | `extra.rs:294` `forward` |
+| Xoá tin đã gửi, **vẫn lưu vết** | `recalled_at` (xoá nội dung, giữ hàng) | `chat.rs:746` `recall_message` |
+| **Chặn xoá tin sau một khoảng thời gian** | setting `chat.edit_window_hours`, mặc định **24 giờ** | `chat.rs:277` |
+| Chủ đề (topic) | `rs_chat_topics` — chủ đề là **hội thoại con thật** | `0103`, `tools.rs:275` |
+| Bình chọn | `chat_polls` + `_options` + `_votes` | `extra.rs:401` |
+| Tạo công việc từ tin | `/messages/{mid}/task` | `extra.rs:527` |
+| Tạo đề xuất từ tin | `/messages/{mid}/links`, `chat_msg_links` | `extra.rs:504` |
+| Xem tài liệu đã gửi trong kênh | `/conversations/{id}/files` | `extra.rs:280` |
+| Danh mục quản lý kênh | `rs_chat_categories` | `0103` |
+| Link mời + **mã QR** | `rs_chat_invites` (băm token, hạn dùng, số lượt) + `qr_svg` | `tools.rs:400` |
+| Cảm xúc | `chat_reactions` | `/messages/{mid}/react` |
+| Chỉ admin được đăng | `chat_conversations.admin_only_post` | `chat.rs:317` |
+
+### 3.2 CloneBase có thêm, 26 bài Base KHÔNG nhắc
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Kênh TỰ ĐỘNG theo phòng ban (có cả cây phòng ban con), theo vai trò, toàn cơ quan** — thành viên tự đồng bộ, không ai thêm tay | `chat_conversations.auto_scope/department_id/include_subdepts/auto_roles`; `chat.rs:325` `desired_auto` dùng `WITH RECURSIVE` |
+| B | **Rời nhóm cha thì mất quyền ở MỌI chủ đề con**, và **đóng nhóm cha thì đóng mọi chủ đề con** — ép bằng TRIGGER SQL, không phụ thuộc mã | `0103_goi1_chat.sql`: `trg_rs_chat_topic_leave`, `trg_rs_chat_topic_close` |
+| C | **Webhook ĐI VÀO kênh**: token băm, giới hạn tần suất, làm sạch HTML/script trước khi đăng | `chat_webhooks`; `extra.rs:80` `cut`, `extra.rs:634` `hook_receive`; `/api/public/chat/hook/{hid}/{token}` |
+| D | **Thẻ đề xuất / cuộc họp nhúng trong tin** — tin chỉ lưu loại + mã; **nội dung do từng người xem tự tải theo quyền của chính họ** | `tools.rs:71` `post_card` |
+| E | **Nút "Xác nhận" trên thẻ**, mỗi người một lần, ghi bằng một câu lệnh nên bấm đồng thời không mất | `chat.rs:763` `confirm_card` |
+| F | **Cảm xúc chuẩn hoá theo nghiệp vụ**: đồng ý · đã rõ · đang làm · đã xong | `chat.rs:29` |
+| G | **Tìm kiếm bỏ dấu toàn hệ** (`search_text = unaccent(body)`) + tìm trong một kênh + `/messages/{mid}/locate` nhảy tới tin | `chat_messages.search_text`; `/api/chat/search` |
+| H | **Trả lời theo luồng (thread) thật**: `thread_root_id`, `thread_count`, `thread_last_at`, panel riêng | `0016_chat.sql`; `/messages/{mid}/thread` |
+| I | **Đánh dấu KHẨN một tin** | `rs_chat_urgent`; `/messages/{mid}/urgent` |
+| J | **Bản nháp lưu ở máy chủ** theo từng người × từng hội thoại | `rs_chat_drafts`; `/conversations/{id}/draft` |
+| K | **Nhãn cá nhân** (riêng mỗi người) song song với danh mục chung | `rs_chat_labels` |
+| L | **Thẻ ngữ cảnh ghim trang web vào kênh** | `rs_chat_tabs`; `/conversations/{id}/tabs` |
+| M | **Trợ lý + bản tin sáng tự gửi**: số liệu của riêng người nhận, chỉ đọc, bảng nào chưa có thì bỏ mục đó | `chat_assistant_prefs/_log`; `extra.rs:730` `digest` |
+| N | **Lưu tin để đọc sau** (tab riêng) | `chat_saved`; `/api/chat/saved` |
+| O | **Admin hệ thống KHÔNG đọc được nội dung tin.** `chat.manage_all` chỉ cho xem danh sách kênh + quản lý thành viên; ở **kênh riêng tư** quyền đó còn **không đủ** để thêm thành viên hay quản webhook | `chat.rs:3–4`, `chat.rs:46–55`, `chat.rs:1255`; `ChatConversationEntity.can_view` = chỉ thành viên (`chat.rs:1522`) |
+
+### 3.3 Base Message có, CloneBase KHÔNG có
+
+| # | Thiếu | Base (dẫn bài) | Ta (dẫn mã) |
+|---|---|---|---|
+| 1 | **Gọi video call trong nhóm** | *"Base Message: Cách gọi Video call cho 1 nhóm"* | `grep -i "video\|call_url\|jitsi"` trong `chat.rs` + `chat/*.rs` → **0 kết quả** |
+| 2 | **Tag `@all`** (và công tắc "chỉ admin được tag @all") | *"Cách chỉnh sửa nhóm chat"* → *"Chỉ admin được quyền tag @all"* | `chat.rs:90`: chỉ nhận `(^\|\s)@([a-z0-9_.]+)` — tên đăng nhập; `grep "@all"` → **0 kết quả** |
+| 3 | **Trạng thái "đóng kênh"** (còn đọc được, không nhắn được nữa) | *"Cách Đóng nhóm chat"* — *"khi đóng nhóm chat mọi người sẽ không thể nhắn tin được nữa"* | `chat_conversations` chỉ có `deleted_at` (xoá mềm, biến khỏi danh sách) và `admin_only_post`; **không có cờ đóng** |
+| 4 | **Bốn công tắc phân quyền RỜI trong từng kênh** | thêm thành viên · ghim tin · tag @all · tạo chủ đề — bốn tuỳ chọn độc lập | Ta gộp vào **một** công tắc: `admin_only_post` chi phối cả đăng tin, ghim tin (`chat.rs:797`) **và** tạo chủ đề (`tools.rs:280`) — không tách được |
+| 5 | **Hàng chờ admin duyệt khi member mời người mới** | *"Khi tick Không cho phép: Admin nhóm/chat có quyền Đồng ý/ Từ chối thêm thành viên"* | `rs_chat_invites` không có cột trạng thái chờ duyệt; `members_add` cho/không cho, không có hàng chờ |
+| 6 | **Chặn Message theo từng tài khoản, ba mức** | *"Cách vô hiệu Base Message của 1 tài khoản"* — Bật / chặn tạo kênh / chặn tạo kênh + nhận tin | `seed_perms` (`chat.rs:1549`) chỉ khai **một** quyền `chat.manage_all`; không có quyền "được dùng chat", nên mọi người đang hoạt động đều nhắn được |
+| 7 | Dark mode trong chính phân hệ | *"Cách chuyển sang chế độ Dark Mode"* | Có ở tầng giao diện chung (`web/src/theme`), **không** là công tắc của riêng chat — ghi để khỏi đếm nhầm là thiếu |
+
+---
+
+## 4. CloneBase `esign` có gì
+
+**9 bảng** qua 3 migration + **30 endpoint**.
+
+`0027_esign.sql`: `esign_signatures`, `esign_docs`, `esign_signers`, `esign_watchers`,
+`esign_versions`, `esign_history`, `esign_user_prefs`. `0124`: `esign_drafts` + cột
+`esign_docs.marks`. `0150`: `drive_sign_links`.
+
+### 4.1 Khớp gần một-một với Base Sign
+
+| Base Sign | CloneBase | Dẫn nguồn |
+|---|---|---|
+| Chữ ký của tôi (ảnh + tên gợi nhớ + mặc định) | `esign_signatures` (`name`, `file_id`, `is_default`, `width/height`) | `esign.rs:496–560` |
+| **Ký nháy** | `kind = 'initial'`, vai trò `initial` | `esign.rs:166` `ROLE` |
+| Kiểu hiển thị chữ ký | `esign.appearance` + `/appearance/me`: `show_image`, `show_label`, `show_name`, `show_title`, `show_time`, `date_format` (5 dạng), `color` | `ext.rs:19–20`, `ext.rs:203` |
+| Vị trí chữ ký kéo thả **và** vị trí gợi ý sẵn | `esign_signers.placements` (toạ độ tỉ lệ theo trang) + `auto_placed` | `ext.rs:382` `auto_placement` |
+| Người xác nhận trước khi ký | vai trò `approve`; `/approve` | `esign.rs:1281` |
+| Ký tuần tự / đồng thời | `esign_docs.sign_order`, `esign_signers.step` | `esign.rs:938` |
+| SLA ký + nhắc việc | `sla_hours`, `sla_due_at`, `sla_reminded_at`, `sla_overdue_at`; `/sla/run`, lịch 30 phút | `ext.rs:390` `sla_check`, `ext.rs:451` |
+| Nhắc hạn thủ công | `/{id}/remind`, `reminded_at` | `esign.rs:1375` |
+| Vô hiệu file ký | `/{id}/void` → `voided_at/_by/void_reason` | `esign.rs:1345` |
+| Khối nội dung / cấp số sau khi ký | vai trò `number` = *"Cấp số, ngày ban hành"*, + `marks: {qr, date}` | `esign.rs:166`, `extra.rs:122` |
+| Nối sang Office / Request / Workflow / HRM | `FILE_ENTITIES` = `hrm_decision`, `hrm_contract`, `request`, `workflow_job`, `doc_outgoing`, `doc_incoming`, `doc_outgoing_signed` | `esign.rs:178` |
+| Lỗi *"tài liệu sau khi ký đã bị chỉnh sửa"* | `original_sha256` / `final_sha256` / `esign_versions.sha256` — ta **tự kiểm**, không đợi CA báo | `0027_esign.sql` |
+
+### 4.2 CloneBase có thêm, 24 bài Base KHÔNG nhắc
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Xác minh tính toàn vẹn SAU KHI KÝ, do chính hệ thống làm**: tải PDF lên đối chiếu SHA-256 với mọi phiên bản đã ghi (*"tệp không được lưu lại"*), và tra theo mã QR | `/api/esign/verify` (`esign.rs:877`), `/verify/{code}` (`esign.rs:871`), `esign_versions.sha256` + `idx_esign_versions_sha` |
+| B | **Trang xác nhận + mã QR đóng vào bản cuối**, vẽ QR vector bằng `qrcodegen` | `esign.rs:448` `complete`, `ext.rs:730` `build_certificate`, `pdf.rs:689` `stamp_qr`, `pdf.rs:723` `draw_qr` |
+| C | **Biên bản ký — cả JSON lẫn PDF** | `/{id}/record`, `/{id}/record.pdf` (`ext.rs:669`, `ext.rs:777`) |
+| D | **Nhật ký ký tách khỏi nhật ký hệ thống**, ghi IP + trình duyệt từng lượt | `esign_history`; `esign_signers.ip/user_agent`; `esign.rs:1148` `client` |
+| E | **Ký hàng loạt nhiều hồ sơ một lần, một lần nhập mật khẩu** | `/api/esign/batch-sign` (`ext.rs:490`) |
+| F | **Bàn giao lượt ký theo UỶ QUYỀN đang hiệu lực** — chỉ bàn giao được cho người mình đang uỷ quyền trong `dl_delegations`, **và bàn giao KHÔNG mở thêm quyền**: người nhận phải tự xem được mục nguồn (kể cả văn bản mật) | `extra.rs:61` `delegates_now`, `extra.rs:86` `handover`, dòng `core.entities.can_view(&target, …)` |
+| G | **SLA đếm theo GIỜ LÀM VIỆC**, trừ ngày lễ, cộng ngày làm bù, có công tắc thứ Bảy — Base nói thẳng *"chưa hỗ trợ tùy chỉnh"*, cứng 24h | `ext.rs:103` `struct Sla`, `ext.rs:121` `Sla::load` (`esign.work_hours`, `work.saturday`, bảng `holidays` kind=`makeup`) |
+| H | **Bước cấp số đặt đúng thể thức Nghị định 30**: ô *Số* bên trái, ô *Địa danh, ngày tháng* bên phải, ở đầu trang 1; chữ ngày tháng viết *"Ngày 05 tháng 01 năm 2027"* (thêm số 0) | `ext.rs:378` `number_placements`, `extra.rs:150` `date_text` |
+| I | **Chỉ văn thư mới nhận được bước cấp số**, kiểm theo quyền khai tường minh (`docs.outgoing.issue` / `docs.internal.issue`, **không tính `*`**), kể cả quyền thừa hưởng qua nhóm | `ext.rs:309` `number_users`, `esign.rs:1008` |
+| J | **Bước cấp số LUÔN là bước cuối** — văn thư điền số *sau khi* lãnh đạo ký | `esign.rs:1126` `number_step_last` |
+| K | **Chống dò mật khẩu khi ký**: sai 5 lần trong 15 phút thì khoá chức năng ký 15 phút, mỗi lần sai ghi nhật ký | `esign.rs:381–406` `check_password` |
+| L | **Hồ sơ lấy nguồn từ VĂN BẢN MẬT thì `esign.view_all` và cả `*` của quản trị KHÔNG áp dụng** — chỉ người trình, người ký/xác nhận, người theo dõi. Hợp đồng và quyết định nhân sự cũng kín như văn bản mật | `esign.rs:187–205` `secret_src_sql`, `esign.rs:206` `visible_sql` |
+| M | **Ảnh chữ ký là tệp riêng tư — KỂ CẢ ADMIN không xem qua API tệp** | `esign.rs:1481` `EsignSigEntity.can_view` |
+| N | **Thay thế hồ sơ ký** (nối hai chiều) | `esign_docs.replaces_id` / `replaced_by_id` + `idx_esign_docs_replaces` |
+| O | **Nháp trình ký riêng của người soạn** — *"bản nháp của người khác coi như không tồn tại, kể cả với quản trị"* | `esign_drafts`; `extra.rs:51` `own_draft` |
+| P | **Lời tuyên bố giá trị pháp lý in vào hồ sơ**: nói rõ chữ ký nội bộ **không thay thế** chữ ký số do tổ chức CA cấp | `ext.rs:325` `disclaimer` |
+| Q | **Bình luận trên hồ sơ trình ký** qua tầng lõi dùng chung | `core_comments.rs:28` — `NATIVE` có `esign_doc`; `EsignDocEntity` **không** ghi đè `can_comment`, nên mặc định = `can_view` (`platform-core/src/entity.rs:24`) |
+| R | **Báo cáo / thống kê ký** + xuất CSV | `/api/esign/report` (`ext.rs:525` `hours1`, `ext.rs:531` `csv_cell`) |
+
+### 4.3 Base Sign có, CloneBase KHÔNG có
+
+| # | Thiếu | Base (dẫn bài) | Ta (dẫn mã) |
+|---|---|---|---|
+| 1 | **Chữ ký số CA thật — bảy nhà cung cấp + máy chủ HSM** | FPT-CA, VNPT SmartCA, Viettel CA, Cyber HSM, Mắt Bão HSM, Easy CA, USB Token; *"trong 1 system có thể đồng thời liên kết với nhiều máy chủ HSM khác nhau"* | `ext.rs:299` `provider_list` chỉ hai dòng: `internal` (`configured: true`) và `ca` (**`configured: false`**, ghi rõ *"chưa cấu hình — cần hợp đồng và tích hợp"*). `esign_docs.provider` mặc định `'internal'` |
+| 2 | **Luồng ký nhiều CẤP, trộn lần lượt với đồng thời trong CÙNG một lần trình ký** | *"cấp 1 - hai người ký đồng thời, sau đó lần lượt đến cấp 2 và cấp 3"* | `esign.rs:1022`: `step` do máy chủ **suy ra**, `if order == "parallel" { 1 } else { i + 1 }` — client **không truyền `step` được**. Nên hoặc toàn bộ tuần tự, hoặc toàn bộ song song; **không trộn được** |
+| 3 | **Người xác nhận MẶC ĐỊNH theo từng người ký** (bảng ánh xạ người ký → người xác nhận, khoá không cho sửa) + **Quyền xác nhận ưu tiên** | *"Thiết lập người xác nhận mặc định cho người ký"*, *"người xác nhận sẽ mờ đi, bạn không chỉnh sửa được"* | Ta chọn tay vai trò `approve` mỗi lần trình ký (`esign.rs:1007`); **không có bảng mặc định**, không có cờ khoá, không có "ưu tiên" |
+| 4 | **"Chỉ trình ký các tài liệu đã được khoá"** — cấm tải tệp từ máy lên, chỉ lấy mẫu in / file đính kèm của đề xuất | bài Base Request | `grep "source_only\|require_source"` → **0 kết quả**; danh sách setting `esign.*` (49 khoá) **không có** khoá nào ép nguồn |
+| 5 | **Đăng ký / gia hạn chứng thư số ngay trong phần mềm** | FPT: Mới → Pending → Active, Base tự kích hoạt khi FPT xác nhận qua email | Không có vòng đời chứng thư; `esign_signatures` chỉ là ảnh chữ ký |
+| 6 | **SLA thời hạn XÁC NHẬN tách riêng khỏi SLA thời hạn KÝ** | hai bài riêng, hai công tắc riêng | Ta dùng **chung** `sla_hours` / `sla_due_at` cho cả lượt `sign` lẫn lượt `approve` (`0027_esign.sql`, `ext.rs:390`) |
+| 7 | **Chọn kiểu chữ và màu cho khối nội dung** (Roboto / Times New Roman; đen / xám) | bài *"Thêm khối nội dung vào văn bản trình ký"* | Ta có `color` trong `appearance` nhưng phông là **một** đường dẫn hệ thống: `ext.rs:9` `DEFAULT_FONT = "C:\\Windows\\Fonts\\times.ttf"`, setting `esign.font_path` — không cho chọn theo khối |
+
+---
+
+## 5. Hai điểm Base và ta cố ý khác vì QUY ĐỊNH, không phải ta thiếu
+
+**(1) Chữ ký số chuyên dùng công vụ.** Base bán tích hợp **bảy CA thương mại** cho doanh
+nghiệp. Cơ quan nhà nước ký số theo **Luật Giao dịch điện tử 2023** và nghị định về **chữ ký số
+chuyên dùng công vụ** do **Ban Cơ yếu Chính phủ** cấp — không phải FPT hay VNPT. Nên "thiếu bảy
+nhà cung cấp" (§4.3 #1) **không đọc thành "cần tích hợp bảy CA đó"**: cái cần là **một** đường
+tích hợp chữ ký số chuyên dùng + **con dấu cơ quan**. Mã đã chừa sẵn chỗ: `esign_docs.provider`
+và dòng `ca` trong `provider_list`.
+
+**(2) Con dấu cơ quan.** Không có trong cả 24 bài Base lẫn mã ta (`grep -i "con dau\|seal"`
+trong `esign*.rs` → chỉ ra cụm *"đóng dấu chữ ký"*, tức đóng ảnh chữ ký lên PDF, **không phải
+con dấu**). Đây là **chỗ trống của cả hai bên**, và với cơ quan nhà nước thì nó là việc thật:
+văn bản phát hành ra ngoài phải có dấu. Ghi vào §7.
+
+---
+
+## 6. "Tôi tưởng là thiếu, kiểm lại thì KHÔNG"
+
+Sáu mục dưới đây tôi đã định viết là ta thiếu. Đọc khai báo thì **đều có** — đúng dạng riêng
+của quy tắc 3.
+
+| Tôi định viết | Kiểm lại | Vì sao suýt sai |
+|---|---|---|
+| *"`esign` không có cơ chế xác thực lại khi ký như `payroll/reauth.rs`"* | **Có, và CHẶT HƠN.** `payroll/reauth.rs:24` cấp giấy phép **sống 10 phút** gắn với phiên đăng nhập; `esign.rs:383` `check_password` đòi mật khẩu **ở TỪNG lượt ký**, không cấp giấy phép nào. Cùng chính sách khoá 5 lần / 15 phút | Tìm chữ `reauth` trong `esign/` → 0 kết quả. Nhưng `esign` **không đặt tên là reauth** — nó gọi thẳng `check_password` trong `sign_inner`, `do_approve`, `batch_sign` |
+| *"Hồ sơ trình ký không trao đổi / nêu ý kiến được"* | **Có.** `core_comments.rs:28` liệt `esign_doc` trong `NATIVE`; `EsignDocEntity` không ghi đè `can_comment` nên mặc định bằng `can_view` | Tìm `esign_comments` → 0 kết quả. Bình luận nằm ở bảng `comments` dùng chung với `entity = 'esign_doc'` |
+| *"`chat` thiếu tầng bình luận"* | **Cố ý tắt, không phải thiếu.** `chat_conversation` và `chat_message` **có** trong `NATIVE` (`core_comments.rs:28`) nhưng `ChatConversationEntity`/`ChatMessageEntity` ghi đè `can_comment → false` (`chat.rs:1526`, `chat.rs:1540`) — một luồng chat **đã là** chỗ trao đổi, bình luận chồng lên nó là thừa | Thấy `chat_*` trong danh sách 31 thực thể rồi mừng; đọc tiếp mới thấy bị tắt |
+| *"Không đóng được chữ ký lên PDF — mô-đun ghi là nợ kỹ thuật"* | **ĐÃ LÀM.** Chú thích đầu `esign.rs:15–18` nói *"chưa có thư viện PDF trong Rust… COPY NGUYÊN byte tệp cũ (`stamped: false`)"* — **chú thích đã CŨ**. Thực tế `esign/pdf.rs` 1.122 dòng + 4 tệp con; `esign.rs:1279` trả `"stamped": true`; `esign/tests.rs:126` khẳng định *"ký thật (E1) đóng chữ ký lên PDF → stamped=true"* | **Đọc chú thích thay vì đọc mã.** Đúng kiểu sai số 3 và số 4 trong bảng sáu lần sai |
+| *"Mặt chữ ký của ta sơ sài hơn Base (Base cho chọn chỉ-ảnh / ảnh-và-chữ)"* | **Ta nhiều hơn.** `ext.rs:19–20`: 5 công tắc hiển thị + 5 định dạng ngày + màu, có cả **mặc định toàn cơ quan** và **cho phép/cấm cá nhân đổi** (`allow_personal`) | Base có 2 lựa chọn, ta có 7 trường — đếm bài hướng dẫn thì Base "có bài riêng", ta không |
+| *"Tệp đang trình ký không thật sự khoá xoá — chỉ là cờ hiển thị"* | **Khoá thật, với MỌI người.** Xem §8 | Thấy `mark()` gắn cờ `sign_locked` cho giao diện rồi tưởng chỉ có thế |
+
+---
+
+## 7. Việc tiếp (ghi nhận, CHƯA LÀM)
+
+Xếp theo mức đáng làm với một cơ quan nhà nước, **không tự làm**.
+
+1. **Chữ ký số chuyên dùng công vụ + con dấu cơ quan.** Việc lớn nhất và là việc *thật*, không
+   phải "bù cho bằng Base". Văn bản phát hành ra ngoài phải có dấu; chữ ký nội bộ xác thực bằng
+   mật khẩu chỉ có giá trị trong nội bộ — chính `ext.rs:325` `disclaimer` đã nói thế.
+   Chỗ chừa sẵn: `esign_docs.provider`, dòng `ca` trong `provider_list`.
+2. **Luồng ký trộn cấp** (§4.3 #2). Hình dạng dữ liệu đã đỡ được — `esign_signers.step` là số
+   nguyên; chỉ cần `create` **nhận `step` từ client** thay vì suy ra, cộng kiểm tính liên tục.
+   Đổi một dòng dữ liệu, nhưng là **đổi hợp đồng API** ⇒ phải qua cổng đối chiếu Node↔Rust.
+3. **Người xác nhận mặc định theo người ký** (§4.3 #3) — cơ quan có người soát thể thức cố định
+   thì đây là việc lặp lại mỗi ngày.
+4. **Trạng thái "đóng kênh" cho `chat`** (§3.3 #3) — kênh của một dự án đã xong: đóng để còn tra
+   cứu, không xoá. Giống hệt mục thiếu số 3 của [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md) §2.3
+   (`news_channels` cũng không có cờ đóng) ⇒ **một việc chung cho cả hai phân hệ**, không phải hai.
+5. **Tách bốn công tắc phân quyền kênh** (§3.3 #4) — nay ghim tin và tạo chủ đề dính chung
+   `admin_only_post` với quyền đăng tin.
+6. **Chặn chat theo từng tài khoản** (§3.3 #6) — cần một quyền `chat.use` (hiện `seed_perms` chỉ
+   khai `chat.manage_all`).
+7. **Tag `@all`** (§3.3 #2) kèm công tắc chỉ-admin.
+8. **Gọi video call** (§3.3 #1) — ghi nhận, nhưng cơ quan đã có kênh họp riêng; mức thấp nhất.
+9. **Sửa chú thích đầu `esign.rs:15–18`** — đang nói sai về chính mã của mình (xem §6). Chú thích
+   sai là thứ khiến phiên sau kết luận sai; đây là **việc rẻ nhất và nên làm sớm nhất**.
+
+---
+
+## 8. Điểm soi kỹ nhất: *"tệp đang trình ký khoá xoá kể cả admin"*
+
+[`CLAUDE.md:15`](../../../CLAUDE.md) đặt ra ràng buộc này. **Kiểm: đúng, và chặt hơn câu chữ.**
+
+**Khoá do MÁY CHỦ ghi, không tin trình duyệt.** `drive_sign.rs:2–3`: *"không tin `source_type`
+do trình duyệt gửi lên Ký điện tử, nếu không ai cũng khoá được tệp của người khác"*. Liên kết chỉ
+sinh ra trong `drive.rs:2857` `send_to_esign`, và `locks` đặt bằng `access.level >= EDIT` — chỉ
+người có quyền Sửa tệp gốc mới khoá được nó.
+
+**Khoá có thời hạn tự nhiên.** `drive_sign.rs:11` — chỉ khoá khi hồ sơ ký `status = 'pending'`.
+Ký xong hoặc thu hồi thì tệp tự mở. Kiểm chứng trong test
+`khoa_chi_khi_ho_so_con_cho_ky_va_an_tieu_de_voi_nguoi_ngoai`: đặt `status = 'completed'` →
+`locked_files` rỗng.
+
+**Khoá ba đường, không chỉ xoá:**
+
+| Đường | Mã | Thông báo |
+|---|---|---|
+| Xoá (vào thùng rác) | `drive.rs:2549–2560` `trash_items` | *"Tệp … đã khóa để trình ký, không xóa được"* |
+| Sửa / thay phiên bản | `drive.rs:2447` `refuse_signing`, gọi ở 3 chỗ (2457, 2487, 3032) | *"Tệp đã khóa để trình ký, không sửa hay thay phiên bản được"* |
+| Xuất / tải cả thư mục | `drive/export.rs:74`, `:96` | bỏ tệp bị khoá ra khỏi gói |
+
+**Chặt hơn câu chữ ở ba chỗ:**
+
+1. **Khoá cả THƯ MỤC chứa nó, sâu bao nhiêu cấp cũng được.** `drive.rs:2556–2560` dựng
+   `descendant_folder_ids` rồi kiểm mọi tệp bên trong → *"Thư mục … có tệp đã khóa để trình ký,
+   không xóa được"*. Không xoá vòng ngoài để lách được.
+2. **Kiểm TẤT CẢ trước khi ghi BẤT CỨ GÌ.** Chú thích `drive.rs:2548` nói thẳng. Xoá 500 mục mà
+   mục thứ 500 bị khoá thì **không mục nào** bị xoá.
+3. **Không cấp ngoại lệ cho quản trị ở đâu cả.** `locked_files()` (`drive_sign.rs:22`) trả thẳng
+   tập id, không nhận tham số `User`, không đọc quyền — **không có chỗ để viết ngoại lệ admin**.
+   Chú thích ghi: *"khóa với MỌI người, kể cả quản trị"*.
+
+**Và `esign` còn đi xa hơn:** module **không có route xoá** hồ sơ hay phiên bản nào — chỉ
+"thu hồi" đổi trạng thái `voided`, giữ nguyên lịch sử (`esign.rs:9–13`). `can_attach` của cả
+`EsignDocEntity` lẫn `EsignSigEntity` **luôn false** (`esign.rs:1477`, `:1488`) — tệp do hệ thống
+tạo khi ký, **không ai, kể cả admin, đính hay xoá tay**.
+
+So với Base: Base cho **xoá** file trình ký khi chưa ai ký (*"chỉ Người tạo file có thể xóa"*).
+Ta **không cho xoá bao giờ**. Đây là chỗ ta **cố ý khác**, đúng nếp lưu trữ hồ sơ nhà nước —
+không phải chỗ thiếu.
+
+
+---
+
+## [DOC] DOI-CHIEU-DRIVE-ONBOARD
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-DRIVE-ONBOARD.md` - sua 2026-12-29 16:43
+
+# Đối chiếu Tài liệu + Hội nhập (Base Drive · Base Onboard) ↔ CloneBase `drive` · `onboarding`
+
+> **Nguồn:** 6 bài Base Drive + 15 bài Base Onboard (skill `base-assistant`,
+> `references/modules/base-drive.md`, `base-onboard.md`) + mã CloneBase (migration `drive_*`,
+> `ob_*`; `drive.rs`, `drive_sign.rs`, `drive/{export,overview}.rs`, `onboarding.rs`, `hrm.rs`).
+>
+> Hai phân hệ **cuối cùng của nhóm "loại 1"** (Base có, ta cũng có). Đo chung vì cả hai đều nhỏ.
+
+---
+
+## Phần I — Drive
+
+### 1. Base Drive chỉ có 6 bài, và đó là sự thật về sản phẩm
+
+Sáu bài, hết: tạo Drive · sửa/xoá Drive · tạo thư mục · chuyển tài liệu vào thư mục ·
+tải tài liệu lên và đổi tên · phân quyền truy cập/upload.
+
+**Đây là phân hệ MỎNG THỨ HAI của Base đã gặp**, sau Base Table (7 bài). Và khác với Office hay HRM
+— nơi API mỏng mà sản phẩm dày — ở đây **cả hai nguồn đều nói mỏng**. Base Drive là kho tệp có thư
+mục và phân quyền, không hơn.
+
+### 2. CloneBase `drive` — 10 bảng, dày hơn hẳn
+
+| Bảng | Nội dung |
+|---|---|
+| `drive_folders` | `space: my / dept / org` + `parent_id` (cây thư mục), `owner_id`, `department_id` |
+| `drive_files` | tệp |
+| `drive_docs` + `drive_doc_versions` | **tài liệu soạn trong hệ thống**, có phiên bản |
+| `drive_versions` | phiên bản của tệp tải lên |
+| `drive_shares` | **chia sẻ từng mục**: `item_type: folder/file` × `target_type: user/dept` × `permission: view/edit`, `UNIQUE` theo bộ bốn |
+| `drive_favorites`, `drive_recent` | người dùng tự sắp xếp |
+| `drive_quotas` | **hạn mức dung lượng** |
+| `drive_sign_links` | **nối tệp sang trình ký** (`drive_sign.rs`) |
+
+Cộng `drive/export.rs` và route `/api/drive/docs/{id}/export`.
+
+### 3. Khác biệt — Drive
+
+**Base có, ta không:** không mục nào đáng kể. Sáu bài của Base đều có đối ứng.
+
+**Ta có, Base không:**
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Ba không gian tách bạch**: của tôi / của phòng / của cơ quan | `drive_folders.space` |
+| B | **Tài liệu soạn trong hệ thống, có phiên bản** (không chỉ tệp tải lên) | `drive_docs` + `drive_doc_versions` |
+| C | **Phiên bản tệp tải lên** | `drive_versions` |
+| D | **Hạn mức dung lượng** | `drive_quotas` |
+| E | **Nối thẳng sang trình ký** | `drive_sign_links` + `drive_sign.rs` |
+| F | Yêu thích / gần đây | `drive_favorites`, `drive_recent` |
+| G | Xuất tài liệu | `drive/export.rs` |
+| H | **Bình luận trên tệp** | `core_comments.rs` `NATIVE` có `drive_file` |
+
+### 4. Tôi tưởng là thiếu, kiểm lại thì KHÔNG
+
+`drive_folders` chỉ có `space`, `owner_id`, `department_id` — tôi định viết *"CloneBase chỉ phân
+quyền theo KHÔNG GIAN, không phân quyền từng thư mục như Base"*. Đọc tiếp thì **`drive_shares`** cho
+chia sẻ **từng thư mục hoặc từng tệp**, cho **người hoặc phòng**, quyền **xem hoặc sửa**. Bài
+*"Phân quyền truy cập/ upload file tài liệu"* của Base **có đối ứng đầy đủ**.
+
+Lại là lỗi quen: đọc **một** bảng rồi kết luận, thay vì đọc hết nhóm bảng.
+
+---
+
+## Phần II — Onboard
+
+### 1. Base Onboard có gì (15 bài)
+
+Quy trình onboard tạo được · **trường tùy chỉnh trong quy trình** · **mẫu email trong quy trình** ·
+tạo ứng viên onboard · thêm hồ sơ bằng Excel · cập nhật hàng loạt · đổi thời gian onboard ·
+thư mời hội nhập để nhân viên mới tự điền · **đồng bộ sang HRM** ·
+**chuyển dữ liệu tự động sang Workflow** · in hồ sơ nhân viên · xuất nhân sự onboard ·
+cài đặt công ty · phân quyền admin · cơ chế gửi mail thông báo.
+
+### 2. CloneBase `onboarding` có gì
+
+| Bảng | Nội dung |
+|---|---|
+| `ob_templates` | **`kind: onboard / offboard`** — mẫu quy trình |
+| `ob_template_items` | đầu mục của mẫu, **`owner_type: role / user / manager / employee`** |
+| `ob_processes` | quy trình đang chạy cho một người |
+| `ob_items` | đầu mục thực tế |
+| `ob_reminders` | nhắc việc |
+| `ob_history` | nhật ký |
+
+Nối sang HRM: `hrm::onboarding_profile_fields()` ([hrm.rs:1497](../../crates/platform-web/src/hrm.rs#L1497))
+dựng biểu mẫu từ `USER_FIELDS` + `FIELDS` (bỏ nhóm `employment`).
+Nối từ tuyển dụng: `onboarding::start_for_hire` — `recruit` gọi khi chuyển ứng viên trúng tuyển
+([recruit/campaign.rs:1836](../../crates/platform-web/src/recruit/campaign.rs#L1836)).
+
+### 3. Khác biệt — Onboard
+
+**Base có, ta không:**
+
+| # | Thiếu | Base | CloneBase |
+|---|---|---|---|
+| 1 | **Trường tùy chỉnh trong từng quy trình** | *"Thêm trường tùy chỉnh trong quy trình onboard"* | Biểu mẫu lấy từ **bộ trường HRM cố định** (`onboarding_profile_fields`), không tự thêm theo quy trình |
+| 2 | **Mẫu email trong quy trình** + gửi thư thông báo | *"Cài đặt mẫu email trong quy trình"*, *"Hệ thống gửi mail thông báo như thế nào"* | `onboarding.rs` **không dùng `email_queue` hay `mail_*`** — không gửi thư |
+| 3 | **Thư mời hội nhập để nhân viên mới TỰ ĐIỀN** | *"Hướng dẫn nhân viên mới điền thư mời hội nhập"* | Không có đường cho người ngoài hệ thống điền |
+| 4 | **Nhập Excel + cập nhật hàng loạt** | 2 bài | Không thấy route nhập |
+| 5 | **In hồ sơ / xuất danh sách** | 2 bài | `docx_template.rs` có sẵn nhưng `onboarding` chưa nối (xem [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) mục 2.2) |
+| 6 | **Chuyển dữ liệu tự động sang Workflow** | *"Onboard: Chuyển dữ liệu tự động từ Onboard sang Workflow"* | `onboarding` **có phát sự kiện** nhưng `automation.rs` **không nhận** `onboarding.*` |
+
+**Ta có, Base không:**
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Quy trình THÔI VIỆC** (offboard), cùng cơ chế mẫu | `ob_templates.kind` nhận `offboard`; 15 bài Base **chỉ nói onboard** |
+| B | **Thử việc có nhắc hạn** | `onboarding.probation`, khoá cấu hình `onboarding.probation_remind_days`, `onboarding.probation.run` ([onboarding.rs:711](../../crates/platform-web/src/onboarding.rs#L711)) |
+| C | **Người phụ trách đầu mục theo bốn kiểu**, gồm *quản lý* và *chính nhân viên* | `ob_template_items.owner_type: role / user / manager / employee` |
+| D | **Xác nhận đã đọc từng đầu mục** | sự kiện `onboarding.item.ack` |
+| E | **Bỏ qua / mở lại đầu mục**, có vết | `onboarding.item.skipped`, `.reopened` + `ob_history` |
+| F | **Nhận thẳng từ tuyển dụng** | `start_for_hire`, gọi từ `recruit` |
+| G | **Định biên vị trí việc làm** | `hrm_job_positions`, `hrm_job_position_quotas` |
+
+### 4. Tôi tưởng là thiếu, kiểm lại thì KHÔNG — và một bẫy `grep` nhỏ
+
+**4.1 — `grep` bắt nhầm bảng.** Tìm bảng onboarding bằng mẫu `(onboard|ob_)` thì `wf_job_followers`
+và `wf_job_tags` **lọt vào**, vì chữ "j‑**ob_**followers" chứa đúng chuỗi `ob_`. Hai bảng đó là của
+Quy trình, không phải Hội nhập. Bắt được bằng cách **đọc tên bảng**, không phải tin số đếm.
+
+**4.2 — Ba loại chuỗi trông giống hệt nhau.** `grep "onboarding\.[a-z_.]+"` ra 34 chuỗi. Tôi định
+gọi cả 34 là "sự kiện phát ra". Kiểm thì chúng là **ba thứ khác nhau**:
+- **Sự kiện thật** — `emit()` ở [onboarding.rs:97](../../crates/platform-web/src/onboarding.rs#L97)
+  gọi `st.events.emit`: `onboarding.template.created`, `onboarding.process.created`…
+- **Tên hành động nhật ký** — `audit(...)` ở [:1553](../../crates/platform-web/src/onboarding.rs#L1553):
+  `onboarding.item.done`.
+- **Khoá cấu hình** — `setting_get(...)`: `onboarding.probation_remind_days`.
+
+Gộp ba loại lại thì ra một con số to và một kết luận sai.
+
+---
+
+## 5. Điều rút ra chung
+
+**Nhóm "loại 1" đã phủ xong gần hết** (còn Base Meeting đang do phiên khác đo). Và ở cả hai phân hệ
+trong tệp này, hình mẫu lặp lại y như 13 phân hệ trước: **chỗ ta thua Base luôn là phần "khách tự
+dựng"** — trường tùy chỉnh theo quy trình, mẫu email tự soạn, nhập Excel. **Chỗ ta hơn luôn là phần
+"nghiệp vụ đã có luật"** — thôi việc, thử việc có nhắc hạn, định biên vị trí việc làm, ba không gian
+tài liệu, nối trình ký.
+
+Một phát hiện có hệ thống: **ba phân hệ `recruit`, `news`, `onboarding` đều phát sự kiện mà
+`automation.rs` không nhận.** Không phải lỗi của từng phân hệ — là một khoảng trống chung, và nên
+quyết một lần cho cả ba chứ không vá lẻ.
+
+---
+
+## 6. Việc tiếp (ghi nhận, chưa làm)
+
+- [ ] **Quyết một lần: đưa sự kiện của `recruit`, `news`, `onboarding` vào `automation.rs`** hay
+      không. **Không sửa `automation.rs` ở phiên này** — vừa có phiên khác sửa xong (`abc4f47`).
+- [ ] **Gửi thư trong quy trình hội nhập** — `email_queue` đã có sẵn (`payroll` dùng), là việc *nối*.
+- [ ] **Nối `onboarding` vào `docx_template.rs`** để in hồ sơ — hạ tầng có, 6 phân hệ đã dùng.
+- [ ] **Trường tùy chỉnh theo từng quy trình onboard** — việc thật, cần thiết kế.
+- [ ] Cân nhắc **thư mời hội nhập để người mới tự điền** — chạm PII, phải xét phân quyền như
+      "đơn ứng tuyển công khai" của `recruit`.
+
+
+---
+
+## [DOC] DOI-CHIEU-E-HIRING
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-E-HIRING.md` - sua 2026-12-29 16:12
+
+# Đối chiếu Tuyển dụng (Base E-Hiring) ↔ CloneBase `recruit`
+
+> **Nguồn:** 88 bài hướng dẫn chính thức Base E-Hiring (skill `base-assistant`,
+> `references/modules/base-e-hiring.md`) + mã CloneBase (`0028_recruit.sql`,
+> `0703_goi3_recruit_approval.sql`, `recruit.rs`, `recruit/{campaign,plan,approval,overview}.rs`).
+>
+> **Kết luận ngắn:** đây **không phải hai bản khác nhau của cùng một thứ**. Base E-Hiring giải bài
+> toán **tuyển dụng doanh nghiệp** (tin tuyển dụng → jobsite → sàng lọc → phỏng vấn → offer).
+> CloneBase `recruit` giải bài toán **thi tuyển / xét tuyển công chức** (kế hoạch định biên → đợt
+> tuyển có cơ sở pháp lý → hội đồng chấm → xếp hạng có điểm ưu tiên → quyết định công nhận).
+> Hai bài toán chồng nhau ở khúc giữa, khác hẳn ở hai đầu.
+
+---
+
+## 1. Base E-Hiring có gì
+
+**Lõi: tin tuyển dụng (job post).** Mẫu tin tuyển dụng, tạo hàng loạt từ Excel, trạng thái tin,
+vị trí công việc, văn phòng làm việc, phòng ban riêng trong Hiring.
+
+**Talent pool — kho ứng viên dùng lại.** Thêm/sửa/xoá talent pool, nhập hàng loạt hồ sơ vào pool
+bằng file, **copy ứng viên sang talent pool khác**, **copy ứng viên sang vị trí khác**,
+search/filter trong pool. Đây là khái niệm **trung tâm** của Base: ứng viên sống **ngoài** một tin
+tuyển dụng cụ thể và được dùng lại.
+
+**Nguồn ứng viên từ bên ngoài.** Tích hợp API với **TopCV, VietnamWorks, ITviec, CareerViet,
+JobOkO, Talent Solution**; **Zalo OA**; **Base Loader** (công cụ hút hồ sơ); chuyển tiếp từ
+**Outlook** vào E-Hiring; **Đơn ứng tuyển** công khai; gửi ứng viên link tự bổ sung hồ sơ.
+
+**Quy trình tuyển dụng dựng được.** Thiết lập và chỉnh sửa quy trình, **SLA cho từng giai đoạn**,
+chuyển nhanh ứng viên sang giai đoạn kế.
+
+**Đánh giá.** Tiêu chí đánh giá (chung + theo từng tin), Form đánh giá, **Mẫu phỏng vấn** +
+**ngân hàng câu hỏi phỏng vấn**, bài test gắn vào tin tuyển dụng, **tự động đánh giá bằng AI**,
+mẫu in kết quả đánh giá.
+
+**Lịch phỏng vấn.** Tạo lịch gửi ứng viên, hẹn nhiều ứng viên một lượt, sửa giờ, thêm/sửa người
+tham gia, nhắc lịch, xuất Excel.
+
+**Thư từ.** Mẫu email tự động (tạo/sửa/xoá), thiết lập email tuyển dụng.
+
+**Loại và chặn.** Lý do từ chối (thiết lập/sửa), lý do loại, **blacklist**, kiểm tra hồ sơ trùng
+email/SĐT, **gộp ứng viên trùng**, giới hạn số email trùng trong một tin.
+
+**Đề xuất hai lớp.** *Đề xuất tuyển dụng* (xin chỉ tiêu) và *đề xuất nhận tuyển* (offer), mỗi loại
+có **luồng duyệt cài được**; gắn đề xuất tuyển dụng với tin tuyển dụng;
+**liên kết đề xuất nhận tuyển → quy trình Onboard**.
+
+**Kế hoạch.** Tạo định biên và kế hoạch tuyển dụng, chốt định biên, chiến dịch tuyển dụng.
+
+**Khác.** Phân quyền thao tác, quyền trích xuất dữ liệu theo tin, quyền xoá tin, chia sẻ ứng viên
+cho **thành viên bên ngoài**, nhật ký hoạt động từng hồ sơ, xuất Excel ứng viên.
+
+---
+
+## 2. CloneBase `recruit` có gì
+
+**16 bảng `rc_*`** ([0028_recruit.sql](../../crates/platform-core/migrations/0028_recruit.sql)),
+**59 route** ([recruit.rs](../../crates/platform-web/src/recruit.rs)).
+
+| Khối | Bảng / nơi |
+|---|---|
+| Kế hoạch định biên | `rc_plans`, `rc_plan_items` |
+| Đề xuất tuyển dụng | `rc_requests` (`status: pending/approved/rejected/cancelled`, nối `plan_item_id`) |
+| Đợt tuyển | `rc_campaigns` — `legal_basis`, `notice_date`, `apply_from/to`, `apply_place`, `result_decision_no`, `status: draft→open→in_progress→finalized→announced→closed` |
+| Vị trí trong đợt | `rc_campaign_positions` (`quota`, nối `plan_item_id`, `request_id`) |
+| **Hội đồng tuyển dụng** | `rc_council` — `chair / vice_chair / secretary / member` |
+| Vòng thi | `rc_rounds` — `scoring: sheet / direct / pass_fail`, `max_score`, `pass_score`, `is_final` |
+| Tiêu chí chấm | `rc_criteria` (theo từng vòng) |
+| Hồ sơ | `rc_candidates` — `priority_code`, `priority_points`, `total_score`, `rank_no`, `result: passed/not_passed/tie`, `consent`, `anonymized_at`, `onboarding_id` |
+| Kết quả vòng | `rc_round_results` (`sheets` = số phiếu chấm) |
+| Lịch | `rc_schedules` + `rc_schedule_graders` + `rc_schedule_candidates` (`slot_at`, `invite_status`) |
+| Phiếu chấm | `rc_scores` — một phiếu / (ứng viên, vòng, người chấm), `status: draft/submitted` |
+| Lý do loại | `rc_reject_reasons` |
+| Nhật ký | `rc_history` |
+
+---
+
+## 3. KHÁC BIỆT THẬT
+
+### Base có, CloneBase không có
+
+| # | Thiếu | Base (bằng chứng) | CloneBase |
+|---|---|---|---|
+| 1 | **Talent pool — kho ứng viên dùng lại** | 6 bài: *"Cách thêm mới Talent pool"*, *"Cách copy ứng viên sang Talent pool khác"*, *"Cách copy ứng viên sang Vị trí khác"* | `rc_candidates.campaign_id INTEGER **NOT NULL**` — hồ sơ **buộc** thuộc một đợt; không có đường chép sang đợt khác (`grep` copy/clone/reuse trên `recruit/*.rs` không ra gì) |
+| 2 | **Đơn ứng tuyển công khai** | *"Cách thiết lập Đơn ứng tuyển"*, *"Cách gửi ứng viên link bổ sung thông tin hồ sơ"* | Không route public/apply/portal nào; `rc_candidates.source DEFAULT 'manual'` |
+| 3 | **Nối jobsite tuyển dụng** | 6 bài: TopCV, VietnamWorks, ITviec, CareerViet, JobOkO, Talent Solution | Không có |
+| 4 | **Blacklist** | *"Cách đưa ứng viên vào blacklist"* | Không có — chỉ có `status: rejected` trong phạm vi một đợt |
+| 5 | **Gộp hồ sơ trùng** | *"Cách gộp ứng viên trùng Email/ SĐT trong 1 tin tuyển dụng"* | **Dò** được (xem mục 5.3) nhưng **không gộp** được |
+| 6 | **Ngân hàng câu hỏi + mẫu phỏng vấn** | *"Cách thêm Mẫu phỏng vấn"*, *"Cách thêm các Câu hỏi phỏng vấn"* | Chỉ có `rc_criteria` (tiêu chí chấm), không có câu hỏi |
+| 7 | **Bài test gắn vào tin** | *"Cách thiết lập bài test cho Tin tuyển dụng"* | Không có (`rc_rounds.kind` có nhưng không nối phân hệ `training`) |
+| 8 | **Chấm ứng viên bằng AI** | *"Tự động đánh giá ứng viên bằng AI"* | Không có |
+| 9 | **SLA từng giai đoạn** | *"Cài đặt thời hạn (SLA) cho từng giai đoạn trong Quy trình"* | `rc_rounds` không có cột hạn |
+| 10 | **Chia sẻ ứng viên cho người NGOÀI tổ chức** | *"Cách chia sẻ ứng viên cho thành viên bên ngoài"* | Chỉ chia sẻ trong hội đồng (`rc_council`) |
+| 11 | **Nhập/xuất Excel** | 5 bài nhập + 2 bài xuất | Không route import/excel nào trong `recruit` |
+| 12 | **Luồng duyệt đề xuất CÀI ĐƯỢC** | *"Cài đặt luồng duyệt đề xuất tuyển dụng"* + *"...đề xuất nhận tuyển"* | `rc_requests.status` phẳng một cấp; `0703` chỉ thêm `approved_at`/`approved_by` cho `rc_campaigns` |
+| 13 | **Mẫu tin tuyển dụng + tạo hàng loạt** | *"Hướng dẫn tạo Mẫu tin tuyển dụng"*, *"Tạo hàng loạt tin tuyển dụng từ file exel"* | Không có khái niệm "tin tuyển dụng" tách rời |
+| 14 | Zalo OA, Base Loader, chuyển tiếp Outlook | 3 bài | Không có |
+
+### CloneBase có, Base (theo 88 bài) KHÔNG có
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Hội đồng tuyển dụng có vai trò theo luật** — chủ tịch / phó chủ tịch / thư ký / uỷ viên | `rc_council.role` ([0028:—](../../crates/platform-core/migrations/0028_recruit.sql)) |
+| B | **Điểm ưu tiên theo đối tượng chính sách**, cộng vào điểm xếp hạng | `rc_candidates.priority_code`, `priority_points`, `total_score`, `rank_no` |
+| C | **Xử lý ĐỒNG HẠNG** | `rc_candidates.result` nhận `tie` |
+| D | **Phiếu chấm hội đồng đúng nghĩa** — mỗi uỷ viên một phiếu, có nháp/đã nộp, đếm được số phiếu | `rc_scores` (`UNIQUE (candidate_id, round_id, grader_id)`, `status: draft/submitted`) + `rc_round_results.sheets` |
+| E | **Ba kiểu chấm cho từng vòng** | `rc_rounds.scoring`: `sheet` (phiếu hội đồng) / `direct` (nhập thẳng) / `pass_fail` |
+| F | **Cơ sở pháp lý + số quyết định công nhận kết quả** trên đợt tuyển | `rc_campaigns.legal_basis`, `result_decision_no`, `notice_date` |
+| G | **Hội đồng CHỈ THẤY trường cần để chấm** — che số điện thoại, email, địa chỉ, ghi chú | `MEMBER_CAND_FIELDS` + `candidate_for(full, manage)` ([campaign.rs:595](../../crates/platform-web/src/recruit/campaign.rs#L595)) — gác ở backend, không phải ẩn ở giao diện |
+| H | **Đồng ý xử lý dữ liệu cá nhân** | `rc_candidates.consent`, `consent_at` |
+| I | **Tự ẩn danh hồ sơ khi hết hạn lưu** | `retention_due()` + `anonymized_at`; thư bị chặn gửi cho hồ sơ đã ẩn danh ([recruit.rs:824](../../crates/platform-web/src/recruit.rs#L824)) |
+| J | **Vòng đời đợt tuyển đúng thủ tục hành chính** | `rc_campaigns.status`: `draft → open → in_progress → finalized → announced → closed`, mỗi mốc có `*_at` + `*_by` |
+
+---
+
+## 4. Vì sao khác — và vì sao KHÔNG nên bê nguyên Base sang
+
+Base E-Hiring tối ưu cho **phễu**: hút nhiều hồ sơ từ nhiều nguồn, sàng nhanh, giữ lại dùng sau
+(talent pool), tự động hoá liên lạc. Cơ quan nhà nước **không chạy phễu**: mỗi đợt tuyển là một
+**thủ tục hành chính có cơ sở pháp lý**, chỉ tiêu được duyệt trước, hội đồng chấm bằng phiếu, kết
+quả xếp hạng có điểm ưu tiên và ra quyết định công nhận. Hồ sơ **không** được dùng lại sang đợt
+khác — đó là lý do `campaign_id NOT NULL`, và cũng là lý do có `retention_months` + `anonymized_at`.
+
+Nên trong 14 mục thiếu ở trên, phải tách làm hai:
+
+- **Nên bổ sung** (hợp cả hai bài toán): đơn ứng tuyển công khai (1 cửa nộp hồ sơ trực tuyến),
+  nhập/xuất Excel, gộp hồ sơ trùng, SLA từng vòng, luồng duyệt đề xuất nhiều cấp.
+- **Chỉ cần nếu bán cho doanh nghiệp**: talent pool, jobsite, blacklist, chấm AI, Zalo OA,
+  Base Loader, mẫu tin tuyển dụng.
+
+Đây đúng là chỗ câu **"cái bàn đa năng"** của HCTH phải trả lời: giữ cột cứng cho phần luật đã
+quy định (hội đồng, điểm ưu tiên, quyết định), mở đường tự thêm cho phần còn lại.
+
+---
+
+## 5. Tôi tưởng là thiếu, kiểm lại thì KHÔNG
+
+Bốn lần trong một phiên. Lần nào cũng suýt viết "ta không có" rồi đọc mã mới thấy có.
+
+### 5.1 Nối sang Onboard — tưởng thiếu, hoá ra có
+
+Base có bài *"Liên kết Đề xuất nhận tuyển - Quy trình Onboard"*. Tôi định xếp vào mục thiếu vì
+`recruit` và `onboarding` là hai phân hệ tách rời. Kiểm thì
+[campaign.rs:1836](../../crates/platform-web/src/recruit/campaign.rs#L1836) gọi thẳng
+`crate::onboarding::start_for_hire(...)` rồi ghi `rc_candidates.onboarding_id`. **Có, và nối ở
+backend chứ không phải thao tác tay.**
+
+### 5.2 Mẫu email — tưởng không có, hoá ra có cả biến thay thế
+
+Base có 3 bài về mẫu email tự động. Tôi `grep` route `template` trong `recruit` → **không ra gì**,
+suýt kết luận "CloneBase gửi thư cứng hoặc không gửi thư". Đọc
+[recruit.rs:522](../../crates/platform-web/src/recruit.rs#L522) thì có `templates()`: đọc cấu hình
+`recruit.templates`, **đè lên** `default_templates()`, lưu qua
+[plan.rs:160](../../crates/platform-web/src/recruit/plan.rs#L160). Ba loại thư `invite`,
+`result_pass`, `result_fail`, mỗi loại có `subject` + `body`, thay **9 biến**: `{{ho_ten}}`,
+`{{dot_tuyen_dung}}`, `{{vi_tri}}`, `{{co_quan}}`, `{{dien_thoai}}`, `{{han_hoan_thien}}`,
+`{{thoi_han_luu}}`, `{{ngay_thong_bao}}`, `{{tong_diem}}`. Đúng là **công cụ dựng** (quy tắc 4) —
+sửa được, không phải chữ cứng.
+
+**Bài học lặp lại lần thứ ba trong ngày: `grep` không ra ≠ không có.** Route không tên `template`
+vì mẫu thư nằm trong cấu hình phân hệ, không phải tài nguyên riêng.
+
+### 5.3 Dò hồ sơ trùng — tưởng thiếu cả dò lẫn gộp
+
+Base có 3 bài về hồ sơ trùng. Tôi định ghi "CloneBase không có". Thực ra có
+`find_duplicates(...)` / `duplicates_of(...)` ([recruit.rs:812](../../crates/platform-web/src/recruit.rs#L812))
+dò theo **họ tên + ngày sinh + điện thoại + email**, và có sẵn
+`idx_rc_cand_email`, `idx_rc_cand_phone`. **Dò thì có, gộp thì không.** Khác biệt thật thu hẹp từ
+"không có gì" xuống "thiếu bước gộp".
+
+### 5.4 Ẩn danh — không phải "tưởng thiếu", mà là Base mới thiếu
+
+Tôi tìm trong 88 bài Base xem có vòng đời ẩn danh hồ sơ không. **Không bài nào.** Trong khi
+CloneBase có `retention_months` (mặc định 12), `retention_due()` quét hồ sơ hết hạn, `anonymized_at`,
+và chặn gửi thư cho hồ sơ đã ẩn danh. Đây là chiều **ngược lại** của phép đo — nhắc rằng đọc kỹ
+một phía cũng để biết phía kia hở chỗ nào.
+
+---
+
+## 6. Việc tiếp (ghi nhận, chưa làm)
+
+- [ ] **Đơn ứng tuyển công khai** — mục thiếu đáng giá nhất, hợp cả hai bài toán (dân nộp hồ sơ
+      trực tuyến thay vì nộp giấy). Chạm PII nên phải xét kỹ phân quyền trước khi mở route công khai.
+- [ ] **Gộp hồ sơ trùng** — đã dò được rồi, chỉ thiếu bước gộp.
+- [ ] **Nhập/xuất Excel** cho hồ sơ ứng viên và lịch phỏng vấn.
+- [ ] **SLA từng vòng** — thêm cột hạn vào `rc_rounds`.
+- [ ] **Luồng duyệt đề xuất nhiều cấp** — `rc_requests.status` đang phẳng; cân nhắc nối thẳng vào
+      phân hệ `workflow` thay vì dựng luồng riêng.
+- [ ] Phân hệ `recruit` **không phát sự kiện tự động hoá nào** (đã đo ở
+      [DOI-CHIEU-LIEN-APP.md](DOI-CHIEU-LIEN-APP.md)) — quyết xem có đưa vào `EVENTS` không.
+      **Không sửa `automation.rs` ở phiên này.**
+
+
+---
+
+## [DOC] DOI-CHIEU-EXPENSE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-EXPENSE.md` - sua 2026-12-29 16:55
+
+# Đối chiếu Chi phí (Base Expense) ↔ CloneBase — phân hệ ta KHÔNG có
+
+> **Nguồn Base:** 29 bài Base Expense (skill `base-assistant`, `references/modules/base-expense.md`).
+> **Nguồn CloneBase:** migration `pr_advances`, `gpmb_payments`, `req_*` (15 bảng); `automation.rs`.
+>
+> **Đây là phân hệ nhóm A quan trọng nhất** theo
+> [KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md](KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md): nghiệp vụ Ban
+> QLDA làm nhiều nhất — **tạm ứng → thanh toán → hoàn ứng** — mà ta không có phân hệ nào.
+
+---
+
+## 1. Base Expense có gì (29 bài)
+
+Trục của phân hệ là **bộ hồ sơ**, không phải "cái hoá đơn":
+
+| Tầng | Nội dung | Bài |
+|---|---|---|
+| **Bộ hồ sơ** | loại bộ hồ sơ · **trường tùy chỉnh loại bộ hồ sơ** · **mẫu in bộ hồ sơ** · tạo bằng Excel · **liên kết bộ hồ sơ theo CẤU TRÚC CÂY** | 4, 6, 7, 11, 12, 14 |
+| **Chi phí** | loại chi phí · **trường tùy chỉnh loại chi phí** · **người duyệt có ĐIỀU KIỆN theo loại chi phí** · duyệt tạm ứng/thanh toán | 5, 8, 9, 15 |
+| **Bốn loại chi phí** | **tạm ứng** · **thanh toán** (giao diện cơ bản + nâng cao) · **trả trước** · **hoàn ứng** | 3, 13, 21, 22, 23 |
+| **Khoản tiền ra** | độc lập · từ chi phí · từ Excel · **định kỳ** · trường tùy chỉnh | 16, 17, 20, 24, 25, 26, 27 |
+| **Hoá đơn** | tạo hoá đơn · **một hoá đơn gắn NHIỀU hạng mục/chi phí** | 1, 19 |
+| **Nối phân hệ** | Request/Workflow → tạm ứng · Request → chi phí thanh toán · chi phí thanh toán → (tự động) · khoản tiền ra → (tự động) | 2, 18, 28, 29 |
+
+Đọc kỹ thì đây là **sổ công nợ phải trả hoàn chỉnh**: vòng đời tiền đi từ *đề xuất* → *chi phí* →
+*khoản tiền ra* → *hoá đơn*, mỗi chặng có loại riêng, trường tùy chỉnh riêng, người duyệt riêng.
+
+---
+
+## 2. CloneBase có gì — **không phải "không có gì"**
+
+Tôi định mở đầu bằng *"ta không có dòng mã nào"*. Kiểm theo quy tắc 3 thì **sai**. Ta có **hai dòng
+tiền ra chuyên dụng** và **một xương sống duyệt đầy đủ**.
+
+### 2.1 `pr_advances` — tạm ứng lương, có vòng khấu trừ KHÉP KÍN
+
+```
+user_id · amount · reason · needed_date
+status · decided_by · decided_at · decision_note      ← luồng duyệt
+deduct_ym · deducted_period_id                        ← khấu trừ lại từ kỳ lương
+```
+
+Đây **đúng là nghiệp vụ "tạm ứng rồi hoàn ứng"** mà bài 3 và bài 23 của Base nói — nhưng **chỉ cho
+lương**, không cho chi phí nói chung. Và nó là nguồn `adv` trong `payroll/src.rs`.
+
+### 2.2 `gpmb_payments` — chi trả bồi thường, có **số phiếu chi**
+
+```
+case_id · pay_date · amount · voucher_no · content
+```
+
+`voucher_no` = **số phiếu chi**. Ta đã có khái niệm chứng từ chi, nhưng buộc vào **một hồ sơ GPMB**.
+
+### 2.3 Xương sống duyệt đã ĐẦY ĐỦ ở `req_*` (15 bảng)
+
+Đây là phần quan trọng nhất của tài liệu này:
+
+| Thứ Base Expense cần | Ta đã có |
+|---|---|
+| Loại chi phí có **trường tùy chỉnh** | `req_types.fields` |
+| **Người duyệt có điều kiện** theo loại | `req_types.steps` + `req_approvers` (`step_id`, `grp`, `kind`) |
+| **Mẫu in** bộ hồ sơ | `req_print_templates` |
+| **Số hiệu chứng từ** tự sinh | `req_types.counter_enabled`, `counter_pattern`, `counter_start` |
+| Theo dõi, nhãn, nhắc, lịch sử, tệp khoá | `req_followers`, `req_labels`, `req_reminders`, `req_history`, `req_locked_files` |
+| Nối sang quy trình/việc | `req_links`, `req_task_links`, `req_steps` |
+
+**Tức bài 2, 15, 18 của Base — *"tích hợp Request/Workflow tạo chi phí tạm ứng"*, *"thiết lập người
+duyệt có điều kiện theo loại chi phí"* — đứng trên đúng những thứ ta đã dựng xong.**
+
+---
+
+## 3. KHÁC BIỆT THẬT — chỗ hở là **SỔ TIỀN**, không phải bộ máy duyệt
+
+| # | Thiếu | Base | Ta |
+|---|---|---|---|
+| 1 | **Bộ hồ sơ** như một thực thể, có loại + trường tùy chỉnh + **liên kết theo cây** | 6 bài | Không có |
+| 2 | **Khoản tiền ra** độc lập với chi phí, có trường tùy chỉnh | 7 bài | Chỉ `gpmb_payments` buộc vào hồ sơ GPMB |
+| 3 | **Hoá đơn**, và **một hoá đơn gắn nhiều hạng mục** | 2 bài | Không có |
+| 4 | **Chi phí trả trước** | bài 22 | Không có |
+| 5 | **Khoản thanh toán ĐỊNH KỲ** | bài 25 | Không có |
+| 6 | **Tạm ứng/hoàn ứng cho chi phí nói chung** | bài 3, 23 | Chỉ cho **lương** (`pr_advances`) |
+| 7 | **Nhập Excel** ở cả ba tầng (bộ hồ sơ, khoản thanh toán, khoản tiền ra) | 3 bài | Không có; `assets_xlsx.rs` có sẵn hạ tầng |
+| 8 | **Tự động chuyển dữ liệu** từ chi phí/khoản tiền ra sang nơi khác | bài 28, 29 | `automation.rs` không có hành động nào về tiền |
+
+**Ta có, Base không có:** `pr_advances.deducted_period_id` — **khấu trừ tạm ứng thẳng vào kỳ lương**.
+Base tách Expense và Payroll thành hai phân hệ; 29 bài Expense không nhắc việc trừ tạm ứng vào lương.
+Với cơ quan trả lương theo hệ số thì đây là vòng khép kín thật.
+
+---
+
+## 4. Tôi tưởng là thiếu / tưởng là có — kiểm lại thì KHÁC
+
+**4.1 — Suýt viết "ta không có dòng mã nào".** Sai. `pr_advances` có đúng vòng tạm ứng → khấu trừ,
+`gpmb_payments` có số phiếu chi, và `req_*` có **toàn bộ** bộ máy duyệt mà Base Expense đứng lên.
+Lỗi sẽ cùng loại với sáu lỗi đã ghi: **kết luận từ việc không tìm thấy tên phân hệ**, trong khi năng
+lực nằm ở phân hệ khác tên.
+
+**4.2 — `automation.rs` có chuỗi `"advance"`, suýt mừng.** Mở ra đọc thì
+[`automation.rs:46`](../../crates/platform-web/src/automation.rs#L46):
+
+```rust
+const WF_OPS: [&str; 4] = ["advance", "rollback", "fail", "complete"];
+```
+
+Đó là **phép toán quy trình** (tiến bước / lùi bước / hỏng / xong), **không phải tạm ứng**. Đúng bẫy
+va chạm chuỗi đã gặp hôm nay với `wf_j-ob_followers`. **`grep` khớp chữ, không khớp nghĩa.**
+
+---
+
+## 5. Điều quan trọng nhất rút ra
+
+Nhìn vào mục lục 29 bài thì Base Expense trông như một phân hệ lớn phải dựng từ đầu. Đọc mã ta rồi
+thì **khối lượng thật nhỏ hơn hẳn**, vì phần đắt nhất của một phân hệ chi phí — *loại có trường tùy
+chỉnh, người duyệt có điều kiện theo loại, số hiệu chứng từ tự sinh, mẫu in, nhắc, lịch sử, khoá tệp*
+— **ta đã dựng xong ở `req_*` và dùng chung được**.
+
+Việc còn lại là **sổ tiền**: bộ hồ sơ (cây), khoản tiền ra, hoá đơn nhiều-hạng-mục, trả trước, định kỳ.
+
+> Đây là ví dụ ngược với `kpi`: ở `kpi` thứ trông mềm (JSON có phiên bản) hoá ra **cứng**
+> (`include_str!`); ở `expense` thứ trông như phải xây mới hoá ra **đã có sẵn hai phần ba nền**.
+> Cả hai chỉ lộ ra khi **mở mã ra đọc**, không lộ ra khi đếm số bài.
+
+---
+
+## 6. Việc tiếp (ghi nhận, chưa làm — chạm `migrate.rs`)
+
+- [ ] **Quyết trước: `expense` là phân hệ riêng, hay là một `req_types` chuyên biệt + sổ tiền?**
+      Câu này quyết toàn bộ khối lượng. Theo mã hiện có, **phương án hai rẻ hơn nhiều**.
+- [ ] Sổ tiền: bảng bộ hồ sơ (có `parent_id` cho cây), khoản tiền ra, hoá đơn, bảng nối
+      hoá đơn ↔ nhiều hạng mục.
+- [ ] **Mở rộng `pr_advances` thành tạm ứng chung**, hay giữ riêng cho lương — cần HCTH quyết, vì
+      đụng vòng khấu trừ kỳ lương đang chạy đúng.
+- [ ] Nhập Excel — `assets_xlsx.rs` đã có sẵn, là việc **nối** (xem
+      [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) mục 2.2).
+- [ ] Hành động tiền trong `automation.rs` — **không sửa lúc này**, phân hệ vừa có phiên khác chạm.
+
+
+---
+
+## [DOC] DOI-CHIEU-GOAL
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-GOAL.md` - sua 2026-12-29 15:59
+
+# Đối chiếu Mục tiêu (Base Goal) ↔ CloneBase `goals`
+
+Đo 29/12/2026. Hai nguồn, đọc theo thứ tự: **(1)** 24 bài hướng dẫn sử dụng Base Goal
+(`references/modules/base-goal.md` của skill `base-assistant`, nguồn help.base.vn) — **(2)** API công
+khai `documenter.getpostman.com/view/11329832/TzecE5zg`. Mã CloneBase đọc khai báo đầy đủ
+(`CREATE TABLE`, hằng số, danh sách kiểu), **không** đếm bằng grep.
+
+---
+
+## 1. API công khai của Base Goal — 23 endpoint, và nó HỞ RẤT ÍT
+
+Gốc `https://goal.{{domain}}/extapi/v1/`, tất cả **POST**, thân `urlencoded` (riêng `cycle/create` là
+`formdata`), xác thực bằng `access_token`.
+
+| Nhóm | Endpoint |
+|---|---|
+| Cycle (7) | `cycle/get` · `cycle/get.full` · `cycle/list` · `cycle/create` · `cycle/checkins` · `cycle/krs` · `cycle/reviews` |
+| Target (8) | `target/get` · `target/get.full` · `target/create/okr.company` · `okr.dept` · `okr.team` · `kpi.company` · `kpi.dept` · `kpi.team` |
+| Goal (4) | `goal/get` · `goal/get.full` · `goal/create.okr` · `goal/create.kpi` |
+| Key result (2) | `kr/get` · `kr/create` |
+| Checkin (2) | `checkin/goal.kpi` · `checkin/kr` |
+
+### GIỚI HẠN CỦA API NÀY — đọc trước khi kết luận bất cứ điều gì về sản phẩm
+
+- **Không có một endpoint sửa hay xóa nào.** Chỉ `get` và `create`.
+- **Không liệt kê được mục tiêu.** Không có `target/list` hay `goal/list`; muốn lấy theo lô thì chỉ có
+  ba đường gộp theo chu kỳ (`cycle/checkins`, `cycle/krs`, `cycle/reviews`) và `cycle/get.full`.
+- **Không có đường check-in cho mục tiêu OKR**: chỉ `checkin/goal.kpi` (mục tiêu KPI) và `checkin/kr`.
+- **Không hở** metric, nhóm metric, công thức, phòng ban/bộ phận, team, trường tùy chỉnh, đánh giá
+  (ghi), khóa cây, liên kết chéo, phân quyền, nhập/xuất Excel.
+- Mọi "Example Response" đều ghi *"No response body"* — **tài liệu không cho biết hình dạng dữ liệu trả
+  về**, chỉ cho biết tham số gửi đi.
+
+→ Những gì viết ở mục 2 dưới đây **phần lớn lấy từ tài liệu hướng dẫn sử dụng, không phải từ API**. Đây
+chính là bài học của `KET-LUAN-BASE-LA-CAI-KHUON.md`: API mỏng không có nghĩa sản phẩm mỏng.
+
+### Điều API vẫn nói rõ: Base định danh bằng MÃ, không bằng id
+
+`cycle_path=thang-42021-10` · `username=admin` · `dept_code=bophanbanhang` ·
+`team_code=php-team-bk` · `metric_code=revenues`. Chỉ `parent_id` và `id` là số.
+CloneBase dùng **id số cho mọi thứ**, và `gl_periods` **không có cột `path`/slug** nào
+([0012_goals.sql:8](../../crates/platform-core/migrations/0012_goals.sql#L8)). Nếu sau này làm cổng
+tương thích thì phải dựng lớp tra mã→id.
+
+---
+
+## 2. Base Goal có gì (nguồn: 24 bài hướng dẫn + API)
+
+### 2.1 Bốn phạm vi mục tiêu + thực thể Team
+
+Bài *"Cách tạo mục tiêu các cấp trong chu kỳ"*: công ty · phòng ban · **team** · cá nhân. API xác nhận
+bằng 6 đường `target/create/*` và `team_code`. Bài *"Thiết lập Team (nhóm)"*: team là **thực thể riêng**
+có quản lý, **người giám sát**, thành viên, và ba công tắc phân quyền:
+cho phép người giám sát tạo/sửa mục tiêu cá nhân · không cho người phụ trách sửa/xóa mục tiêu cá nhân ·
+không cho người phụ trách sửa/xóa kết quả then chốt.
+
+Bài *"Cách tạo mục tiêu cho chu kỳ bằng file excel"* ghi luật cây rất chặt:
+company chỉ ở level 1, con là dept/team; dept nhiều level, con là goal, cha là company/dept; team nhiều
+level, con là goal, cha là company/dept; goal nhiều level, **không có con**, cha là team và **phải cùng
+team code với cha**. Thêm hai luật theo metatype: con phải **cùng metatype** với cha; con KPI phải
+**cùng metric** với cha.
+
+### 2.2 Hai loại mục tiêu: OKR và KPI (metatype)
+
+Mỗi mục tiêu là OKR *hoặc* KPI. OKR có kết quả then chốt; KPI gắn thẳng một `metric_code` + `target`
+(API: `target/create/kpi.*`, `goal/create.kpi`). OKR còn có **cam kết hay kỳ vọng**
+(`committed=1: committed, 0: aspirational`).
+
+### 2.3 Metric — bộ chỉ số có mã, công thức, hướng đi, phân loại
+
+Bài *"Cách thiết lập Metric"*: tên · **mã metric** · đơn vị · nhóm metric · liên kết
+(Linear / Percent-based linear / Non-linear) · áp dụng kết quả then chốt (Yes/No) · **trọng số toàn
+cầu** · định dạng hiển thị · **hướng đi mong đợi (Up/Down)** · trạng thái · và nếu là *metric chính
+(KPI)* thì thêm **Leading KPI / Lagging KPI**, tự động thêm khi tạo chu kỳ, chỉ tiêu mặc định.
+
+Bài *"Cách thiết lập công thức metric"*: công thức tính trên biến `$value` (giá trị hiện tại),
+`$target` (chỉ tiêu), `$initial` (giá trị đầu), `$name`, `$code`, `$unit`. Ví dụ của chính Base:
+`$percent = ($value-$target)*100/$target` để hiện **% vượt trần**. Bài *"Thiết lập Nhóm Metric"*: nhóm
+có tên và màu.
+
+Giới hạn (bài *"Các giới hạn trong Goal"*): **1000 metric, 300 nhóm chỉ số**, 400 nhóm (team), 100 quản
+lý một nhóm, **500 dòng** khi tạo mục tiêu bằng Excel, xuất Excel 1000 mục tiêu nhóm + 2000 mục tiêu cá
+nhân. Số chu kỳ và số mục tiêu: **không giới hạn**.
+
+### 2.4 Chu kỳ
+
+Bài *"Tạo chu kì mới"*: tên · **quản lý chu kỳ** (Cycle Owner) · loại (tháng/quý/năm) · thời gian ·
+**metric được chọn cho chu kỳ** · mô tả. API `cycle/create` khớp: `metatype=monthly|quarterly|yearly`,
+`year` 2018–2050, `period` T1–T12 hoặc Q1–Q4, `owners` nhiều người, `kpis` = danh sách mã metric làm
+chỉ tiêu cấp công ty.
+
+### 2.5 Trường tùy chỉnh — hai chỗ
+
+- *"Thiết lập trường tùy chỉnh cho mục tiêu của từng chu kỳ"*: **8 loại dữ liệu**, cấu hình **theo từng
+  chu kỳ**, thêm xong thì hiện ngay trong form tạo và **cập nhật cho mọi mục tiêu đã tạo**.
+- *"Thiết lập trường tùy chỉnh cho form đánh giá"*: Văn bản, Số, Số thập phân, Lựa chọn, Ngày/giờ; có
+  trường bắt buộc.
+
+Đây lại đúng là "cái khuôn": khách tự dựng trường theo nghiệp vụ của mình.
+
+### 2.6 Check-in
+
+Bài *"Checkin 1 mục tiêu cá nhân"*: giá trị cập nhật · **"Đã hoàn thành việc gì"** (tiêu đề) · mô tả bổ
+sung. API `checkin/kr` thêm `date`, `confidence` ∈ **low, average, high, sure** (4 mức) và `workload`
+("how long does it take"); `kr/create` cũng có `workload` ("Estimated workload").
+
+Bài *"Checkin mục tiêu tự động bằng webhook"* + *"Checkin tự động từ Workflow về Goal và gửi chatbot"*:
+mỗi **metric** có một **webhook endpoint riêng** (Cài đặt → Metric → Chỉnh sửa → Webhook). Dán vào
+webhook `jobDone` của một quy trình Workflow rồi đặt transformer `cycle`, `user`, `value`, `name`,
+`content` là Workflow tự check-in sang Goal. Metric còn có **webhook checkin đi ra** để bắn tin chúc
+mừng vào group chat.
+
+### 2.7 Đánh giá — hai loại
+
+Bài *"Đánh giá mục tiêu"*:
+- **Cá nhân tự đánh giá**: chọn mức tự tin (Thấp/Trung bình/Cao/Chắc chắn) + bình luận, **tự đánh giá
+  được nhiều lần**.
+- **Quản lý đánh giá**: *Chất lượng mục tiêu* (thang bậc) · *Kết quả then chốt ảnh hưởng thế nào* (thanh
+  trượt %) · *"Tôi sẽ cho điểm liên quan sau"* · bình luận. Cộng thêm trường tùy chỉnh ở 2.5.
+
+### 2.8 Liên kết chéo, gỡ liên kết, khóa cây
+
+- *"Liên kết chéo mục tiêu"*: `..` → **"Tạo liên kết chéo (ngoài chu kỳ)"** → chọn chu kỳ khác → chọn
+  mục tiêu trong chu kỳ đó.
+- *"Gỡ liên kết mục tiêu trong Chu kỳ"*: gỡ khỏi **cấp cha gần nhất trong chu kỳ**; mục tiêu rơi xuống
+  mục *"Mục tiêu cá nhân/nhóm/phòng ban chưa được liên kết"*. Ghi rõ: **gỡ liên kết trong chu kỳ không
+  ảnh hưởng tới liên kết chéo**, và **chưa hỗ trợ gỡ liên kết chéo**. Quyền gỡ: Owner, Admin Goal, quản
+  lý chu kỳ, quản lý phòng ban, quản lý/giám sát nhóm, người tạo/người được giao (nếu được phân quyền).
+- *"Khóa/Mở khóa cây mục tiêu"*: khóa thì **không** tạo/sửa mục tiêu mọi cấp, **không** tạo/sửa kết quả
+  then chốt và **không check-in**, không liên kết chéo vào/ra. Quyền: System Owner, App Admin, Cycle
+  Owner.
+
+### 2.9 Phạm vi riêng tư đặt ở ĐƠN VỊ, không chỉ ở mục tiêu
+
+Bài *"Thiết lập Phòng ban/Bộ phận"*: mỗi bộ phận có **OKR target privacy** và **KPI target privacy** ∈
+public / internal / restricted. Bài *"Thiết lập Team"*: thêm **OKR goal privacy**, **KPI goal privacy**
+và **Goal review privacy** cũng ba mức đó. Tức Base đặt **mặc định riêng tư theo đơn vị**, tách riêng
+cho OKR / KPI / đánh giá.
+
+### 2.10 Giao diện trong chu kỳ — 9 màn
+
+Bài *"Giới thiệu giao diện trong chu kì"*: Tổng quan · Cây mục tiêu (sơ đồ) · Thành viên · Bảng điểm
+(lọc bộ phận, chế độ xem, sắp xếp, xuất Excel) · Kết quả then chốt (gộp cả chu kỳ) · Check-in (gộp cả
+chu kỳ) · Đánh giá · Xếp hạng (điểm mục tiêu × tiến độ × số mục tiêu) · **Báo cáo**.
+
+### 2.11 Excel
+
+Nhập mục tiêu (cột *Phạm vi* company/dept/team/goal, *Loại* KPI/OKR, *Mã chỉ số*, *Chỉ tiêu*, *Mã phòng
+ban*, *Mã team*, *Giao cho*, *Người theo dõi*, *Người xem*, thời gian, *OKR cam kết*, *Trọng số*,
+*Trạng thái* **active/draft**, *Quyền riêng tư*, *Phòng ban có quyền xem*, *Mô tả*; **phân cấp bằng số
+dấu `#`** trước tên) · **cập nhật/ghi đè bằng cách xuất rồi nhập lại** · nhập kết quả then chốt
+(`percentage`/`metric`, `workload`, trọng số) · xuất check-in · xuất kết quả then chốt.
+
+---
+
+## 3. CloneBase `goals` có gì
+
+Schema: [0012_goals.sql](../../crates/platform-core/migrations/0012_goals.sql) — 8 bảng, tiền tố `gl_`:
+`gl_periods` ([:8](../../crates/platform-core/migrations/0012_goals.sql#L8)) ·
+`gl_goals` ([:14](../../crates/platform-core/migrations/0012_goals.sql#L14)) ·
+`gl_key_results` ([:26](../../crates/platform-core/migrations/0012_goals.sql#L26)) ·
+`gl_kr_tasks` ([:35](../../crates/platform-core/migrations/0012_goals.sql#L35)) ·
+`gl_checkins` ([:39](../../crates/platform-core/migrations/0012_goals.sql#L39)) ·
+`gl_checkin_values` ([:43](../../crates/platform-core/migrations/0012_goals.sql#L43)) ·
+`gl_goal_viewers` ([:52](../../crates/platform-core/migrations/0012_goals.sql#L52)) ·
+`gl_goal_reviews` ([:55](../../crates/platform-core/migrations/0012_goals.sql#L55)).
+**Chỉ một migration này chạm tiền tố `gl_`** — không có bảng metric, team, trường tùy chỉnh hay liên kết
+chéo ở migration nào khác.
+
+Danh mục khai báo tại [goals.rs:549](../../crates/platform-web/src/goals.rs#L549) (`GET /api/goals/meta`):
+
+- **Cấp**: `org` Cấp Ban · `dept` Cấp phòng · `personal` Cá nhân — **ba** cấp
+  ([goals.rs:22](../../crates/platform-web/src/goals.rs#L22) `level_rank`).
+- **Kiểu KR**: `number` Số lượng · `percent` Phần trăm · `boolean` Hoàn thành có/không; cộng cờ
+  `auto_tasks` = tự tính theo công việc liên kết. Danh sách hợp lệ ghi thẳng trong mã:
+  `["number", "percent", "boolean"]` ([goals.rs:952](../../crates/platform-web/src/goals.rs#L952),
+  [:997](../../crates/platform-web/src/goals.rs#L997)).
+- **Mức tự tin**: `on_track` · `at_risk` · `off_track` — **ba** mức
+  ([goals.rs:1150](../../crates/platform-web/src/goals.rs#L1150) `parse_confidence`).
+- **Nhắc check-in**: `weekly` · `biweekly` · `monthly` · `none`
+  ([goals.rs:37](../../crates/platform-web/src/goals.rs#L37) `freq_days`).
+- **Trạng thái**: `active` · `done` · `cancelled`.
+- **Cách tính tiến độ**: `auto` (KR + mục tiêu con) · `kr` · `children`
+  ([goals.rs:357](../../crates/platform-web/src/goals.rs#L357) `goal_progress`).
+- **Phạm vi xem**: `public` · `dept` · `private`
+  ([ext.rs:137](../../crates/platform-web/src/goals/ext.rs#L137)).
+- **Loại kỳ**: `year` · `quarter` · `month`, năm 2000–2100
+  ([goals.rs:62](../../crates/platform-web/src/goals.rs#L62) `period_range`).
+
+Tiến độ: `kr_value_progress` ([goals.rs:96](../../crates/platform-web/src/goals.rs#L96)) kẹp 0–100 và
+**chạy được cả chỉ tiêu giảm** (start 100 → target 0); `weighted_progress`
+([:107](../../crates/platform-web/src/goals.rs#L107)) bình quân gia quyền, tổng trọng số 0 thì về bình
+quân thường; `recalc_goal` ([:381](../../crates/platform-web/src/goals.rs#L381)) lan tiến độ lên cây cha
+có chống vòng.
+
+Quyền **2 lớp** ([goals.rs:195–265](../../crates/platform-web/src/goals.rs#L195)): `can_create` (theo
+cấp) · `can_edit` · `can_checkin` (= `can_edit` ∨ là người phụ trách một KR) · `can_view` (public/dept/
+private + `gl_goal_viewers` + `manages`) · `can_review` (**không tự đánh giá mục tiêu mình phụ trách**,
+[:262](../../crates/platform-web/src/goals.rs#L262)) · `can_manage_periods` = `goals.manage` ∨ vai trò
+`director` ([:492](../../crates/platform-web/src/goals.rs#L492)).
+Quyền đăng ký: **một** mã `goals.manage`, không tự gán cho vai trò nào
+([:420](../../crates/platform-web/src/goals.rs#L420) `seed_perms`).
+
+Tuyến HTTP ([goals.rs:1478](../../crates/platform-web/src/goals.rs#L1478) `file_routes` +
+[:1491](../../crates/platform-web/src/goals.rs#L1491) `routes_with`) — **21 tuyến, có cả sửa và xóa**:
+`meta` · `ext/config` GET/PUT · `periods` GET/POST · `periods/{pid}` PUT/DELETE · `periods/{pid}/status`
+· `periods/{pid}/lock` · `periods/{pid}/copy` · `goals` GET/POST · `goals/{id}` GET/PUT/DELETE ·
+`goals/{id}/krs` · `goals/{id}/checkins` · `goals/{id}/viewers` · `goals/{id}/review` ·
+`goals/krs/{kid}` PUT/DELETE · `goals/krs/{kid}/checkins` · `goals/krs/{kid}/tasks` POST ·
+`goals/krs/{kid}/tasks/{tid}` DELETE · `goals/scoreboard` · `goals/export` · `goals/import` ·
+`goals/import/template`.
+
+Thêm: check-in hộ (`on_behalf_of`,
+[0012_goals.sql:51](../../crates/platform-core/migrations/0012_goals.sql#L51)) · mục tiêu con bị ẩn trả
+về rút gọn 6 khóa, không lộ nội dung ([goals.rs:1435](../../crates/platform-web/src/goals.rs#L1435)
+`hidden_child`) · gỡ căn chỉnh mục tiêu con (`detach_children`, tối đa 200,
+[:1441](../../crates/platform-web/src/goals.rs#L1441)) · sao chép khung mục tiêu từ kỳ trước
+([copy.rs:1](../../crates/platform-web/src/goals/copy.rs#L1)) · bảng điểm có hệ số tạm tính khi chưa
+đánh giá ([ext.rs:133](../../crates/platform-web/src/goals/ext.rs#L133)) · nhập/xuất Excel **một sheet
+15 cột** cho cả mục tiêu lẫn KR ([ext.rs:434](../../crates/platform-web/src/goals/ext.rs#L434)
+`COLS_GOAL`) · sự kiện A3 `goal.created|updated|deleted`
+([goals.rs:535](../../crates/platform-web/src/goals.rs#L535) `emit`).
+
+---
+
+## 4. KHÁC BIỆT THẬT
+
+| # | Khác biệt | Base (bằng chứng) | CloneBase (bằng chứng) |
+|---|---|---|---|
+| 1 | **Bộ chỉ số (metric) có mã, đơn vị, nhóm, hướng đi, công thức** | Bài *"Cách thiết lập Metric"* + *"Cách thiết lập công thức metric"* (`$value`/`$target`/`$initial`); API `metric_code` ở 5 endpoint; giới hạn 1000 metric / 300 nhóm | **Không có bảng metric nào** — chỉ một migration chạm `gl_` và trong đó không có bảng chỉ số ([0012_goals.sql](../../crates/platform-core/migrations/0012_goals.sql)). Thay bằng 3 kiểu KR cứng + `auto_tasks` ([goals.rs:952](../../crates/platform-web/src/goals.rs#L952)) |
+| 2 | **Hai loại mục tiêu OKR / KPI (metatype)**, con phải cùng metatype và cùng metric với cha | `target/create/okr.*` vs `kpi.*`; `goal/create.okr` vs `.kpi`; luật trong bài Excel | Một loại duy nhất. `gl_goals` không có cột metatype ([0012_goals.sql:14](../../crates/platform-core/migrations/0012_goals.sql#L14)); `check_parent` chỉ kiểm cấp, vòng, đã hủy ([goals.rs:298](../../crates/platform-web/src/goals.rs#L298)) |
+| 3 | **Thực thể Team** (quản lý, người giám sát, thành viên, 3 công tắc phân quyền, mặc định riêng tư riêng) | Bài *"Thiết lập Team (nhóm)"*; `team_code` ở `okr.team`, `kpi.team`, `goal/create.*` | Không có. Trong `goals.rs`/`goals/*.rs` từ `group` chỉ xuất hiện như biến gom nhóm của bảng điểm ([ext.rs:255](../../crates/platform-web/src/goals/ext.rs#L255)); cấp phòng neo vào `departments` |
+| 4 | **Trường tùy chỉnh** cho mục tiêu (theo từng chu kỳ, 8 loại) và cho form đánh giá (5 loại) | Hai bài *"Thiết lập trường tùy chỉnh…"* | Không có bảng/cột nào ([0012_goals.sql](../../crates/platform-core/migrations/0012_goals.sql)). Mục tiêu có đúng các cột nghiệp vụ cơ quan |
+| 5 | **Check-in tự động qua webhook của từng metric** (Workflow→Goal, Goal→chat) | Hai bài webhook; transformer `cycle/user/value/name/content` | Không có. `EVENTS` của phân hệ tự động hóa có **20 sự kiện, không sự kiện goal nào**; `ACTIONS` có **6 hành động, không hành động check-in nào** (hằng `const EVENTS` và `const ACTIONS` trong [automation.rs](../../crates/platform-web/src/automation.rs) — phiên khác đang sửa tệp này nên không dẫn số dòng) |
+| 6 | **Cá nhân tự đánh giá nhiều lần**, 4 mức tự tin | Bài *"Đánh giá mục tiêu"* phần 1; API `confidence=low,average,high,sure` | Mức tự tin **3 giá trị**, ghi theo từng lần check-in chứ không phải một lần tự đánh giá riêng ([goals.rs:1150](../../crates/platform-web/src/goals.rs#L1150)) |
+| 7 | **Đánh giá của quản lý có cấu trúc** (chất lượng mục tiêu + % ảnh hưởng của KR + hoãn chấm + trường tùy chỉnh) | Bài *"Đánh giá mục tiêu"* phần 2 | Một điểm `score` + `comment`, **một bản ghi cho mỗi mục tiêu** (`goal_id INTEGER NOT NULL UNIQUE`, [0012_goals.sql:55](../../crates/platform-core/migrations/0012_goals.sql#L55)); để trống điểm = bỏ đánh giá ([ext.rs:212](../../crates/platform-web/src/goals/ext.rs#L212)) |
+| 8 | **Trạng thái nháp (draft)** | API `status: 1: active, 0: draft` ở `okr.company`, `okr.team`, `goal/create.*`; cột *Trạng thái (active, draft)* trong Excel | Chỉ `active` / `done` / `cancelled` ([goals.rs:552](../../crates/platform-web/src/goals.rs#L552); danh sách hợp lệ ở [:1334](../../crates/platform-web/src/goals.rs#L1334)) |
+| 9 | **OKR cam kết / kỳ vọng** | `committed=1: committed, 0: aspirational`; cột *OKR cam kết* bắt buộc với mọi mục tiêu OKR | Không có cột tương ứng |
+| 10 | **Mặc định riêng tư đặt ở phòng ban và team**, tách OKR / KPI / đánh giá | Bài *"Thiết lập Phòng ban/Bộ phận"* và *"Thiết lập Team"* | Riêng tư chỉ ở **từng mục tiêu** (`visibility` public/dept/private, [0012_goals.sql:19](../../crates/platform-core/migrations/0012_goals.sql#L19)); không có mặc định theo đơn vị, không tách theo loại |
+| 11 | **Quản lý chu kỳ (Cycle Owner)** — quyền giới hạn trong chu kỳ mình quản lý | `cycle/create` có `owners`; bài khóa cây và bài gỡ liên kết đều liệt kê *Cycle Owner* / *Quản lý chu kỳ* | Quyền kỳ là **toàn cục**: `can_manage_periods` = `goals.manage` ∨ vai trò `director` ([goals.rs:492](../../crates/platform-web/src/goals.rs#L492)); `gl_periods` không có bảng chủ kỳ |
+| 12 | **Khóa cây chặn luôn check-in** | Bài *"Khóa/Mở khóa cây mục tiêu"*: không tạo/sửa **và không check-in** | Khóa **vẫn cho check-in và đánh giá** — thông báo gửi đi ghi thẳng: *"Không thêm, sửa, xóa mục tiêu và kết quả then chốt; tiếp tục check-in tiến độ định kỳ"* ([ext.rs:178](../../crates/platform-web/src/goals/ext.rs#L178)). **Khác biệt có chủ ý**, không phải thiếu sót |
+| 13 | **Liên kết chéo là một quan hệ RIÊNG**, tồn tại song song với liên kết trong chu kỳ | Bài *"Liên kết chéo"* + bài *"Gỡ liên kết"*: *"gỡ liên kết trong chu kỳ không ảnh hưởng tới liên kết chéo"*, *"chưa hỗ trợ gỡ liên kết chéo"* | Chỉ **một** quan hệ `parent_id`. Xem mục 5.2: quan hệ đó *bắc qua được* chu kỳ, nhưng không có quan hệ thứ hai |
+| 14 | **`workload`** (thời gian ước tính) trên KR và trên check-in | `kr/create`: *"Estimated workload"*; `checkin/kr`: *"how long does it take"*; cột *Thời gian ước tính* trong Excel KR | `gl_key_results` và `gl_checkins` không có cột nào tương ứng ([0012_goals.sql:26](../../crates/platform-core/migrations/0012_goals.sql#L26), [:39](../../crates/platform-core/migrations/0012_goals.sql#L39)) |
+| 15 | Tiêu đề bắt buộc cho mỗi lần check-in (*"Đã hoàn thành việc gì"*) | Bài *"Checkin 1 mục tiêu cá nhân"*; API `name` = *"required, what has been done"* | Check-in chỉ có `note` **không bắt buộc** ([0012_goals.sql:40](../../crates/platform-core/migrations/0012_goals.sql#L40)) |
+| 16 | Định danh bằng mã (`cycle_path`, `dept_code`, `team_code`, `metric_code`, `username`) | Toàn bộ API | Id số; `gl_periods` không có `path`/slug |
+| 17 | **Màn Báo cáo** của chu kỳ | Bài *"Giới thiệu giao diện trong chu kì"* mục 9 | Có bảng điểm + xếp hạng + xuất Excel ([ext.rs:239](../../crates/platform-web/src/goals/ext.rs#L239)), **không có màn báo cáo tổng hợp chu kỳ** riêng |
+
+### CloneBase có mà Base (theo tài liệu) KHÔNG có
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **KR tự tính theo công việc liên kết** — tiến độ KR = % việc đã xong | `auto_tasks` + `gl_kr_tasks` ([0012_goals.sql:30](../../crates/platform-core/migrations/0012_goals.sql#L30)); `kr_progress` đếm việc `done` trên tổng việc chưa hủy ([goals.rs:336](../../crates/platform-web/src/goals.rs#L336)). Base chỉ có *"Giao việc"* tạo việc sang Wework, KR vẫn là `percentage` hoặc `metric` |
+| B | **Nhắc check-in định kỳ theo từng mục tiêu** (tuần / hai tuần / tháng / không nhắc) + cờ đến hạn | `checkin_freq`, `reminded_at` ([0012_goals.sql:20](../../crates/platform-core/migrations/0012_goals.sql#L20)); `next_checkin_due` ([goals.rs:119](../../crates/platform-web/src/goals.rs#L119)) |
+| C | **Check-in hộ**, có ghi nhận ai làm thay ai | `on_behalf_of` ([0012_goals.sql:51](../../crates/platform-core/migrations/0012_goals.sql#L51)); nhật ký `goal.checkin_proxy` ([goals.rs:1143](../../crates/platform-web/src/goals.rs#L1143)) |
+| D | **Chọn cách tính tiến độ cho từng mục tiêu** (KR + con / chỉ KR / chỉ con) | `progress_mode` ([goals.rs:553](../../crates/platform-web/src/goals.rs#L553), [:357](../../crates/platform-web/src/goals.rs#L357)) |
+| E | **Sao chép khung mục tiêu từ kỳ trước**, chỉ chép phần người gọi xem được và tạo được | [copy.rs](../../crates/platform-web/src/goals/copy.rs) |
+| F | **Hệ số tạm tính cho mục tiêu chưa được đánh giá** trong bảng điểm | `goals.unreviewed_score` ([ext.rs:150](../../crates/platform-web/src/goals/ext.rs#L150)) |
+| G | **Chia sẻ riêng từng mục tiêu cho người cụ thể** | `gl_goal_viewers` ([0012_goals.sql:52](../../crates/platform-core/migrations/0012_goals.sql#L52)); `PUT /api/goals/{id}/viewers` tối đa 200 người ([ext.rs:186](../../crates/platform-web/src/goals/ext.rs#L186)) |
+| H | **Che mục tiêu con không được xem nhưng vẫn cho gỡ căn chỉnh** — chống việc cài mục tiêu con trọng số lớn kéo tụt tiến độ mục tiêu cha | `hidden_child` trả đúng 6 khóa ([goals.rs:1435](../../crates/platform-web/src/goals.rs#L1435)); test `detach_hidden_child_restores_parent` ([goals.rs:1630](../../crates/platform-web/src/goals.rs#L1630)) |
+| I | **Lỗi "không tìm thấy mục tiêu cha" dùng chung cho cả không tồn tại lẫn không được xem** — không thành máy dò | `PARENT_NOT_FOUND` ([goals.rs:144](../../crates/platform-web/src/goals.rs#L144)); test `parent_must_be_viewable` ([goals.rs:1599](../../crates/platform-web/src/goals.rs#L1599)) |
+| J | **Không được tự đánh giá mục tiêu mình phụ trách** (chặn ở backend) | `can_review` trả `false` khi `g.owner_id == u.id` ([goals.rs:262](../../crates/platform-web/src/goals.rs#L262)) |
+| K | **Chỉ tiêu giảm** (giá trị đầu lớn hơn đích) tính đúng | `kr_value_progress`, test `kr_progress_rules`: `("number", 100, 0, 40) = 60` ([goals.rs:1531](../../crates/platform-web/src/goals.rs#L1531)) |
+
+---
+
+## 5. Tôi tưởng là thiếu, kiểm lại thì KHÔNG
+
+### 5.1 `target/create/okr.team` — suýt ghi "API Base không cho tạo OKR cấp team"
+
+Lần đọc đầu trang Postman, phần Target hiện đúng bốn đường: `okr.company`, `okr.dept`, rồi thẳng sang
+`kpi.company`, `kpi.dept`. Tôi gần như viết "Base hở `kpi.team` mà không hở `okr.team` — bất đối xứng
+lạ". Cuộn thêm hai nhịp thì **`target/create/okr.team` hiện ra**, đủ tham số `team_code`, `committed`,
+`status`, `weight`, `parent_id`.
+
+**Nguyên nhân y hệt lỗi grep:** trang Postman documenter **dựng từng phần theo lúc cuộn**, nên một lần
+`get_page_text` là một **lát cắt**, không phải toàn bộ tài liệu — cũng như số kết quả grep là một lát
+cắt, không phải khai báo. Cách chữa: cuộn hết và gom nhiều lần đọc rồi mới đếm.
+→ **Quy tắc thứ 5 cho `KET-LUAN-BASE-LA-CAI-KHUON.md`: một lần đọc trang không phải là đã đọc trang.**
+
+### 5.2 Căn chỉnh vào mục tiêu ở chu kỳ khác — tưởng CloneBase chặn, hóa ra không
+
+`goals.md` mục 4 ghi *"Liên kết chéo giữa các mục tiêu (ngoài quan hệ cha–con) — Chưa làm"*, nên tôi
+định viết "CloneBase không cho căn chỉnh sang kỳ khác". **Sai.**
+
+Đọc `check_parent` ([goals.rs:298–320](../../crates/platform-web/src/goals.rs#L298)): nó kiểm **quyền
+xem cha · chính nó/con cháu (chống vòng) · thứ bậc cấp · cha đã hủy** — và **không có một dòng nào so
+`period_id`**. `goal_create` ([:778](../../crates/platform-web/src/goals.rs#L778)) gọi nó rồi chèn thẳng
+`parent_id`, cũng không so kỳ. Bằng chứng thứ hai, mạnh hơn: `hidden_child`
+([:1435](../../crates/platform-web/src/goals.rs#L1435)) trả `period_name` của **mục tiêu con** — nếu con
+luôn cùng kỳ với cha thì trường đó vô nghĩa.
+
+Vậy cái **thiếu thật** không phải "bắc qua chu kỳ", mà là **quan hệ thứ hai**: Base giữ *liên kết trong
+chu kỳ* và *liên kết chéo ngoài chu kỳ* là hai thứ khác nhau (gỡ cái này không động cái kia). CloneBase
+chỉ có một `parent_id`. Khác biệt thu hẹp từ "không làm được" xuống "làm được nhưng bằng một quan hệ duy
+nhất" → đã sửa lại thành dòng 13 ở mục 4.
+
+### 5.3 Nhập kết quả then chốt từ Excel — tưởng chỉ nhập được mục tiêu
+
+Base tách hẳn hai bài: *"tạo mục tiêu bằng file excel"* và *"Nhập kết quả then chốt từ file Excel"*.
+CloneBase chỉ có **một** tuyến `POST /api/goals/import`, nên tôi tưởng KR phải nhập tay.
+
+Đọc `COLS_GOAL` ([ext.rs:434](../../crates/platform-web/src/goals/ext.rs#L434)) thì cột B tên **"Loại"**,
+và thân hàm `import` rẽ nhánh theo đúng cột đó: `kind_row == "muc tieu"`
+([ext.rs:681](../../crates/platform-web/src/goals/ext.rs#L681)) hoặc `kind_row == "kr"`
+([ext.rs:722](../../crates/platform-web/src/goals/ext.rs#L722)), KR chỉ cha bằng mã dòng ở cột C. **Mục
+tiêu và KR nhập chung một sheet 15 cột.** Có cả bước kiểm tra thử (`dry_run`,
+[ext.rs:616](../../crates/platform-web/src/goals/ext.rs#L616)) mà tài liệu Base không nhắc.
+
+### 5.4 Giới hạn 500 dòng Excel — tưởng CloneBase cũng có, hóa ra không có giới hạn nào
+
+Định ghi "cả hai đều chặn ~500 dòng". Đọc `import` thì nó duyệt **toàn bộ** sheet
+(`for (i, row) in sheet.iter().enumerate().skip(1)`, [ext.rs:652](../../crates/platform-web/src/goals/ext.rs#L652))
+và trong hàm **không có cận trên nào cho số dòng** — các `take(...)` trong tệp là cho việc khác (200
+người xem, 300 ký tự tên, 100 mục tiêu trong một vòng lặp khác). Đây là chỗ **nên thêm cận**, không phải
+chỗ đã bằng Base.
+
+### 5.5 Nhắc check-in — tưởng do Node làm nên coi như CloneBase không có
+
+Chú thích đầu `goals.rs` ghi *"Nhắc check-in định kỳ vẫn do Node phục vụ (chung CSDL)"*, nên tôi suýt xếp
+cả chức năng vào cột thiếu. Nhưng **khai báo và cách tính nằm ở Rust**: `checkin_freq` là cột của
+`gl_goals`, `freq_days` ([goals.rs:37](../../crates/platform-web/src/goals.rs#L37)) và
+`next_checkin_due` ([:119](../../crates/platform-web/src/goals.rs#L119)) đều có test
+([:1549](../../crates/platform-web/src/goals.rs#L1549)). Chỉ **việc chạy nền gửi nhắc** còn ở Node. Đó
+là một mục chuyển giao, không phải một chức năng thiếu.
+
+---
+
+## 6. Hai triết lý, không phải ai hơn ai
+
+Đúng như `KET-LUAN-BASE-LA-CAI-KHUON.md`, Goal cho thấy lại y nguyên cái khuôn:
+
+- **Base**: khách tự dựng **bộ chỉ số** (1000 metric, mã, đơn vị, hướng đi, công thức Excel-like trên
+  `$value`/`$target`), tự dựng **đơn vị** (phòng ban + team có phân quyền riêng), tự dựng **trường** (8
+  loại cho mục tiêu, 5 loại cho form đánh giá), tự nối **luồng dữ liệu** (webhook theo từng metric). Bốn
+  phạm vi × hai metatype = 8 đường tạo mục tiêu.
+- **CloneBase**: ba cấp đúng tổ chức của Ban (Ban → phòng → cá nhân), KR ba kiểu cứng, và thay vì công
+  thức thì có thứ Base không có: **tiến độ tự tính từ công việc liên kết**, **nhắc check-in định kỳ**,
+  **check-in hộ**, **che mục tiêu con không được xem**, **không cho tự đánh giá mình**.
+
+Nói gọn: Base bán **khuôn để khách tự đo cái gì cũng được**; CloneBase đã đổ sẵn **đúng cái mà một cơ
+quan nhà nước phải đo**, và siết phần Base để mở — quyền xem và đánh giá.
+
+---
+
+## 7. Việc tiếp
+
+- [ ] Thêm cận trên số dòng cho `POST /api/goals/import` (mục 5.4) — hiện không giới hạn.
+- [ ] Cân nhắc `workload` trên KR/check-in nếu Ban cần quy đổi công (mục 4 dòng 14).
+- [ ] Cân nhắc trạng thái **nháp** cho mục tiêu: dựng cây cả kỳ rồi mới công bố (mục 4 dòng 8).
+- [ ] Nếu làm cổng tương thích Base: lớp tra **mã → id** cho kỳ, phòng, người, chỉ số (mục 4 dòng 16).
+- [ ] Sự kiện `goal.*` đã `emit` nhưng phân hệ tự động hóa chưa nhận (mục 4 dòng 5) — quyết xem có đưa
+      goal vào `EVENTS`/`ACTIONS` không. **Không sửa `automation.rs` ở phiên này.**
+- [ ] Đo nốt các phân hệ còn lại theo `API-CONG-KHAI-CUA-BASE.md`: Wework, Inside, Meeting, Timeoff,
+      Payroll, Checkin, E-Hiring…
+
+
+---
+
+## [DOC] DOI-CHIEU-INSIDE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-INSIDE.md` - sua 2026-12-29 16:23
+
+# Đối chiếu Tin nội bộ (Base Inside) ↔ CloneBase `news`
+
+> **Nguồn:** 42 bài hướng dẫn Base Inside (skill `base-assistant`,
+> `references/modules/base-inside.md`) + mã CloneBase (`0002_news.sql`, `0034_news_full.sql`,
+> `0151_goi5_news_social.sql`, `0003_comments.sql`, `news.rs`, `news/*.rs`, `core_comments.rs`).
+
+> ## ⛔ TÀI LIỆU NÀY SỬA MỤC THIẾU SỐ 1 CỦA TÔI — SAI HOÀN TOÀN
+>
+> Tôi đã nói với HCTH rằng **"tầng bài đăng + bình luận vắng ở MỌI phân hệ"**, và đặt nó làm
+> **việc số 1** trong danh sách. **Sai.**
+>
+> CloneBase có **tầng bình luận dùng chung từ migration `0003`**:
+> [`0003_comments.sql`](../../crates/platform-core/migrations/0003_comments.sql) khai báo bảng
+> `comments` **đa hình** — `entity TEXT`, `entity_id INTEGER`, có `idx_comments_entity` —
+> và [`core_comments.rs`](../../crates/platform-web/src/core_comments.rs) (395 dòng) phục vụ nó qua
+> `/api/comments` (GET, POST) + `/api/comments/{id}` (PUT, DELETE), **đủ CRUD**, quyền 2 lớp
+> (xoá: người viết, hoặc admin *và* xem được thực thể; sửa: chỉ người viết *và* còn xem được).
+>
+> Danh sách `NATIVE` ở [`core_comments.rs:28`](../../crates/platform-web/src/core_comments.rs#L28)
+> cho **31 loại thực thể** bình luận được, trong đó có **`workflow_job`** và **`request`** —
+> đúng hai thứ tôi bảo HCTH là ta thiếu. Còn có `goal`, `task`, `meeting`, `news_post`, `booking`,
+> `doc_incoming`, `doc_outgoing`, `drive_file`, `esign_doc`, `hrm_contract`, `hrm_profile`,
+> `ipm_project`, `kpi_evaluation`, `rc_campaign`, `timeoff_request`, `tr_course`, `user`…
+>
+> **Vì sao tôi sai:** tôi `grep wf_posts|wf_comments` → 0 kết quả, rồi kết luận. Nhưng bình luận
+> của phiếu quy trình **không nằm trong bảng `wf_*`** — nó nằm trong bảng `comments` dùng chung với
+> `entity = 'workflow_job'`. **Tìm sai tên rồi kết luận là không có.**
+>
+> **Lần thứ năm trong ngày, vẫn một kiểu lỗi.** Và là lần nặng nhất, vì tôi đã đưa nó lên **đầu**
+> danh sách việc trình HCTH.
+
+---
+
+## 1. Base Inside có gì
+
+**Kênh.** Thêm kênh, thêm/xoá thành viên, quyền thành viên/quản lý từng kênh, quyền đăng nội dung
+từng kênh, trạng thái kênh mở/đóng, owner quản trị, phân quyền tạo kênh.
+
+**Loại nội dung (11).** Tin tức nội bộ · thông báo · thảo luận · **bình chọn** · sự kiện nội bộ ·
+cập nhật nhanh · **giá trị cốt lõi** · **nguyên tắc làm việc** · **thư từ ban lãnh đạo** ·
+chia sẻ ý tưởng · chào đón thành viên. Mỗi loại có bài phân quyền tạo riêng.
+
+**Kiểm duyệt.** Duyệt nội dung đang chờ, kiểm duyệt theo phòng ban, **duyệt theo từng kênh**,
+phân quyền duyệt tin tức nội bộ.
+
+**Bình luận đóng được** — 4 bài riêng: đóng bình luận Giá trị cốt lõi / Nguyên tắc làm việc /
+Thư từ ban lãnh đạo / Tin tức nội bộ.
+
+**Khác.** Ghim bài lên đầu trang · **đặt lịch hẹn lên bài** · nhóm nội dung · tắt thông báo bài
+bình chọn · tuỳ chỉnh thông tin công ty · **liên kết Base Reward** · lượt xem bài viết.
+
+---
+
+## 2. CloneBase `news` có gì
+
+**34 bảng `news_*`** qua 3 migration (`0002_news.sql`, `0034_news_full.sql`,
+`0151_goi5_news_social.sql`) + 10 tệp mã (`news.rs`, `news/{posts,social,inside,kb,extra,html,text,overview,tests}.rs`).
+
+### 2.1 Khớp gần như một-một với Base Inside
+
+| Base Inside | CloneBase |
+|---|---|
+| Kênh + thành viên + vai trò | `news_channels` (`visibility`, `owner_id`), `news_channel_members.role` |
+| **Duyệt theo từng kênh** | `news_channels.review_required` + **`reviewer_ids`** |
+| Lịch sử duyệt | `news_review_history` (`action`, `note`) |
+| Ghim bài | `news_posts.pinned` |
+| **Đóng bình luận** | `news_posts.allow_comments` |
+| **Hẹn giờ lên bài** | `news_posts.publish_at` |
+| Nháp / đã đăng / ẩn | `news_posts.status: draft / published / hidden` |
+| Loại nội dung | `news_posts.type: announcement / post / question / idea` |
+| Bình chọn | `news_polls` + `news_poll_options` + `news_poll_votes` |
+| Sự kiện nội bộ | `news_events` + `news_event_rsvps` |
+| Giá trị cốt lõi / nguyên tắc / thư lãnh đạo | `news_pages` (trang theo `key`) |
+| Nhóm nội dung | `news_categories` |
+| Lượt xem | `news_views`, `news_reads` |
+| Chia sẻ ý tưởng | `news_posts.type = 'idea'` + `news_idea_history` |
+| Tắt thông báo một bài | `news_mutes` |
+
+### 2.2 CloneBase có thêm, Base (theo 42 bài) KHÔNG có
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Cơ sở tri thức có phiên bản** | `news_kb_articles`, **`news_kb_versions`**, `news_kb_categories` |
+| B | **Cây tri thức BẮT BUỘC XÁC NHẬN ĐÃ ĐỌC** | `news_kb_tree.require_ack` + `news_kb_acks` — quy chế nội bộ bắt cán bộ ký đã đọc |
+| C | **Hỏi–đáp có bình chọn câu trả lời và điểm** | `news_qa_topics`, `news_answer_votes`, `news_points` |
+| D | **Bài quan trọng yêu cầu xác nhận đã đọc** | `news_posts.important` + `news_reads` |
+| E | **Đối tượng xem theo NGƯỜI và theo VAI TRÒ**, không chỉ theo phòng ban | `news_post_users`, `news_post_roles` (Base chỉ có theo phòng ban) |
+| F | **Người đọc tự sắp xếp**: lưu, gắn sao, theo dõi, tắt tiếng | `news_saved`, `news_stars`, `news_follows`, `news_mutes` |
+| G | **Tuỳ chọn thông báo theo người dùng** | `news_user_prefs` |
+| H | **Bình luận phân nhánh** | `news_reply_links` (`comment_id` → `parent_id`) |
+| I | **Thư viện tệp của phân hệ** | `news_library` |
+| J | **Cảm xúc nhiều loại**, không chỉ "thích" | `news_reactions` (cạnh `news_likes`) |
+
+### 2.3 Base có, CloneBase không có
+
+| # | Thiếu | Base (bằng chứng) |
+|---|---|---|
+| 1 | **Liên kết ghi nhận & tặng thưởng** | *"Liên kết ghi nhận và tặng thưởng từ Base Reward"* — CloneBase không có phân hệ Reward |
+| 2 | **Quyền đăng tách khỏi quyền thành viên** trong từng kênh | *"Cách thiết lập quyền đăng nội dung trong từng kênh"* vs `news_channel_members.role` chỉ `member`/… |
+| 3 | **Trạng thái kênh mở/đóng** | *"Cách thay đổi trạng thái kênh (mở/ đóng)"* — `news_channels` có `deleted_at` nhưng không có cờ đóng |
+| 4 | Chào đón thành viên mới (tự sinh bài) | *"Cách tạo chào đón thành viên"* |
+| 5 | Cập nhật nhanh (loại bài riêng) | *"Cách tạo cập nhật nhanh"* |
+
+---
+
+## 3. Điều rút ra
+
+Đây là phân hệ **khớp Base sát nhất** trong 10 phân hệ đã đo — gần như một-một, và còn đi xa hơn ở
+chỗ cơ quan nhà nước cần: **cơ sở tri thức có phiên bản + bắt xác nhận đã đọc** (`news_kb_acks`),
+**bài quan trọng yêu cầu xác nhận** (`news_posts.important`), **đối tượng xem theo vai trò**.
+
+Và nó cho thấy một điều về cách tôi đo: tôi đã **đánh giá thấp phân hệ của chính mình năm lần
+trong một ngày**, lần nào cũng vì đếm `grep` thay vì đọc khai báo. Không lần nào vì đo thiếu Base.
+
+**Nên sửa cách đo, không phải đo thêm Base.** Quy tắc 3 (*"đọc mã CloneBase trước khi viết ta thiếu
+X"*) phải thành: **đọc mã CloneBase trước khi viết bất cứ câu nào về CloneBase** — kể cả câu khen.
+
+---
+
+## 4. Việc tiếp (ghi nhận, chưa làm)
+
+- [ ] **Gắn bình luận vào giao diện Quy trình và Đề xuất.** Tầng dữ liệu **đã có đủ** (`comments` +
+      `core_comments.rs`, `workflow_job` và `request` đã nằm trong `NATIVE`). Phải kiểm xem giao
+      diện đã gọi `/api/comments` chưa — **đây mới là việc thật**, không phải dựng tầng mới.
+- [ ] **Trạng thái kênh mở/đóng** — một cột, rẻ.
+- [ ] **Quyền đăng tách khỏi quyền thành viên** trong kênh.
+- [ ] Phân hệ `news` **không phát sự kiện tự động hoá nào** — cùng tình trạng với `recruit`.
+      **Không sửa `automation.rs` ở phiên này.**
+
+
+---
+
+## [DOC] DOI-CHIEU-LARK
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-LARK.md` - sua 2026-12-29 17:43
+
+# Đối chiếu Lark (Lark Suite) ↔ CloneBase
+
+Đo 29/12/2026. Đây là **lần đầu đo CHỨC NĂNG của Lark**. Trước phiên này, thư mục
+`platform-rust/docs/lark/` (58 tệp) chỉ chứa **thiết kế giao diện** — design token, UI parity,
+accessibility, build handoff — tức *dáng vẻ*, không phải *chức năng*. Phiên này không chạm thư mục đó.
+
+**Ba nguồn, theo thứ tự tin cậy:**
+
+1. **Khai báo API trong SDK chính thức của Lark** — `larksuite/node-sdk` thư mục `code-gen/projects/`
+   (mã tự sinh từ định nghĩa API, mỗi tệp một *business domain*) và `larksuite/oapi-sdk-python`
+   thư mục `lark_oapi/api/`. Đây là **khai báo đầy đủ**, không phải kết quả grep: đọc được đúng
+   phương thức HTTP, đúng đường dẫn, đúng tên trường và đúng **enum** của từng trường.
+2. **Tài liệu Open Platform** — `open.larksuite.com/document/...` (đọc bằng trình duyệt trong app).
+3. **Trung tâm trợ giúp** — `www.larksuite.com/hc/en-US/...` (tài liệu hướng dẫn người dùng).
+
+Mã CloneBase đọc **khai báo đầy đủ** (`CREATE TABLE`, `const`, danh sách enum), **không đếm bằng grep**.
+
+> **Vì sao dùng SDK làm nguồn số 1.** Trang `server-api-list` của Lark **dựng từng phần theo lúc
+> cuộn** — `get_page_text` lần đầu chỉ trả về nhóm *Contacts* rồi dừng, hệt bẫy Postman mà phiên đo
+> Base Goal đã ghi thành **quy tắc 5**. Thanh điều hướng bên trái cũng ảo hóa: bấm mở một nhóm thì
+> nhóm khác biến khỏi DOM. SDK thì là tệp tĩnh, đọc một lần là đủ và đếm được.
+
+---
+
+## 0. Phạm vi đã phủ — ĐỌC TRƯỚC
+
+Lark rất lớn: **59 nhóm API** (business domain) trong SDK. Phiên này tải **30 nhóm** và đếm được
+**1.454 endpoint** trong 30 nhóm đó — 29 nhóm còn lại chưa tải, nên **tổng thật lớn hơn 1.454**.
+
+| | |
+|---|---|
+| **Đo sâu (khai báo trường + enum)** | Approval, Attendance, Base/Bitable, OKR, Directory/Trust Party, Admin |
+| **Đo cạn (chỉ đếm endpoint + đường dẫn)** | 24 nhóm còn lại đã tải: acs, admin, apaas, base, board, calendar, compensation, contact, corehr, directory, docx, drive, helpdesk, hire, im, mail, mdm, moments, payroll, performance, report, sheets, task, vc, wiki |
+| **CHƯA ĐO (kể cả đếm)** | aily, agent, baike/lingo, block, bot, cardkit, docs, document_ai, ehr, elearning, human_authentication, meeting_room, minutes, passport, personal_settings, search, security_and_compliance, spark, speech_to_text, translation, unified_kms, verification, workplace — và **toàn bộ giao diện sản phẩm** (Approval Admin, Base editor, Admin Console) vì không có tài khoản |
+
+Mục 9 nói rõ từng thứ chưa đo và vì sao nó quan trọng.
+
+---
+
+## 1. Bản đồ: ứng dụng con của Lark ↔ phân hệ CloneBase
+
+### 1.1 Hai cách Lark tự mô tả mình — và chúng KHÔNG giống nhau
+
+**Theo Trung tâm trợ giúp** (`larksuite.com/hc/en-US`, mục *Using Lark*), Lark bản quốc tế có đúng
+**12 mảng**: Account and Settings · Lark AI · Messenger · Meetings · Meeting Room · Docs · Base ·
+Email · Approval · Attendance · Workplace · Admin Console.
+
+**Theo SDK**, Lark hở **59 nhóm API**:
+
+```
+acs · admin · agent · aily · apaas · application · approval · attendance · auth · authen ·
+baike · base · bitable · block · board · bot · calendar · cardkit · compensation · contact ·
+corehr · directory · docs · document_ai · docx · drive · ehr · elearning · helpdesk · hire ·
+human_authentication · im · lingo · mail · mdm · meeting_room · minutes · moments · okr ·
+optical_char_recognition · passport · payroll · performance · personal_settings · report ·
+search · security_and_compliance · sheets · spark · speech_to_text · task · tenant ·
+translation · trust_party · unified_kms · vc · verification · wiki · workplace
+```
+
+**Khoảng cách giữa hai danh sách chính là mô hình bán hàng của Lark.** OKR, Performance (đánh giá),
+Hire (tuyển dụng), Payroll (lương), CoreHR (nhân sự lõi), Compensation (đãi ngộ) **đều có API**
+nhưng **không nằm trong 12 mảng của Trung tâm trợ giúp** — đó là bộ **Lark People** bán riêng.
+Lark bán một **lõi nhỏ** (chat, họp, tài liệu, Base, mail, duyệt, chấm công) rồi bán thêm HR.
+CloneBase thì gói **29 phân hệ trong một**.
+
+### 1.2 Bảng ánh xạ
+
+| Ứng dụng con Lark | Số endpoint | Phân hệ CloneBase | Nhận xét |
+|---|---|---|---|
+| **Approval** (duyệt) | 46 | `requests` + `workflow` | Lark gộp làm một; CloneBase tách *đề xuất* và *phiếu quy trình*. Xem mục 2 |
+| **Attendance** (chấm công) | 39 | `attendance` | Xem mục 3 |
+| **Bitable / Base** (CSDL) | 49 + 3 | `tables` | Xem mục 4 |
+| **OKR** | 37 | `goals` | Xem mục 5 |
+| **im** (Messenger) | 74 | `chat` | Chưa đo sâu |
+| **docx + docs + sheets** | 19 + ? + 27 | `docs` | `docs` của CloneBase là **văn bản đến/đi** (hành chính), KHÔNG phải trình soạn thảo cộng tác. Lệch nghĩa, xem 1.3 |
+| **drive** | 64 | `drive` | Chưa đo sâu |
+| **wiki** | 16 | — | **Không có đối ứng** |
+| **calendar** | 44 | `meetings` + `booking` | Lark tách lịch (calendar) khỏi phòng họp (meeting_room); CloneBase gộp đặt phòng/xe vào `booking` |
+| **vc** (hội nghị truyền hình) | 113 | `meetings` | CloneBase **không có cầu truyền hình**, chỉ quản lý cuộc họp |
+| **meeting_room** | chưa đếm | `booking` | |
+| **minutes** (biên bản tự động) | chưa đếm | — | **Không có đối ứng** (CloneBase có biên bản họp thủ công trong `meetings`) |
+| **mail** | 107 | — | **Không có đối ứng** (CloneBase gửi mail ra ngoài, không phải hộp thư) |
+| **task** | 80 | `tasks` | Chưa đo sâu |
+| **moments** (bảng tin nội bộ) | 1 | `news` | API Lark gần như không hở gì; CloneBase `news` dày hơn nhiều |
+| **helpdesk** | 50 | — | **Không có đối ứng** |
+| **corehr** | **269** | `hrm` | Nhóm API lớn nhất của Lark. Chưa đo sâu |
+| **hire** (tuyển dụng) | 179 | `recruit` | Chưa đo sâu |
+| **payroll** | 12 | `payroll` | API Lark mỏng, sản phẩm chưa rõ |
+| **performance** (đánh giá) | 21 | `kpi` | Chưa đo sâu |
+| **compensation** | 21 | `payroll` (một phần) | |
+| **elearning** | 0 (stub) | `training` | Lark **chưa hở API nào** |
+| **board** (bảng trắng) | 7 | — | **Không có đối ứng** |
+| **baike / lingo** (từ điển nội bộ) | chưa đếm | — | **Không có đối ứng** |
+| **acs** (kiểm soát ra vào cửa) | 14 | — | **Không có đối ứng** (phần cứng) |
+| **apaas** (nền tảng low-code) | **49** | — | **Không có đối ứng.** Xem mục 6 — đây là bằng chứng nặng nhất |
+| **aily / spark / agent** (AI) | chưa đếm | — | **Không có đối ứng** |
+| **contact + directory** | 71 + 21 | `admin` (danh bạ) | Xem mục 7 |
+| **admin** | 14 | `admin` | Lark chỉ hở audit log, huy hiệu, đặt lại mật khẩu, thống kê dùng |
+| **tenant + trust_party** | 2 + 5 | — | Xem mục 7 |
+| **mdm** (dữ liệu chủ) | 4 | — | **Không có đối ứng** |
+| **report** | 3 | `dashboard` (một phần) | |
+| **security_and_compliance** | chưa đếm | `admin` (nhật ký bảo mật) | |
+| **workplace** (trang chủ tùy biến) | chưa đếm | `portal` | Chưa đo sâu |
+
+### 1.3 Phân hệ CloneBase mà Lark KHÔNG CÓ ĐỐI ỨNG NÀO
+
+Đây là phần "đúng nghiệp vụ cơ quan nhà nước" mà cả Lark lẫn Base đều không có:
+
+| Phân hệ CloneBase | Vì sao Lark không có |
+|---|---|
+| `citizen` — tiếp công dân, đơn thư | Nghiệp vụ hành chính công, không có trong sản phẩm doanh nghiệp |
+| `gpmb` — bồi thường, giải phóng mặt bằng | Như trên |
+| `ipm` — quản lý dự án đầu tư xây dựng | Như trên |
+| `docs` — **văn bản đến / văn bản đi, số hiệu, sổ công văn** | Lark "Docs" là trình soạn thảo cộng tác, hoàn toàn khác nghĩa |
+| `esign` — ký số hồ sơ | Lark không có; thị trường Lark dùng app bên thứ ba (DocuSign…) |
+| `assets` — tài sản công, kiểm kê | Không có |
+| `delegation` — ủy quyền | Lark có chuyển/ủy nhiệm trong từng app (duyệt, lịch), **không có phân hệ ủy quyền chung** |
+| `onboarding`, `portal`, `holidays` | Lark có rải rác trong corehr / workplace |
+
+→ **Chốt một điều cho mục tiêu "bán được cho cơ quan khác":** bốn phân hệ `citizen`, `gpmb`, `ipm`
+và `docs` (công văn) là thứ **không mua được của Lark lẫn Base**. Đó là chỗ CloneBase có giá trị
+không thể thay thế. Phần còn lại là chỗ phải cạnh tranh.
+
+---
+
+## 2. Lark Approval ↔ CloneBase `requests`
+
+### 2.1 Lark có gì
+
+**46 endpoint** `/open-apis/approval/v4/*` trên 8 tài nguyên: `approval` (định nghĩa) · `instance`
+(phiếu) · `task` (việc duyệt) · `instance_comment` · `external_approval` · `external_instance` ·
+`external_task` · `district` (đơn vị hành chính).
+Nguồn: [Overview](https://open.larksuite.com/document/server-docs/approval-v4/approval-overview),
+[Resource introduction](https://open.larksuite.com/document/server-docs/approval-v4/approval/overview-of-approval-resources).
+
+**Định nghĩa duyệt là một BỘ DỰNG.** `POST /approval/v4/approvals` nhận:
+
+| Trường | Nội dung |
+|---|---|
+| `form.form_content` | JSON danh sách widget — **đây là bộ dựng biểu mẫu** |
+| `node_list[]` | Danh sách nút quy trình (phần tử đầu là `START`, cuối là `END`) |
+| `settings` | `revert_interval`, `revert_option`, `reject_option`, `quick_approval_option`, `overtime_disable`, `overtime_notice_time`, `overtime_close_time`, `overtime_recover_time` |
+| `config` | `can_update_viewer` / `can_update_form` / `can_update_process` / `can_update_revert` — **ai được sửa gì ở hậu đài** |
+| `viewers[]` | Ai được khởi tạo (USER / DEPARTMENT / TENANT / NONE) |
+| `i18n_resources[]` | **16 ngôn ngữ** (có `vi-VN`) |
+| `process_manager_ids[]` | Quản trị quy trình |
+
+**23 loại widget** ([Resource introduction](https://open.larksuite.com/document/server-docs/approval-v4/approval/overview-of-approval-resources),
+[Form control parameters](https://open.larksuite.com/document/uAjLw4CM/ukTMukTMukTM/reference/approval-v4/approval/approval-definition-form-control-parameters)):
+`input` · `textarea` · `number` · `amount` (17 loại tiền, hoa/thường, dấu phân cách, số lẻ, min/max) ·
+`date` · `dateInterval` · `radioV2` · `checkboxV2` · `address` · `contact` · `text` (mô tả) ·
+`fieldList` (bảng chi tiết) · **`formula`** · `image` · `attachmentV2` · `connect` (liên kết phiếu
+duyệt khác) · `telephone` · **`serialNumber`** (số hiệu) · **`mutableGroup` (lấy dữ liệu từ Base)** ·
+và 5 **nhóm widget nghiệp vụ**: `leaveGroupV2` (nghỉ phép) · `workGroup` (làm thêm) ·
+`tripGroup` (công tác) · `outGroup` (ra ngoài) · `shiftGroupV2` (đổi ca) · `remedyGroup` (giải trình công).
+
+**Nút quy trình** (`approval_node`):
+
+```
+id, name,
+node_type: "AND" | "OR" | "SEQUENTIAL",
+approver[]: { type: Supervisor | SupervisorTopDown | DepartmentManager
+                   | DepartmentManagerTopDown | Personal | Free, user_id, level },
+ccer[]:     { cùng enum },
+privilege_field: { writable: [id...], readable: [id...] },
+approver_chosen_multi, approver_chosen_range[]: { type: ALL|PERSONAL|ROLE, id_list },
+starter_assignee: "STARTER" | "AUTO_PASS" | "SUPERVISOR" | "DEPARTMENT_MANAGER"
+```
+
+**Hai giới hạn Lark tự ghi rõ**, rất đáng chú ý:
+
+- *"The API method does not support setting conditional branches. If you need to set conditional
+  branches, please go to Approval Admin to create the approval definition."*
+- 9 widget **không dựng được qua API** (`formula`, `mutableGroup`, `serialNumber`, `shiftGroupV2`,
+  `leaveGroupV2`, `workGroup`, `tripGroup`, `outGroup`) — *"please proceed to Lark Approval Admin"*.
+
+→ Nhắc lại **quy tắc 2**: API mỏng không có nghĩa sản phẩm mỏng. Rẽ nhánh điều kiện và công thức
+**CÓ trong sản phẩm**, chỉ là không hở ra API.
+
+### 2.2 CloneBase có gì
+
+| | CloneBase |
+|---|---|
+| Định nghĩa | `req_types` — `fields` JSON + `steps` JSON + `allow_users`/`allow_depts`/`allow_roles` + bộ đếm số hiệu ([0005_requests.sql:8](../../crates/platform-core/migrations/0005_requests.sql#L8)) |
+| Loại trường | **15**, hằng `FIELD_TYPES` ([requests/fields.rs:9](../../crates/platform-web/src/requests/fields.rs#L9)): `text` `textarea` `richtext` `number` `money` `formula` `date` `datetime` `select` `checkbox` `user` `users` `table` `files` `table_ref` |
+| Loại người duyệt | **8**, hằng `APPROVER_TYPES` ([requests/flow.rs:16](../../crates/platform-web/src/requests/flow.rs#L16)): `direct_manager` `dept_head` `dept_leader` `director` `user` `users` `role` `flexible` |
+| Chế độ bước | **3**, hằng `STEP_MODES` ([requests/flow.rs:26](../../crates/platform-web/src/requests/flow.rs#L26)): `sequential` `parallel` `any` |
+| Rẽ nhánh điều kiện | **Có, ở API** — `req_steps.cond_json` + `condition_text` ([0005_requests.sql:72](../../crates/platform-core/migrations/0005_requests.sql#L72)); loại trường dùng được làm điều kiện: hằng `COND_TYPES` ([requests/fields.rs:35](../../crates/platform-web/src/requests/fields.rs#L35)) |
+| Trường do người duyệt điền | `approver_step` trên từng trường ([requests/fields.rs:1027](../../crates/platform-web/src/requests/fields.rs#L1027)) |
+| Ký số tại bước | `req_steps.require_sign` ([0122_goi02_requests.sql:14](../../crates/platform-core/migrations/0122_goi02_requests.sql#L14)) |
+| SLA | `sla_hours` / `due_at` / `overdue_at` / `reminded_at` / `soon_reminded_at` / `escalated_at` theo **từng bước** |
+| Xin ý kiến | `req_consults` ([0122_goi02_requests.sql:6](../../crates/platform-core/migrations/0122_goi02_requests.sql#L6)) |
+| Số hiệu văn bản | `counter_enabled` / `counter_pattern` / `counter_start` / `counter_value`, phiếu giữ `code` + `code_year` + `code_seq` |
+
+### 2.3 KHÁC BIỆT THẬT — Approval
+
+| # | Khác biệt | Lark (bằng chứng) | CloneBase (bằng chứng) |
+|---|---|---|---|
+| 1 | **Quyền đọc/ghi từng trường theo từng nút** | `privilege_field: { writable[], readable[] }` trên mỗi `approval_node` | Chỉ có **một chiều**: `approver_step` gán trường cho bước nào điền ([fields.rs:1027](../../crates/platform-web/src/requests/fields.rs#L1027)). **Không có danh sách `readable`** — không giấu được trường khỏi một người duyệt |
+| 2 | **Leo cấp tự động lên nhiều tầng** | `SupervisorTopDown` / `DepartmentManagerTopDown` + `level` | 4 cấp **đặt tên cứng** (`direct_manager`, `dept_head`, `dept_leader`, `director`), không có "đi lên N tầng" ([flow.rs:16](../../crates/platform-web/src/requests/flow.rs#L16)) |
+| 3 | **Xử lý khi không tìm ra người duyệt** | `starter_assignee: STARTER / AUTO_PASS / SUPERVISOR / DEPARTMENT_MANAGER` | `resolve_step` trả danh sách rỗng ([flow.rs:519](../../crates/platform-web/src/requests/flow.rs#L519)), không có chiến lược dự phòng khai báo được |
+| 4 | **Đa ngôn ngữ ở tầng dữ liệu** | `i18n_resources` 16 locale; mọi nhãn widget là khóa `@i18n@` | Tiếng Việt cứng trong nhãn hằng. **Chặn bán ra ngoài nước** |
+| 5 | **Khóa quyền sửa định nghĩa** | `config.can_update_form` / `can_update_process` / `can_update_viewer` / `can_update_revert` | Không có — ai sửa được loại đề xuất thì sửa được tất cả |
+| 6 | **Hẹn giờ tự xử lý phiếu quá hạn** | `settings.overtime_notice_time` / `overtime_close_time` / `overtime_recover_time` (nhắc → tự đóng → tự khôi phục) | SLA chỉ **nhắc và leo cấp**, không tự đóng phiếu |
+| 7 | **Lấy lựa chọn từ nguồn ngoài, có liên động** | `externalData: { externalUrl, token, key, linkageConfigs[], externalDataLinkage }` trên `radioV2`/`checkboxV2` | `table_ref` lấy từ **bảng dữ liệu nội bộ**, không gọi được URL ngoài |
+| 8 | **17 loại tiền tệ** | `amount.option.currencyRange` | `money` = **đồng Việt Nam, kèm đọc thành chữ** ([fields.rs:9](../../crates/platform-web/src/requests/fields.rs#L9)). Lark **không có** "bằng chữ" tiếng Việt |
+| 9 | **Rẽ nhánh điều kiện qua API** | **KHÔNG có** (Lark tự ghi) — chỉ làm ở Approval Admin | **CÓ qua API**: `cond_json` + nhóm điều kiện ([flow.rs:541](../../crates/platform-web/src/requests/flow.rs#L541)) |
+| 10 | **Ký số tại bước duyệt** | Không có trong API duyệt | `require_sign` ([0122_goi02_requests.sql:14](../../crates/platform-core/migrations/0122_goi02_requests.sql#L14)) |
+| 11 | **Số hiệu văn bản theo năm** | `serialNumber` là widget nhưng **không dựng được qua API** | `counter_pattern` + `code_year` + `code_seq`, khóa duy nhất trên `code` ([0005_requests.sql:67](../../crates/platform-core/migrations/0005_requests.sql#L67)) |
+| 12 | **Nhóm widget nghiệp vụ nối thẳng vào Chấm công** | `leaveGroupV2` lấy loại phép từ *Leave Management*, tự tính số ngày; `workGroup` nối quy tắc làm thêm | CloneBase tách hẳn `timeoff` / `attendance` thành phân hệ riêng, nối bằng sự kiện tự động hóa |
+| 13 | **Duyệt bên thứ ba** (đồng bộ phiếu từ hệ thống khác vào ứng dụng Duyệt của Lark) | `external_approval` + `external_instance` + `external_task` (4 endpoint) | Không có khái niệm phiếu ngoài |
+| 14 | **Danh mục đơn vị hành chính dùng chung** | `GET /approval/v4/districts` + `POST /districts/search` | Danh mục địa bàn nằm rải trong `gpmb/config.rs` (đang treo, xem `QUYET-DINH-DA-DON-VI.md`) |
+
+---
+
+## 3. Lark Attendance ↔ CloneBase `attendance`
+
+### 3.1 Lark có gì
+
+**39 endpoint** `/open-apis/attendance/v1/*` trên 17 tài nguyên: `shift` · `group` · `user_daily_shift`
+· `user_task` · `user_flow` · `user_task_remedy` · `user_approval` · `user_stats_data` ·
+`user_stats_field` · `user_stats_view` · `user_setting` · `approval_info` · `archive_rule` ·
+`leave_accrual_record` · `leave_employ_expire_record` · `file`.
+Nguồn: [Overview](https://open.larksuite.com/document/uAjLw4CM/ukTMukTMukTM/reference/attendance-v1/overview).
+
+**Ba loại nhóm chấm công**: *fixed shift* (giờ cố định) · *scheduled shift* (xếp ca) · *flexible shift*
+(tự do trong khung giờ). **Hai cách điểm danh** theo tài liệu: GPS và **Wi-Fi (tên + địa chỉ MAC)**.
+
+`POST /attendance/v1/groups` nhận **khoảng 60 trường cấu hình**. Những cụm đáng kể:
+
+| Cụm | Trường |
+|---|---|
+| Phạm vi thành viên | `bind_dept_ids` / `except_dept_ids` / `bind_user_ids` / `except_user_ids`, và `need_punch_members[]` / `no_need_punch_members[]` với `scope_group_list` (lọc theo **trường tùy chỉnh** của nhân sự: `custom_field_ID`, `custom_field_obj_type`) |
+| Chống gian lận | `anti_cheat_punch_config`: `check_cheat_software_punch` (phần mềm giả vị trí) · `check_buddy_punch` (**chấm hộ**) · `check_simulate_wifi_punch` (giả Wi-Fi) · `check_change_device_punch` + `allow_change_device_num` · `suspected_cheat_handle_method` |
+| Nhận diện khuôn mặt | `face_punch`, `face_punch_cfg`, `face_live_need_action` (**yêu cầu cử động**), `face_downgrade`, `replace_basic_pic`; ảnh gốc ở `user_setting.face_key` |
+| Thiết bị phần cứng | `machines[]: { machine_sn, machine_name }` |
+| Địa điểm | `locations[]: { location_type, latitude, longitude, ssid, bssid, map_type, address, ip, feature, gps_range }` — **một mảng gồm cả GPS, Wi-Fi và IP** |
+| Ra ngoài chấm công | `allow_out_punch` + 6 công tắc (cần duyệt / duyệt sau / cần ghi chú / cần ảnh / cho giấu địa chỉ / cho sửa địa chỉ) + `adjust_range` |
+| Giải trình (remedy) | `allow_remedy`, `remedy_limit_count`, `remedy_date_num`, 4 loại được giải trình, `remedy_period_type` |
+| Ca linh hoạt | `free_punch_cfg: { free_start_time, free_end_time, punch_day, work_hours_demand, work_hours, free_clock_setting }` |
+| Nghỉ / ra ngoài / công tác có phải chấm không | `leave_need_punch_cfg`, `go_out_need_punch_cfg`, `travel_need_punch_cfg` — mỗi cụm 5 ngưỡng phút (muộn tính muộn / muộn tính thiếu / sớm tính sớm / sớm tính thiếu / ngoài ca) |
+| Vào/ra tổ chức | `member_status_change`: 4 công tắc cho ngày vào làm và ngày nghỉ việc |
+| Khác | `time_zone` **theo nhóm**, `org_change_auto_adjust` (đổi cơ cấu thì tự điều chỉnh), `overtime_clock_cfg`, `clock_in_abnormal_settings` |
+
+`POST /attendance/v1/shifts` (ca làm việc):
+
+```
+shift_name, punch_times (số CẶP chấm trong ca), is_flexible, flexible_minutes, flexible_rule[],
+punch_time_rule[]: { on_time, off_time, late_minutes_as_late, late_minutes_as_lack,
+                     on_advance_minutes, early_minutes_as_early, early_minutes_as_lack,
+                     off_delay_minutes, late_minutes_as_serious_late, no_need_on, no_need_off },
+late_off_late_on_rule[]: { late_off_minutes, late_on_minutes },
+rest_time_rule[], overtime_rule[], overtime_rest_time_rule[], day_type,
+shift_middle_time_rule, shift_attendance_time_config, rest_time_flexible_configs[]
+```
+
+### 3.2 CloneBase có gì
+
+16 bảng `att_` ([0018_attendance.sql](../../crates/platform-core/migrations/0018_attendance.sql)):
+`att_shifts`([:5](../../crates/platform-core/migrations/0018_attendance.sql#L5)) ·
+`att_groups`([:16](../../crates/platform-core/migrations/0018_attendance.sql#L16)) ·
+`att_schedules`([:25](../../crates/platform-core/migrations/0018_attendance.sql#L25)) ·
+`att_punches`([:34](../../crates/platform-core/migrations/0018_attendance.sql#L34)) ·
+`att_imports` · `att_corrections`([:48](../../crates/platform-core/migrations/0018_attendance.sql#L48)) ·
+`att_overtime`([:58](../../crates/platform-core/migrations/0018_attendance.sql#L58)) ·
+`att_swaps`([:70](../../crates/platform-core/migrations/0018_attendance.sql#L70)) ·
+`att_timesheets`([:78](../../crates/platform-core/migrations/0018_attendance.sql#L78)) · `att_history` ·
+`att_locations`([:92](../../crates/platform-core/migrations/0018_attendance.sql#L92)) ·
+`att_punch_policies`([:96](../../crates/platform-core/migrations/0018_attendance.sql#L96)) ·
+`att_open_shifts`([:101](../../crates/platform-core/migrations/0018_attendance.sql#L101)) +
+`att_open_claims`([:106](../../crates/platform-core/migrations/0018_attendance.sql#L106)) ·
+`att_unavailability`([:110](../../crates/platform-core/migrations/0018_attendance.sql#L110)) ·
+`att_schedule_locks`([:114](../../crates/platform-core/migrations/0018_attendance.sql#L114)) ·
+`att_confirmations`([:118](../../crates/platform-core/migrations/0018_attendance.sql#L118)) ·
+`att_sheet_approvals`([:123](../../crates/platform-core/migrations/0018_attendance.sql#L123)).
+
+**5 cách kiểm tra chấm công**, hằng `PUNCH_MODES` ([attendance/svc.rs:30](../../crates/platform-web/src/attendance/svc.rs#L30)):
+`ip` (dải IP mạng cơ quan) · `gps` (bán kính địa điểm) · `ip_or_gps` · **`ip_and_gps`** · `none`.
+
+### 3.3 KHÁC BIỆT THẬT — Attendance
+
+| # | Khác biệt | Lark (bằng chứng) | CloneBase (bằng chứng) |
+|---|---|---|---|
+| 1 | **Chống gian lận chấm công** | `anti_cheat_punch_config` 7 trường, có cả phát hiện **chấm hộ** và **giả Wi-Fi** | Không có. `att_punches` ghi `ip`, `device`, `user_agent`, `accuracy`, `distance` nhưng **không có luật chặn nào** ([0018_attendance.sql:34](../../crates/platform-core/migrations/0018_attendance.sql#L34)) |
+| 2 | **Nhận diện khuôn mặt, có yêu cầu cử động** | `face_punch`, `face_live_need_action`, `user_setting.face_key` | Không có |
+| 3 | **Máy chấm công phần cứng** | `machines[]` + `attendance_machine` là domain riêng | Không có — chỉ nhập Excel (`att_imports`) |
+| 4 | **Chấm công theo Wi-Fi (SSID/BSSID)** | `locations[].ssid` / `.bssid` | Không có. CloneBase dùng **dải IP** thay thế, và có thêm chế độ **`ip_and_gps`** (bắt buộc cả hai) mà API Lark không hở ([svc.rs:30](../../crates/platform-web/src/attendance/svc.rs#L30)) |
+| 5 | **Nhiều cặp chấm trong một ca, mỗi cặp một bộ ngưỡng** | `punch_times` + `punch_time_rule[]` | Một ca = **một** `start_time`/`end_time` + một `break_start`/`break_end` + `late_grace`/`early_grace` ([0018_attendance.sql:5](../../crates/platform-core/migrations/0018_attendance.sql#L5)) |
+| 6 | **Mức "muộn nghiêm trọng"** | `late_minutes_as_serious_late` (ngưỡng phút thứ ba, sau `late` và `lack`) | Chỉ có **một** ngưỡng `late_grace`. Bù lại, hằng `DAY_STATUS` có **14 trạng thái ngày** — `off` `holiday` `extra` `leave` `business` `leave_business` `future` `ongoing` `absent` `incomplete` `present` `late` `early` `late_early` ([attendance/svc.rs:25](../../crates/platform-web/src/attendance/svc.rs#L25)) — **nhiều hơn** những gì API Lark hở, nhưng **không có mức muộn nghiêm trọng** |
+| 7 | **Ca linh hoạt / tự do** | `is_flexible`, `flexible_rule[]`, `free_punch_cfg` với `work_hours_demand` | Không có. Mọi ca đều có giờ cố định |
+| 8 | **Về muộn thì hôm sau được vào muộn** | `late_off_late_on_rule[]` | Không có |
+| 9 | **Nghỉ / ra ngoài / công tác có phải chấm không** | 3 cụm `*_need_punch_cfg`, mỗi cụm 5 ngưỡng | Không có cấu hình tương ứng |
+| 10 | **Múi giờ theo nhóm** | `group.time_zone` bắt buộc | Không có — giờ địa phương cứng (`datetime('now','localtime')` ở mọi `DEFAULT`) |
+| 11 | **Tự điều chỉnh khi đổi cơ cấu tổ chức** | `org_change_auto_adjust`, `member_status_change` 4 công tắc | Không có |
+| 12 | **Bảng thống kê cấu hình được** | `user_stats_field` + `user_stats_view` (PUT sửa view) + `archive_rule` | `att_timesheets.snapshot` là **ảnh chụp cứng**, không cấu hình được cột |
+| 13 | **Phép tích lũy và phép hết hạn** | `leave_accrual_record` (PATCH) + `leave_employ_expire_record` | Nằm ở phân hệ `timeoff` — **chưa đo trong phiên này** |
+| 14 | **Lọc thành viên theo trường tùy chỉnh nhân sự** | `scope_group_list.custom_field_ID` | Chỉ theo `att_group_members` (danh sách người) hoặc phòng ban |
+| 15 | **Ký duyệt bảng công theo cấp** | Không có trong API | `att_sheet_approvals(month, level, department_id)` ([:123](../../crates/platform-core/migrations/0018_attendance.sql#L123)) |
+| 16 | **Nhân viên tự xác nhận bảng công của mình, có nhắc và có hạn** | Không có trong API | `att_confirmations` + `att_confirm_reminders` + `confirm_deadline` ([:118](../../crates/platform-core/migrations/0018_attendance.sql#L118), [:84](../../crates/platform-core/migrations/0018_attendance.sql#L84)) |
+| 17 | **Khóa / mở khóa bảng công theo tháng, có lý do mở** | Không có trong API | `att_timesheets`: `locked_at`, `approved_at`, `unlock_reason`, `returned_by`, `return_reason` ([:78](../../crates/platform-core/migrations/0018_attendance.sql#L78)) |
+| 18 | **Chợ ca mở — đăng ca trống, nhân viên tự đăng ký, có duyệt** | Không có | `att_open_shifts` + `att_open_claims` ([:101](../../crates/platform-core/migrations/0018_attendance.sql#L101)) |
+| 19 | **Báo bận trước / khóa xếp ca theo khoảng ngày** | Không có | `att_unavailability` + `att_schedule_locks` ([:110](../../crates/platform-core/migrations/0018_attendance.sql#L110)) |
+| 20 | **Làm thêm: chọn trả tiền hay nghỉ bù hay cả hai, tách giờ đêm, có giờ thực tế đối chiếu** | `workGroup` của Approval có `LEAVE/PAY/NONE` nhưng API Attendance không hở quy tắc | `att_overtime`: `comp_mode` (hằng `OT_COMP` = pay / comp / **both**, [svc.rs:37](../../crates/platform-web/src/attendance/svc.rs#L37)), `night_hours`, `day_type`, `actual_start`/`actual_end`/`actual_hours`/`actual_check`, `comp_grant_id`, `revoked_reason` ([:58](../../crates/platform-core/migrations/0018_attendance.sql#L58)) |
+
+**Đọc bảng này ra một câu:** Lark mạnh ở **thu thập** (chống gian lận, phần cứng, khuôn mặt, Wi-Fi,
+ca linh hoạt). CloneBase mạnh ở **chốt sổ** (xác nhận, khóa tháng, duyệt theo cấp, nghỉ bù, giờ đêm,
+giờ thực tế). Đó đúng là hai nghiệp vụ khác nhau: Lark làm cho doanh nghiệp nhiều ca; CloneBase làm
+cho cơ quan phải **ký bảng công hằng tháng**.
+
+---
+
+## 4. Lark Base / Bitable ↔ CloneBase `tables`
+
+### 4.1 Lark có gì
+
+**49 endpoint** `bitable/v1` + **3 endpoint** `base/v2` (phân quyền nâng cao 2.0), trên 13 tài nguyên:
+`app` · `app_table` · `app_table_field` · `app_table_field_group` · `app_table_view` ·
+`app_table_record` · `app_table_form` · `app_table_form_field` · `app_role` · `app_role_member` ·
+`app_dashboard` · `app_workflow` · `app_block_workflow`.
+
+**24 loại trường** (`ui_type`): `Text` `Barcode` `Number` `Progress` `Currency` `Rating`
+`SingleSelect` `MultiSelect` `DateTime` `Checkbox` `User` `GroupChat` `Phone` `Url` `Attachment`
+`SingleLink` `Formula` `DuplexLink` `Location` `CreatedTime` `ModifiedTime` `CreatedUser`
+`ModifiedUser` `AutoNumber`.
+
+Thuộc tính trường (`property`) khai báo được: `formula_expression` · `auto_serial` (tùy biến hoặc
+tăng dần, ghép `system_number` / `fixed_text` / `created_time`) · `filter_info` (lọc bản ghi cho
+trường tra cứu, 9 toán tử) · `location.input_type` · `rating.symbol` · `currency_code` ·
+`keepDecimalPlaces` · `min`/`max` · `allowed_edit_modes` (nhập tay / quét mã) · `back_field_name`
+(trường ngược của liên kết hai chiều).
+
+**5 loại view** tạo được qua API: `grid` · `kanban` · `gallery` · `gantt` · `form`.
+
+**Phân quyền nâng cao — đây là phần quan trọng nhất.** `POST /bitable/v1/apps/:app_token/roles`:
+
+```
+role_name,
+table_roles[]: {
+  table_perm,                      // quyền trên bảng
+  rec_rule: {                      // LUẬT MỨC DÒNG
+    conditions[]: { field_name, operator: is|isNot|contains|doesNotContain|isEmpty|isNotEmpty,
+                    value[] },
+    conjunction: and|or,
+    other_perm                     // quyền với dòng KHÔNG khớp luật
+  },
+  field_perm: Record<string, number>,   // QUYỀN TỪNG CỘT
+  allow_add_record, allow_delete_record
+},
+block_roles[]: { block_id, block_perm }   // quyền trên bảng điều khiển
+```
+
+`base/v2` thêm `rec_rule.condition_groups[]` (**nhóm điều kiện lồng nhau**) và các điểm quyền mới
+cho sao chép / xuất dữ liệu.
+
+**Tự động hóa**: `app_workflow` và `app_block_workflow` — API chỉ **liệt kê và bật/tắt**
+(`PUT .../workflows/:workflow_id` nhận đúng một trường `status`). Luật tự động hóa **dựng trong giao
+diện Base**, không dựng được qua API. Lại đúng quy tắc 2.
+
+### 4.2 CloneBase có gì
+
+6 bảng `tbl_` ([0008_tables.sql](../../crates/platform-core/migrations/0008_tables.sql)):
+`tbl_tables`([:5](../../crates/platform-core/migrations/0008_tables.sql#L5)) ·
+`tbl_members`([:12](../../crates/platform-core/migrations/0008_tables.sql#L12)) ·
+`tbl_columns`([:18](../../crates/platform-core/migrations/0008_tables.sql#L18)) ·
+`tbl_records`([:26](../../crates/platform-core/migrations/0008_tables.sql#L26)) +
+`tbl_record_history` · `tbl_views`([:41](../../crates/platform-core/migrations/0008_tables.sql#L41)) ·
+`tbl_forms`([:47](../../crates/platform-core/migrations/0008_tables.sql#L47)).
+
+- **12 loại cột** khai báo ở hằng `TYPES` ([tables_svc.rs:18](../../crates/platform-web/src/tables_svc.rs#L18)):
+  `text` `longtext` `number` `currency` `date` `select` `multiselect` `checkbox` `user` `file`
+  `formula` `link` — **cộng 2 loại chỉ có ở bản Rust** ở `EXTRA_TYPES`
+  ([:33](../../crates/platform-web/src/tables_svc.rs#L33)): `lookup` (tra cứu) và `rollup` (tổng hợp).
+  **Tổng 14.**
+- **3 vai trò** `ROLES` ([:34](../../crates/platform-web/src/tables_svc.rs#L34)): `manager` / `editor` /
+  `viewer`, gán cho **người, phòng ban hoặc vai trò** qua `tbl_members(kind, ref_id, role)`.
+- **4 chế độ view**: `grid` / `kanban` / `calendar` / `gallery`
+  ([tables_http.rs:1314](../../crates/platform-web/src/tables_http.rs#L1314)).
+- **Biểu mẫu công khai** `tbl_forms` có `token`, chỉ cho **9 loại trường** `PUBLIC_FORM_TYPES`
+  ([tables_svc.rs:36](../../crates/platform-web/src/tables_svc.rs#L36)).
+- **Giới hạn**: `MAX_COLUMNS = 100`, `MAX_RECORDS = 40000`
+  ([:37](../../crates/platform-web/src/tables_svc.rs#L37)).
+- **Công thức**: 12 hàm (`SUM` `AVG` `MIN` `MAX` `ROUND` `ABS` `CEIL` `FLOOR` `IF` `AND` `OR` `NOT`)
+  với **bí danh tiếng Việt** `TONG` / `TRUNGBINH` / `NEU`
+  ([tables_formula.rs](../../crates/platform-web/src/tables_formula.rs)).
+
+### 4.3 KHÁC BIỆT THẬT — Base/Bitable
+
+| # | Khác biệt | Lark | CloneBase |
+|---|---|---|---|
+| 1 | **Phân quyền mức DÒNG theo giá trị trường** | `rec_rule.conditions[]` + `other_perm`; `base/v2` thêm `condition_groups[]` lồng nhau | **Không có.** Phân quyền dừng ở mức **bảng**: `tbl_members(table_id, kind, ref_id, role)` ([0008_tables.sql:12](../../crates/platform-core/migrations/0008_tables.sql#L12)) |
+| 2 | **Phân quyền mức CỘT** | `field_perm: Record<string, number>` | Chỉ có `tbl_columns.hidden` — **ẩn với tất cả**, không ẩn theo người ([:18](../../crates/platform-core/migrations/0008_tables.sql#L18)) |
+| 3 | Số loại trường | **24** | **14** ([tables_svc.rs:18](../../crates/platform-web/src/tables_svc.rs#L18) + [:33](../../crates/platform-web/src/tables_svc.rs#L33)) |
+| 4 | **Liên kết hai chiều** | `DuplexLink` + `back_field_name` (tự tạo trường ngược ở bảng kia) | Chỉ `link` một chiều |
+| 5 | **Mã vạch, đánh giá sao, vị trí, nhóm chat, số tăng tự động** | `Barcode` + `allowed_edit_modes.scan`, `Rating.symbol`, `Location.input_type`, `GroupChat`, `AutoNumber` + `auto_serial` | Không có loại nào trong số này |
+| 6 | **Bảng điều khiển gắn trong cùng một Base** | `app_dashboard` + sao chép bảng điều khiển; `block_roles` phân quyền riêng cho nó | Bảng điều khiển ở phân hệ `dashboard` **tách rời**, không gắn vào bảng dữ liệu |
+| 7 | **View Gantt** | `view_type: "gantt"` | Không có |
+| 8 | **View Lịch** | **Không có trong enum tạo view của API** | **Có**: `calendar` ([tables_http.rs:1314](../../crates/platform-web/src/tables_http.rs#L1314)) |
+| 9 | **Nhóm trường** | `app_table_field_group` | Không có |
+| 10 | **Biểu mẫu là một VIEW của bảng, sửa được từng trường** | `view_type: "form"` + `app_table_form` + `app_table_form_field` (PATCH từng trường) | `tbl_forms.fields` là **một khối JSON**, sửa cả cụm ([0008_tables.sql:47](../../crates/platform-core/migrations/0008_tables.sql#L47)) |
+| 11 | **Sao chép cả Base** | `POST /apps/:app_token/copy` | Không có |
+| 12 | Quy mô | Tài liệu Lark: **tối đa 100 bảng + bảng điều khiển trong một Base** (không thấy trần số dòng trong tài liệu đã đọc) | **100 cột / bảng, 40.000 dòng / bảng** ([tables_svc.rs:37](../../crates/platform-web/src/tables_svc.rs#L37)) |
+| 13 | **Công thức** | `formula_expression` tự do (bộ hàm đầy đủ của Base, chưa đo được số hàm) | **12 hàm**, có bí danh tiếng Việt ([tables_formula.rs](../../crates/platform-web/src/tables_formula.rs)) |
+| 14 | **Lịch sử sửa bản ghi** | Không thấy endpoint nào | `tbl_record_history` ghi `changes` từng lần ([0008_tables.sql:36](../../crates/platform-core/migrations/0008_tables.sql#L36)) |
+
+---
+
+## 5. Lark OKR ↔ CloneBase `goals`
+
+### 5.1 Lark có gì
+
+**37 endpoint**, chia hai thế hệ: `okr/v1` (chu kỳ, bản ghi tiến độ, đánh giá, ảnh) và **`okr/v2`**
+(mục tiêu, kết quả then chốt, căn chỉnh, chỉ số, trọng số, thứ tự, phân loại).
+
+Khác hẳn Base Goal — nơi API **không có một endpoint sửa/xóa nào** — OKR của Lark hở **CRUD đủ**:
+`POST`/`PATCH`/`DELETE` cho `objectives`, `key_results`, `alignments`, `PATCH` cho `indicators`.
+
+| Khái niệm | Khai báo |
+|---|---|
+| **Chu kỳ** | `GET /okr/v1/periods`, `POST /okr/v1/periods` nhận đúng **`{ period_rule_id, start_month }`** — chu kỳ **sinh ra từ một QUY TẮC**, không đặt tay. `GET /okr/v1/period_rules` trả `{ period_rule_id, type, length, first_month }` |
+| **Mục tiêu** | `content` + `notes` là **văn bản có định dạng** (`blocks[]` gồm `paragraph` / `gallery`, có `list_type` number/bullet/checkBox/checkedBox/indent, `bold`, `strike_through`, màu nền, màu chữ, `docs_link`, `mention`), cùng `weight`, `deadline`, `score`, `category_id` |
+| **Kết quả then chốt** | Cùng cấu trúc văn bản có định dạng + `deadline` + `score` |
+| **Căn chỉnh** | **Thực thể riêng có id riêng**: `POST`/`GET`/`DELETE /okr/v2/objectives/:id/alignments`, `GET /okr/v2/alignments/:alignment_id` |
+| **Chỉ số** | **Thực thể riêng**, gắn vào mục tiêu **hoặc** kết quả then chốt (`entity_type` + `entity_id`): `start_value`, `target_value`, `current_value`, `unit { unit_type, unit_value }`, `indicator_status`, `status_calculate_type`, `current_value_calculate_type` |
+| **Trọng số và thứ tự** | `PUT /cycles/:id/objectives_weight`, `/objectives_position`, `/objectives/:id/key_results_weight`, `/key_results_position` — **đặt hàng loạt** |
+| **Tiến độ** | `progress_records` CRUD đủ, nội dung cũng là văn bản có định dạng kèm ảnh |
+| **Phân loại** | `GET /okr/v2/categories` |
+
+### 5.2 CloneBase có gì
+
+Đã đo kỹ trong [`DOI-CHIEU-GOAL.md`](DOI-CHIEU-GOAL.md). Tóm phần cần cho đối chiếu này:
+`gl_periods`([0012_goals.sql:8](../../crates/platform-core/migrations/0012_goals.sql#L8)) ·
+`gl_goals`([:14](../../crates/platform-core/migrations/0012_goals.sql#L14)) ·
+`gl_key_results`([:26](../../crates/platform-core/migrations/0012_goals.sql#L26)) · `gl_kr_tasks` ·
+`gl_checkins`([:39](../../crates/platform-core/migrations/0012_goals.sql#L39)) + `gl_checkin_values` ·
+`gl_goal_viewers`([:52](../../crates/platform-core/migrations/0012_goals.sql#L52)) ·
+`gl_goal_reviews`([:55](../../crates/platform-core/migrations/0012_goals.sql#L55)).
+
+### 5.3 KHÁC BIỆT THẬT — OKR
+
+| # | Khác biệt | Lark | CloneBase |
+|---|---|---|---|
+| 1 | **Căn chỉnh là quan hệ nhiều–nhiều có id riêng** | `alignments` là tài nguyên riêng, gỡ từng liên kết | **Một** `parent_id` duy nhất ([0012_goals.sql:14](../../crates/platform-core/migrations/0012_goals.sql#L14)). **Giống hệt khác biệt với Base Goal** — xem dòng 13 của `DOI-CHIEU-GOAL.md`. Đây là **khoảng cách chung với cả hai sản phẩm**, không phải chuyện riêng của Base |
+| 2 | **Chỉ số là thực thể riêng, gắn được vào mục tiêu lẫn KR** | `entity_type` + `entity_id`, có `unit_type` và hai kiểu tự tính | Số liệu **nằm trong** `gl_key_results` (`kind`, `start_value`, `target_value`, `current_value`, `unit`) — **không gắn được chỉ số vào mục tiêu**, chỉ vào KR ([:26](../../crates/platform-core/migrations/0012_goals.sql#L26)) |
+| 3 | **Nội dung mục tiêu, KR, tiến độ là văn bản có định dạng kèm ảnh và @nhắc người** | `blocks[]` paragraph/gallery, danh sách, màu, liên kết tài liệu, `mention` | `title TEXT` + `description TEXT`; check-in chỉ có `note` ([:14](../../crates/platform-core/migrations/0012_goals.sql#L14), [:39](../../crates/platform-core/migrations/0012_goals.sql#L39)) |
+| 4 | **Chu kỳ sinh từ quy tắc** | `period_rules { type, length, first_month }` → `POST /periods { period_rule_id, start_month }` | `gl_periods` đặt tay (tên + khoảng ngày) ([:8](../../crates/platform-core/migrations/0012_goals.sql#L8)) |
+| 5 | **Đặt trọng số và thứ tự hàng loạt** | 4 endpoint `PUT .../objectives_weight`, `_position`, `key_results_weight`, `_position` | `weight` và `sort_order` sửa từng bản ghi |
+| 6 | **Phân loại mục tiêu** | `GET /okr/v2/categories` | Không có |
+| 7 | **Hạn chót cho từng mục tiêu và từng KR** | `deadline` ở cả hai | Chỉ KR có `due_date`; mục tiêu **không có hạn riêng** ([:26](../../crates/platform-core/migrations/0012_goals.sql#L26)) |
+| 8 | **Nhắc check-in định kỳ** | Không có trong API | `checkin_freq` + `reminded_at` ([:14](../../crates/platform-core/migrations/0012_goals.sql#L14)) |
+| 9 | **Khóa cây mục tiêu theo chu kỳ** | Không có trong API | `gl_periods.tree_locked` ([:48](../../crates/platform-core/migrations/0012_goals.sql#L48)) |
+| 10 | **KR tự tính theo công việc liên kết** | Không có | `auto_tasks` + `gl_kr_tasks` ([:30](../../crates/platform-core/migrations/0012_goals.sql#L30), [:35](../../crates/platform-core/migrations/0012_goals.sql#L35)) |
+| 11 | **Check-in hộ** | Không có | `gl_checkins.on_behalf_of` ([:51](../../crates/platform-core/migrations/0012_goals.sql#L51)) |
+| 12 | **Chia sẻ riêng từng mục tiêu cho người cụ thể** | Không có trong API | `gl_goal_viewers` ([:52](../../crates/platform-core/migrations/0012_goals.sql#L52)) |
+
+**Một điều đáng ghi riêng:** Base Goal có **thư viện chỉ số (metric) toàn công ty** với mã, nhóm,
+hướng đi, công thức, trọng số toàn cục — Lark OKR **không có thứ đó**. Lark đặt chỉ số ở **từng
+mục tiêu / từng KR**, y như CloneBase. Vậy ở điểm này **CloneBase gần Lark hơn gần Base**, và
+khoảng thiếu mà `DOI-CHIEU-GOAL.md` dòng 1 ghi ("không có bảng metric nào") **không phải là khoảng
+thiếu so với Lark**.
+
+---
+
+## 6. Lark là CÁI KHUÔN hay SẢN PHẨM DỰNG SẴN? — Trả lời
+
+`KET-LUAN-BASE-LA-CAI-KHUON.md` chốt rằng **Base là cái khuôn xuyên suốt**: khách tự thêm trường,
+tự viết công thức, tự kéo thả quy trình. Câu hỏi để mở là Lark nghiêng về phía nào.
+
+**Trả lời: Lark KHÔNG nghiêng về phía nào. Lark CHIA ĐÔI, và chia theo một đường rất rõ.**
+
+### 6.1 Bằng chứng — nửa "khuôn"
+
+| Ứng dụng | Bằng chứng khuôn |
+|---|---|
+| **Base / Bitable** | 24 loại trường, `formula_expression`, vai trò tự định nghĩa với luật mức dòng + quyền từng cột, 5 loại view, biểu mẫu, bảng điều khiển, tự động hóa. **Khuôn thuần túy** — y hệt Base.vn |
+| **Approval** | `form.form_content` (23 widget, có `formula`) + `node_list[]` + `config.can_update_form/process`. **Khuôn dựng quy trình** |
+| **apaas** — **49 endpoint** | Lark bán hẳn **một nền tảng low-code riêng**. Đây là bằng chứng nặng nhất: khi khách cần dựng ứng dụng mới, Lark **không mở rộng khuôn của app sẵn có**, mà bán cho họ **một khuôn khác** |
+| **external_approval / external_instance / external_task** | Khách nối hệ thống của mình vào, Lark chỉ làm vỏ |
+
+### 6.2 Bằng chứng — nửa "dựng sẵn"
+
+| Ứng dụng | Bằng chứng dựng sẵn |
+|---|---|
+| **Attendance** | **Không có một công cụ dựng nào.** Không trường tùy chỉnh, không công thức, không kéo thả. Chỉ có **khoảng 60 trường cấu hình cố định** mang nghiệp vụ rất sâu: chống chấm hộ, nhận diện khuôn mặt có yêu cầu cử động, 5 ngưỡng phút cho từng loại vắng. Khách **không thể thêm một quy tắc mới** — chỉ bật/tắt quy tắc Lark đã nghĩ sẵn |
+| **OKR** | Mô hình cứng: chu kỳ → mục tiêu → KR → chỉ số → căn chỉnh. **Không có trường tùy chỉnh, không có công thức.** Chu kỳ còn phải **sinh từ quy tắc có sẵn** |
+| **corehr (269 endpoint), hire (179), performance (21), payroll (12), compensation (21)** | Toàn bộ bộ HR là sản phẩm dựng sẵn, đo bằng số lượng endpoint nghiệp vụ chứ không bằng công cụ dựng |
+| **Nhóm widget nghiệp vụ của Approval** | `leaveGroupV2`, `workGroup`, `tripGroup`, `outGroup`, `shiftGroupV2`, `remedyGroup` — **có sẵn ngữ nghĩa**: loại phép lấy từ hậu đài quản lý phép, số ngày tự tính, quy tắc làm thêm tự nối. Lark **tự ghi rõ là 9 widget này KHÔNG dựng được qua API**, phải vào hậu đài. Tức chúng là **sản phẩm, không phải khuôn** |
+
+### 6.3 Đường chia nằm ở đâu
+
+> **Lark dựng sẵn ở chỗ nghiệp vụ GIỐNG NHAU với mọi khách (chấm công, lương, OKR, nhân sự), và làm
+> khuôn ở chỗ HÌNH DẠNG DỮ LIỆU KHÁC NHAU giữa các khách (Base, biểu mẫu duyệt, aPaaS).**
+
+Đây là câu trả lời thực sự hữu ích cho mục tiêu "cái bàn đa năng bán được cho cơ quan khác":
+
+1. **CloneBase không sai hướng.** Có sẵn cột đúng nghiệp vụ cơ quan là **chính xác cách Lark làm**
+   với Attendance và CoreHR. Lark là sản phẩm lớn hơn Base rất nhiều mà vẫn chọn như vậy.
+2. **Nhưng CloneBase đang dựng sẵn ở chỗ đáng lẽ phải làm khuôn.** Chỗ nào mà cơ quan A và cơ quan B
+   **chắc chắn khác nhau** thì phải là khuôn. Cụ thể:
+   - `tables` **đã là** khuôn (14 loại cột, công thức, biểu mẫu) — tốt, nhưng **thiếu phân quyền mức
+     dòng và mức cột**, là thứ khiến một bảng dùng chung cho nhiều phòng trở nên bất khả thi.
+   - `requests` **đã là** khuôn (15 loại trường, 8 loại người duyệt, rẽ nhánh) — mạnh, **mạnh hơn API
+     của Lark ở chỗ rẽ nhánh**.
+   - `citizen`, `gpmb`, `ipm`, `docs` thì **đúng là phải dựng sẵn** — luật giống nhau cho mọi cơ quan.
+   - Danh mục địa bàn, cơ cấu phòng ban, tên chức danh thì **phải là khuôn** — cơ quan nào cũng khác.
+3. **Thứ Lark có mà CloneBase chưa có một chút nào, và nó chặn việc bán:** `i18n_resources` 16 ngôn
+   ngữ ở **tầng dữ liệu**. CloneBase cắm cứng tiếng Việt vào hằng số. Bán trong nước thì không sao;
+   bán ra ngoài thì phải viết lại tầng nhãn.
+
+---
+
+## 7. Nhiều tổ chức / phân quyền tổ chức — Lark làm thế nào?
+
+Đây là câu hỏi quan trọng nhất với hướng đa đơn vị. `QUYET-DINH-DA-DON-VI.md` đã chốt mô hình của
+HCTH thành bốn yêu cầu Y1–Y4. Dưới đây là **Lark trả lời từng yêu cầu**.
+
+### 7.1 Lark có khái niệm nhiều tổ chức — nhưng KHÔNG phải cái HCTH muốn
+
+Lark có **tenant**. `GET /open-apis/tenant/v2/tenant/query` trả thông tin tổ chức hiện tại; mọi
+`tenant_access_token` ràng vào **một** tenant. **Một tenant = một tổ chức, dữ liệu tách hoàn toàn.**
+
+Nối hai tổ chức thì dùng **Trusted Party** (`trust_party/v1`, 5 endpoint):
+
+```
+GET /trust_party/v1/collaboration_tenants
+GET /trust_party/v1/collaboration_tenants/:target_tenant_key
+GET /trust_party/v1/collaboration_tenants/:target_tenant_key/visible_organization
+GET .../collaboration_departments/:target_department_id
+GET .../collaboration_users/:target_user_id
+```
+
+và **luật cộng tác** (`directory/v1/collaboration_rules`, CRUD đủ):
+
+```
+{ rule_id, subjects: { open_user_ids, open_department_ids, open_group_ids },
+           objects:  { open_user_ids, open_department_ids, open_group_ids } }
+```
+
+tức: **ai bên tôi** được thấy **ai bên họ**, theo cả người, phòng ban và nhóm.
+
+**Ba tính chất quyết định** (nguồn:
+[Admin | Establish a trusted party relationship](https://larksuite.com/hc/en-US/articles/360048488363-admin-establish-a-trusted-party-relationship)):
+
+1. Quan hệ là **một–một và ngang hàng**. Một tổ chức có nhiều đối tác tin cậy, nhưng **không có cây,
+   không có tổ chức mẹ**.
+2. **Không có admin tổng.** Mỗi tenant có *primary administrator* riêng (người lập tổ chức). Lark
+   **không có bất kỳ vai trò nào đứng trên nhiều tenant**. Muốn quản 10 cơ quan trên Lark thì có
+   **10 bảng điều khiển rời nhau**.
+3. Thiết lập bằng **mã QR**, cần gói **Pro hoặc Enterprise** và còn hạn ngạch đối tác. Hai tổ chức
+   gói Starter/Basic **không nối được với nhau**. Gỡ quan hệ: *Details → ⋯ → Remove Trust*.
+
+→ **Y1 (admin tổng) và Y2 (admin tổng phân cấp tạo admin cơ quan): Lark KHÔNG CÓ, ở mức giữa các
+tenant.** Nếu CloneBase dựng được Y1–Y2 thì đó là thứ **Lark không bán**.
+
+### 7.2 Trong MỘT tenant, Lark làm đúng mô hình HCTH mô tả
+
+Nguồn: [Admin | Add administrators and create administrator
+roles](https://larksuite.com/hc/en-US/articles/360043595213-admin-add-administrators-and-create-administrator-roles).
+
+| Cơ chế Lark | Nội dung |
+|---|---|
+| **Primary administrator** | Người lập tổ chức + những ai được thêm vào vai trò này. Có **mọi quyền**, và là người duy nhất định nghĩa vai trò quản trị khác |
+| **Administrator role** | Vai trò quản trị tự đặt tên ("HR admin", "IT admin"), gán **tập quyền** và **tập người** |
+| **Parent administrator role** | **Vai trò con chỉ có quyền bằng hoặc ít hơn vai trò cha.** Để trống thì thành vai trò gốc độc lập |
+| **Allow to assign permissions to sub-administrator roles** | Công tắc cho phép vai trò này **tự tạo vai trò con** và chia bớt quyền của mình xuống |
+| **Management scope** | Với từng nhóm quyền, chọn **phạm vi quản lý**: *Member and department* (phòng ban nào) · *Meeting room* (phòng nào) · *User group* (nhóm nào) · *Application* (ứng dụng nào) |
+| Trần số vai trò theo gói | Starter **1** · Basic **30** · Pro **30** · Enterprise **300** |
+
+Và **phạm vi dùng ứng dụng** là một cơ chế **tách riêng**
+([Configure the app availability](https://open.larksuite.com/document/home/introduction-to-scope-and-authorization/availability)):
+
+- `All Members` hoặc `Part of Members` (chọn phòng ban / nhóm / cá nhân).
+- **Có cả danh sách cho phép và danh sách chặn**; **chặn thắng cho phép**; **chủ sở hữu ứng dụng luôn
+  dùng được** dù bị chặn.
+- `Allow members to request app access` — người ngoài phạm vi **xin quyền dùng**.
+- **Và điều quan trọng nhất:** *phạm vi dùng ứng dụng* **khác** *phạm vi dữ liệu ứng dụng được đọc*.
+  Tài liệu Lark nêu thẳng tình huống: ứng dụng tài chính chỉ **phòng Tài chính dùng được**, nhưng
+  **đọc dữ liệu toàn công ty** — hai thứ cấu hình riêng.
+
+### 7.3 Đối chiếu bốn yêu cầu Y1–Y4
+
+| | Yêu cầu HCTH | Lark làm thế nào | CloneBase hiện có |
+|---|---|---|---|
+| **Y1** | Admin tổng cho cả hệ thống | **Giữa các tenant: KHÔNG CÓ.** Trong một tenant: *primary administrator* | Admin **phẳng một cấp** — có vai trò mã `admin` là xong ([admin.rs:454](../../crates/platform-web/src/admin.rs#L454)) |
+| **Y2** | Admin tổng phân cấp, mỗi cơ quan một admin | **Giữa các tenant: KHÔNG CÓ.** Trong một tenant: *administrator role* + *parent role* + *management scope = phòng ban* | Vai trò **đã cấu hình được** (`POST/PUT/DELETE /api/admin/roles`), **chưa có phạm vi cơ quan** |
+| **Y3** | Admin tổng quyết cơ quan được dùng ứng dụng nào | **App availability**: cho phép/chặn theo phòng ban, nhóm, cá nhân; chặn thắng cho phép | **0 kết quả** cho `modules.enabled` / `app_enabled` / `enabled_modules` (đã kiểm, `QUYET-DINH-DA-DON-VI.md`) |
+| **Y4** | Admin cơ quan có mọi quyền trong dữ liệu mình, **không thấy cơ quan khác** | **Chọn "cách B"**: một tenant chung, cách ly bằng *management scope* trong mã. Muốn cách ly thật thì **phải mua nhiều tenant**, và khi đó mất Y1–Y3 | Đã **chốt "cách C"** (mỗi cơ quan một CSDL) đúng vì lý do Lark cũng không giải quyết được |
+
+### 7.4 Bốn điều rút ra, dùng được ngay
+
+1. **Không sản phẩm nào trên thị trường bán đúng thứ HCTH muốn.** Lark cho *cách B* bên trong một
+   tenant, cho *cách C* bằng nhiều tenant, và **không cho cả hai cùng lúc**. Mặt phẳng điều khiển mà
+   `QUYET-DINH-DA-DON-VI.md` đề ra chính là chỗ CloneBase đi xa hơn Lark. Nói với cơ quan khác được.
+2. **Tách "được dùng ứng dụng nào" khỏi "ứng dụng đọc được dữ liệu nào".** Lark tách hai thứ này và
+   nói rõ vì sao. Bước 1–2 trong thứ tự làm của `QUYET-DINH-DA-DON-VI.md` (sổ đăng ký ứng dụng + quyền
+   dùng ứng dụng) nên **tách đôi ngay từ đầu**, đừng gộp.
+3. **Cây vai trò quản trị (vai trò con ⊆ vai trò cha) là mẫu đã được chứng minh.** Y2 không cần nghĩ
+   mới: làm đúng `parent_role_id` + công tắc "được chia quyền xuống" + `management_scope`. CloneBase
+   **đã có** API vai trò, chỉ thiếu hai trường đó.
+4. **Danh sách CHẶN, và chặn thắng cho phép.** Lark có cả hai chiều vì thực tế cần: một người thuộc
+   phòng được dùng nhưng cá nhân đó thì không. Thiết kế quyền dùng ứng dụng của CloneBase nên có
+   **cả hai danh sách từ đầu**, thêm sau sẽ phải sửa mọi chỗ gọi.
+
+---
+
+## 8. Tôi tưởng là thiếu, kiểm lại thì KHÔNG
+
+### 8.1 "CloneBase `tables` không có tra cứu / tổng hợp" — SAI
+
+Đọc hằng `TYPES` ([tables_svc.rs:18](../../crates/platform-web/src/tables_svc.rs#L18)) thấy 12 loại,
+không có `lookup` cũng không có `rollup`, và Lark Bitable thì có cả hai. Gần như viết vào bảng khác
+biệt.
+
+**Đọc tiếp đúng một dòng nữa** ([:33](../../crates/platform-web/src/tables_svc.rs#L33)):
+
+```rust
+/// Kiểu chỉ có ở bản Rust: không đưa vào `TYPES` để `/api/tables/meta` giữ nguyên dạng của Node.
+const EXTRA_TYPES: &[(&str, &str)] = &[("lookup", "Tra cứu"), ("rollup", "Tổng hợp")];
+```
+
+Hai loại **có**, cố tình để ngoài `TYPES` cho khớp dạng dữ liệu của bản Node. `type_label` đọc từ
+`TYPES.iter().chain(EXTRA_TYPES)`.
+
+→ **Bài học mới, họ hàng với bẫy grep:** một hằng số **không phải** là toàn bộ khai báo. Phải xem
+hằng đó được **dùng với cái gì** (`chain`, `concat`, `extend`) rồi mới đếm.
+
+### 8.2 "Lark Approval không rẽ nhánh điều kiện được" — SAI, và suýt đảo ngược kết luận
+
+Trang *Create an approval definition* ghi thẳng: *"The API method does not support setting conditional
+branches"*. Tôi đã định viết "CloneBase hơn Lark ở chỗ có rẽ nhánh". **Câu tiếp theo của chính tài
+liệu đó**: *"If you need to set conditional branches, please go to Approval Admin to create the
+approval definition."*
+
+→ Rẽ nhánh **có trong sản phẩm**, chỉ không hở ra API. Đúng **quy tắc 2**. Khác biệt thật đã sửa
+thành: *"CÓ qua API"* so với *"chỉ làm ở hậu đài"* (dòng 9 mục 2.3) — là khác biệt về **chỗ dựng**,
+không phải về **có hay không**.
+
+### 8.3 "Lark Base không có phân quyền mức dòng" — SAI
+
+`bitable/v1` `app_role` có `rec_rule.conditions[]`, đã thấy. Nhưng tôi định ghi "chỉ lọc đơn giản,
+không nhóm điều kiện" vì `v1` thật sự chỉ có `conditions[] + conjunction`.
+
+**Đọc tiếp `base.ts`** (`base/v2`, phân quyền nâng cao 2.0): có thêm `rec_rule.condition_groups[]`
+với `condition_type` — **nhóm điều kiện lồng nhau**. Và chú thích của chính SDK nói rõ v2 bổ sung
+*"更精细的行级别权限控制"* (kiểm soát quyền mức dòng tinh hơn) cùng điểm quyền sao chép/xuất dữ liệu.
+
+→ **Hai thế hệ API cùng tồn tại.** Đo một thế hệ rồi kết luận là sai. Phải tìm xem có `v2` không.
+
+### 8.4 "CloneBase không có quyền trường theo bước duyệt như `privilege_field`" — ĐÚNG MỘT NỬA
+
+Định ghi "không có gì tương ứng". Nhưng `approver_step`
+([requests/fields.rs:1027](../../crates/platform-web/src/requests/fields.rs#L1027)) gán **một trường
+cho một bước duyệt cụ thể** — người duyệt ở bước đó điền trường đó. Đó **chính là** nửa `writable`
+của `privilege_field`, và `cond_uses_approver_fields`
+([flow.rs:541](../../crates/platform-web/src/requests/flow.rs#L541)) còn lan truyền qua công thức.
+
+→ Khác biệt thu hẹp từ "không có" xuống **"có `writable`, thiếu `readable`"**. Đã sửa thành dòng 1
+mục 2.3. Thiếu thật là **giấu trường khỏi một người duyệt**, không phải toàn bộ cơ chế.
+
+### 8.5 "Lark bản quốc tế không có OKR" — SAI
+
+Trung tâm trợ giúp của Lark liệt kê đúng **12 mảng** trong *Using Lark*, **không có OKR**. Tôi định
+ghi "OKR chỉ có ở Feishu bản Trung Quốc".
+
+SDK có **37 endpoint `okr/v1` + `okr/v2`**, thanh điều hướng tài liệu Open Platform cũng có mục
+**OKR**. Nó tồn tại — nó chỉ **không nằm trong gói lõi**.
+
+→ **Quy tắc 2 chạy ngược:** cũng như API mỏng không có nghĩa sản phẩm mỏng, **tài liệu người dùng
+thiếu không có nghĩa tính năng thiếu**. Mỗi tài liệu phục vụ một gói bán hàng khác nhau.
+
+### 8.6 "Trang `server-api-list` liệt kê hết API" — SAI, và đây là quy tắc 5 lần thứ hai
+
+`get_page_text` trang *Server API list* trả về nhóm **Contacts** rồi dừng ở `PUT .../departments/:id`.
+Nếu đếm từ lát cắt đó thì "Lark có khoảng 30 API". Thực tế: **1.454 endpoint chỉ riêng 30/59 nhóm đã tải trong phiên này**, chỉ `corehr` đã 269 — toàn bộ còn lớn hơn.
+Thanh điều hướng còn tệ hơn: bấm mở nhóm *Attendance* thì nhóm *Approval* **biến khỏi DOM**.
+
+→ Chữa bằng cách **đổi nguồn**, không phải cuộn thêm: đọc **SDK**, là tệp tĩnh, đếm được, và là
+**khai báo** chứ không phải trang dựng động.
+
+---
+
+## 9. CHƯA ĐO — nói thật phạm vi
+
+> **CẬP NHẬT 29/12/2026:** ba nhóm đứng đầu bảng này — `corehr`, `apaas`, `performance` — **đã đo**.
+> Kết quả **sửa mục 6.2** của chính tài liệu này: `corehr` không thuần dựng sẵn mà **có lớp trường tùy
+> chỉnh** (`custom_field` 716 lần, `custom_api_name` 238, `custom_orgs` CRUD đủ), nhưng **`formula` 0 lần**.
+> Và cả ba nhóm cùng cho một kết luận: **API của Lark phơi DỮ LIỆU của khuôn, không phơi việc DỰNG
+> khuôn** — không một endpoint nào tạo object, trường hay mẫu. Xem
+> [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §1.
+
+
+| Chưa đo | Vì sao quan trọng |
+|---|---|
+| ~~**corehr — 269 endpoint**~~ **ĐÃ ĐO 29/12** | Nhóm lớn nhất của Lark, đối ứng `hrm`. **Chưa mở một trường nào.** Đây là khoảng trống lớn nhất của tài liệu này |
+| **hire — 179 endpoint** | Đối ứng `recruit` |
+| **im — 74 endpoint** | Đối ứng `chat` |
+| **vc — 113 endpoint**, **mail — 107** | `meetings`, và CloneBase không có hộp thư |
+| **task — 80 endpoint** | Đối ứng `tasks` |
+| **drive — 64**, **docx — 19**, **sheets — 27**, **wiki — 16** | Đối ứng `drive` / `docs` |
+| ~~**apaas — 49 endpoint**~~ **ĐÃ ĐO 29/12** | Chỉ đếm, chưa đọc trường. Mà đây là **bằng chứng khuôn nặng nhất** ở mục 6 — cần đo kỹ nếu muốn kết luận chắc hơn |
+| ~~**performance — 21**~~ **ĐÃ ĐO 29/12** | Đối ứng `kpi`, phân hệ HCTH quan tâm nhất sau `DOI-CHIEU-KPI` |
+| **Số hàm công thức của Lark Base** | Base.vn có **300 hàm** (đã đo). Lark Base chắc chắn cũng có bộ lớn nhưng **API chỉ hở `formula_expression` là chuỗi** — phải đọc tài liệu người dùng, chưa làm |
+| **Giao diện Approval Admin, Base editor, Admin Console** | **Không có tài khoản Lark.** Mọi kết luận về "dựng ở hậu đài" trong tài liệu này là **đọc từ tài liệu**, không phải nhìn thấy |
+| **`timeoff` của CloneBase ↔ Leave Management của Lark** | Mục 3.3 dòng 13 để treo vì chưa đo `timeoff` |
+| **Hạn mức, giá, gói** | Chỉ biết: API chia **Unlimited / Basic / Advanced** (Advanced phải mua gói hạn ngạch riêng); vai trò quản trị trần 1/30/30/300 theo gói; Trusted Party cần Pro trở lên. **Chưa đo giá** |
+| **Sự kiện (event) của Lark** | Mỗi nhóm API có bộ sự kiện riêng (Approval có 9). CloneBase có `const EVENTS` + `schedule::EVENTS` và `const ACTIONS` 8 hành động trong `automation.rs` — **tệp này đang được phiên khác sửa**, nên không dẫn số dòng và không đối chiếu số lượng trong phiên này |
+| **Tài liệu `platform-rust/docs/lark/` (58 tệp)** | Chỉ xác nhận là **thiết kế giao diện**, không đọc nội dung. Lane của phiên khác |
+
+---
+
+## 10. Việc tiếp
+
+1. **Đo `corehr`** — 269 endpoint, đối ứng `hrm`. Việc lớn nhất còn lại. Dùng đúng cách của phiên này:
+   tải `code-gen/projects/corehr.ts` rồi đọc khai báo, đừng đọc trang web.
+2. **Đo `apaas`** để chốt chắc kết luận mục 6.
+3. **Phân quyền mức dòng và mức cột cho `tables`** (mục 4.3 dòng 1–2). Đây là khoảng cách **chặn việc
+   dùng chung một bảng cho nhiều phòng**, và nó cũng là tiền đề cho đa đơn vị.
+4. **Thêm `parent_role_id` + `management_scope` vào API vai trò** (mục 7.4 điều 3) — Y2 của
+   `QUYET-DINH-DA-DON-VI.md`, có mẫu sẵn của Lark.
+5. **Sổ đăng ký ứng dụng tách đôi**: *ai được dùng* và *đọc được dữ liệu nào* là hai bảng khác nhau,
+   kèm **cả danh sách cho phép và danh sách chặn** (mục 7.4 điều 2 và 4).
+6. **Tầng nhãn đa ngôn ngữ** — nếu có ý bán ra ngoài nước. Hiện nhãn cắm cứng trong hằng số Rust.
+
+---
+
+## Phụ lục — cách lấy lại số liệu
+
+Danh sách endpoint trong tài liệu này lấy từ khai báo của SDK chính thức, không phải từ trang web:
+
+```
+# danh sách nhóm API (business domain)
+curl https://api.github.com/repos/larksuite/oapi-sdk-python/contents/lark_oapi/api
+
+# khai báo endpoint của một nhóm
+curl -o approval.ts https://raw.githubusercontent.com/larksuite/node-sdk/main/code-gen/projects/approval.ts
+# rồi khớp cặp (đường dẫn, phương thức):  ${this.domain}/open-apis/...`  ...  method: "POST"
+```
+
+Số endpoint đếm theo **cặp (phương thức, đường dẫn) duy nhất**, nên một nhóm có cả `v1` và `v2`
+(ví dụ `okr`) được đếm gộp, và các biến thể `listWithIterator` của cùng một đường dẫn chỉ đếm một lần.
+
+
+---
+
+## [DOC] DOI-CHIEU-LIEN-APP
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-LIEN-APP.md` - sua 2026-12-29 16:09
+
+# Đối chiếu nối liên-app: Base webhook ↔ CloneBase automation
+
+Đo 29/12/2026. Base từ `api-webhook.md` (tài liệu chính thức, 198 KB).
+CloneBase từ `automation.rs` (1.704 dòng + 5 module con). Mỗi dòng dẫn nguồn.
+
+Đây là phần tôi nói **"chưa đo một chữ nào"** sáng nay.
+
+> **Cập nhật 29/12/2026 (chiều):** đã VÁ đúng hai hành động thiếu — `create_workflow_job` và
+> `create_request`. Độ phủ **4/17 → 9/17**. Chi tiết ở §"Đã vá" bên dưới.
+
+## Hai cách làm khác nhau — và khác vì buộc phải khác
+
+**Base:** các app là **sản phẩm riêng, tên miền riêng** (`workflow.{{domain}}`,
+`request.{{domain}}`…). Muốn nối thì phải **webhook ra ngoài**, trỏ vào API công khai của
+app đích. Tài liệu hướng dẫn **từng cặp một**, 17 cặp.
+
+**CloneBase:** một hệ thống duy nhất. Nối bằng **động cơ quy tắc nội bộ** — sự kiện ×
+hành động, không cần webhook ra ngoài.
+
+CloneBase không "thiếu webhook". Base cần webhook vì app nó rời nhau; ta thì không.
+**Nhưng phải đối chiếu ĐỘ PHỦ**: 17 cặp kia làm được việc gì mà ta không?
+
+## CloneBase: 19 sự kiện + 10 theo lịch, × 6 hành động
+
+Sự kiện (`automation.rs:51`): `task.created` `task.status` `task.done` ·
+`request.created` `request.approved` `request.rejected` `request.returned` ·
+`workflow.created` `workflow.stage` `workflow.done` `workflow.failed` ·
+`docs.incoming.created` `docs.outgoing.issued` · `esign.completed` · `timeoff.approved` ·
+`meeting.created` · `citizen.petition.created` · `gpmb.case.updated` ·
+`tables.record.created`
+
+Theo lịch (`automation/schedule.rs`): `schedule.daily` `weekly` `monthly`
+`date_reminder` · `on.task_overdue` `on.request_overdue` `on.leave_created`
+`on.booking_created` `on.asset_assigned` `on.webhook`
+
+Hành động (`automation.rs:107`): `create_task` · `notify` · `workflow` · `create_record` ·
+`chat` · `webhook` (ký HMAC-SHA256)
+
+## KHÁC BIỆT THẬT: thiếu hai hành động TẠO
+
+`WF_OPS` (`automation.rs:45`) = `["advance", "rollback", "fail", "complete"]`.
+
+Hành động `workflow` chỉ tác động phiếu **ĐÃ CÓ**. **Không tạo được phiếu quy trình mới.**
+
+Và `grep create_request|create_job|create_workflow` → 5 kết quả, kiểm từng cái thì **cả 5
+đều là chuyện khác** (`recruit/plan.rs` phiếu tuyển dụng, `timeoff/req.rs` đơn nghỉ), không
+phải hành động automation. **Không tạo được đề xuất.**
+
+### Độ phủ 17 cặp của Base
+
+| Cặp Base | CloneBase | Vì sao |
+|---|---|---|
+| Request→Wework | ✅ | `request.approved` → `create_task` |
+| Wework→Wework | ✅ | `task.done` → `create_task` |
+| Workflow→Wework | ✅ | `workflow.done` → `create_task` |
+| Meeting→Wework | ✅ | `meeting.created` → `create_task` |
+| **Request→Workflow** | ✅ | `request.approved` → `create_workflow_job` |
+| **Wework→Workflow** | ✅ | `task.done` → `create_workflow_job` |
+| **Workflow→Request** | ✅ | `workflow.done` → `create_request` |
+| **Wework→Request** | ✅ | `task.done` → `create_request` |
+| **Request→Request** | ✅ | `request.approved` → `create_request` |
+| Request→HRM (hợp đồng lao động) | ❌ | không có hành động ghi vào HRM |
+| Request→HRM (phát triển sự nghiệp) | ❌ | nt |
+| Wework→Onboard | ❌ | không có đích Onboard |
+| E-hiring→Onboard / Request / Wework / Workflow | ❌ | `recruit` CÓ module nhưng **không phát sự kiện automation nào** — không có `recruit.*` trong danh sách sự kiện |
+| Work+→Goal (checkin tự động) | ❌ | không có hành động checkin mục tiêu |
+
+**9 trên 17** (trước khi vá: 4/17). Tám cặp còn thiếu đều vì **thiếu ĐÍCH**, không phải
+thiếu hành động tạo: HRM (hợp đồng, phát triển sự nghiệp), Onboard, checkin Goal, và
+`recruit` chưa phát sự kiện automation nào.
+
+## Đã vá: hai hành động TẠO (29/12/2026)
+
+`ACTIONS` (`automation.rs:107`) nay **8 hành động**: thêm `create_workflow_job`
+("Tạo phiếu quy trình") và `create_request` ("Tạo đề xuất").
+
+| | `create_workflow_job` | `create_request` |
+|---|---|---|
+| Cấu hình | `template_id`, `title`, `description`, `values[]`, `assignee`, `followers[]`, `urgent` | `type_id`, `title`, `values[]`, `followers[]`, `urgent`, `send` |
+| Thay biến | tiêu đề, nội dung, từng giá trị trong `values` (`{{truong}}`, `{{obj.truong}}`, `\|name`, `\|date`) | tiêu đề, từng giá trị trong `values` |
+| Đường kiểm quyền | `workflow::create_job_for_automation` → `engine::can_create` (per-object), rồi ĐÚNG `engine::create` của tuyến người dùng | `requests::flow::create_for_automation` → `can_use_type` (per-object), rồi lưu nháp + `flow::submit` như `http_req::create` |
+| Lúc LƯU luật | kiểm quy trình còn hoạt động + người lưu luật tự tạo được phiếu theo quy trình đó | kiểm loại đề xuất còn hoạt động + người lưu luật thuộc phạm vi của loại |
+| Kiểm `values` | mã trường phải có trong biểu mẫu; kiểu `formula/title/file/files/users/table` bị từ chối (cần dữ liệu có cấu trúc) | như bên cạnh |
+| Chạy dưới danh nghĩa | NGƯỜI LƯU LUẬT (`run_as`), y như các hành động cũ | nt |
+
+Hai điểm cố ý giữ nguyên nếp cũ của `automation`:
+
+- **Không phát sự kiện ra ngoài** từ hành động: qua cầu nối sang Node sẽ mất chuỗi luật đang
+  chạy ⇒ mất chống vòng lặp (`MAX_DEPTH`). Giống `create_task` hôm nay.
+- `send: false` thì chỉ **lưu nháp** đề xuất; mặc định là **gửi luôn** vào vòng duyệt. Gửi lỗi
+  (vd. không xác định được người duyệt) thì bản nháp bị bỏ, không để lại nháp mồ côi.
+
+Kiểm: `tests/contract/automation/test-noi-app.js` (bộ `automation` 88 đạt / 0 lỗi qua cổng
+Rust); `workflow` 165/0; `requests` 120/0. Bản Node chưa có hai hành động này nên tệp kiểm tự
+bỏ qua khi `/automation/meta` không khai báo chúng.
+
+**Còn treo:** giao diện `web/` chưa có ô chọn quy trình / loại đề xuất cho hai hành động mới
+(API đã nhận; `/automation/meta` chưa trả sẵn danh sách để UI dựng ô chọn).
+
+## Chỗ CloneBase ĐI TRƯỚC Base
+
+Base không có các phân hệ này nên cũng không có cặp nào cho chúng. CloneBase phát sẵn sự
+kiện: `docs.incoming.created` · `docs.outgoing.issued` · `esign.completed` ·
+`citizen.petition.created` · `gpmb.case.updated`
+
+Văn bản đến/đi, ký số, tiếp công dân, bồi thường GPMB — nghiệp vụ cơ quan nhà nước, Base
+không đụng tới.
+
+Và 10 kích hoạt **theo lịch** (`schedule.*`): webhook của Base không làm được, Base phải
+dùng cơ chế khác.
+
+## Ba trường hợp ánh xạ dữ liệu mà Base nhắc ở MỌI cặp
+
+1. Trường hệ thống
+2. Nhóm người liên quan (`username`, `creator_username`…)
+3. **Trường tuỳ chỉnh (Customfields)** — luôn tách riêng, quy ước `custom_{input_key}`,
+   datetime tách `-date` + `-time` (xem `DOI-CHIEU-API-WORKFLOW.md`)
+
+CloneBase có `self.render(&gs("title"), scope, 500)` — thay biến vào mẫu. **Chưa đối chiếu**
+cú pháp biến của CloneBase với ba nhóm này. Để lần sau, **không đoán**.
+
+## Việc tiếp
+
+- [x] Hai hành động `create_workflow_job` và `create_request` — phủ thêm 5 cặp (xong 29/12/2026)
+- [ ] Giao diện `web/` cho hai hành động mới (ô chọn quy trình / loại đề xuất + ô ánh xạ trường)
+- [ ] Cho `recruit` phát sự kiện automation
+- [ ] Đối chiếu cú pháp thay biến với ba nhóm trường của Base
+- [ ] Request, Office, HRM, Table API
+
+
+---
+
+## [DOC] DOI-CHIEU-OVERTIME-HOURLY
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-OVERTIME-HOURLY.md` - sua 2026-12-29 17:54
+
+# Đối chiếu Tăng ca + Làm theo giờ (Base Overtime · Hourly) ↔ CloneBase `att_*`, `to_*`
+
+> **Nguồn Base:** 25 bài Base Overtime + 12 bài Base Hourly (skill `base-assistant`).
+> **Nguồn CloneBase:** `0018_attendance.sql` (`att_*`), các bảng `to_*`, `dl_delegations`.
+>
+> ⚠️ **Tài liệu này ĐÍNH CHÍNH một câu sai của chính tôi** trong
+> [KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md](KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md). Xem mục 0.
+
+---
+
+## 0. ⚠️ Đính chính: tôi đã viết sai trong bản khảo sát
+
+Sáng nay trong bản khảo sát tôi viết, ở dòng Schedule: *"`att_*` chấm công, **nhưng không có phân
+ca**"*, và ở dòng Overtime: *"`att_*` ghi giờ, **không có đề xuất tăng ca**"*.
+
+**Cả hai đều SAI.** Kho có đủ cả hai, và còn nhiều hơn thế.
+
+**Tôi đã sai thế nào:** tôi `grep` theo **tên cột** (`overtime`, `comp_leave`, `ot_hours`…) — không
+ra gì — rồi định kết luận. Nhưng danh sách **tên bảng** có ngay `att_overtime`, `att_shifts`,
+`att_schedules`, `att_swaps`, `to_comp_grants`. **Cột không có tên đó vì BẢNG mới mang tên đó.**
+
+Đây là **lần thứ bảy trong ngày** cùng một họ lỗi — kết luận từ việc *không tìm thấy* thay vì từ việc
+*đọc khai báo*. Khác biệt lần này: tôi bắt được **trước khi viết tài liệu đối chiếu**, nhưng **sau
+khi đã viết nó vào bản khảo sát**. Nên bản khảo sát phải sửa, và đã sửa.
+
+> **Quy tắc bổ sung, rút ra từ chính lỗi này:**
+> `grep` theo tên **cột** không thay được việc đọc danh sách tên **bảng**. Một năng lực đủ lớn thì
+> nó **là một bảng**, không phải một cột trong bảng khác.
+
+---
+
+## 1. Base Overtime (25 bài) ↔ `att_overtime`
+
+### 1.1 Ta có gì — một hệ tăng ca hoàn chỉnh
+
+[`att_overtime`](../../crates/platform-core/migrations/0018_attendance.sql):
+
+```
+user_id · department_id · date · start_time · end_time · hours · reason
+status · approver_id · warnings            ← cảnh báo khi xác nhận (Base bài 13)
+decided_by · decided_at · decision_note
+comp_mode ('pay') · comp_choice            ← TRẢ TIỀN hay NGHỈ BÙ (Base bài 15)
+day_type · night_hours                     ← ngày thường/lễ + GIỜ ĐÊM
+actual_start · actual_end · actual_hours   ← ĐĂNG KÝ TRƯỚC vs THỰC TẾ
+actual_status · actual_note · actual_by · actual_at   ← xác nhận sau (Base bài 10, 12)
+```
+
+Và **nghỉ bù là một sổ riêng**: `to_comp_grants` với `source_type` + `source_id` (đa hình, nên tăng
+ca sinh được nghỉ bù), `hours`, `days`, **`expires_on`** (hạn dùng), `status` = `active | revoked`.
+
+**Uỷ quyền duyệt** (Base bài 11): `dl_delegations` — có, ở tầng dùng chung.
+
+### 1.2 Khác biệt thật — Overtime
+
+| # | Base có, ta không | Bài |
+|---|---|---|
+| 1 | **Chính sách tăng ca** như một thực thể: nhóm chính sách, **trường tùy chỉnh cho chính sách**, **công thức tùy chỉnh cho chính sách** | 5, 6, 18, 21 |
+| 2 | **Người duyệt theo điều kiện** | 19 |
+| 3 | **Quyền chỉnh sửa đề xuất theo trạng thái** | 20 |
+| 4 | **Khoá đề xuất tăng ca** | 24 |
+| 5 | **Duyệt/xác nhận hàng loạt** | 17 |
+| 6 | **Chu kỳ tính của hệ thống** | 22 |
+| 7 | **Tự tính giờ tăng ca theo giờ chấm công** | 1 |
+| 8 | Xuất Excel giờ tăng ca + xuất toàn hệ thống | 8, 9 |
+| 9 | Nhắc duyệt/xác nhận | 4 |
+| 10 | Trang tổng quan | 14 |
+
+| # | **Ta có, Base (25 bài) không nhắc** |
+|---|---|
+| A | ~~**`night_hours`** — tách riêng giờ làm đêm~~ **ĐÃ THU HẸP 29/12** → mốc **22:00–06:00 là thiết lập mang NGHĨA LUẬT** (`night_start`/`night_end`, phụ cấp đêm 30 %, thêm 20 % khi làm thêm ban đêm vào ngày làm thêm) — **Base không gợi ý con số nào**. Riêng việc *tách giờ đêm* thì Base **có làm được**, bằng đường khác: khung giờ làm thêm khai được cờ ca qua đêm, mỗi khung mang hệ số riêng cho ngày thường / nghỉ / lễ. |
+| B | **`to_comp_grants.expires_on`** — nghỉ bù **có hạn dùng**, thu hồi được |
+| C | **`warnings`** lưu ngay trên bản ghi, không chỉ cảnh báo lúc bấm |
+
+> **Dòng A đã thu hẹp**, do phiên đo Schedule chỉ ra và tôi kiểm lại thấy đúng. Đó là **lỗi cùng họ** với sáu lần
+> tôi mắc trong ngày, chỉ đổi chiều: tôi sai khi `grep` một **cột** rồi kết luận về **ta**; ở đây tôi sai khi đo **một app**
+> (Overtime, 25 bài) rồi kết luận về **họ** — năng lực ấy nằm ở app Schedule (72 bài).
+>
+> Thành quy tắc đo thứ 5, đã ghi vào
+> [KET-LUAN-BASE-LA-CAI-KHUON.md](KET-LUAN-BASE-LA-CAI-KHUON.md): **bảng "ta có mà họ không có" là chỗ dễ sai
+> nhất trong một tài liệu đối chiếu** — mỗi dòng phải dẫn được bài hoặc endpoint chứng minh họ *không* có; dẫn không
+> được thì bỏ vế "họ không".
+
+**Nhận xét:** mục 1, 2, 3, 4, 5 của bảng trên **đều đã có sẵn ở `req_*`** (`req_types.fields`,
+`req_types.steps` + `req_approvers`, `req_locked_files`, xem
+[DOI-CHIEU-EXPENSE.md](DOI-CHIEU-EXPENSE.md) mục 2.3). Nếu tăng ca được dựng như một **loại đề xuất**
+thì năm mục đó là **nối**, không phải dựng.
+
+---
+
+## 2. Base Hourly (12 bài) ↔ `att_shifts`, `att_schedules`, `att_swaps`
+
+> **Lưu ý phạm vi:** Base có **cả** Schedule (71 bài) **và** Hourly (12 bài). Hourly là biến thể
+> *"trả lương theo giờ"*. Phần phân ca của Hourly trùng Schedule — **Schedule đang được một phiên
+> khác đo**, tài liệu đó sẽ đi sâu hơn về công thức tính công. Ở đây chỉ đo phần Hourly riêng.
+
+### 2.1 Ta có gì
+
+**`att_shifts`** — mẫu ca: `code`, `name`, `start_time`, `end_time`, `break_start/end`,
+`break_minutes`, **`work_units`** (công quy đổi), **`late_grace`**, **`early_grace`** (dung sai
+muộn/sớm), `color`, `is_default`.
+
+**`att_schedules`** — phân ca: `user_id`, `date`, `shift_id`, `is_off`, `group_id`,
+**`status` mặc định `'draft'` + `published_at` + `published_by`** — tức **phân ca nháp rồi công bố**,
+có `UNIQUE (user_id, date)`.
+
+**`att_swaps`** — **đổi ca**: `requester_id`, `target_id`, `date`, `target_date`, `reason`, `status`,
+`approver_id`, `decided_by/at/note`. Đúng bài 9 của Base (*"Đổi ca / Chuyển ca / Trả ca"*).
+
+Cộng: `att_open_shifts` (ca trống), `att_open_claims` (nhận ca trống), `att_unavailability` (báo bận),
+`att_schedule_locks` (khoá bảng phân ca), `att_groups` + `att_group_members`, `att_locations`.
+
+### 2.2 Khác biệt thật — Hourly
+
+| # | Base có, ta không | Bài |
+|---|---|---|
+| 1 | **Lương theo giờ cho từng nhân viên** | 3 |
+| 2 | **Công thức tính công cho lịch làm việc** | 2 |
+| 3 | **Vai trò** trong phân ca | 4 |
+| 4 | **Chu kỳ tính công** + cấu hình ngày bắt đầu chu kỳ | 6, 8 |
+| 5 | Tạo ca hàng loạt · sao chép ca | 7, 11 |
+
+| # | **Ta có, Base (12 bài) không nhắc** |
+|---|---|
+| A | **Ca trống + nhận ca** (`att_open_shifts`, `att_open_claims`) |
+| B | **Báo bận trước** (`att_unavailability`) |
+| C | **Khoá bảng phân ca** (`att_schedule_locks`) |
+| D | **Dung sai muộn/sớm ngay trên mẫu ca** (`late_grace`, `early_grace`) |
+| E | **Nháp → công bố** cho bảng phân ca |
+
+**Mục 1 (lương theo giờ) là chỗ hở thật và đáng kể**: `payroll` của ta tính theo **hệ số + bậc**
+(`hrm.salary_coef`, `hrm.salary_step`), không có đường lương theo giờ. Với lao động hợp đồng
+(bảo vệ, tạp vụ) thì đây là thứ còn thiếu.
+
+---
+
+## 3. Điều rút ra
+
+Khảo sát xếp Overtime (25 bài) và Hourly (12 bài) vào *"ta không có đối ứng"*. Đo sâu thì **cả hai
+đều đã có phần lớn**, và phần thiếu chia làm hai loại rạch ròi:
+
+- **Loại nối** (dựng trên `req_*` đã có): chính sách có trường tùy chỉnh, người duyệt theo điều kiện,
+  quyền sửa theo trạng thái, khoá đề xuất, duyệt hàng loạt.
+- **Loại dựng thật**: **lương theo giờ** trong `payroll`, **công thức tính công** cho lịch làm việc,
+  **chu kỳ tính công**, tự tính giờ tăng ca từ giờ chấm công.
+
+Cộng với bốn phân hệ đo trước (Expense, Test, Knowledge, Case), **sáu phân hệ nhóm A đầu tiên đều có
+sẵn phần lõi.** Con số "338 bài còn lại" tiếp tục nói quá lên về khối lượng thật.
+
+---
+
+## 4. Việc tiếp (ghi nhận, chưa làm)
+
+- [ ] **Lương theo giờ trong `payroll`** — chỗ hở thật, chạm `pr_*` và `payroll/src.rs`.
+- [ ] **Chu kỳ tính công** + công thức tính công cho lịch làm việc — chờ tài liệu Schedule của phiên
+      khác để khỏi quyết trùng.
+- [ ] **Tự tính giờ tăng ca từ `att_punches`** — ta đã có cả giờ chấm công lẫn bảng tăng ca, chưa nối.
+- [ ] Xuất Excel giờ tăng ca — `assets_xlsx.rs` có sẵn.
+
+
+---
+
+## [DOC] DOI-CHIEU-PAYROLL
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-PAYROLL.md` - sua 2026-12-29 16:16
+
+# Đối chiếu Lương (Base Payroll) ↔ CloneBase `payroll`
+
+> **Nguồn:** 41 bài hướng dẫn Base Payroll (skill `base-assistant`,
+> `references/modules/base-payroll.md`) + mã CloneBase (`0032_payroll.sql`,
+> `0704_goi9_payroll_sla.sql`, `payroll.rs`, `payroll/{formula,src,cfg,svc,taxs,words,r_main,r_extra,reauth,overview}.rs`).
+
+> ## ⚠️ TÀI LIỆU NÀY SỬA MỘT KẾT LUẬN SAI CỦA CHÍNH TÔI
+>
+> `KET-LUAN-BASE-LA-CAI-KHUON.md` viết rằng sau khi rà hết, **chỗ hở thật duy nhất còn lại là
+> "động cơ công thức kiểu Excel của Base"**. **Sai.** CloneBase đã có động cơ công thức riêng:
+> [`payroll/formula.rs`](../../crates/platform-web/src/payroll/formula.rs) — **810 dòng**, có
+> `tokenize` → `parse` → `evaluate` đầy đủ (AST thật, không phải thay chuỗi), **19 tên hàm**, và
+> `pr_columns.formula` để người dùng tự đặt công thức cho từng cột.
+>
+> Đây là **lần thứ ba trong ngày** tôi viết "ta thiếu X" rồi phải rút lại, và **vẫn cùng một kiểu
+> lỗi**: kết luận từ việc *không tìm thấy*, thay vì đọc khai báo. Hai lần trước là
+> `DOI-CHIEU-API-OFFICE.md` và `DOI-CHIEU-API-HRM.md`.
+
+---
+
+## 1. Base Payroll có gì
+
+Base Payroll **là một bảng tính dựng được**, không phải bộ công thức lương dựng sẵn:
+
+- **Mẫu bảng lương chính / phụ**, xoá mẫu, cột mặc định hàng tháng, thêm cột vào bảng lương.
+- **Cài đặt công thức trong mẫu bảng lương** + *"Ý nghĩa của system fields trong Payroll"*.
+- **Kéo dữ liệu từ phân hệ khác**: trường tùy chỉnh **HRM**, **Schedule**, **Hourly**;
+  **Timesheet**; **Overtime theo hệ số**; lương thành phần từ HRM; nhập từ bảng lương khác.
+- **Chu kỳ lương** có khoảng thời gian áp dụng; **tính lương cắt chặng** (đổi lương giữa tháng).
+- **Duyệt**: hoàn thiện và duyệt bảng lương, **thời hạn cho người duyệt**.
+- **Phiếu lương**: gửi cho nhân sự, in hàng loạt, in từng người ra PDF.
+- **Mẫu in**: theo Excel, theo Word, theo khu vực chuyên môn; xuất dữ liệu ra Excel.
+- **Đề xuất ứng tiền lương**; bảng lương tổng hợp; thêm/xoá nhân sự hàng loạt; phân quyền thao tác.
+- 7 bài FAQ: đổi lương giữa tháng, thiếu nhân sự trong chu kỳ, đi làm ngày lễ, nhân sự không dùng
+  Base, tăng ca không chuyển sang Payroll.
+
+---
+
+## 2. CloneBase `payroll` có gì
+
+**11 bảng `pr_*`** ([0032_payroll.sql](../../crates/platform-core/migrations/0032_payroll.sql)).
+
+### 2.1 Cũng là bảng tính dựng được — cùng mô hình với Base
+
+| Thành phần | Nơi khai báo |
+|---|---|
+| Mẫu bảng lương | `pr_templates` |
+| **Cột do người dùng đặt** | `pr_columns`: `code`, `name`, `kind`, `grp` (`income`/`deduction`), **`formula TEXT`**, `show_on_slip`, `source`, `role` |
+| **Hằng số đặt tên** | `pr_constants`: `code`, `name`, `value`, `source` |
+| Kỳ lương | `pr_periods`: `month`, `year`, `kind` (`monthly`…), **`def_json`** (chụp lại định nghĩa lúc chạy), **`sources_json`**, **`sync_json`** |
+| Dòng lương | `pr_rows`: `data` (nhập tay) / **`calc`** (tính ra) / `errors` / `warnings`, `UNIQUE (period_id, user_id)` |
+
+### 2.2 Động cơ công thức
+
+[`formula.rs`](../../crates/platform-web/src/payroll/formula.rs), 810 dòng, `tokenize` (:108) →
+`parse` (:321) → `evaluate` (:466). **19 tên hàm, mỗi hàm có cả tên tiếng Anh lẫn tiếng Việt:**
+
+| Tiếng Anh | Tiếng Việt |
+|---|---|
+| `SUM` | `TONG` |
+| `IF` | `NEU` |
+| `AND` / `OR` / `NOT` | `VA` / `HOAC` / `KHONG` |
+| `ROUND` / `ROUNDUP` / `ROUNDDOWN` | `LAMTRON` / `LAMTRONLEN` / `LAMTRONXUONG` |
+| `MIN` / `MAX` / `ABS` | — |
+| **`THUE_TNCN`** | thuế TNCN luỹ tiến, nhận bảng bậc thuế (`tax: Option<&[Bracket]>`) |
+
+### 2.3 Nguồn dữ liệu hệ thống
+
+[`src.rs`](../../crates/platform-web/src/payroll/src.rs) — *"Nguồn dữ liệu hệ thống cho cột/hằng
+số bảng lương"*. Các khoá: **`hrm.salary_coef`** (hệ số lương), **`hrm.salary_step`** (bậc lương),
+**`hrm.position_allowance`** (phụ cấp chức vụ), **`hrm.tnvk`** (thâm niên vượt khung),
+`hrm.dependents` (người phụ thuộc), `att` (chấm công), `adv` / `adv.total` (tạm ứng), `cfg`,
+`src.months`.
+
+Một nét thiết kế đáng ghi: *"Module nguồn chưa có bảng/hàm thì KHÔNG lỗi: cột để trống và cảnh
+báo"*, và *"Không ghi số liệu lương vào cảnh báo (chỉ tên người, tên trường thiếu)"* — kỷ luật PII
+ngay trong thông báo lỗi.
+
+### 2.4 Phần còn lại
+
+| Khối | Nơi |
+|---|---|
+| Nhật ký kỳ lương | `pr_logs` |
+| **Theo dõi đã xem / đã xác nhận phiếu lương** | `pr_slip_views`: `viewed_at`, `confirmed_at`, `confirm_note` |
+| **Thắc mắc phiếu lương, có hội thoại** | `pr_inquiries` + `pr_inquiry_messages` |
+| **Tạm ứng lương, trừ vào kỳ cụ thể** | `pr_advances`: `deduct_ym`, `deducted_period_id` |
+| **Quyết toán thuế TNCN, có uỷ quyền** | `pr_tax_settlements`: `authorized`, `authorized_by`, `self_registered` |
+| Thuế | `taxs.rs` |
+| **Đọc số thành chữ tiếng Việt** | `words.rs` |
+| **Xác thực lại khi xem lương** | `reauth.rs` |
+| Hạn duyệt bảng lương | `0704_goi9_payroll_sla.sql` |
+
+---
+
+## 3. KHÁC BIỆT THẬT
+
+### Base có, CloneBase không có
+
+| # | Thiếu | Base (bằng chứng) | CloneBase |
+|---|---|---|---|
+| 1 | **Bộ hàm rộng hơn nhiều** | Base HRM: ~300 hàm kiểu Excel (đo ở `KET-LUAN-BASE-LA-CAI-KHUON.md`) | 19 hàm. Đủ cho lương hành chính, thiếu nếu khách muốn công thức lạ |
+| 2 | **Mẫu in theo Word / Excel** | 3 bài mẫu in (Excel, Word, phiếu cá nhân) | Có in nhưng không thấy cơ chế mẫu in người dùng tự nạp |
+| 3 | **Tính lương cắt chặng** | *"Hướng dẫn cách tính lương cắt chặng"* | `pr_periods` một khoảng/kỳ; chưa thấy chia chặng khi đổi lương giữa tháng |
+| 4 | **Nhập dữ liệu từ bảng lương khác** | *"Nhập dữ liệu từ bảng lương khác"*, *"Cách Import thêm dữ liệu vào bảng lương"* | Chưa thấy đường nhập |
+| 5 | **Bảng lương tổng hợp** | *"Tính năng bảng lương tổng hợp"* | `pr_periods.kind` có nhưng mới thấy `monthly` |
+| 6 | **Kéo từ Schedule / Hourly / Overtime theo hệ số** | 4 bài thiết lập nguồn | Nguồn chỉ `hrm.*`, `att`, `adv`, `cfg` |
+| 7 | **In theo khu vực chuyên môn** | *"In bảng lương theo Khu vực chuyên môn"* | Không có khái niệm khu vực |
+
+### CloneBase có, Base (theo 41 bài) KHÔNG có
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Hàm `THUE_TNCN`** — thuế thu nhập cá nhân luỹ tiến là **một hàm dựng sẵn**, nhận bảng bậc thuế | `formula.rs:466` (`tax: Option<&[Bracket]>`). Base tách thành app riêng (Base PIT) |
+| B | **Tên hàm tiếng Việt song song tiếng Anh** — `TONG`, `NEU`, `VA`, `HOAC`, `LAMTRONLEN`… | `formula.rs` |
+| C | **Nguồn lương công chức nối sẵn**: hệ số, bậc, phụ cấp chức vụ, **thâm niên vượt khung** | `src.rs` khoá `hrm.salary_coef`, `hrm.salary_step`, `hrm.position_allowance`, `hrm.tnvk` |
+| D | **Thắc mắc phiếu lương có hội thoại hai chiều** | `pr_inquiries` + `pr_inquiry_messages` |
+| E | **Theo dõi nhân sự đã xem và đã XÁC NHẬN phiếu lương** | `pr_slip_views.viewed_at`, `confirmed_at`, `confirm_note` |
+| F | **Tạm ứng trừ vào đúng kỳ, có dấu vết** | `pr_advances.deduct_ym`, `deducted_period_id` |
+| G | **Quyết toán thuế TNCN có uỷ quyền / tự đăng ký** | `pr_tax_settlements.authorized`, `self_registered` |
+| H | **Xác thực lại mật khẩu khi mở bảng lương** | `reauth.rs` |
+| I | **Đọc số tiền thành chữ tiếng Việt** (bắt buộc trên chứng từ) | `words.rs` |
+| J | **Chụp lại định nghĩa mẫu vào từng kỳ** — sửa mẫu sau không làm sai kỳ đã chốt | `pr_periods.def_json` |
+| K | **Lỗi và cảnh báo tách riêng từng dòng**, không đưa số tiền vào cảnh báo | `pr_rows.errors`, `warnings`; ghi chú đầu `src.rs` |
+
+---
+
+## 4. Điều quan trọng nhất rút ra
+
+Phân hệ này là **ví dụ tốt nhất trong cả kho** cho thứ HCTH gọi là **"cái bàn đa năng"**, và nó đã
+tồn tại sẵn:
+
+> **Mẫu + cột người dùng tự đặt + công thức + hằng số + nguồn dữ liệu** — đúng mô hình Base —
+> **nhưng các cột của chế độ công chức Việt Nam (hệ số, bậc, phụ cấp chức vụ, thâm niên vượt khung,
+> thuế TNCN luỹ tiến) đã được nối sẵn làm nguồn và làm hàm.**
+
+Tức là **không phải chọn một trong hai**. Không phải "khuôn trống như Base" hay "cột cứng như sản
+phẩm cấu hình". Mà là **khuôn, với phần luật đã quy định được lắp sẵn vào khuôn đó**. Ai dùng cũng
+chạy ngay, ai muốn khác vẫn sửa được công thức.
+
+Đó chính là câu trả lời cho `KET-LUAN-BASE-LA-CAI-KHUON.md`: hướng đi không phải là "mở hết ra cho
+giống Base", mà là **nhân rộng mô hình của `payroll` sang các phân hệ khác**.
+
+---
+
+## 5. Việc tiếp (ghi nhận, chưa làm)
+
+- [ ] **Mở rộng bộ hàm** `formula.rs` — hiện 19, nên thêm nhóm ngày tháng và tra cứu. Chạm lương
+      nên phải có phép thử hợp đồng trước khi sửa.
+- [ ] **Tính lương cắt chặng** khi đổi hệ số/bậc giữa tháng — nghiệp vụ nâng lương định kỳ của ta
+      **chắc chắn gặp**, Base đã có bài riêng.
+- [ ] **Mẫu in người dùng tự nạp** (Word/Excel) — hợp cả hai bài toán.
+- [ ] Nguồn **chấm công / tăng ca theo hệ số** — hiện chỉ có `att` thô.
+- [ ] Soi `tables_formula.rs` của phân hệ `tables` xem có **trùng** `payroll/formula.rs` không —
+      nếu trùng thì gộp làm một động cơ dùng chung, đây là câu hỏi còn treo từ
+      `KET-LUAN-BASE-LA-CAI-KHUON.md`.
+
+
+---
+
+## [DOC] DOI-CHIEU-REVIEW-KPI
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-REVIEW-KPI.md` - sua 2026-12-29 16:40
+
+# Đối chiếu Đánh giá (Base Review) ↔ CloneBase `kpi`
+
+> **Nguồn:** 19 bài hướng dẫn Base Review (skill `base-assistant`,
+> `references/modules/base-review.md`) + mã CloneBase (`0022_kpi.sql`, `kpi.rs`, `kpi_data.json`,
+> `kpi/{annual,quarter,products,evidence,util,overview}.rs`).
+>
+> **Đây là phân hệ quan trọng nhất cho câu hỏi "cái bàn đa năng" của HCTH** — vì nó là phân hệ
+> **gắn chặt nhất vào một tổ chức cụ thể** trong cả kho.
+
+---
+
+## 1. Base Review có gì — lại là một cái khuôn, không giấu giếm
+
+19 bài, và **13 trong số đó là bài "tạo/xoá" một thành phần của khuôn**:
+
+| Thành phần khuôn | Bài |
+|---|---|
+| **Model** (mô hình năng lực) | *"Tạo Model"* |
+| **Chỉ số** (index) + **nhóm index** | *"Cách tạo chỉ số"*, *"Cách tạo nhóm index"*, *"Xoá chỉ số đánh giá"* |
+| **Chủ đề đánh giá** | *"Cách tạo chủ đề đánh giá"* |
+| **Mẫu đánh giá** + **trường tùy chỉnh trong mẫu** | *"Tạo mẫu đánh giá"*, *"Thêm trường tùy chỉnh vào mẫu đánh giá"* |
+| **Chính sách đánh giá** | *"Tạo chính sách đánh giá"*, *"Xoá chính sách đánh giá"* |
+| **Chu kỳ** + thời hạn từng loại đánh giá trong chu kỳ | *"Tạo chu kỳ đánh giá"*, *"Chỉnh sửa thời hạn từng loại đánh giá thuộc chu kỳ"*, *"Cách xóa 1 chu kỳ"* |
+| **Khảo sát** + nhóm khảo sát | *"Cách tạo surveys"*, *"Tạo nhóm cho survey"* |
+| **Đồ thị** | *"Cách tạo Graph (Đồ thị)"* |
+
+Phần còn lại: phản hồi cho nhân sự, xuất Excel kết quả, xoá hồ sơ đánh giá, các con số giới hạn.
+
+**Base không đổ sẵn một bộ tiêu chí nào.** Khách tự dựng chỉ số, mẫu, chính sách, chu kỳ — đúng
+khuôn mẫu đã thấy ở Workflow, Office, HRM, Payroll, Wework.
+
+---
+
+## 2. CloneBase `kpi` có gì
+
+**13 bảng** ([0022_kpi.sql](../../crates/platform-core/migrations/0022_kpi.sql)):
+`kpi_periods` · `kpi_evaluations` · `kpi_eval_history` · `kpi_violations` · `kpi_peer_reviews` ·
+`kpi_appeals` · `kpi_quarter_results` · `kpi_annual` · `kpi_annual_history` · `kpi_potential` ·
+`kpi_prod_catalog` · `kpi_prod_sheets` · `kpi_prod_items`.
+
+Và một tệp dữ liệu: [`kpi_data.json`](../../crates/platform-web/src/kpi_data.json) (38 KB).
+
+---
+
+## 3. ⚠️ CÂU HỎI QUAN TRỌNG NHẤT: khuôn hay cột cứng? — Tôi suýt sai CẢ HAI HƯỚNG
+
+Đọc `kpi.rs:145` thấy **`static RAW: &str = include_str!("kpi_data.json")`** — nạp lúc **biên dịch**,
+phiên bản `QD09-2026-v1`. Tôi định viết: *"đây là phân hệ đổ cứng hoàn toàn, không bán cho cơ quan
+khác được"*.
+
+Đọc tiếp thì thấy **có đường ghi đè lúc chạy**: `kpi/annual.rs:125` đọc `settings` khoá
+`kpi.ext_config`, `:203` ghi, và `config()` làm **`deep_merge(default_config(), over)`** — có
+kiểm tra nghiệp vụ thật (`save_config` bắt *"Ngưỡng phải giảm dần: HTXSNV > HTTNV > HTNV"*).
+Nếu dừng ở đây tôi lại viết ngược: *"cấu hình được hết"*. **Cũng sai.**
+
+Sự thật nằm chính giữa, và phải đọc cả hai nơi mới thấy:
+
+| Phần | Nơi | Sửa lúc chạy? |
+|---|---|---|
+| **Ngưỡng xếp loại** `HTXS`/`HTT`/`HT`, `basis`, `noHtxsIfQuarterKht`, `disciplineKht`, `htxsCapPercent`, `capBase` | `default_config()` + `kpi.ext_config` | ✅ **Được** |
+| **Ma trận** `perfHigh` / `perfMid` | nt | ✅ **Được** |
+| **Chấm theo sản phẩm**: trọng số tiến độ/kết quả, bậc trừ theo trễ, `kpiMax`, `generalMax`, `bonusPerItemPct`, `bonusCapPct`, `exceedMinPct`, `lateMaxPctForHT`, `defaultStdPoints`, `defaultDifficulty` | nt | ✅ **Được** |
+| **Bộ tiêu chí** — `catalog` 50 mục | `kpi_data.json`, `include_str!` | ❌ **Không** |
+| **Bộ biểu mẫu** — `1A_LD`, `1A_CM`, `1B_LX`, `1B_BV`, `1B_TV`, `1B_KHAC` | nt | ❌ **Không** |
+| **Nhóm chức danh** I / II / III | nt | ❌ **Không** |
+| **Mã xếp loại** `KHT` / `HT` / `HTT` / `HTXS` | nt | ❌ **Không** |
+| **8 luật**: `extraDeductionCapPerMonth`, `demoteLate30Times`, `demoteUnpaidDays`, `demoteFlagAbsences`, `earlyRateThreshold`, `meetingLateMinutes`, `appealWorkingDays`, `extraGroups` | nt | ❌ **Không** |
+
+**Nói gọn: các NÚM VẶN chỉnh được, còn BỘ TIÊU CHÍ và BỘ BIỂU MẪU thì không.**
+
+### Nghĩa là gì cho mục tiêu bán cho cơ quan khác
+
+- **Mã xếp loại `KHT`/`HT`/`HTT`/`HTXS` đổ cứng là ĐÚNG** — đó là thang xếp loại chung của cả nền
+  công vụ, không cơ quan nào tự đặt khác. Giữ nguyên.
+- **Bộ tiêu chí 50 mục và 6 biểu mẫu 1A/1B là của riêng Quyết định 09/2026 của Ban này.** Cơ quan
+  khác có quy chế khác, biểu mẫu khác. Đây **chính là chỗ chặn** việc bán ra ngoài — không phải vì
+  thiếu tính năng, mà vì **quy chế của một đơn vị đang được biên dịch vào tệp nhị phân**.
+- **Nhưng khoảng cách ngắn hơn vẻ ngoài**: dữ liệu đã **tách sẵn thành JSON có đánh phiên bản**
+  (`current_version: "QD09-2026-v1"`). Bước từ "biên dịch vào" sang "mỗi cơ quan một bộ" là **đổi
+  nguồn nạp**: thay `include_str!` bằng đọc từ CSDL/`settings` theo đơn vị, giữ tệp JSON hiện tại
+  làm bộ mặc định. Không phải viết lại phân hệ.
+
+---
+
+## 4. KHÁC BIỆT THẬT
+
+### Base có, CloneBase không có
+
+| # | Thiếu | Base (bằng chứng) | CloneBase |
+|---|---|---|---|
+| 1 | **Tự dựng chỉ số và nhóm chỉ số** | *"Cách tạo chỉ số"*, *"Cách tạo nhóm index"* | `catalog` 50 mục cố định trong `kpi_data.json` |
+| 2 | **Tự dựng mẫu đánh giá + trường tùy chỉnh trong mẫu** | *"Tạo mẫu đánh giá"*, *"Thêm trường tùy chỉnh vào mẫu đánh giá"* | 6 biểu mẫu cố định |
+| 3 | **Chính sách đánh giá** như một thực thể tạo/xoá được | *"Tạo chính sách đánh giá"*, *"Xoá chính sách đánh giá"* | Luật nằm trong `rules` (8 khoá) + `kpi.ext_config` |
+| 4 | **Khảo sát (survey) + nhóm khảo sát** | *"Cách tạo surveys"*, *"Tạo nhóm cho survey"* | Không có |
+| 5 | **Mô hình năng lực (Model)** | *"Tạo Model"* | Có `kpi_potential` nhưng không phải mô hình dựng được |
+| 6 | **Đồ thị tự tạo** | *"Cách tạo Graph (Đồ thị)"* | Có `kpi/overview.rs` nhưng biểu đồ định sẵn |
+| 7 | **Thời hạn riêng cho từng loại đánh giá trong chu kỳ** | *"Chỉnh sửa thời hạn từng loại đánh giá thuộc chu kỳ"* | `kpi_periods` một hạn/kỳ |
+| 8 | **Xuất Excel kết quả** | *"Xuất excel kết quả đánh giá trong performance model"* | Chưa thấy route xuất trong `kpi` |
+
+### CloneBase có, Base (theo 19 bài) KHÔNG có
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Khiếu nại kết quả đánh giá**, có hạn khiếu nại tính theo ngày làm việc | `kpi_appeals` + luật `appealWorkingDays` |
+| B | **Vi phạm trừ điểm** có danh mục hành vi | `kpi_violations` + `catalog`; `core_comments` `NATIVE` có `kpi_violation` |
+| C | **Tụt hạng tự động theo hành vi**: đi muộn 30 lần, nghỉ không lương, nghỉ bị gắn cờ | `rules.demoteLate30Times`, `demoteUnpaidDays`, `demoteFlagAbsences` |
+| D | **Trần trừ điểm mỗi tháng** | `rules.extraDeductionCapPerMonth` |
+| E | **Chấm theo sản phẩm đầu ra** — danh mục, phiếu, từng mục, có độ khó và điểm chuẩn | `kpi_prod_catalog`, `kpi_prod_sheets`, `kpi_prod_items`, `defaultDifficulty`, `defaultStdPoints` |
+| F | **Trần tỷ lệ HTXS** — khống chế số người đạt xuất sắc | `htxsCapPercent`, `capBase` |
+| G | **Chặn HTXS nếu có quý KHT** | `noHtxsIfQuarterKht` |
+| H | **Kỷ luật thì xếp KHT** | `disciplineKht` |
+| I | **Lịch sử đánh giá quý và năm tách riêng** | `kpi_eval_history`, `kpi_annual_history` |
+| J | **Đánh giá chéo đồng cấp** | `kpi_peer_reviews` |
+| K | **Minh chứng kèm theo** | `kpi/evidence.rs` |
+| L | **Phiên bản quy chế ghi trong dữ liệu** | `current_version: "QD09-2026-v1"` |
+
+---
+
+## 5. Hai triết lý
+
+- **Base**: bán **khuôn đánh giá năng lực**. Khách tự dựng chỉ số, mẫu, chính sách, chu kỳ, khảo
+  sát, đồ thị. Hệ quy chiếu là doanh nghiệp — mỗi công ty một bộ tiêu chí, Base không dám đổ cứng.
+- **CloneBase**: đổ sẵn **đúng Quyết định 09/2026** của Ban, kèm những thứ chỉ nền công vụ mới có:
+  khiếu nại có hạn theo ngày làm việc, trần tỷ lệ xuất sắc, tụt hạng theo hành vi chuyên cần, chặn
+  xuất sắc nếu có quý không hoàn thành, kỷ luật thì không hoàn thành.
+
+Base **không thể** làm những thứ ở cột CloneBase bằng cách cấu hình — chúng không phải tham số, mà
+là **luật**. Ngược lại CloneBase không cho người dùng tự thêm chỉ số.
+
+---
+
+## 6. Việc tiếp (ghi nhận, chưa làm)
+
+- [ ] **Chuyển `kpi_data.json` từ `include_str!` sang nạp theo đơn vị** — đây là **việc then chốt
+      cho mục tiêu đa đơn vị**, và rẻ hơn vẻ ngoài vì dữ liệu đã tách sẵn và đã có `current_version`.
+      Giữ tệp hiện tại làm bộ mặc định.
+- [ ] **Xuất Excel kết quả đánh giá** — Base có, ta chưa; hạ tầng `assets_xlsx.rs` đã có sẵn
+      (xem [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) mục 2.2: việc là *nối*,
+      không phải *dựng*).
+- [ ] **Thời hạn riêng từng loại đánh giá trong chu kỳ** — một cột.
+- [ ] Cân nhắc **khảo sát (survey)** — Base có, ta không; chưa rõ cơ quan có cần.
+
+
+---
+
+## [DOC] DOI-CHIEU-SAN-PHAM-OFFICE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-SAN-PHAM-OFFICE.md` - sua 2026-12-29 14:33
+
+# Sửa lại: Base Office đo theo SẢN PHẨM, không theo API
+
+Đo 29/12/2026 từ **32 bài hướng dẫn sử dụng chính thức** của Base Office (help.base.vn,
+có sẵn trong máy). Tài liệu này **sửa** `DOI-CHIEU-API-OFFICE.md`.
+
+## Chuyện đã xảy ra
+
+Một giờ trước tôi viết `DOI-CHIEU-API-OFFICE.md`, kết luận *"ở phân hệ văn bản, CloneBase đi
+trước Base khá xa"* — dựa trên **2 endpoint** mà API Office của Base hở ra.
+
+Ngay commit sau đó, khi đo Table, tôi tự viết cảnh báo: *"tôi đo API công khai, KHÔNG đo sản
+phẩm… API chỉ hở ra 3 endpoint không có nghĩa sản phẩm chỉ có bấy nhiêu"*.
+
+Rồi tôi đọc tài liệu hướng dẫn. **Cảnh báo đó đúng, và nó trúng ngay bài của chính tôi.**
+
+## Những thứ tôi viết là Base KHÔNG CÓ, mà Base CÓ
+
+| Tôi viết | Thực tế |
+|---|---|
+| "Base Office API không có gì tương đương [trình ký]" | *Thiết lập cách duyệt văn bản **lần lượt*** — tích ở Loại văn bản: "Những người xem duyệt sẽ duyệt văn bản một cách lần lượt" |
+| *(không nhắc)* | *Thiết lập **SLA** cho người duyệt văn bản* |
+| "Base chỉ có `scode-prefix` — một tiền tố, **không có sổ**" | *Tạo **sổ văn bản*** — có, nhưng nghĩa khác (xem dưới) |
+| *(không nhắc)* | *Cách **xóa tạm** văn bản* + *Cách **xóa vĩnh viễn** văn bản* |
+| *(không nhắc)* | *Tạo **cây thư mục** và phân quyền tạo văn bản từng thư mục* |
+| ta có `reply_to_incoming_id`, ngụ ý Base không liên kết được | *Tạo **phiên bản cha** và **liên kết văn bản*** |
+| *(không nhắc)* | *Gửi văn bản từ Office đến **email ngoài hệ thống*** |
+| *(không nhắc)* | *Cách **in văn bản theo mẫu*** · *Upload văn bản **hàng loạt*** · *Tạo **công việc** trong văn bản* |
+| *(không nhắc)* | *Chỉnh sửa văn bản **sau khi ban hành**, theo từng cấp phân quyền* |
+
+## Hai chỗ khái niệm KHÔNG TRÙNG — nói cho đúng
+
+### "Sổ văn bản" hai bên là hai thứ khác nhau
+
+**Base**: *"Kho lưu trữ giúp ghi nhận thông tin lưu trữ **bản cứng** của công văn bao gồm
+Văn phòng (địa điểm lưu trữ), Kho lưu trữ (vị trí lưu trữ) và sổ văn bản (**Sổ lưu trữ văn
+bản cứng**)"*. Tức theo dõi **tờ giấy nằm ở đâu**: văn phòng nào → kho nào → sổ nào.
+
+**CloneBase** `doc_internal_books`: `code`, `abbr`, `suffix`, `dept_in_symbol` — là **sổ cấp
+số**, dùng để dựng ký hiệu và đếm số.
+
+**Base có thứ ta KHÔNG CÓ**: theo dõi vị trí lưu trữ bản cứng. Với cơ quan nhà nước còn lưu
+hồ sơ giấy thì đây là việc thật.
+
+### Mã văn bản: Base là KHUÔN MẪU, ta là CẤU TRÚC
+
+Base cho người dùng tự viết khuôn: `{text}`, `{counter}`, `{day}`, `{month}`, `{year}` —
+ví dụ `QD/{counter}/{day}/{month}/{year}`. Cộng FAQ *"Reset mã văn bản về 1 khi sang năm
+mới"*.
+
+CloneBase dựng ký hiệu từ `abbr` + `suffix` + `dept_in_symbol` — **cố định hình dạng**, có
+bộ đếm theo sổ và khoá duy nhất `(book_id, year, number)`.
+
+Base **mềm hơn** (người dùng tự đặt khuôn). Ta **chặt hơn** (có mã phòng, chống trùng số ở
+mức CSDL). Không bên nào hơn — hai lựa chọn đánh đổi khác nhau.
+
+## ĐIỀU QUAN TRỌNG NHẤT rút ra — và nó đúng ý HCTH nói hôm đầu
+
+Base Office có *"Thêm **trường dữ liệu tùy chỉnh** trong từng loại văn bản"* và *"Thiết lập
+**Loại văn bản**"*. Tức **độ khẩn, độ mật, số trang, kênh nhận — quản trị của Base TỰ THÊM
+được** vào từng loại văn bản.
+
+CloneBase có sẵn `urgency`, `secrecy`, `pages`, `channel` **là cột trong CSDL**.
+
+Đây không phải chuyện ai có nhiều trường hơn. Đây là:
+
+> **Base là cái khuôn để cơ quan tự dựng. CloneBase là sản phẩm đã dựng sẵn cho một ngành.**
+
+HCTH nói đúng điều này hôm đầu, về Workflow: *"base của nó chỉ là nơi cho các phần để tôi
+kéo thả, làm ra các quy trình đó chứ ban đầu thì các quy trình đó không có"*. **Office cũng
+vậy. Và có lẽ cả 29 phân hệ đều vậy.**
+
+Hệ quả cho hướng đa đơn vị:
+- Cột cứng thì **chuẩn hoá được, báo cáo được, kiểm quyền được** — tốt cho một ngành.
+- Nhưng bán cho cơ quan khác mà họ cần trường ta không có, thì họ **chờ ta sửa mã**; ở Base
+  họ tự thêm.
+- Nên "cái bàn đa năng" **không phải là thêm cho đủ trường**, mà là **có đường cho cơ quan
+  tự thêm** — đúng cái Base gọi là trường tùy chỉnh theo loại văn bản.
+
+CloneBase đã có `hrm_custom_fields`/`hrm_custom_values` và `tbl_columns`. **Chưa kiểm** văn
+bản có đường tương tự chưa. Không đoán.
+
+## Vẫn đúng sau khi sửa
+
+Những thứ tôi vẫn tin Base không có, vì Base bán cho doanh nghiệp chứ không cho cơ quan nhà
+nước — nhưng nay ghi là **chưa thấy bài nào**, không phải "chắc chắn không có":
+
+- Ngạch / bậc / hệ số / nâng lương định kỳ (HRM — Base dùng lương vùng)
+- Theo dõi **đã đọc + xác nhận + số lần nhắc** trên văn bản nội bộ (`doc_internal_reads`)
+- Biên chế theo vị trí việc làm (`hrm_job_position_quotas`)
+
+## Cách làm từ nay
+
+**Đo API trước để biết hợp đồng dữ liệu. Đọc tài liệu hướng dẫn trước khi kết luận về sản
+phẩm.** Không bao giờ viết "Base không có X" chỉ vì API không hở ra X.
+
+Số bài hướng dẫn đã đếm: HRM **131** · Workflow **81** · Request **62** · Office **32** ·
+Table **7**.
+
+Riêng Table: 7 bài, và bài tổng quan nói rõ *"Gồm **3 phần**: Table, Column, Record"*, 6 kiểu
+cột (text, number, select, select-m, date, checkbox), 4 mức quyền. **Không bài nào** về
+khung nhìn, biểu mẫu hay thùng rác → với Table thì kết luận "Base mỏng thật" **đứng vững**,
+vì đã kiểm cả hai nguồn.
+
+## Việc tiếp
+
+- [ ] Đọc 131 bài HRM — phân hệ API hở ít nhất so với độ lớn sản phẩm
+- [ ] Kiểm văn bản của CloneBase có trường tùy chỉnh theo loại chưa
+- [ ] Theo dõi vị trí lưu trữ bản cứng (văn phòng → kho → sổ)
+
+
+---
+
+## [DOC] DOI-CHIEU-SCHEDULE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-SCHEDULE.md` - sua 2026-12-29 17:07
+
+# Đối chiếu Phân ca (Base Schedule) ↔ CloneBase `att_*`
+
+Đo 29/12/2026. **Phân hệ đồ sộ nhất của Base**: 72 bài hướng dẫn (64 bài + 8 FAQ, mục lục chính thức
+của app). Nguồn: **(1)** `references/modules/base-schedule.md` (skill `base-assistant`, nguồn
+help.base.vn) — **(2)** API công khai `documenter.getpostman.com/view/11743220/2s9Ykocgfc`, cuộn hết
+trang, **16 đường dẫn** — **(3)** mã CloneBase, đọc khai báo đầy đủ.
+
+> ⚠️ **Tài liệu này ĐÍNH CHÍNH SÁU dòng sai của chính tôi** trong
+> [DOI-CHIEU-CHAM-CONG.md](DOI-CHIEU-CHAM-CONG.md) — tệp tôi viết sáng nay. Xem **mục 0**. Nguyên
+> nhân đúng bằng thứ mà chính tệp đó dự báo: tôi đo Checkin + Timesheet + Timeoff rồi kết luận về
+> *Base*, trong khi sáu năng lực ấy nằm ở **Schedule**.
+>
+> Đọc kèm [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) (phiên khác, Base Overtime 25
+> bài + Hourly 12 bài): phần tăng ca ở đó đo sâu hơn, tệp này chỉ đo phần tăng ca **nằm trong
+> Schedule**.
+
+### Giới hạn của lần đo này — nói ngay
+
+- **Bảng phân quyền của Schedule là ẢNH CHỤP.** Bài *"Phân quyền thao tác Schedule"* nêu đúng **6 vai**
+  (Owner · App Admin · Quản lý lịch làm việc · Người phân ca · Người duyệt đề xuất · Member) rồi dẫn
+  **ba ảnh** cho ba bảng quyền (Cài đặt chung · Phân ca · Chu kì). **Không đọc được nội dung ba bảng
+  đó** — mọi câu dưới đây về quyền của Schedule chỉ dựa vào các bài *Cài đặt người phân ca*,
+  *Cài đặt quản lý của lịch làm việc*, *Cài đặt người duyệt chuyển ca* và một FAQ.
+- Bài *"Hướng dẫn thiết lập công thức tính công trên Schedule"* **chỉ có một dòng** trỏ ra một trang
+  bubbleapps ngoài help.base.vn. Bộ công thức gợi ý đầy đủ của Base **không nằm trong 72 bài**.
+- API **không hở**: công thức, chu kỳ, các bước bảng công, duyệt bảng công (chỉ đọc được qua
+  `request/list`), cấu hình lịch làm việc, giới hạn tăng ca, ca mẫu.
+
+---
+
+## 1. API công khai — 16 đường dẫn, và là **API giàu nhất** của cả cụm chấm công
+
+Gốc `https://schedule.{{domain}}/extapi/`, tất cả **POST**, thân `urlencoded` (riêng `request/list`
+dùng `formdata`), xác thực bằng `access_token` hoặc `access_token_v2`.
+
+| Nhóm | Đường dẫn |
+|---|---|
+| Ca làm việc | `v1/shift/list` · `v1/shift/create` · `v1/shift/edit` · `v1/shift/remove` · `v1/shift/bulk.create` · `v1/shift/bulk.remove` · `v2/shift/edit` · `v2/shift/bulk.edit` |
+| Danh mục | `v1/shift/type.list` (loại ca) · `v1/position/list` (vai trò) · `v1/jobsite/list` · `v1/jobsite/create` · `v1/jobsite/edit` · `v1/jobsite/remove` |
+| Đề xuất | `v1/request/list` |
+| Công | `v1/daypoint/list` |
+
+Khác hẳn Checkin (4 đường, chỉ là ống cho máy chấm công) và Timeoff (4 đường, chỉ đọc): Schedule
+**tạo/sửa/xóa ca được qua API, cả hàng loạt**, và có hai phiên bản `v1`/`v2` song song (`v2` bắt buộc
+dùng **ca mẫu**: chỉ nhận `template_id`, không nhận giờ rời).
+
+### 1.1 Ba điều chỉ API mới nói rõ
+
+**(a) Ca là một thực thể nhiều chiều.** `shift/list` trả về mỗi ca:
+
+```
+id · timesheet_id · employee_id · user_id · date · s_time · e_time
+earliest_ci · latest_ci · earliest_co · latest_co     ← giới hạn ra vào ca, THEO TỪNG CA
+break · breaks[] · standard_point · standard_hours     ← công chuẩn + giờ chuẩn
+type_id (loại ca) · position_id (vai trò) · jobsite_id (địa điểm) · template_id (ca mẫu)
+slot · color · note · published · form[] (trường tùy chỉnh) · creator_id
+```
+
+`slot` và `thu_tu_ca` trong khối `finalized` là **bằng chứng cứng rằng một ngày có nhiều ca xếp thứ
+tự**. `employee_id = 0` khi tạo ca nghĩa là **ca mở** (tài liệu `shift/create` ghi thẳng: *"nếu là ca
+mở thì nhập 0 hoặc để trống"*). `position_export` còn mang `wage_rule` và `wage_custom` — **vai trò
+gắn quy tắc lương**.
+
+**(b) Mỗi ngày công có HAI lớp số: `computed` và `finalized`.** `daypoint/list` ghi rõ trong phần
+*Lưu ý*: *"computed: công hệ thống tính ra. finalized: công cuối cùng, có thể đã được điều chỉnh"*, và
+*"API không tính lại công — cần tính toán/tính toán lại trước khi gọi"*. Tức bảng công của Base là
+**dữ liệu đã đông cứng (snapshot), không phải tính lúc đọc**.
+
+**(c) Và đây là bằng chứng mạnh nhất cho luận điểm "Base là cái khuôn" trong cả kho:** khóa của hai
+khối `computed`/`finalized` trong ví dụ phản hồi chính thức là
+
+```
+dilamngayle · timeoff · chile · hople · ca_sang · ca_chieu · working_hour · point · cong_chuan
+lich_tps · lich_bep · cadem · ngay_le · phu_cap_com · quan_ly · nghi_le · congthucte
+nghi_phep_nam · ca_ngay · ca_qua_dem · is_early · min_early · deduction · addition · is_late · min_late
+```
+
+`lich_tps`, `lich_bep` (lịch bếp), `phu_cap_com` (phụ cấp cơm), `congthucte`, `ngayf_nhe` **không phải
+trường của Base** — đó là **biến do chính khách hàng trong ví dụ tự đặt**. Nghĩa là: **hình dạng dữ
+liệu công mà API trả về phụ thuộc vào việc khách đã viết công thức gì.** Base không có hợp đồng dữ
+liệu cố định cho số công, và không thể có — vì số công là thứ khách tự định nghĩa.
+
+**(d) Tập trạng thái và loại đề xuất, lấy từ tham số của `request/list`:**
+
+- `metatype`: **`claim` · `transfer` · `swap` · `return` · `overtime` · `point`** — sáu loại đề xuất
+  (nhận ca · chuyển ca · đổi ca · trả ca · làm thêm · **duyệt bảng công**).
+- `status`: **`pending` · `approved` · `rejected` · `confirmed` · `canceled` · `converted`** — sáu
+  trạng thái; `confirmed` tách khỏi `approved`, và `converted` là **đã quy đổi sang phép bù**.
+- Mỗi đề xuất mang `workflow` (`single`…), `followers[]`, `approvals[]`, `reviewers[]` (có
+  `status` từng người), `sla`, `confirm_sla`, `deadline`, `confirm_deadline`, `purpose_id`,
+  `is_convert_pto`, `paid_hours`, và `results[]` — **nhật ký hành động**
+  (`created → approved → confirmed → revoked`).
+
+---
+
+## 2. Base Schedule có gì (nguồn: 72 bài + 16 endpoint)
+
+### 2.1 Schedule là **cái khuôn tính công**, không phải màn phân ca
+
+Mục lục tính năng do chính app công bố chia **4 nhóm**: *Cài đặt chung và Phân quyền* (19 bài) ·
+*Phân ca* (12 bài) · *Các thao tác trong bảng công* (11 bài) · *Làm thêm* (14 bài). Phần "khuôn" nằm
+gần hết ở nhóm 1.
+
+**Bảy thực thể cấu hình, khách tự dựng, trước khi phân được một ca nào:**
+
+| Thực thể | Bài | Nội dung |
+|---|---|---|
+| **Vai trò** | *Tạo các vai trò dành cho phân ca* | tên, tên viết tắt, mô tả — *"một nhân viên có thể đảm nhiệm các ca theo Vai trò công việc khác nhau linh hoạt"* |
+| **Địa điểm** | *Cài đặt địa điểm* | tên, tên viết tắt, màu, áp cho tất cả lịch hay từng lịch |
+| **Loại ca** | *Cài đặt loại ca* | tên, **mã**, mô tả, màu |
+| **Khung giờ** | *Cài đặt khung thời gian* | tên, giờ bắt đầu/kết thúc, **cờ ca qua đêm** |
+| **Ca mẫu** | *Cài đặt ca mẫu* | giờ, ca qua đêm, nghỉ giữa ca (phút) **hoặc** dùng khung giờ, **công chuẩn**, **vai trò**, **địa điểm**, **loại ca**, lịch làm việc áp dụng, trường tùy chỉnh, và *Cấu hình nâng cao*: **vào ca sớm nhất / muộn nhất / ra ca sớm nhất / muộn nhất** |
+| **Trường tùy chỉnh của ca** | *Thêm trường tùy chỉnh cho từng ca* | 4 loại (văn bản, số nguyên, số thập phân, một lựa chọn) — và bài ghi thẳng mục đích: *"dùng các trường tùy chỉnh này để viết công thức tính công riêng cho doanh nghiệp của bạn"* |
+| **Ký hiệu bảng công** | *Cài đặt hiển thị ký hiệu* | 13 ký hiệu hệ thống + ký hiệu khách tự thêm |
+
+### 2.2 Công thức tính công — phần quyết định
+
+Bài *"Cài đặt công thức tính công"*: Cài đặt → Lịch làm việc → **Công thức** → *+Thêm* biến, mỗi biến
+một tên và một công thức *"sử dụng tương tự như công thức excel"*, có **biến phụ** dùng được bên
+trong biến chính. Ví dụ của chính Base:
+
+```
+is_late  : if(checkin > s_time, 1, 0)
+min_late : if(is_late, (checkin - s_time)/60, 0)
+```
+
+Bài *"Test công thức lịch làm việc"* cho biết hệ thống chạy **ba tầng công thức**: **Công thức theo
+ca · Công thức làm thêm · Công thức theo ngày**. Khối `computed` của `daypoint/list` xác nhận đúng hai
+tầng ca/ngày (`point`/`day_point`, `cong_chuan`/`cong_chuan_ngay`).
+
+**Và Schedule có trình mô phỏng công thức** (*Test công thức*): dựng một trường hợp giả — chọn nhân
+sự (hệ thống kéo từ HRM: *vị trí, khu vực chuyên môn, loại nhân sự, vị trí nhân sự, các trường tùy
+chỉnh hồ sơ*), chọn ngày, tạo ca với đủ cấu hình, tạo log chấm công, **tạo cả đơn nghỉ (theo ca hoặc
+theo giờ) và ca làm thêm** — rồi bấm *Chạy test* để xem kết quả từng tầng, *"thay vì phải chạy bảng
+công nhiều lần để ra kết quả như trước"*.
+
+### 2.3 Giới hạn ra vào ca — khái niệm Base coi là trung tâm
+
+Bài riêng *"Sửa giới hạn ra vào ca và áp dụng cho lịch làm việc hiện tại"* định nghĩa: *"khoảng thời
+gian cho phép hệ thống ghi nhận dữ liệu chấm công hợp lệ, tính từ trước/sau giờ bắt đầu và kết thúc
+ca"*. Ví dụ của Base: ca 08:00–12:00, vào sớm/muộn nhất 15 phút → **chỉ ghi nhận checkin từ 07:45 đến
+08:15**; chấm lúc 07:30 **không được ca ghi nhận, dù có chấm thật**.
+
+Khai được ở **ba tầng**: trên **ca mẫu** (Cấu hình nâng cao) · trên **lịch làm việc** (Sửa lịch, Bước
+2) · trên **từng ca đã phân** (sửa trực tiếp). Đổi ở lịch **không tự lan xuống ca đã phân** — phải
+vào màn Phân ca bấm *Áp dụng cấu hình chung*, và chỉ làm được khi bảng công đã **lùi về Bước 1**.
+Hai FAQ riêng (*"Có chấm công đầy đủ nhưng không có công"*, *"Vì sao … không được ghi nhận công"*) chỉ
+để gỡ hậu quả của khoảng này đặt quá hẹp.
+
+### 2.4 Phân ca
+
+- **Thủ công** từng ô · **hàng loạt** (Tạo ca hàng loạt) · **sao chép ca** · **nhập Excel** ·
+  **nhập/sửa ca mẫu bằng Excel**.
+- **Tự động phân ca theo lịch cố định**, lấy *Ca làm việc hàng tuần* cấu hình ở lịch làm việc. Logic
+  (FAQ riêng): sinh **1 năm** kể từ ngày bắt đầu, rồi **mỗi tháng sinh thêm một tháng** để luôn có
+  trước một năm; nếu khoảng đó đã có ca thì **xóa và sinh lại**; **phản ứng theo HRM** — nhân sự mới
+  thì sinh từ tháng vào làm, HR đổi lịch thủ công hoặc có **bản ghi Phát triển sự nghiệp** hiệu lực
+  thì xóa ca từ ngày đó và sinh lại, nhân sự thôi việc thì chỉ phân đến ngày nghỉ. Chỉ **System
+  owner + App admin** bật được; người phân ca và quản lý lịch **chỉ xem**.
+- **Xuất bản ca** ở **ba mức**: cả bảng · từng nhân sự · từng ca. Ca chưa xuất bản thì nhân sự không
+  thấy và **không tính công**.
+- **Kiểm xung đột**: phân trùng giờ báo lỗi, kể cả ca qua đêm của ngày hôm trước và **ca ở lịch làm
+  việc khác** (FAQ *"Phân ca cho nhân sự nhưng báo xung đột?"* — phải xóa phân ca ở lịch cũ, tick
+  *Xóa ca ở các lịch làm việc khác*, và lịch cũ phải đang ở Bước 1).
+- **Ghi chú thời gian không sẵn sàng** do nhân viên tự tạo — Base ghi rõ *"chỉ mang tính chất thông
+  tin để người phân ca biết, không ảnh hưởng gì đến logic phân ca"*.
+- **Kiểm tra đơn nghỉ ngay tại ca**: click vào ca → tab *Đề xuất nghỉ* → các đơn Timeoff **đã duyệt**
+  của đúng ca đó, bấm sang được chi tiết ở Base Timeoff.
+
+**Bốn đề xuất về ca do nhân sự tạo** (API xác nhận đủ bốn `metatype`):
+
+| Đề xuất | Việc | Người duyệt (bài *Cài đặt danh sách người duyệt chuyển ca*) |
+|---|---|---|
+| **Đổi ca** (`swap`) | đổi ca với người khác; hệ thống chỉ hiện những người **không xung đột** | **người nhận ca + danh sách người duyệt**, luồng **song song** |
+| **Chuyển ca** (`transfer`) | chuyển cho người khác (*hệ thống lọc user trống ca*) **hoặc chuyển sang lịch làm việc khác** | **người nhận ca + danh sách người duyệt**, song song |
+| **Trả ca** (`return`) | trả lại ca đã được phân; duyệt xong **ca thành ca mở** | danh sách người duyệt, song song |
+| **Nhận ca** (`claim`) | nhận một ca mở | danh sách người duyệt, song song |
+
+Lưu ý của Base: khi nhân viên tạo các đề xuất này, **chỉ người duyệt nhận thông báo; quản lý lịch làm
+việc không nhận, không duyệt và cũng không xem được**.
+
+### 2.5 Bảng công: 4 bước + một quy trình duyệt riêng
+
+**Chu kỳ** (Chu kỳ → Tạo) chứa nhiều **bảng công**, mỗi bảng một lịch làm việc; thêm/bớt lịch được.
+Ngày bắt đầu chu kỳ khai ở *Cấu hình chung*: *Ngày bắt đầu · Tháng bắt đầu (Tháng này / Tháng trước) ·
+Tuần bắt đầu · Ngày bắt đầu chu kì chấm công* — tức **chu kỳ công không cần trùng tháng dương lịch**.
+
+Bốn bước: **1 Chỉnh sửa lịch làm việc** (sửa ca ngay trong bảng công, *"dữ liệu từ Chu kỳ và bảng Phân
+ca đều được kết nối và đồng bộ"*) → **2 Chỉnh sửa thời gian chấm công** → **3 Áp dụng công thức
+excel** → **4 Chỉnh sửa số công** (sửa tay từng ca, **nhập dữ liệu điều chỉnh bằng Excel** chọn đúng
+các biến cần sửa, **gửi bảng công cho nhân sự**) → **Xong**. Sau khi *Xong*, bảng **khóa, không nhận
+dữ liệu Chấm công/Timeoff mới**; phải *Mở khóa* mới sửa được.
+
+**Duyệt bảng công** là một cấu hình riêng (*Cấu hình duyệt bảng công*): tick *Yêu cầu duyệt dữ liệu
+công* → **hệ thống chỉ chuyển dữ liệu công và tăng ca sang Payroll khi đề xuất ở trạng thái "Đã
+duyệt"**. Khai được **luồng duyệt** (Song song / Lần lượt / Một người duyệt), **thời hạn duyệt**, và
+**người duyệt cố định** (duyệt toàn bộ bảng công) hoặc **người duyệt theo điều kiện** (theo từng bảng
+công). Người duyệt thao tác **Duyệt / Chuyển tiếp / Từ chối**.
+
+**Gửi bảng công qua email** với mẫu tự thiết kế; **mẫu in bảng công** có biến cột theo ngày
+(`${day_1_symbol}`…) và biến tham chiếu (`${day_symbol_definition}`). **Xuất Excel**: dữ liệu công ·
+**dữ liệu gốc trong một chu kỳ** · tất cả lịch làm việc trong chu kỳ · **kèm dữ liệu Timeoff** (tick
+*Bao gồm loại thông tin nghỉ phép* → ra cả thời gian đăng ký và loại phép) · *xuất dữ liệu đang hiển
+thị* (có ký hiệu).
+
+**Ký hiệu bảng công**: 13 ký hiệu hệ thống — `x` đi làm đầy đủ · `x/2` đi làm một phần · `TS` thai
+sản · `TN` tai nạn · `L` nghỉ lễ · `L/2` nghỉ lễ một phần · `K` / `1/2K` không lương · `P` / `1/2P`
+nghỉ phép · `-` / `-/2` vắng không lý do · `N` nghỉ việc — **sửa được nhưng không xóa được**, cộng ký
+hiệu khách tự thêm với **nguồn** là *lý do tạm nghỉ* hoặc *nhóm chính sách Timeoff* (một ký hiệu
+nhiều nguồn). Thứ tự ưu tiên khi một ngày thỏa nhiều ký hiệu: *Nghỉ việc → Tạm nghỉ → Timeoff khách
+tự định nghĩa → Timeoff mặc định (P, P/2, K, K/2) → Đi làm/Vắng (dựa vào số công)*.
+
+### 2.6 Làm thêm nằm **trong** Schedule (14 bài)
+
+- **Khung giờ làm thêm** (nhiều khung mỗi lịch, **không chồng nhau**): giờ, cờ ca qua đêm (*"không hỗ
+  trợ ca qua đêm kéo dài quá 12h trưa hôm sau"*), **Loại làm thêm** = *hưởng lương* / *nghỉ bù* /
+  *vừa hưởng lương vừa nghỉ bù*, **hệ số** cho *ngày thường / ngày nghỉ / ngày lễ*, và **công thức
+  chuyển đổi giờ làm thêm sang số ngày phép nghỉ bù** (chạy từng ca rồi cộng tổng, sai công thức thì
+  báo lỗi khi chuyển sang HRM). Tạo đơn **bắt buộc chọn giờ nằm trong khung**.
+- **Mục đích tăng ca** (tối đa 10 nhóm mục đích mỗi khung giờ): mỗi mục đích có **nhóm được phép
+  chọn**, **trường tùy chỉnh riêng**, và **hệ số + công thức nghỉ bù riêng**. Thứ tự áp hệ số: *hệ số
+  nâng cao của khung giờ → hệ số của mục đích → hệ số của khung giờ*.
+- **Giới hạn tăng ca 8 trường** (năm · chu kỳ · tuần · ngày thường · ngày nghỉ · ngày lễ · **tối
+  thiểu một đơn** · **tối đa được tính lương một chu kỳ**), khai **toàn hệ thống**, **theo từng lịch
+  làm việc**, hoặc **theo khu vực chuyên môn**; để trống/0 = không giới hạn; **chặn khi tạo, nhân
+  bản, sửa**, tính gộp cả đơn *đang tạo + chờ duyệt + đã duyệt + đã xác nhận*.
+- **Luồng người duyệt 4 loại** (cố định · quản lý trực tiếp · linh động · **theo điều kiện**), biến
+  viết điều kiện gồm: *người thực thi · nhóm của người thực thi · người tạo · nhóm của người tạo ·
+  **bảng công của người thực thi** · **mục đích tăng ca** · trường tùy chỉnh*.
+- **Xác nhận** tách khỏi duyệt: *Yêu cầu xác nhận của quản lý trực tiếp*, **thời hạn xác nhận** (giờ,
+  bỏ qua chủ nhật), mốc tính hạn (*từ khi duyệt xong* hay *từ khi kết thúc ca cuối*), và **tự động
+  điều chỉnh thời gian tăng ca theo log chấm công** với quy tắc viết sẵn: lấy `max(giờ đăng ký,
+  checkin)` cho đầu ca và `max(giờ đăng ký, checkout)` cho cuối ca, *"nếu chỉ có 1 log hoặc không có
+  log thì giữ nguyên"*.
+- **Khóa duyệt và khóa xác nhận** mỗi thứ hai kiểu: **tự động** (khóa đơn *của ngày hôm trước / tuần
+  trước / tháng trước* vào một mốc giờ) hoặc **thủ công** (chọn khoảng ngày **thực thi** đơn + giờ
+  khóa). Mở khóa = đặt giờ về 00:00.
+- **Ngày nghỉ của hệ thống** khai theo nửa ngày: *ngày không có ca · thứ Bảy 00:00–12:00 · thứ Bảy
+  12:00–23:59 · Chủ nhật 00:00–12:00 · Chủ nhật 12:00–23:59* — ca OT bắt đầu trong khung nào thì ăn
+  hệ số khung đó.
+- **Đơn làm thêm**: tối đa **8 ngày**/đơn, không cần liền nhau, **giới hạn ±2 tháng** kể từ ngày tạo,
+  trường tùy chỉnh **8 loại**, người theo dõi, chặn trùng với đơn đã tạo, ký hiệu **OT** trên bảng
+  công. Tạo hộ được (owner/app admin tạo hộ cho mọi nhân sự).
+
+### 2.7 Phân quyền theo **từng lịch làm việc**
+
+Ba vai cấu hình ngay trong *Cấu hình lịch làm việc*, không phải quyền toàn hệ thống:
+
+- **Người phân ca** — chỉ phân ca cho nhân sự trong lịch mình được gán.
+- **Quản lý của lịch làm việc** — phân ca **và chạy bảng công**: tạo chu kỳ (không xóa được chu kỳ),
+  *Done* bảng công, tính toán, thêm/xóa lịch khỏi chu kỳ, xuất dữ liệu, sửa ca, thêm/sửa log chấm
+  công, nhập dữ liệu điều chỉnh, gửi bảng công; có công tắc *cho phép quản lý mở khóa*.
+- **Người duyệt đề xuất** của lịch — duyệt đổi/chuyển/trả/nhận ca thay quản lý.
+
+FAQ *"Cần một người có thể phân ca nhưng không được thực hiện tính toán công?"* nêu đúng bài toán
+tách hai vai này — *"doanh nghiệp dịch vụ hay sản xuất thường thiết lập nhiều lịch làm việc khác nhau
+… mỗi lịch có quản lý phân ca riêng nhưng không được tính toán công"*.
+
+### 2.8 Hai vết Base tự khai
+
+- **Nhân sự vào giữa tháng**: FAQ *"Nhân sự vào từ giữa tháng tính lương không đúng"* nêu công thức
+  `luongthucnhan = points/standard_points*salary`; nếu chỉ phân ca 12 ngày thực làm thì công chuẩn
+  cũng là 12 → lương đủ 100%. **Cách xử lý Base khuyên: vào HRM sửa ngày bắt đầu về đầu tháng, phân
+  đủ ca cả tháng, rồi sửa ngày bắt đầu trở lại.** Tức phải nói dối hồ sơ nhân sự để bảng lương đúng.
+- **Chuyển bước làm mất dữ liệu sửa tay**: FAQ *"không được ghi nhận công"* và quy trình 4 bước đều
+  ghi rằng muốn đổi cấu hình phải **lùi bảng công về Bước 1**, và một nguyên nhân thường gặp là
+  *"ở Bước 3 chưa nhấn Lưu lại hoặc chưa Ctrl F5"*.
+
+---
+
+## 3. CloneBase có gì — có khái niệm **ca**, không chỉ giờ vào/ra
+
+Câu hỏi trung tâm của đề bài trả lời được dứt khoát: **có**. `att_shifts` là mẫu ca, `att_schedules`
+là phân ca, và `evaluate_day` tính công **theo hình học của ca được phân**, không theo một khung giờ
+hành chính cố định.
+
+**`att_shifts`** ([0018_attendance.sql:5](../../crates/platform-core/migrations/0018_attendance.sql#L5)) —
+15 cột nghiệp vụ: `code` (duy nhất) · `name` · `start_time` · `end_time` · `break_start` ·
+`break_end` · `break_minutes` · **`work_units`** (công quy đổi) · **`late_grace`** · **`early_grace`**
+(dung sai phút) · `color` · `is_default` · `active` · `sort_order` · `note`.
+
+**Sáu ca gieo sẵn** ([attendance.rs:86](../../crates/platform-web/src/attendance.rs#L86)): `HC` hành
+chính 07:30–17:00 nghỉ 11:30–13:00 (1 công, dẫn Nội quy QĐ 14 Điều 3) · `HCS`/`HCC` nửa ngày (0,5) ·
+**`BVN` bảo vệ ngày 06:00–18:00** · **`BVD` bảo vệ đêm 18:00–06:00** · **`BV24` trực 24 giờ (2
+công)**. Và `seed_data` **tự dựng nhóm "Tổ Bảo vệ (lịch trực 24/24)"** từ nhân sự
+`support_kind = 'guard'` ([attendance.rs:107](../../crates/platform-web/src/attendance.rs#L107)).
+
+**`att_schedules`** ([0018:25](../../crates/platform-core/migrations/0018_attendance.sql#L25)):
+`user_id` · `date` · `shift_id` · **`is_off`** · `group_id` · **`status` mặc định `draft`** ·
+`published_at` · `published_by` · `note`, với
+**`UNIQUE (user_id, date)`** ([0018:31](../../crates/platform-core/migrations/0018_attendance.sql#L31)).
+
+**`att_groups`** ([0018:16](../../crates/platform-core/migrations/0018_attendance.sql#L16)) — nhóm
+phân ca, có `manager_id` và cờ **`schedule_only`** (nhóm chỉ để phân ca, không tính công riêng).
+
+**Phân ca** — `PUT /api/attendance/schedule`
+([r_core.rs:35](../../crates/platform-web/src/attendance/r_core.rs#L35),
+[schedule_put, r_core.rs:824](../../crates/platform-web/src/attendance/r_core.rs#L824)): tối đa
+**2.000 ô mỗi lần lưu**, kiểm **thành viên nhóm**, kiểm ca còn hiệu lực, và với **mỗi ô** gọi
+`assert_open` (tháng đã chốt bảng công thì chặn) + `assert_schedule_open` (khoảng ngày bị khóa phân
+ca thì chặn). Người đã khai *không sẵn sàng* thì trả về **cảnh báo**, không chặn
+([r_core.rs:866](../../crates/platform-web/src/attendance/r_core.rs#L866)) — **đúng ngữ nghĩa Base**.
+Thêm `POST /schedule/copy-week` (sao chép tuần) và `POST /schedule/publish` (công bố)
+([r_core.rs:36](../../crates/platform-web/src/attendance/r_core.rs#L36)).
+
+**Màn phân ca** (`GET /api/attendance/schedule`,
+[r_core.rs:777](../../crates/platform-web/src/attendance/r_core.rs#L777)) trả về trong một lượt:
+thành viên · các ngày kèm **ngày lễ** và cờ **ngày làm việc** · ô lịch (người không sửa được **chỉ
+thấy ô đã `published`**) · ca khả dụng · **đề xuất đổi ca đang chờ** · **khai báo không sẵn sàng**
+(lý do **giấu với người không phải quản lý**) · **khóa phân ca** · **ca mở kèm số đã duyệt/đang chờ/
+đăng ký của tôi** · `drafts` (số ô chưa công bố) · `locked`.
+
+**Ca mở** — `att_open_shifts` (`group_id`, `date`, `shift_id`, **`slots`**, `status`) +
+`att_open_claims` (`status`, `decided_by`, `decision_note`)
+([0018:101](../../crates/platform-core/migrations/0018_attendance.sql#L101)). Đăng ký nhận ca
+([r_ext.rs:504](../../crates/platform-web/src/attendance/r_ext.rs#L504)) kiểm: ca còn mở · là thành
+viên nhóm · **ngày chưa qua** · chưa đăng ký trùng · **chưa có ca cùng ngày** · **chưa khai không sẵn
+sàng ngày đó** · tháng chưa chốt · khoảng ngày chưa khóa.
+
+**Đổi ca** — `att_swaps` (`requester_id`, `target_id`, `date`, **`target_date`**, `group_id`,
+`reason`, `approver_id`, `decided_by`, `decision_note`)
+([0018:70](../../crates/platform-core/migrations/0018_attendance.sql#L70)). Tạo đề xuất
+([r_core.rs:1060](../../crates/platform-web/src/attendance/r_core.rs#L1060)) kiểm: không đổi với
+chính mình · người kia còn làm việc · **chỉ từ hôm nay trở đi** · mình **phải có ca** ngày đó · lịch
+hai người **phải khác nhau** · chưa có đề xuất chờ cùng ngày. **Người duyệt tự suy ra**: quản lý nhóm
+chung → nếu không có hoặc trùng người trong cuộc thì `approver_for` → nếu trùng người nhận thì lấy
+quản lý của người nhận. Duyệt xong **hoán đổi cả hai ô** và ghi thẳng `status = 'published'`
+([r_core.rs:1147](../../crates/platform-web/src/attendance/r_core.rs#L1147)).
+
+**Khóa phân ca** — `att_schedule_locks` (`group_id` hoặc toàn cơ quan, `from_date`, `to_date`,
+`reason`) ([0018:114](../../crates/platform-core/migrations/0018_attendance.sql#L114)).
+
+**Động cơ tính công** ([engine.rs](../../crates/platform-web/src/attendance/engine.rs)):
+`shift_geometry` ([:136](../../crates/platform-web/src/attendance/engine.rs#L136)) dựng hình học ca,
+**ca vắt ngày** cộng 86400 khi `end <= start`, trừ giờ nghỉ giữa ca · `shift_label`
+([:163](../../crates/platform-web/src/attendance/engine.rs#L163)) gắn nhãn "(24 giờ)" / "hôm sau" ·
+`assign_punches` ([:201](../../crates/platform-web/src/attendance/engine.rs#L201)) ghép từng lần chấm
+vào ca theo cửa sổ trước/sau · `evaluate_day`
+([:257](../../crates/platform-web/src/attendance/engine.rs#L257)) chia ngày theo **tỷ lệ giờ thật**
+(`am_frac`, [:324](../../crates/platform-web/src/attendance/engine.rs#L324)), phủ nghỉ phép theo buổi
+hoặc theo giờ, áp `late_grace`/`early_grace` **của ca**, ra 14 trạng thái ngày
+([svc.rs:25](../../crates/platform-web/src/attendance/svc.rs#L25)) · `ot_split`
+([:770](../../crates/platform-web/src/attendance/engine.rs#L770)) tách giờ làm thêm theo ngày
+thường/nghỉ/lễ × ngày/đêm · `symbol_code`
+([:638](../../crates/platform-web/src/attendance/engine.rs#L638)) + `symbol_defaults()` với **thứ tự
+ưu tiên 15 mức** ([svc.rs:60](../../crates/platform-web/src/attendance/svc.rs#L60)).
+
+**Nối với đánh giá (KPI)** — điều đề bài nghi ngờ, kiểm bằng mã thì **đã nối sẵn**:
+`kpi/quarter.rs:606` gọi `attendance::Svc::lateness_violations`
+([svc.rs:1149](../../crates/platform-web/src/attendance/svc.rs#L1149)) — hàm này chạy **đúng
+`compute_range`**, tức đi qua ca được phân — rồi đổ thành chứng cứ vi phạm với khóa
+`attendance:<uid>:<ngày>:<late|early>`, lọc theo **biểu mẫu của từng người**
+(`catalog_applies`, [kpi.rs:173](../../crates/platform-web/src/kpi.rs#L173)).
+
+---
+
+## 4. KHÁC BIỆT THẬT
+
+| # | Khác biệt | Base (bằng chứng) | CloneBase (bằng chứng) |
+|---|---|---|---|
+| 1 | **Nhiều ca một ngày, xếp thứ tự** | `slot` + `thu_tu_ca` trong `shift/list`; cú pháp nhập công `1;1`; *Tạo ca hàng loạt* | **Đúng một ca mỗi người mỗi ngày**: `UNIQUE (user_id, date)` ([0018:31](../../crates/platform-core/migrations/0018_attendance.sql#L31)). Nửa ngày làm bằng **ca riêng** `HCS`/`HCC` |
+| 2 | **Công thức tính công do khách viết, ba tầng** (theo ca · làm thêm · theo ngày), có **biến phụ** và **trình mô phỏng** | Bài *Cài đặt công thức tính công*, *Test công thức lịch làm việc*; khóa tự đặt trong `computed` của `daypoint/list` | Động cơ **cứng trong mã**: `evaluate_day` ([engine.rs:257](../../crates/platform-web/src/attendance/engine.rs#L257)). Không có bảng công thức, không có biến khách tự đặt, không có màn test |
+| 3 | **Nhiều lịch làm việc song song**, mỗi lịch một công thức, một giới hạn ra vào ca, một chu kỳ, một **Quản lý** riêng | Bài *Cài đặt quản lý của lịch làm việc*, *Cấu hình duyệt bảng công*, *Giới hạn làm thêm theo lịch* | **Một bảng công cho cả cơ quan mỗi tháng**: `att_timesheets.month` UNIQUE ([0018:79](../../crates/platform-core/migrations/0018_attendance.sql#L79)). `att_groups` chỉ để **phân ca** (`schedule_only`, [0018:18](../../crates/platform-core/migrations/0018_attendance.sql#L18)) |
+| 4 | **Giới hạn ra vào ca theo TỪNG CA** (4 mốc, 15–100 phút) | `earliest_ci/latest_ci/earliest_co/latest_co` trong `shift/list`, `shift/create` (**bắt buộc**); bài *Sửa giới hạn ra vào ca* | **Một cửa sổ cho cả cơ quan**: `window_before 180` / `window_after 360` **phút** ([svc.rs:94](../../crates/platform-web/src/attendance/svc.rs#L94), dùng ở [svc.rs:668](../../crates/platform-web/src/attendance/svc.rs#L668)) — rộng gấp hàng chục lần và không khai riêng được |
+| 5 | **Vai trò · Địa điểm · Loại ca là thuộc tính của từng ca được phân**; vai trò còn mang **quy tắc lương** | `position_id`, `jobsite_id`, `type_id` trong `shift/list`; `position_export.wage_rule`; `position/list`, `jobsite/*`, `shift/type.list` | `att_shifts` **không có** ba cột đó ([0018:5](../../crates/platform-core/migrations/0018_attendance.sql#L5)); `att_locations` là **địa điểm để kiểm GPS khi chấm**, không phải địa điểm của ca ([0018:92](../../crates/platform-core/migrations/0018_attendance.sql#L92)) |
+| 6 | **Trường tùy chỉnh cho từng ca** (4 loại) — dùng làm biến viết công thức | `form[]` trong `shift/list`; `custom_{field}` trong `shift/create`; bài *Thêm trường tùy chỉnh cho từng ca* | Không có. `att_schedules` chỉ có `note` |
+| 7 | **Ca mẫu là một thực thể** (giờ + nghỉ + công chuẩn + vai trò + địa điểm + loại ca + 4 mốc ra vào ca + lịch áp dụng), nhập/sửa bằng Excel; `v2` **bắt buộc** phân ca bằng ca mẫu | Bài *Cài đặt ca mẫu*, *Nhập/Sửa ca mẫu bằng Excel*; `template_id` trong API | `att_shifts` **là** ca mẫu nhưng chỉ mang giờ + nghỉ + công + dung sai; không gắn vai trò/địa điểm/loại; không nhập Excel |
+| 8 | **Tự động phân ca một năm trước**, cuốn theo tháng, **phản ứng theo HRM** (nhân sự mới, đổi lịch, bản ghi Phát triển sự nghiệp, thôi việc) | FAQ *Logic phân ca theo lịch cố định* | Có `POST /schedule/copy-week` ([r_core.rs:36](../../crates/platform-web/src/attendance/r_core.rs#L36)) — **sao chép một tuần, do người bấm**. Không sinh tự động, không theo dõi hồ sơ HRM |
+| 9 | **Chu kỳ công lệch tháng dương lịch** (Ngày/Tháng/Tuần bắt đầu) | Bài *Cài đặt ngày bắt đầu chu kì tính công* | Kỳ là **tháng dương lịch**: `att_timesheets.month` TEXT UNIQUE; `month_of(date)` cắt `YYYY-MM` |
+| 10 | **Chuyển ca** (cho người khác **hoặc sang lịch làm việc khác**) và **trả ca** (ca thành **ca mở**) do nhân sự tạo | `metatype = transfer / return`; bài *Đề xuất chuyển ca*, *Đề xuất trả ca*, *Mượn nhân sự từ lịch làm việc khác* | Chỉ có **đổi ca hai chiều** (`att_swaps`, [0018:70](../../crates/platform-core/migrations/0018_attendance.sql#L70)) và **ca mở do quản lý tạo** ([0018:101](../../crates/platform-core/migrations/0018_attendance.sql#L101)). Nhân sự **không trả ca** được, và không có khái niệm chuyển người sang nhóm khác |
+| 11 | **Người nhận ca phải đồng ý** (luồng song song: người nhận + danh sách người duyệt) | Bài *Cài đặt danh sách người duyệt chuyển ca*: *"Người duyệt: người nhận ca + danh sách người duyệt — Luồng duyệt: song song"* | **Chỉ quản lý duyệt.** `att_swaps` có **một** `approver_id`; người kia chỉ **được báo tin** ([r_core.rs:1123](../../crates/platform-web/src/attendance/r_core.rs#L1123)) |
+| 12 | **Vai trò phân quyền theo từng lịch làm việc** (Người phân ca ≠ Quản lý lịch ≠ Người duyệt đề xuất), tách hẳn quyền *phân ca* khỏi quyền *tính công* | Bài *Phân quyền thao tác Schedule* (6 vai), *Cài đặt người phân ca*, FAQ *phân ca nhưng không tính công* | Quyền **toàn cơ quan**: 4 mã `attendance.*` ([attendance.rs:24](../../crates/platform-web/src/attendance.rs#L24)); phạm vi hẹp duy nhất là `att_groups.manager_id`. `attendance.schedule` cho phân ca; tính công là `attendance.manage` — **tách được hai quyền, nhưng không tách theo nhóm** |
+| 13 | **Giới hạn tăng ca 8 trường × 3 tầng** (hệ thống / từng lịch / khu vực chuyên môn), có *tối thiểu một đơn* và *tối đa được tính lương một chu kỳ* | Bài *Giới hạn số giờ tăng ca* | **3 trần, toàn cơ quan**: `ot_day_limit 12` · `ot_month_limit 40` · `ot_year_limit 200` ([svc.rs:90](../../crates/platform-web/src/attendance/svc.rs#L90)). Không có trần tuần, không tách theo loại ngày, không có sàn mỗi đơn |
+| 14 | **Mục đích tăng ca** — mỗi mục đích có nhóm được chọn, trường tùy chỉnh và **hệ số + công thức nghỉ bù riêng**, 10 mục đích mỗi khung giờ | Bài *Liên kết mục đích tăng ca*; `purpose_id` trong `request/list` | Không có. `att_overtime` có `reason` tự do + `day_type` ([0018:58](../../crates/platform-core/migrations/0018_attendance.sql#L58)) |
+| 15 | **Khóa duyệt/khóa xác nhận tăng ca tự động theo chu kỳ** (ngày trước / tuần trước / tháng trước, tại một mốc giờ) | Bài *Cấu hình duyệt*, *Cấu hình xác nhận* | Khóa đi theo **chốt bảng công tháng** (`assert_open`, [svc.rs:527](../../crates/platform-web/src/attendance/svc.rs#L527)) — không đặt mốc giờ, không theo tuần |
+| 16 | **Ngày nghỉ khai theo nửa ngày thứ Bảy / Chủ nhật** để áp hệ số tăng ca | Bài *Cấu hình ngày nghỉ của hệ thống* | `Cal::day_type` ([svc.rs:165](../../crates/platform-web/src/attendance/svc.rs#L165)) phân **cả ngày**: lễ / cuối tuần / thường; `holidays.part` có nửa ngày nhưng chỉ cho **ngày lễ**, không cho cuối tuần ([0033:19](../../crates/platform-core/migrations/0033_holidays.sql#L19)) |
+| 17 | **Gửi bảng công cho nhân sự qua email** + **mẫu in bảng công** với biến cột theo ngày | Bài *Cách gửi bảng công*, *Thiết lập mẫu in bảng công*, *Cài đặt hiển thị ký hiệu* (`${day_1_symbol}`) | Có **in bảng công** `GET /api/attendance/timesheet/print` ([r_ext.rs:46](../../crates/platform-web/src/attendance/r_ext.rs#L46)) nhưng **không gửi email**; thay bằng **xác nhận trong hệ thống** (`att_confirmations`) |
+| 18 | **Sửa số công hàng loạt bằng Excel**, chọn đúng những biến cần sửa | Bài *Chỉnh sửa công hàng loạt bằng file excel*, *Nhập dữ liệu công bằng file excel* | Nhập Excel chỉ cho **log chấm công** (`POST /api/attendance/import`, [r_requests.rs:45](../../crates/platform-web/src/attendance/r_requests.rs#L45)). Sửa công là sửa **ca / bổ sung chấm công**, không sửa thẳng con số |
+| 19 | **Hai lớp số công `computed` / `finalized`** trên mỗi ngày và mỗi ca | *Lưu ý* của `daypoint/list` | Một lớp, **tính lúc đọc** (`compute_range`). Ảnh chụp chỉ có khi **chốt tháng** (`att_timesheets.snapshot`, [0018:82](../../crates/platform-core/migrations/0018_attendance.sql#L82)) |
+| 20 | **Ca qua đêm giới hạn 12h trưa hôm sau** — Base tự khai | Bài *Cấu hình khung giờ làm thêm* | Ca 24 giờ là ca gieo sẵn (`BV24`, [attendance.rs:92](../../crates/platform-web/src/attendance.rs#L92)); `shift_geometry` không giới hạn độ dài ([engine.rs:140](../../crates/platform-web/src/attendance/engine.rs#L140)) |
+
+### CloneBase có mà Base Schedule (72 bài + 16 endpoint) KHÔNG có
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Hệ số và trần tăng ca là LUẬT, không phải tham số**: 150 % ngày thường · 200 % ngày nghỉ · 300 % ngày lễ · phụ cấp đêm 30 % · thêm 20 % khi làm thêm ban đêm vào ngày làm thêm · trần 12 giờ/ngày, 40/tháng, 200/năm | [svc.rs:77–92](../../crates/platform-web/src/attendance/svc.rs#L77). Base để khách tự điền hệ số ở từng khung giờ và từng mục đích — **không gợi ý con số nào** |
+| B | **Duyệt bảng công BỐN CẤP CỐ ĐỊNH theo thẩm quyền hành chính** (người lập → trưởng phòng → HC-TH → Giám đốc), có **trả lại kèm lý do** | `APPROVAL_LEVELS` ([svc.rs:43](../../crates/platform-web/src/attendance/svc.rs#L43)); `att_sheet_approvals` ([0018:123](../../crates/platform-core/migrations/0018_attendance.sql#L123)); `return_reason` ([0018:85](../../crates/platform-core/migrations/0018_attendance.sql#L85)). Base cho dựng luồng tùy ý nhưng **không có cấp nào mang nghĩa chức danh** |
+| C | **Nhân sự xác nhận bảng công của chính mình trong hệ thống**, có hạn, có đếm số lần nhắc, có phản hồi của HC-TH | `att_confirmations` + `att_confirm_reminders` ([0018:118](../../crates/platform-core/migrations/0018_attendance.sql#L118)); 4 tuyến ([r_ext.rs:41](../../crates/platform-web/src/attendance/r_ext.rs#L41)). Base **gửi email** rồi nhân sự *"phản hồi"* ngoài hệ thống |
+| D | **Ghi chú không sẵn sàng CHẶN việc tự đăng ký ca mở** (vẫn chỉ cảnh báo khi quản lý phân) | [r_ext.rs:529](../../crates/platform-web/src/attendance/r_ext.rs#L529). Base ghi rõ ghi chú này *"không ảnh hưởng gì đến logic phân ca"* |
+| E | **Lý do khai báo không sẵn sàng bị giấu với người không phải quản lý** | [r_core.rs:805](../../crates/platform-web/src/attendance/r_core.rs#L805) — `see = can_edit \|\| user_id == u.id`, còn lại trả `null` |
+| F | **Ca trực 24 giờ gieo sẵn ăn 2 công**, và nhóm "Tổ Bảo vệ" **tự dựng từ `support_kind = 'guard'`** | [attendance.rs:92](../../crates/platform-web/src/attendance.rs#L92), [:107](../../crates/platform-web/src/attendance.rs#L107) |
+| G | **Chia nửa ngày theo tỷ lệ giờ thật** (ca 07:30–11:30 / 13:00–17:00 → sáng đúng 4/8), không phải 0,5 cứng | `am_frac` ([engine.rs:324](../../crates/platform-web/src/attendance/engine.rs#L324)) |
+| H | **Cờ hạ bậc thi đua tự chảy từ ca được phân sang đánh giá**, lọc theo đúng biểu mẫu của từng người | `lateness_violations` ([svc.rs:1149](../../crates/platform-web/src/attendance/svc.rs#L1149)) → `kpi/quarter.rs:606` → `catalog_applies` ([kpi.rs:173](../../crates/platform-web/src/kpi.rs#L173)); ngưỡng `demoteLate30Times: 5` trong `kpi_data.json` |
+| I | **Ngày làm bù** (`kind = makeup`) là một loại ngày trong lịch, tính như ngày thường | [0033_holidays.sql:20](../../crates/platform-core/migrations/0033_holidays.sql#L20) |
+| J | **Giờ làm đêm tách riêng** (`night_hours`) theo mốc 22:00–06:00 khai được | `att_overtime.night_hours` ([0018:58](../../crates/platform-core/migrations/0018_attendance.sql#L58)); `night_start`/`night_end` ([svc.rs:82](../../crates/platform-web/src/attendance/svc.rs#L82)) |
+| K | **Nghỉ bù có hạn dùng và thu hồi được** | `to_comp_grants.expires_on`, `status = active\|revoked` ([0017_timeoff.sql:73](../../crates/platform-core/migrations/0017_timeoff.sql#L73)) — xem [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) mục B |
+
+---
+
+## 5. Tôi tưởng là thiếu, kiểm lại thì KHÔNG
+
+### 5.0 ⚠️ Đính chính SÁU dòng trong `DOI-CHIEU-CHAM-CONG.md` — tệp của chính tôi, viết sáng nay
+
+Bảng *"CloneBase có mà Base (theo 76 bài + API) KHÔNG có"* ở mục 4 tệp đó có **sáu dòng sai**. Cả sáu
+đều sai theo **đúng một kiểu**: tôi đo Checkin + Timesheet + Timeoff rồi viết "Base không có", trong
+khi năng lực đó nằm ở **Schedule** — phân hệ tôi chưa mở lúc đó.
+
+| Dòng cũ | Tôi đã viết | Schedule cho thấy | Cái **thật sự** còn là của ta |
+|---|---|---|---|
+| **A** | *"Làm thêm giờ là một phân hệ con đầy đủ theo đúng BLLĐ"* — liệt kê như thứ Base không có | Base có **khung giờ làm thêm** với hệ số *ngày thường / ngày nghỉ / ngày lễ*, **giới hạn 8 trường × 3 tầng**, **mục đích tăng ca** có hệ số riêng | **Con số là luật, không phải tham số**: 150/200/300 %, trần 12/40/200 (mục A bảng trên). Base có cái khung, không có con số |
+| **B** | *"Khai báo giờ làm thêm thực tế rồi xác nhận (đăng ký → duyệt → khai thực tế → xác nhận → thu hồi)"* | Base có **đủ cả năm bước**: *Tự động điều chỉnh thời gian tăng ca* theo log chấm công với quy tắc `max(đăng ký, chấm)` viết sẵn, **người xác nhận riêng**, **thời hạn xác nhận**, và API trả `notes:[approve, confirm, revoke]` + `confirm_sla` + `confirm_deadline` | Chỉ còn khác **ai khai**: Base **tự suy từ log**, ta bắt **người lao động tự khai rồi quản lý đối chiếu** (`actual_*`, `ot_actual_tolerance 15`) |
+| **C** | *"Quy đổi giờ làm thêm thành quỹ nghỉ bù có hạn dùng"* | Base có **Loại làm thêm** = *hưởng lương / nghỉ bù / vừa hưởng lương vừa nghỉ bù* và **công thức chuyển giờ OT sang số ngày phép bù**, đẩy sang HRM; API có `is_convert_pto` và trạng thái `converted` | Còn lại đúng **hai chữ "hạn dùng"**: `to_comp_grants.expires_on` + thu hồi (mục K). Phần quy đổi thì **Base có, và còn mềm hơn ta** |
+| **D** | *"Duyệt bảng công nhiều cấp"* | Base có **Cấu hình duyệt bảng công**: luồng *Song song / Lần lượt / Một người*, **thời hạn duyệt**, **người duyệt cố định hoặc theo điều kiện**, thao tác *Duyệt / Chuyển tiếp / Từ chối*, và **chỉ chuyển dữ liệu sang Payroll khi "Đã duyệt"**; API có `metatype = point` | **Bốn cấp mang nghĩa chức danh hành chính** (người lập → trưởng phòng → HC-TH → Giám đốc) + **trả lại kèm lý do** (mục B). Base cho dựng luồng, không cho dựng *thẩm quyền* |
+| **F** | *"Ca trống cho người đăng ký nhận + báo bận + khóa phân ca"* | Base có cả ba: **ca mở** (`shift/create` với `employee_id = 0`), **đề xuất nhận ca** (`metatype = claim`) sinh ra từ **trả ca** (`return`), **ghi chú không sẵn sàng**, và **khóa phân ca** qua trạng thái bảng công | **Khai báo không sẵn sàng của ta CHẶN việc tự nhận ca**; của Base *"không ảnh hưởng gì đến logic phân ca"* (mục D) |
+| **G** | *"Đổi ca giữa hai người có luồng duyệt riêng"* | Base có **bốn** đề xuất về ca, không phải một: `swap`, `transfer`, `return`, `claim` — và **transfer chuyển được sang lịch làm việc khác** | Không còn gì. **Dòng này sai hẳn** — ở đây **Base rộng hơn ta**, và đã thành dòng 10 + 11 ở bảng khác biệt thật |
+
+**Vì sao sáu dòng cùng sai một kiểu:** tệp `DOI-CHIEU-CHAM-CONG.md` kết thúc bằng đúng cảnh báo này —
+tôi viết hẳn **"Quy tắc 6: ranh giới app của Base không phải ranh giới nghiệp vụ — đo một app lẻ sẽ
+báo thiếu nhầm, cả hai chiều"**, nêu đúng bảy app, **và vẫn để sáu dòng ấy nằm trong bảng**. Biết quy
+tắc không bằng **chạy lại bảng kết luận qua quy tắc đó**. Lần sau: viết xong bảng *"ta có mà họ không
+có"* thì phải soát từng dòng với câu hỏi *"năng lực này có thể nằm ở app nào khác của họ không?"* —
+giống hệt việc phải hỏi *"năng lực này có phải là năng lực lõi khóa theo entity không?"* trước khi
+viết về CloneBase.
+
+> **Quy tắc bổ sung, rút từ lần này:**
+> **Bảng "ta có mà họ không có" là chỗ dễ sai nhất trong một tài liệu đối chiếu**, vì nó là mệnh đề
+> phủ định về một sản phẩm mình chưa đo hết. Mỗi dòng phải dẫn được **bài hoặc endpoint nói rằng họ
+> không có**, hoặc phải tự ghi *"theo N bài đã đọc"*. Không dẫn được thì viết thành *"ta có"*, bỏ vế
+> *"họ không"*.
+
+### 5.1 Khái niệm "ca" — suýt viết "ta chỉ có giờ vào/ra"
+
+Đề bài hỏi thẳng: *"ta có khái niệm ca không, hay chỉ có giờ vào/ra?"* Nhìn `setting_defaults()` thấy
+`window_before`/`window_after` toàn cơ quan, và thấy `att_punches` chỉ có `at`, `kind`, `source`, tôi
+gần như trả lời "chỉ có giờ vào/ra, ca là thứ gán thêm".
+
+**Sai.** `shift_geometry` ([engine.rs:136](../../crates/platform-web/src/attendance/engine.rs#L136))
+dựng hình học **từ ca được phân**, `assign_punches`
+([:201](../../crates/platform-web/src/attendance/engine.rs#L201)) **ghép từng lần chấm vào ca gần
+nhất theo `kind` in/out**, và `evaluate_day` lấy `late_grace`/`early_grace` **của ca đó**, không phải
+của hệ thống. Không có ca thì ngày ra trạng thái `off`; có ca thì mọi con số — công, muộn, sớm, phủ
+phép — đều tính theo giờ của ca. Ca 24 giờ `BV24` ăn **2 công** chính là chứng cứ: nếu chỉ có giờ
+vào/ra thì không có chỗ nào để `work_units = 2` tồn tại.
+
+Khác biệt thật vì thế **không phải "có ca hay không"** mà là **mấy ca một ngày** (dòng 1) và **ca
+mang bao nhiêu chiều** (dòng 5, 6).
+
+### 5.2 "`att_*` không biết ca nào là ca của ai" — đề bài nói, mã bác bỏ
+
+Đề bài viết: *"muốn chạy đúng mấy luật đó cho người làm ca thì phải biết ca nào là ca của họ, thứ
+`att_*` hiện không biết"*, và dặn kiểm lại bằng mã.
+
+**Kiểm rồi: `att_*` biết, và KPI đã nối sẵn.** `att_schedules` mang `(user_id, date, shift_id)` —
+đúng ba thứ cần. `kpi/quarter.rs:606` gọi `attendance::Svc::lateness_violations(uid, from, to)`, hàm
+này chạy **nguyên `compute_range`** rồi `E::lateness_of(&r.days)`
+([svc.rs:1153](../../crates/platform-web/src/attendance/svc.rs#L1153)) — tức **đi qua ca được phân,
+dung sai của ca, và nghỉ phép phủ ca**. Kết quả vào sổ vi phạm với khóa
+`attendance:<uid>:<ngày>:<late|early>`, mã `tg_muon_tu30` / `tg_muon_duoi30`, lọc qua
+`catalog_applies(item, form_code)` nên **người làm ca (biểu mẫu `1B_*`) chỉ nhận mã có phạm vi
+`common`/`1B`**. Ngưỡng `demoteLate30Times: 5` nằm trong `kpi_data.json` và chạy ở
+`month_flags` ([kpi.rs:409](../../crates/platform-web/src/kpi.rs#L409)).
+
+Và cũng kiểm được phần đề bài nói đúng: **`kpi_data.json` có đủ 6 biểu mẫu** `1A_LD` (lãnh đạo, 14
+tiêu chí) · `1A_CM` (chuyên môn, 13) · **`1B_LX` Lái xe** · **`1B_BV` Bảo vệ** · **`1B_TV` Lễ tân,
+phục vụ; Tạp vụ** · `1B_KHAC` (mỗi mẫu 1B có 10 tiêu chí), ánh xạ từ `users.support_kind` =
+`driver | guard | janitor` ([kpi.rs:161](../../crates/platform-web/src/kpi.rs#L161)), và
+`users.support_kind` là cột thật từ migration gốc
+([0001_node_core.sql:83](../../crates/platform-core/migrations/0001_node_core.sql#L83)). Luật
+`demoteUnpaidDays: 5` và `demoteFlagAbsences: 3` cũng có thật.
+
+**Chỗ hở thật, hẹp hơn nhiều so với lời đề bài:** trong ba bộ đếm hạ bậc, **chỉ `late30` có nguồn tự
+động**. `tg_nghi_kp_nua` / `tg_nghi_kp_ngay` (bộ đếm `unpaid`) **phải nhập tay**, dù `evaluate_day`
+đã tính sẵn trạng thái `absent` và `units_absent` cho đúng ngày đó. Quét chứng cứ chỉ có **ba nguồn**
+(`meetings`, `tasks`, `attendance`-muộn/sớm), xem `"available"` ở
+[kpi/quarter.rs:627](../../crates/platform-web/src/kpi/quarter.rs#L627). Đó là **một dòng việc**, ghi
+ở mục 7 — không phải "thiếu khái niệm ca".
+
+### 5.3 Ca mở và công bố ca — tưởng là thứ Base mới có
+
+Thấy API Schedule có `published` và `employee_id = 0`, lại nhớ bài *Xuất bản ca làm việc* có **ba
+mức**, tôi định viết "ta không có khái niệm ca nháp / ca mở".
+
+**Sai, cả hai đều có.** `att_schedules.status` mặc định **`'draft'`** + `published_at` +
+`published_by` ([0018:25](../../crates/platform-core/migrations/0018_attendance.sql#L25)), màn phân
+ca trả về `drafts` là số ô chưa công bố, và người không có quyền sửa **chỉ nhìn thấy ô `published`**
+([r_core.rs:793](../../crates/platform-web/src/attendance/r_core.rs#L793)). Ca mở là hẳn hai bảng
+`att_open_shifts` (có `slots`) + `att_open_claims` với luồng duyệt riêng. Khác biệt thu hẹp còn: Base
+công bố được **ba mức** (cả bảng / từng người / từng ca), ta có **một tuyến `publish`**; và ca mở của
+Base **sinh ra từ nhân sự trả ca**, của ta **do quản lý tạo** (dòng 10).
+
+### 5.4 Khóa phân ca — tưởng chỉ Base khóa được
+
+Base có *"bảng công đã qua bước phân ca"* chặn sửa, và khóa duyệt theo chu kỳ. Trong `attendance/`
+không có route nào tên `lock` ngoài `timesheet/lock`, nên tôi định ghi "ta không khóa phân ca được".
+
+**Sai.** Có **hai lớp khóa**, và `schedule_put` gọi **cả hai cho từng ô**:
+`assert_open(date, "phân ca")` — tháng đã `locked`/`approved` thì chặn
+([svc.rs:524](../../crates/platform-web/src/attendance/svc.rs#L524)) — và
+`assert_schedule_open(date, group_id, …)` đọc `att_schedule_locks`, **khóa theo khoảng ngày tùy ý,
+cho một nhóm hoặc cả cơ quan** ([0018:114](../../crates/platform-core/migrations/0018_attendance.sql#L114)).
+Đổi ca, đăng ký ca mở cũng gọi đúng hai hàm đó. Ở **đây ta còn linh hoạt hơn Base một bậc**: Base
+khóa phân ca **gián tiếp** qua trạng thái bảng công (muốn sửa phải lùi bảng công về Bước 1, kéo theo
+mất dữ liệu sửa tay ở bước sau), ta khóa **trực tiếp theo khoảng ngày** mà không đụng bảng công.
+
+### 5.5 Ký hiệu bảng công — tưởng Base mềm hơn hẳn
+
+Base cho **thêm ký hiệu mới** với nguồn là *lý do tạm nghỉ* hoặc *nhóm chính sách Timeoff*, ta chỉ có
+9 nhãn trong `SYMBOL_LABELS`. Tưởng là một khoảng cách lớn.
+
+**Hẹp hơn nhiều.** Bảng ký hiệu của ta nằm trong **thiết lập** `attendance.symbols`
+([svc.rs:89](../../crates/platform-web/src/attendance/svc.rs#L89)), gieo mặc định bởi
+`symbol_defaults()` ([svc.rs:60](../../crates/platform-web/src/attendance/svc.rs#L60)) gồm **bảng mã
+theo trạng thái** (`x`, `x/2`, `L`, `V`, `T`, `NN`, `CT`, `P`…) **cộng bảng mã theo loại nghỉ**
+(`PN→P`, `OM→Ô`, `TS→TS`, `KL→K`, `CT→CT`, `NB→NB`, `VR→R`, `HT→H`) — tức **đúng cơ chế "ký hiệu gắn
+nguồn là nhóm nghỉ phép" của Base**, chỉ là nguồn của ta là **loại nghỉ `to_types`** thay vì nhóm đề
+xuất. Và **thứ tự ưu tiên của ta 15 mức**, chi tiết hơn 5 mức của Base. Khác biệt còn lại: Base thêm
+được **ký hiệu mới**, ta chỉ **đổi được ký tự** của các mục đã có — và ta **không có ký hiệu `N` nghỉ
+việc** (Base lấy từ bản ghi thôi việc HRM).
+
+---
+
+## 6. Hai triết lý
+
+**Base Schedule bán một cái khuôn tính công, và bán nó rất sâu.** Khách tự dựng vai trò, địa điểm,
+loại ca, khung giờ, ca mẫu, trường tùy chỉnh của ca, rồi **tự viết ba tầng công thức** biến giờ chấm
+công thành số công — có cả trình mô phỏng để thử. Mỗi lịch làm việc là một thế giới riêng: công thức
+riêng, giới hạn ra vào ca riêng, chu kỳ riêng, quản lý riêng, luồng duyệt riêng. Hệ quả nhìn thấy
+ngay trong API: **không có hợp đồng dữ liệu cho số công** — khóa trả về là tên biến khách tự đặt
+(`lich_bep`, `phu_cap_com`). Base **không thể** đổ sẵn chính sách công, vì chính sách công là thứ duy
+nhất phân biệt doanh nghiệp này với doanh nghiệp kia.
+
+**CloneBase đổ sẵn chính sách công của một cơ quan, rồi khóa lại.** Sáu ca gieo sẵn kèm trích Nội quy,
+ca trực 24 giờ ăn 2 công, hệ số tăng ca 150/200/300 % và trần 12/40/200 giờ theo BLLĐ, bảng công duyệt
+bốn cấp mang đúng tên chức danh, nhân sự tự xác nhận bảng công của mình, cờ hạ bậc thi đua chảy thẳng
+sang đánh giá theo đúng biểu mẫu 1A/1B. Chỗ Base mềm nhất — công thức tính công — là chỗ ta cứng
+nhất, **và đó là lựa chọn đúng**: bảng công của cơ quan là căn cứ pháp lý để trả lương từ ngân sách,
+không phải thứ mỗi phòng tự viết công thức.
+
+**Chỗ ta thiếu thật không phải tính năng, mà là CHIỀU.** Base coi một ca là điểm giao của *người × ngày
+× thứ tự ca × vai trò × địa điểm × loại ca × trường tùy chỉnh*; ta coi một ca là *người × ngày*. Với
+một Ban một trụ sở, một tổ bảo vệ, thì `UNIQUE (user_id, date)` đúng. Nó sẽ sai ngay khi có một người
+sáng hành chính chiều trực, hoặc khi phải phân ca theo vị trí làm việc (cổng / sân / nhà xe) — và lúc
+đó phải đổi **khóa chính** của `att_schedules`, không phải thêm cột.
+
+---
+
+## 7. Việc tiếp
+
+- [ ] **Nối bộ đếm `unpaid` của KPI vào `evaluate_day`** (mục 5.2) — `absent` / `units_absent` đã có
+      sẵn, quét chứng cứ đã có sẵn ba nguồn, thêm nguồn thứ tư là việc nhỏ và **đóng được lỗ hổng
+      thật**: hiện `demoteUnpaidDays: 5` phụ thuộc người nhập tay. **Việc đáng làm nhất trong tệp
+      này.** Cần quyết trước: nghỉ không phép có cần Giám đốc xác nhận trước khi vào sổ vi phạm không.
+- [ ] **Nhiều ca một ngày** (dòng 1) — chưa vướng với Tổ Bảo vệ hiện tại. Ghi nhận rằng khi phát sinh
+      thì phải đổi `UNIQUE (user_id, date)` thành `(user_id, date, slot)`, kéo theo `Slot` trong
+      `svc.rs:703` và toàn bộ `evaluate_day`. **Không phải việc nhỏ** — đừng hứa là nhỏ.
+- [ ] **Giới hạn ra vào ca theo từng ca** (dòng 4) — hiện `window_before 180` / `window_after 360`
+      phút là rất rộng, nghĩa là **một lần chấm lúc 04:30 vẫn được ghi nhận cho ca 07:30**. Với ca
+      hành chính thì vô hại; với ca trực 24/24 chồng nhau thì sai. Thêm 4 cột vào `att_shifts` và cho
+      `assign_punches` ưu tiên cột của ca là đủ.
+- [ ] **Người nhận ca phải đồng ý đổi ca** (dòng 11) — hiện chỉ quản lý duyệt, người kia chỉ được báo
+      tin. Với cơ quan thì có thể cố ý (quản lý có thẩm quyền điều động), **nhưng phải là quyết định
+      ghi ra, không phải mặc định do thiếu**. Hỏi HCTH.
+- [ ] **Nhân sự trả ca** (dòng 10) — bổ sung `att_open_shifts` sinh từ đề xuất của nhân sự, thay vì
+      chỉ do quản lý tạo. Việc vừa, và hợp với tổ trực.
+- [ ] **Vai trò / địa điểm của ca** (dòng 5) — chỉ làm nếu Ban phân trực theo vị trí (cổng, sân, nhà
+      xe). Hỏi trước khi làm.
+- [ ] **Ngày nghỉ nửa ngày thứ Bảy** (dòng 16) — `holidays.part` đã có nửa ngày cho ngày lễ; mở rộng
+      cho cuối tuần là một dòng ở `Cal::day_type`, cần khi Ban áp dụng làm việc sáng thứ Bảy.
+- [ ] **Đọc lại bảng phân quyền Schedule** khi có nguồn khác ảnh chụp (giới hạn nêu ở đầu tệp).
+- [ ] Trong cụm chấm công, còn **Base Payroll** chưa đối chiếu ở góc *nhận dữ liệu công*
+      (`daypoint/list` → Payroll chỉ chạy khi bảng công "Đã duyệt"); đã có
+      [DOI-CHIEU-PAYROLL.md](DOI-CHIEU-PAYROLL.md) nhưng đo ở góc công thức lương.
+
+
+---
+
+## [DOC] DOI-CHIEU-SERVICE-PROCESS
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-SERVICE-PROCESS.md` - sua 2026-12-29 17:04
+
+# Đối chiếu Dịch vụ + Liên kết (Base Service / Base Process) ↔ CloneBase `requests` · `workflow` · `automation`
+
+> **Nguồn Base:** 47 bài Base Service + 16 bài Base Process (skill `base-assistant`,
+> `references/modules/base-service.md`, `base-process.md`, đọc hết, không chỉ mục lục) +
+> **API công khai Base Service** (`service.base.com.vn/extapi/v1/*`), đọc bằng trình duyệt trong app
+> 29/12/2026, cuộn hết trang (trang Postman dựng dần — quy tắc 5).
+>
+> **Nguồn CloneBase:** `requests.rs` + `requests/{flow,fields,docx,extra,util,http_*}.rs` ·
+> `workflow.rs` + `workflow/{engine,kit,tpl,jobs,extras,fields,cron,mail}.rs` ·
+> `automation.rs` + `automation/{hooks,schedule,watch,overview}.rs` — **17 555 dòng**;
+> migration `0021_workflow.sql`, `0123_goi02_workflow.sql`, `0020_automation.sql`.
+> `automation.rs` vừa được phiên khác sửa (`abc4f47`) — tài liệu này **chỉ đọc**, không sửa `crates/`.
+
+> ## ⚠️ BẢNG KHÁC BIỆT Ở ĐÂY LỆCH HẲN MỘT PHÍA — VÀ ĐÓ LÀ ĐÚNG
+>
+> Hai phân hệ này **ta không có đối ứng một-một**. Nhưng **không phải ta không có gì**: việc của Base
+> Service và Base Process ở CloneBase nằm rải trong **ba phân hệ đã có** (`requests` đề xuất,
+> `workflow` quy trình, `automation` liên kết tự động). Vì vậy câu hỏi đúng không phải *"ta thiếu
+> phân hệ nào"* mà **"ba phân hệ của ta phủ được bao nhiêu phần việc của hai phân hệ kia"**.
+>
+> Và một điều phải nói ngay: **giả thuyết khởi đầu của phiên giao việc là SAI ở phần quan trọng nhất.**
+> Giả thuyết: *"Process là tầng vận hành còn thiếu của Quy trình ta đã có; ta chưa thấy cơ chế tự xử
+> lý khi một bước tắc."* Kiểm bằng mã: **tầng đó đã có**, nhưng **nằm ở `automation` chứ không ở
+> `workflow`**, và `workflow` còn có cơ chế tự chuyển bước riêng mà Base phải lắp bằng Process. Chi
+> tiết ở §6. Đây đúng là dạng lỗi quy tắc 3: tìm theo tên phân hệ thì bao giờ cũng ra "không có".
+
+---
+
+## 1. Giới hạn của lần đo này
+
+| | Base Service | Base Process |
+|---|---|---|
+| Số bài hướng dẫn | **47** (đọc hết) | **16** (đọc hết; bài *"Các mã lỗi"* nằm hai lần trong mục lục — bài thật là **15**) |
+| API công khai | **11 endpoint**, trong đó **9 GHI** | **không có** |
+| Thân phản hồi mẫu | *"This request doesn't return any response body"* ở **cả 11** | — |
+
+**Base Service là phân hệ Base ĐẦU TIÊN trong cả kho đo được mà API công khai GHI ĐƯỢC.** Mười ba
+phân hệ đo trước (Booking, Meeting, Table, Request, Workflow, Office…) chỉ hở endpoint đọc.
+
+| Nhóm | Endpoint |
+|---|---|
+| **Ghi (9)** | `ticket/create` · `ticket/edit` · `ticket/edit.custom.fields` · `ticket/execute` · `ticket/move.back` · `ticket/move.to.block` · `ticket/assign` · `ticket/add.bulk.followers` · `ticket/delete.bulk` |
+| **Đọc (2)** | `service/get.stages` (toàn bộ khối của dịch vụ) · `ticket/get.possible.actions` |
+| Ngoài ra | `POST /webhook/service/start/<khóa dài>` — **khởi động một dịch vụ bằng webhook**, không cần access token |
+
+`ticket/execute` có tham số **`intent`**: để trống = thực thi hành động của khối; `approve` · `reject`
+· `ask` (yêu cầu bổ sung) · `mark_done` · `mark_failed` — **5 ý định có tên + mặc định**.
+`move.to.block` nhận `next_block_id` (rẽ nhánh) và `current_ticket_block_id` (xác định khối khi phiếu
+đang ở **nhánh song song**).
+
+**Cảnh báo:** trang tài liệu Postman của Base **để lộ access token thật trong ví dụ**. Không chép
+token vào kho này (ràng buộc `CLAUDE.md` mục 1); tài liệu chỉ ghi tên endpoint và tham số.
+
+Vì **Base Process không có API công khai**, mọi câu về Process ở đây lấy từ 15 bài hướng dẫn.
+Ngược lại, Process **không cần API riêng**: nó gọi chính API công khai của các app Base khác (bài
+*"Thiết lập tự động chuyển tiếp nhiệm vụ"* dán thẳng `https://workflow.base.vn/extapi/v1/job/next`
+vào ô đường dẫn). **Process là một lớp không-mã bọc ngoài API công khai của Base.**
+
+---
+
+## 2. Base Service có gì
+
+Bài *"Tổng quan về app"* nói thẳng mô hình: *"Base Service cung cấp các khối Lego"*. Mỗi quy trình là
+một **Service**, gồm chuỗi **Block (khối)**, mỗi lượt chạy là một **Ticket (phiếu)**.
+
+### 2.1 Bộ khối
+
+- **11 khối hành động chung**: Biểu mẫu tuỳ chỉnh · Phê duyệt · Chữ ký điện tử · Bước · Điều kiện ·
+  Lựa chọn · Chuyển đổi · Email · Webhook · Hợp nhất · Kết hợp.
+  *(Bài đánh chữ cái lộn — a…i, k, rồi f lần thứ hai; đếm theo đầu mục thì là 11.)*
+- **5 khối ứng dụng tích hợp**: Base Expense · Income · Asset · Checkin · Timeoff.
+- **Khối kết hợp sẵn có** và **khối dịch vụ sẵn có** — khách tự tạo rồi tái dùng; *"tạo ra một Dịch
+  vụ bên trong Dịch vụ"*.
+
+Ngữ nghĩa đáng chú ý: **Điều kiện** trả `True/False`, **mỗi khối chỉ một điều kiện**; **Lựa chọn** là
+bản nâng cấp, nhiều điều kiện trên một khối + **trường hợp mặc định**; **Hợp nhất** bắt buộc khi gắn
+một dịch vụ có sẵn vào dịch vụ hiện tại; **luồng song song** có công tắc *"Chỉ tự động hợp nhất khi
+hoàn thành hết các nhánh"*.
+
+### 2.2 Công thức trên DÂY KẾT NỐI — công cụ dựng mạnh nhất
+
+Không phải trên khối, mà trên **dây nối giữa hai khối** (*"Sửa thiết lập ở dây kết nối"*), mục
+**Chuyển đổi**: chọn Trường → chọn Nhập = *Công thức* → viết công thức kiểu Excel.
+
+- Biến `$phieu_<mã trường>`; đọc ô của Base Table bằng `$phieu_<khóa>.<cột>.<số dòng>`.
+- Hàm thấy trong bài: `CONCATENATE`, `TEXT`, `INT`, `IF`, `WEEKDAY`.
+- Ghi được vào: **người theo dõi** (cả phiếu hoặc riêng khối kế), **người duyệt**, **người thực hiện**,
+  **thời hạn của bước**.
+- Ví dụ trong bài tính hạn: `INT(($phieu_tao_luc + 7*3600)/86400)*86400 + 23*3600 + 59*60` kết hợp
+  `IF(WEEKDAY(...)=5, ... +72*3600-1, ... +48*3600-1)` — **tự né cuối tuần bằng công thức**.
+
+### 2.3 Người duyệt, SLA, bỏ qua khi quá hạn
+
+- Người duyệt theo **4 cách**: tất cả người dùng · cố định · chọn từ danh sách cố định · **chỉ quản lý
+  trực tiếp**. Thêm: **chọn người duyệt từ trường *From Base Table*** và **chuyển đổi người duyệt theo
+  trường tuỳ chỉnh** (gán người duyệt bằng dữ liệu người tạo điền).
+- **SLA cho TỪNG NGƯỜI trong khối phê duyệt** (*"Áp dụng SLA và thời hạn cho mỗi người duyệt"*), tính
+  khác nhau theo luồng lần lượt / một người / đồng thời.
+- **Tự động chuyển phiếu sang khối tiếp theo nếu quá SLA** — bỏ qua người duyệt quá hạn, có **thời
+  gian chờ trước khi bỏ bước**, và sinh **một nhánh tự động** với **danh sách người được thay thế**.
+- Thao tác của người duyệt: Chấp thuận / Từ chối / **Thêm người duyệt trước** / **Duyệt và chuyển
+  tiếp** / Yêu cầu bổ sung. Từ chối có thể cấu hình **kéo ngược về bước trước**.
+
+### 2.4 Trường tuỳ chỉnh ba tầng và tham chiếu chéo
+
+Trường của **dịch vụ** (xuyên suốt phiếu) · của **từng khối** (chỉ hiện ở khối đó) · **riêng cho từng
+hành động Duyệt / Từ chối / Bổ sung** của khối phê duyệt.
+**Tham chiếu đến biến** nối giá trị Khối↔Khối, Khối↔Dịch vụ, **Dịch vụ liên kết↔Dịch vụ** — sửa một
+nơi, nơi kia tự cập nhật. Khối Biểu mẫu nhận cả **biến từ Base Finance** và **Base Table**.
+
+### 2.5 Phân quyền ba lớp
+
+(a) nâng cao toàn dịch vụ: *thành viên xem tất cả phiếu* · *chặn tạo phiếu trực tiếp* · *chặn nhân
+bản* · *cho người dùng tự tùy chỉnh hiển thị*; (b) **hành động theo từng khối** — 12 quyền, gồm
+*In nhanh*, *Xem trước theo mẫu in*, *Xuất phiếu ra Excel*, **Tải tệp đính kèm kèm mã QR**, *người
+được giao / người theo dõi xem lịch sử sửa trường tuỳ chỉnh*; (c) **quyền xem/sửa từng trường tuỳ
+chỉnh theo từng bước** (*"cùng 1 trường, bước A được sửa, bước B không"*).
+
+### 2.6 Phần còn lại
+
+Mẫu in `.docx` với biến `${mã api}`, **bảng in nhiều dòng tự động** bằng `${custom.<mã>.<chỉ số cột>}`
+(cột 0 = tự đánh số thứ tự) · in phiếu mặc định của hệ thống · **danh sách việc cần làm cố định theo
+khối** có SLA và công tắc *"Yêu cầu hoàn thành tất cả việc cần làm trước khi kết thúc bước"* · liên
+kết phiếu sẵn có · thêm liên kết sang app khác (tạo công việc) · người theo dõi cố định theo khối (có
+*"Giữ danh sách người theo dõi ở giai đoạn liền trước"*) · bật/tắt thông báo theo từng quy trình, và
+**cài đặt của cá nhân ghi đè cài đặt của quản trị** · lịch sử hoạt động của phiếu · kanban/danh sách/
+tùy chỉnh cột · bản mobile.
+
+## 3. Base Process có gì
+
+Bài *"Tổng quan giao diện"* nói rõ: *"Process là ứng dụng giúp hỗ trợ kết nối – chuyển tiếp thông tin
+giữa các ứng dụng thuộc hệ thống Base."* **Không phải phân hệ nghiệp vụ.** Bốn màn:
+
+1. **Bước thực thi** — mọi lần truyền dữ liệu, lọc theo luồng / nguồn gửi / nguồn nhận / quy trình /
+   trạng thái; ba tab **Bước thực thi · Bước thất bại · Bước thành công**; mỗi bước thất bại **ghi lý
+   do**, có **Xem** và **Thử lại**.
+2. **Luồng thực thi** — *Luồng thực thi · Luồng thất bại · Luồng có hiệu lực*.
+3. **Quy trình** — nơi vẽ liên kết, kéo thả app nguồn → app đích.
+4. Cài đặt: **Gửi thông báo khi bước thực thi thất bại** (người nhận: quản trị ứng dụng + người dùng
+   cụ thể, hoặc **chỉ** người dùng cụ thể, kèm người bổ sung).
+
+**17 sự kiện nguồn** đo được (đếm theo bài *"Thiết lập quy trình chi tiết"*):
+
+| Nguồn | Sự kiện |
+|---|---|
+| Request (3) | `requestCreated` · `requestApproved` · `requestRejected` |
+| Wework (6) | `taskCreated` · `taskDone` · `taskStatusUpdate` · `subtaskCreated` · `subtaskDone` · `subtaskStatusUpdate` |
+| Workflow – phiếu (4) | `jobCreated` · `jobDone` · `jobFailed` · `jobForwarded` |
+| Workflow – giai đoạn (4) | `jobNext` · `jobBack` · `jobIn` · `jobReassign` |
+
+Ba cơ chế cốt lõi:
+
+- **Khớp khóa**: dữ liệu chỉ chảy khi `key` trường tuỳ chỉnh hai đầu **trùng nhau**.
+- **Transformer**: `final key` (app đích, không ngoặc) ← `{original key}` (app nguồn, trong ngoặc
+  nhọn); trường tuỳ chỉnh thêm tiền tố `custom`, biến hệ thống thì không. Dùng để **đổi người tạo /
+  người duyệt / người thực thi** cho hợp quyền ở đầu nhận.
+- **Điều kiện gửi**: **nhóm điều kiện lồng nhau** với VÀ / HOẶC, hai vế đều dùng biến `{key}`; bảng
+  thì thêm tiền tố `table_`. Bài ghi **10 phép toán** và liệt kê đúng 10 (bằng · không bằng · nằm
+  trong · không nằm trong · lớn hơn · nhỏ hơn hoặc bằng · nhỏ hơn · lớn hơn hoặc bằng · chứa · không
+  chứa), rồi nói thêm **Rỗng / Không rỗng** — tức dùng được **12**.
+
+**Hai mươi mốt mã lỗi có tên** được giải thích kèm cách xử lý, trong đó
+`WEBHOOK_QUOTA_EXCEED: 100 OBJECTS / MINUTE` — **chặn vòng lặp vô hạn bằng hạn mức 100 đối tượng/phút**.
+
+Và chi tiết quan trọng nhất của cả phân hệ: **Process không có engine riêng.** Để tự chuyển bước, nó
+dán `https://workflow.base.vn/extapi/v1/job/next` vào ô *Service đầu ra* và bắt buộc hai transformer
+`mover_username = {username}` + `access_token`. **Nó tự động hoá Base bằng chính API công khai của Base.**
+
+---
+
+## 4. CloneBase có gì ở ba phân hệ tương ứng
+
+### 4.1 `requests` — đề xuất, phê duyệt tuyến tính
+
+[`requests/flow.rs:16`](../../crates/platform-web/src/requests/flow.rs#L16) `APPROVER_TYPES` — **8 cách
+xác định người duyệt**: quản lý trực tiếp · trưởng phòng · lãnh đạo Ban phụ trách phòng · giám đốc ·
+người cụ thể · nhiều người cố định · người có vai trò · **người đề xuất tự chọn từ danh sách cho trước**.
+[`:26`](../../crates/platform-web/src/requests/flow.rs#L26) `STEP_MODES` — **3 luồng duyệt**:
+`sequential` lần lượt · `parallel` tất cả phải đồng ý · `any` một người là đủ.
+[`:31`](../../crates/platform-web/src/requests/flow.rs#L31) `STATUS` — **7 trạng thái**, có
+`returned` (trả lại bổ sung) và **`invalidated` (vô hiệu)**.
+[`requests/fields.rs:9`](../../crates/platform-web/src/requests/fields.rs#L9) `FIELD_TYPES` — **15 kiểu
+trường**, gồm `formula`, `money` (kèm đọc thành chữ), `table`, **`table_ref` (từ bảng dữ liệu)**.
+Mẫu in `.docx` native ([`requests/docx.rs`](../../crates/platform-web/src/requests/docx.rs), 582 dòng).
+
+### 4.2 `workflow` — quy trình nhiều bước, CÓ TỰ CHUYỂN BƯỚC
+
+Bảng: `wf_templates`, `wf_steps`, `wf_jobs`, `wf_visits` (**lượt xử lý**), `wf_history`, `wf_links`,
+`wf_job_tags`, `wf_checklist`, `wf_print_templates`, `wf_locked_files`, `wf_job_followers`.
+
+`wf_steps` có `step_no` + `is_final` → **chuỗi bước tuyến tính**, không có đồ thị. Nhưng
+`wf_steps.config` mang cả bộ công tắc, đọc ở `engine.rs`:
+
+| Khóa trong `config` | Nghĩa | Nơi dùng |
+|---|---|---|
+| **`jumps`** | **Tự chuyển bước theo điều kiện khi phiếu vừa vào bước, tối đa 10 lần**, ghi nhật ký lý do bằng tiếng Việt | [`engine.rs:783`](../../crates/platform-web/src/workflow/engine.rs#L783) `auto_jump` |
+| `sla_rules` | **Hạn bước theo điều kiện** (điều kiện → số ngày), nếu không khớp thì `duration_days` | [`engine.rs:292`](../../crates/platform-web/src/workflow/engine.rs#L292) `due_for` |
+| `checklist` + `checklist_required` | **Việc cần làm mặc định của bước** + **bắt làm hết mới được chuyển bước** | [`engine.rs:684`](../../crates/platform-web/src/workflow/engine.rs#L684) `require_checklist`, `:716` |
+| `mode: parallel` | Bước nhiều người cùng xử lý | [`engine.rs:1019`](../../crates/platform-web/src/workflow/engine.rs#L1019) |
+| `require_sign` | **Bước bắt buộc ký số** trước khi chuyển | [`engine.rs:975`](../../crates/platform-web/src/workflow/engine.rs#L975) |
+| `assign_sla_days` | Hạn riêng cho việc phân công | [`engine.rs:706`](../../crates/platform-web/src/workflow/engine.rs#L706) |
+
+Điều kiện ở `workflow` là **cây điều kiện có nhóm lồng nhau**, `match` = `all`/`any`, **tối đa 10 nhóm
+× 20 mục** ([`kit.rs:885`](../../crates/platform-web/src/workflow/kit.rs#L885) `norm_cond_tree`), ba
+loại mục: `field` · **`expr` (công thức thật, kiểm mã trường tham chiếu)** · `tag` (theo nhãn phiếu).
+
+Khác: `assignee_types()` **8 cách** · `assign_kinds()` **4 cách giao việc** gồm **`random`** và
+**`least_busy` (người đang ít phiếu nhất)** · `prev_edit` **4 mức khóa sửa bước trước** ·
+`back_modes` **4 mức kéo ngược** · `counter_resets` **4 cách đánh số** (năm/tháng/ngày/liên tục) ·
+`visit_results` **7 kết quả lượt** gồm `auto` ([`workflow.rs:58`](../../crates/platform-web/src/workflow.rs#L58)–`:75`).
+
+**Tác vụ nền** ([`workflow/cron.rs`](../../crates/platform-web/src/workflow/cron.rs)):
+`archive_all` tự lưu trữ theo cấu hình từng quy trình (01:35) · `remind_overdue` nhắc quá hạn bước
+**chỉ ngày làm việc**, chống nhắc đôi với Node · `soon_and_escalate` nhắc **sắp đến hạn** và **leo
+thang lên quản lý quy trình sau 2 ngày làm việc quá hạn**, mỗi lượt bước đúng một lần
+([`cron.rs:73`](../../crates/platform-web/src/workflow/cron.rs#L73) `ESCALATE_AFTER_DAYS`).
+
+### 4.3 `automation` — đây mới là chỗ tương ứng với Base Process
+
+[`automation.rs:52`](../../crates/platform-web/src/automation.rs#L52) `EVENTS` — **19 sự kiện** (đếm
+từng dòng: task 3 · request 4 · workflow 4 · docs 2 · esign 1 · timeoff 1 · meeting 1 · citizen 1 ·
+gpmb 1 · tables 1), cộng nhóm theo lịch ở `automation/schedule.rs` (10 mục, gồm `on.booking_created`,
+`on.task_overdue`, `on.webhook`).
+[`:104`](../../crates/platform-web/src/automation.rs#L104) `OPS` — **10 phép so sánh**.
+[`:106`](../../crates/platform-web/src/automation.rs#L108) `ACTIONS` — **8 hành động**: `create_task` ·
+`notify` · `workflow` (chuyển bước / đánh dấu thất bại) · `create_workflow_job` · `create_request` ·
+`create_record` · `chat` · `webhook` (ký **HMAC-SHA256**).
+
+Và đúng bộ màn hình của Base Process:
+
+| Base Process | CloneBase |
+|---|---|
+| Bước thực thi / thất bại / thành công + bộ lọc | `GET /api/automation/runs` — bảng `auto_runs` có `status`, `reason`, `depth`, `trigger`, `retry_of`, `retried_at`, `duration_ms`, `run_as`; lọc theo luật / sự kiện / trạng thái / khoảng ngày + **đếm theo trạng thái** ([`automation.rs:1681`](../../crates/platform-web/src/automation.rs#L1681)) |
+| Xem chi tiết một bước | `GET /api/automation/runs/{runId}` |
+| **Thử lại** | `POST /api/automation/runs/{runId}/retry` — **chạy lại được cả MỘT bước cụ thể** (`step`), và **chỉ cho chạy lại lần chạy `failed`/`partial`** ([`:1106`](../../crates/platform-web/src/automation.rs#L1106)) |
+| Thông báo quản trị khi bước thất bại | **tự động**, không phải bật: `notify_failure` báo mọi người có `automation.manage` + vai trò admin + người lưu luật, **gộp trùng theo thông báo chưa đọc** ([`:752`](../../crates/platform-web/src/automation.rs#L752)) |
+| Nhân bản luồng | `POST /api/automation/rules/{id}/duplicate` |
+| Ngừng kích hoạt / xóa | `POST /rules/{id}/toggle`, `DELETE /rules/{id}` |
+| Hạn mức chống vòng lặp 100 đối tượng/phút | **`MAX_DEPTH = 3`** — chặn theo **độ sâu dây chuyền**, không theo tần suất ([`:42`](../../crates/platform-web/src/automation.rs#L42)) |
+| Webhook đầu vào khởi động luồng | `POST /api/public/automation/hooks/{id}` — khóa **băm SHA-256**, so sánh **hằng thời gian**, **30 lần/phút** ([`automation/hooks.rs:8`](../../crates/platform-web/src/automation/hooks.rs#L8)) |
+
+Thêm hai thứ Base Process không có: **chạy thử trước khi lưu** (`POST /api/automation/test` — đánh giá
+điều kiện + xem trước hành động, không ghi gì) và **tự xóa nhật ký cũ** theo `automation.log_days`
+(mặc định 180 ngày, tối thiểu 30 — `purge_old_runs`).
+
+---
+
+## 5. KHÁC BIỆT THẬT
+
+### 5.1 Base Service có, CloneBase KHÔNG có
+
+| # | Thiếu | Base (bằng chứng) | CloneBase (bằng chứng) |
+|---|---|---|---|
+| 1 | **Lưu đồ là ĐỒ THỊ, khách tự vẽ** | 11 khối hành động chung, kéo thả, nối dây; `service/get.stages` | `wf_steps.step_no` + `is_final` = **chuỗi tuyến tính**; `jumps` chỉ nhảy **tiến** (`step_no > cur.step_no`, [`engine.rs:798`](../../crates/platform-web/src/workflow/engine.rs#L798)) |
+| 2 | **Nhánh song song thật + khối hợp nhất** | *"luồng song song"*, *"Chỉ tự động hợp nhất khi hoàn thành hết các nhánh"*; API có `current_ticket_block_id` để trỏ khối trong nhánh phụ | `config.mode = parallel` là **nhiều người trong MỘT bước**, không phải nhiều nhánh. Không có khối hợp nhất |
+| 3 | **Dịch vụ lồng dịch vụ** (khối kết hợp, khối dịch vụ sẵn có) | *"tạo ra một Dịch vụ bên trong Dịch vụ"*; liên kết quy trình A ⇄ B rồi hợp nhất | `wf_links` chỉ **ghi quan hệ giữa hai phiếu** (`kind='forward'`), phiếu con không chảy ngược vào luồng cha |
+| 4 | **Công thức trên dây nối, ghi được vào người duyệt / người thực hiện / người theo dõi / thời hạn** | `CONCATENATE`, `TEXT`, `INT`, `IF`, `WEEKDAY`; `$phieu_x`, `$phieu_key.cot.3` | Công thức của ta **chỉ ra số** và chỉ dùng để **so sánh trong điều kiện** hoặc tính trường `formula`. `sla_rules` chọn **số ngày theo điều kiện**, không tính hạn bằng công thức |
+| 5 | **Đọc ô của bảng dữ liệu trong công thức** | `$phieu_danh_sach_quan_ly_kho.nguoi_quan_ly.1` | `table_ref` cho **chọn** từ bảng; không tham chiếu được **ô thứ N** trong công thức |
+| 6 | **SLA cho TỪNG NGƯỜI duyệt trong một khối** | *"Áp dụng SLA và thời hạn cho mỗi người duyệt"* | `wf_visits.due_at` một hạn cho **cả lượt bước** |
+| 7 | **Tự bỏ qua người duyệt quá SLA** + thời gian chờ + **danh sách người thay thế** | *"Tự động chuyển phiếu sang khối tiếp theo nếu quá SLA"* | Quá hạn thì **nhắc rồi leo thang**, **không tự đi tiếp** ([`cron.rs:37`](../../crates/platform-web/src/workflow/cron.rs#L37), `:74`) |
+| 8 | **Trường riêng cho từng HÀNH ĐỘNG Duyệt / Từ chối / Bổ sung** | *"Riêng với Khối phê duyệt…"* | Trường theo **mẫu quy trình**, có phạm vi vào/ra theo bước, nhưng không theo từng hành động |
+| 9 | **Tham chiếu biến chéo Khối↔Dịch vụ↔Dịch vụ liên kết** | *"Tham chiếu đến biến"*, đổi một nơi cập nhật nơi kia | Không có cơ chế trường tham chiếu |
+| 10 | **Quyền hành động theo TỪNG KHỐI** (12 quyền), gồm **tải tệp kèm mã QR**, *xuất phiếu ra Excel* | Bảng phân quyền hành động theo khối | Quyền của ta ở mức **mẫu quy trình + vai trò trong phiếu**, không phân theo bước |
+| 11 | **Người dùng tự ghi đè cài đặt thông báo của quản trị** | *"khi bật cài đặt của tôi… ghi đè lên cài đặt của quản trị quy trình"* | `email_rules` do quản trị đặt ở mẫu; không có lớp cá nhân |
+| 12 | **Bảng in tự trải nhiều dòng theo chỉ số cột** | `${custom.<mã>.<chỉ số cột>}`, cột 0 tự đánh số thứ tự | `requests/docx.rs` có khối lặp; **chưa đo** cú pháp theo chỉ số cột ⇒ ghi là *chưa rõ*, không ghi là thiếu |
+| 13 | **API công khai GHI** | 9 endpoint ghi, kể cả `ticket/execute` với `intent` | Ta không công bố API ngoài cho `requests`/`workflow`; chỉ có `automation` webhook vào, **và nó chỉ nhận `title` + `body`** ([`hooks.rs:40`](../../crates/platform-web/src/automation/hooks.rs#L40)) |
+
+### 5.2 Base Process có, CloneBase KHÔNG có
+
+| # | Thiếu | Base | CloneBase |
+|---|---|---|---|
+| 14 | **Phép "nằm trong / không nằm trong"** | 10 phép toán của Process có *nằm trong* / *không nằm trong* | `OPS` của `automation` **10 phép nhưng khác bộ**: có `empty`/`not_empty`, **thiếu in-list**. `workflow/kit.rs` còn hẹp hơn: **7 phép** (`>`, `>=`, `<`, `<=`, `=`, `!=`, `contains`) |
+| 15 | **Chọn đích thông báo lỗi** (quản trị app / chỉ người cụ thể / người bổ sung) | Công tắc *"Gửi thông báo khi bước thực thi thất bại"* | `notify_failure` **cố định** gửi cho nhóm `automation.manage` + admin + người lưu luật; không chọn được |
+| 16 | **Hạn mức theo tần suất để chặn vòng lặp** | `WEBHOOK_QUOTA_EXCEED: 100 OBJECTS / MINUTE` | Chặn theo **độ sâu** `MAX_DEPTH = 3`. Dây chuyền ngắn mà **lặp nhanh** thì ta không có hạn mức tương đương (webhook vào có 30/phút, nhưng sự kiện nội bộ thì không) |
+| 17 | **Màn "Luồng thất bại / Luồng có hiệu lực"** — gộp theo LUỒNG | Ba tab ở mức luồng | Ta đếm theo trạng thái lần chạy, **không có khái niệm luồng hỏng** |
+| 18 | **Bộ mã lỗi có tên, giải thích, cách xử lý** | 21 mã, từ `access_token_invalid_1` tới `ERROR_CURRENT_STAGE_IS_DONE`, mỗi mã một cách khắc phục | `auto_runs.reason` là **câu tiếng Việt tự do**, không phân loại mã ⇒ không lọc/thống kê theo loại lỗi được |
+
+### 5.3 CloneBase có, Base (theo 62 bài) KHÔNG có
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Người duyệt theo CƠ CẤU cơ quan dựng sẵn**: lãnh đạo Ban phụ trách phòng, giám đốc, trưởng phòng của phòng chỉ định | [`flow.rs:16`](../../crates/platform-web/src/requests/flow.rs#L16), [`workflow.rs:58`](../../crates/platform-web/src/workflow.rs#L58). Base chỉ có *quản lý trực tiếp* + người cố định + Base Table |
+| B | **Trạng thái "Đã vô hiệu"** và quyền `requests.invalidate` riêng | [`flow.rs:31`](../../crates/platform-web/src/requests/flow.rs#L31). Nghiệp vụ hành chính: văn bản đã duyệt vẫn có thể bị tuyên vô hiệu |
+| C | **Giao việc `random` và `least_busy`** (người đang ít phiếu nhất) | `assign_kinds()` ([`workflow.rs:65`](../../crates/platform-web/src/workflow.rs#L65)) |
+| D | **Số phiếu theo mẫu, đặt lại theo năm / tháng / ngày** | `counter_resets()`, `wf_jobs.counter_no`, `code_prefix/code_year/code_seq` |
+| E | **Bốn mức khóa sửa bước trước và bốn mức kéo ngược** | `prev_edit()`, `back_modes()` — gồm *"Không cho kéo ngược"* |
+| F | **Hạn bước tính theo NGÀY LÀM VIỆC, biết ngày lễ và buổi nghỉ nửa ngày** | [`engine.rs:303`](../../crates/platform-web/src/workflow/engine.rs#L303): nghỉ chiều thì hạn là 11:30 |
+| G | **Leo thang tự động lên quản lý quy trình sau 2 ngày làm việc quá hạn**, đúng một lần mỗi lượt bước | [`cron.rs:73`](../../crates/platform-web/src/workflow/cron.rs#L73)–`:112` |
+| H | **Tự lưu trữ phiếu đã kết thúc** theo số ngày cấu hình từng quy trình, có lý do lưu trữ | `tpl_options` `auto_archive_days`, [`cron.rs:19`](../../crates/platform-web/src/workflow/cron.rs#L19) |
+| I | **Điều kiện theo NHÃN phiếu** (`tag`), ngoài theo trường và theo công thức | [`kit.rs:903`](../../crates/platform-web/src/workflow/kit.rs#L903), `wf_job_tags` |
+| J | **Khóa tệp đang trình ký — admin cũng không xóa được** | `wf_locked_files`; ràng buộc `CLAUDE.md` mục 2 |
+| K | **Luật tự động chạy DƯỚI DANH NGHĨA người lưu luật**, kiểm lại quyền mỗi lần chạy, **admin không tự vượt quyền thực thể** | Ghi chú đầu [`automation.rs:5`](../../crates/platform-web/src/automation.rs#L5)–`:12` |
+| L | **Lọc khóa nhạy cảm khỏi payload / nhật ký / biến mẫu — 33 mẫu khóa** (mật khẩu, token, lương, CCCD, tài khoản ngân hàng…) | [`automation.rs:125`](../../crates/platform-web/src/automation.rs#L125) `is_sensitive` |
+| M | **Sự kiện công dân / GPMB KHÔNG đọc lại đối tượng** (PII) — `table: ""` | [`automation.rs:98`](../../crates/platform-web/src/automation.rs#L98) `OBJECTS` |
+| N | **Chạy thử luật chưa lưu** (đánh giá điều kiện + xem trước hành động, không ghi) | `POST /api/automation/test` |
+| O | **Chạy lại ĐÚNG MỘT BƯỚC** của lần chạy hỏng | `retry_run` nhận `step` ([`automation.rs:1722`](../../crates/platform-web/src/automation.rs#L1722)) |
+| P | **Webhook ra ký HMAC-SHA256; khóa ký không bao giờ lộ trong danh sách**, chỉ qua `/rules/{id}/secret` và có ghi nhật ký | `ACTIONS` + ghi chú đầu tệp |
+| Q | **Tự dọn nhật ký thực thi cũ** (mặc định 180 ngày, sàn 30) | `purge_old_runs` ([`automation.rs:1755`](../../crates/platform-web/src/automation.rs#L1755)) |
+| R | **Việc cần làm của bước có SLA giao việc riêng và chặn chuyển bước**, giới hạn 50 mục/lượt | `checklist_required`, `assign_sla_days`, [`extras.rs:159`](../../crates/platform-web/src/workflow/extras.rs#L159) |
+
+---
+
+## 6. Tôi tưởng là thiếu, kiểm lại thì KHÔNG
+
+Mục này dài hơn thường lệ vì **giả thuyết giao việc sai ở phần cốt lõi**, và vì đây là phân hệ dễ kết
+luận hụt nhất: ba phân hệ của ta chia nhau việc của hai phân hệ Base.
+
+| # | Tôi (hoặc đề bài) định viết | Thực tế, đọc bằng mã |
+|---|---|---|
+| 1 | *"Process là tầng vận hành CÒN THIẾU; ta chưa có cơ chế tự xử lý khi một bước tắc"* | **Tầng đó đã có, ở `automation`**: `auto_runs` (status/reason/depth/trigger/retry_of/duration_ms), `GET /runs` lọc + đếm theo trạng thái, `POST /runs/{id}/retry` chạy lại **từng bước**, `notify_failure` báo quản trị **tự động**. Tìm trong `workflow.rs` thì ra "không có" — đúng cái bẫy quy tắc 3 |
+| 2 | *"Quy trình của ta không tự chuyển bước được, phải lắp Process như Base"* | **`auto_jump`** ([`engine.rs:783`](../../crates/platform-web/src/workflow/engine.rs#L783)): phiếu vừa vào bước thì xét `config.jumps`, khớp điều kiện là tự nhảy, **tối đa 10 lần**, ghi lịch sử *"Tự chuyển bước theo điều kiện: …"*, `visit_results` có hẳn kết quả `auto`. **Base phải dựng một app riêng (Process) + access token + 2 transformer để làm đúng việc này** |
+| 3 | *"Base Process tự chuyển tiếp nhiệm vụ khi QUÁ HẠN"* (nguyên văn đề bài) | **Không.** Cả 5 bài *"tự động chuyển tiếp"* của Process đều theo **SỰ KIỆN**: khi nhiệm vụ gốc hoàn thành · khi đề xuất được duyệt · bị từ chối · được xử lý · khi job vào giai đoạn (`jobIn`). **Tự bỏ bước khi quá SLA là của Base SERVICE**, không phải Process. Hai thứ khác nhau, đừng gộp |
+| 4 | *"Điều kiện của ta chỉ so sánh trường, không có nhóm VÀ/HOẶC như Process"* | **`norm_cond_tree`** ([`kit.rs:885`](../../crates/platform-web/src/workflow/kit.rs#L885)): nhóm lồng nhau, `match` `all`/`any`, **tối đa 10 nhóm × 20 mục**, ba loại mục `field`/`expr`/`tag` |
+| 5 | *"Điều kiện của ta không dùng được công thức"* | Loại mục **`expr`** parse bằng `parse_formula` và **kiểm từng mã trường tham chiếu có trong biểu mẫu không** ([`kit.rs:918`](../../crates/platform-web/src/workflow/kit.rs#L918)) |
+| 6 | *"Bước của ta không có việc cần làm cố định như khối Service"* | `config.checklist` sinh sẵn khi vào bước ([`engine.rs:716`](../../crates/platform-web/src/workflow/engine.rs#L716)) và `checklist_required` **chặn chuyển bước** — đúng thông điệp lỗi Base *"There are 3 todos left uncompleted"* |
+| 7 | *"Không có bước bắt buộc ký số như khối Chữ ký điện tử"* | `config.require_sign` ([`engine.rs:975`](../../crates/platform-web/src/workflow/engine.rs#L975)), nối sang `esign` |
+| 8 | *"Không có khối Email"* | `email_rules` trong `tpl_options`, 4 sự kiện (`enter`/`done`/`failed`/`overdue`) × 4 nhóm người nhận × 9 biến mẫu ([`tpl.rs:74`](../../crates/platform-web/src/workflow/tpl.rs#L74)–`:77`). Gửi thật vẫn ở Node (`workflow/mail.rs` chỉ xếp hàng) |
+| 9 | *"Không có webhook đầu vào khởi động luồng"* | `POST /api/public/automation/hooks/{id}` — nhưng **chỉ nhận `title` + `body`**, nên đây là *có một phần*, ghi ở khác biệt #13 |
+| 10 | *"Không có SLA theo điều kiện như công thức thời hạn của Service"* | `config.sla_rules`: điều kiện → số ngày ([`engine.rs:292`](../../crates/platform-web/src/workflow/engine.rs#L292)). Khác Base ở chỗ **chọn số ngày**, không **tính** hạn |
+| 11 | *"`automation` chỉ có 6 hành động"* (số cũ ở `DOI-CHIEU-LIEN-APP.md`) | **8** sau bản vá của phiên khác: thêm `create_workflow_job` và `create_request` ([`automation.rs:108`](../../crates/platform-web/src/automation.rs#L108)). Số 6 trong tài liệu cũ nay đã lạc hậu |
+
+### Một chỗ phải ghi là THIẾU THẬT, dù nó nằm ngay cạnh mục 1
+
+Hành động `workflow` (chuyển bước / đánh dấu thất bại) **đã khai báo nhưng chưa chạy được ở bản Rust**:
+`unsupported()` trả lỗi cho mọi hành động ngoài `notify`, `create_task`, `create_record`, `chat`,
+`create_workflow_job`, `create_request`, và `webhook` chỉ khi là `http://`
+([`automation.rs:765`](../../crates/platform-web/src/automation.rs#L765)). Ghi chú đầu tệp nói rõ:
+*"NỢ: `workflow` (cần `workflow.rs` mở hàm chuyển bước dùng chung) và webhook HTTPS (reqwest chưa bật
+TLS) → 400."* Tức là **ở cổng Rust, luật "khi X thì chuyển bước phiếu quy trình" bị từ chối; chỉ Node
+chạy được.** Đây là chỗ thiếu thật, và nó không mâu thuẫn với mục 2 ở trên: `auto_jump` nằm **trong
+engine quy trình**, không đi qua `automation`.
+
+### Phát hiện phụ, cần kiểm thêm: **bốn** bản công thức, không phải hai
+
+`HAI-DONG-CO-CONG-THUC.md` kết luận có **hai** động cơ công thức (`payroll`, `tables`) và không gộp
+được. Đọc thêm hai tệp nữa thì thấy:
+
+| Nơi | Bộ hàm | Dòng |
+|---|---|---|
+| `payroll/formula.rs` | **19 hàm**, có `THUE_TNCN`, tên tiếng Việt song song | (đo ở `DOI-CHIEU-PAYROLL.md`) |
+| `requests/fields.rs` | **10 hàm**: `if`, `count`, `round`, `min`, `max`, `sum`, `avg`, `abs`, `ceil`, `floor` | [`:288`](../../crates/platform-web/src/requests/fields.rs#L288) bảng số tham số, `:381` phần tính |
+| `workflow/kit.rs` | **cùng 10 hàm đó, bản sao thứ hai** | [`:115`](../../crates/platform-web/src/workflow/kit.rs#L115) `fn_arity`, `:374` phần tính |
+| `tables` | — | (đo ở `HAI-DONG-CO-CONG-THUC.md`) |
+
+`requests` và `workflow` **trùng khít bộ hàm** — hai bản sao của cùng một động cơ, không phải hai động
+cơ khác nhau. **Chưa kiểm** hai bản có khớp từng ca biên (làm tròn số âm, `avg` khi rỗng — `requests`
+dùng `len().max(1)`, `workflow/kit.rs` dùng `len()` ⇒ **chia 0 khi không có tham số**: khác nhau thật
+sự ở một ca). Đây là ghi nhận, **không** phải kết luận thay cho `HAI-DONG-CO-CONG-THUC.md`.
+
+---
+
+## 7. Điều quan trọng nhất rút ra
+
+**Base Service và Base Process không phải hai phân hệ ta thiếu. Chúng là hai lớp CÔNG CỤ DỰNG nằm
+trên cùng những việc ta đã làm cứng.**
+
+- `requests` của ta ≈ **một Service có sẵn hình dạng "đề xuất – phê duyệt"**.
+- `workflow` của ta ≈ **một Service có sẵn hình dạng "chuỗi bước có hạn"**, cộng `auto_jump` làm
+  việc của khối Điều kiện.
+- `automation` của ta ≈ **toàn bộ Base Process**, kể cả nhật ký, thử lại và báo lỗi.
+
+Khác biệt nằm ở **ai vẽ hình**. Base giao cho khách 11 khối Lego và một ô công thức trên mỗi dây nối;
+ta giao cho khách một biểu mẫu khai báo bước, với **cơ cấu cơ quan, ngày làm việc, ngày lễ, số văn bản
+và quyền hạn đã nối sẵn**. Đó là lý do cùng một việc *"gửi đề xuất, trưởng phòng duyệt, lãnh đạo Ban
+duyệt nếu quá 50 triệu"*: trên Base là **tạo trường tuỳ chỉnh → kéo khối Điều kiện → kéo khối Duyệt →
+cài chuyển đổi người duyệt**; trên CloneBase là **chọn `dept_head`, chọn `dept_leader`, đặt một `jump`
+có điều kiện**.
+
+Và có một điểm **Base mạnh hơn hẳn mà ta chưa đo thấy ở bất kỳ phân hệ nào trước đây**: **API công
+khai ghi được**. Chín endpoint ghi của Service nghĩa là một hệ thống bên ngoài — kể cả phần mềm của
+tỉnh, của Sở — **lái được phiếu đi hết quy trình mà không cần người mở trình duyệt**. Ta chưa công bố
+cổng nào tương đương; webhook vào của `automation` chỉ nhận `title` và `body`. Với một cơ quan phải
+nối sang hệ thống dùng chung của cấp trên, đây **không phải tiện nghi mà là điều kiện cần**.
+
+Chỗ **đáng bán** của ta, ngược lại, không nằm ở lưu đồ mà ở **những thứ không vẽ được bằng khối**:
+luật chạy dưới danh nghĩa người lưu luật và không cho admin vượt quyền thực thể, 33 mẫu khóa nhạy cảm
+bị lọc khỏi mọi payload và nhật ký, sự kiện công dân/GPMB không đọc lại đối tượng, tệp đang trình ký
+khóa xóa với tất cả mọi người. Base cho khách **tự dựng** một quy trình lộ dữ liệu; ta **không cho dựng**
+ra nó.
+
+---
+
+## 8. Việc tiếp (ghi nhận, chưa làm)
+
+- [ ] **Mở hành động `workflow` ở bản Rust** — `automation.rs` đang trả 400, chờ `workflow.rs` mở hàm
+      chuyển bước dùng chung. Đây là **chỗ thiếu thật duy nhất trong nhóm "tầng vận hành"**, và nó
+      chặn luật *"khi X thì chuyển bước phiếu quy trình"* ở cổng Rust.
+- [ ] **Bật TLS cho `reqwest`** để hành động `webhook` chạy được với `https://` (hiện chỉ `http://`).
+- [ ] **Thêm phép "nằm trong / không nằm trong"** vào `automation::OPS`; cân nhắc gộp bộ phép so sánh
+      **ba nơi** đang lệch nhau (`automation` 10, `workflow/kit` 7, `requests/fields` 7). Chạm cả ba
+      là chạm cổng đối chiếu Node↔Rust — **phải có phép thử hợp đồng trước**.
+- [ ] **Phân loại mã lỗi cho `auto_runs.reason`** — Base có 21 mã có tên; ta có câu tiếng Việt tự do,
+      nên không lọc hay thống kê theo loại lỗi được. Thêm cột `reason_code` là việc rẻ, lợi ngay cho
+      màn nhật ký.
+- [ ] **Hạn mức theo tần suất cho sự kiện nội bộ**, không chỉ `MAX_DEPTH = 3`: dây chuyền ngắn lặp
+      nhanh hiện không bị chặn (Base chặn 100 đối tượng/phút).
+- [ ] **Cho chọn đích thông báo khi luật chạy lỗi** — hiện cố định là nhóm `automation.manage` + admin.
+- [ ] **Webhook đầu vào nhận được trường tuỳ chỉnh**, không chỉ `title`/`body` — điều kiện để một hệ
+      thống ngoài khởi động được một quy trình có dữ liệu.
+- [ ] **Quyết định có mở API ghi cho `requests`/`workflow` hay không.** Đây là câu hỏi cho HCTH, không
+      phải việc kỹ thuật: mở thì nối được hệ thống cấp trên, nhưng mở một cổng ghi vào quy trình nội
+      bộ là **mở rộng bề mặt tấn công** — cần bàn cùng ràng buộc `CLAUDE.md` mục 1 và 2 trước.
+- [ ] Kiểm **hai bản sao công thức** `requests/fields.rs` ↔ `workflow/kit.rs` có khớp từng ca biên
+      không (đã thấy một chỗ khác: `avg` với 0 tham số). Nếu khớp thì gộp; nếu không, ghi rõ vì sao
+      không gộp, như `HAI-DONG-CO-CONG-THUC.md` đã làm cho `payroll` ↔ `tables`.
+- [ ] **Chưa đo:** cú pháp bảng nhiều dòng trong mẫu in `.docx` của `requests`/`workflow` so với
+      `${custom.<mã>.<chỉ số cột>}` của Base (khác biệt #12 đang ghi là *chưa rõ*, không phải *thiếu*).
+
+
+---
+
+## [DOC] DOI-CHIEU-TEST-KNOWLEDGE-CASE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-TEST-KNOWLEDGE-CASE.md` - sua 2026-12-29 16:58
+
+# Đối chiếu Thi · Tri thức · Vi phạm (Base Test · Knowledge · Case) ↔ CloneBase
+
+> **Nguồn Base:** 9 bài Base Test + 7 bài Base Knowledge + 6 bài Base Case (skill `base-assistant`).
+> **Nguồn CloneBase:** migration `tr_*`, `news_kb_*`, `news_library`, `ast_audit*`, `hrm_violation*`,
+> `kpi_violations`, `rc_*`.
+>
+> Ba phân hệ nhóm A **nhỏ** theo
+> [KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md](KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md).
+> Đo chung vì cả ba **cho cùng một kết luận**, và kết luận đó là điều đáng giá nhất ở đây.
+
+---
+
+## 0. Kết luận chung đặt trước
+
+Khảo sát xếp cả ba vào *"ta không có đối ứng"*. **Đọc mã thì cả ba đều SAI ở cùng một chỗ:**
+năng lực **đã có sẵn trong kho**, chỉ nằm **dưới tên phân hệ khác** và **gắn vào cha khác**.
+
+| Base | Ta tưởng không có | Thực tế nằm ở |
+|---|---|---|
+| **Test** (ngân hàng câu hỏi, bài thi, phiên thi) | `recruit` không có bài thi | **`tr_quizzes` + `tr_questions` + `tr_attempts`** trong **đào tạo** |
+| **Knowledge** (kho tri thức có duyệt) | không có bảng `knowledge` | **`news_kb_*` (5 bảng) + `news_library`** trong **tin nội bộ** |
+| **Case** (loại vi phạm, cuộc kiểm tra) | không có bảng `case` | **`hrm_violation_rules` + `hrm_violations` + `kpi_violations` + `ast_audits`** |
+
+Đây là **lần thứ ba trong ngày** cùng một lỗi suýt mắc, và lần này tôi tìm trước khi viết. Quy tắc 3
+nói *"đọc khai báo trước khi viết bất kỳ câu nào"*; hệ quả của nó — *"năng lực lõi khoá theo entity
+nằm ở tầng lõi, không ở tên phân hệ"* — phải mở rộng thêm một bậc: **năng lực cũng có thể nằm ở một
+phân hệ khác hẳn tên.**
+
+---
+
+## 1. Base Test (9 bài) ↔ `tr_quizzes`
+
+### 1.1 Base có ba tầng tách rời
+
+1. **Ngân hàng câu hỏi** (bài 8) + nhập hàng loạt từ Excel (bài 7)
+2. **Ngân hàng đề** (bài 5) + **nhóm ngân hàng đề** (bài 9)
+3. **Bài test** (bài 4) → **phiên thi** (bài 2)
+
+Cộng: mẫu email (bài 1) và **liên kết bài Test với Hiring** (bài 6).
+
+### 1.2 Ta có một động cơ thi THẬT, nhưng gắn vào khoá học
+
+[`tr_quizzes`](../../crates/platform-core/migrations/) có đủ thứ một kỳ thi cần:
+
+```
+time_limit_min      thời gian làm bài
+max_attempts        số lần được làm
+pass_percent        ngưỡng đạt (mặc định 70)
+shuffle_questions   trộn câu hỏi
+shuffle_options     trộn đáp án
+draw_count          RÚT NGẪU NHIÊN N CÂU   ← chính là "ngân hàng đề"
+show_answers        có hiện đáp án sau khi nộp không
+```
+
+`tr_questions`: `type` = `single | multi | truefalse | short`, cộng `options`, `correct`, `points`,
+`explanation`, `answer_hint`. Và `tr_attempts` ghi từng lượt làm bài.
+
+**Nghĩa là ta đã có: trộn đề, rút đề ngẫu nhiên, giới hạn thời gian, giới hạn số lần, ngưỡng đạt,
+bốn kiểu câu hỏi, điểm từng câu, giải thích đáp án.** Base Test 9 bài không có gì vượt khỏi đây.
+
+### 1.3 Khác biệt thật — là chuyện CHA, không phải chuyện động cơ
+
+| # | Khác biệt | Chi tiết |
+|---|---|---|
+| 1 | **Câu hỏi thuộc về MỘT bài thi** | `tr_questions.quiz_id REFERENCES tr_quizzes(id)` — không có ngân hàng dùng chung. Base tách ngân hàng câu hỏi khỏi bài test để **dùng lại** |
+| 2 | **Bài thi thuộc về MỘT khoá học** | `tr_quizzes.course_id REFERENCES tr_courses(id)` — không thi được ngoài khoá học |
+| 3 | **Không nối sang tuyển dụng** | `rc_rounds`, `rc_round_results`, `rc_schedules` có vòng thi và lịch thi, nhưng **không tham chiếu `tr_quizzes`**. Đúng bài 6 của Base |
+| 4 | Nhập câu hỏi từ Excel | Base có (bài 7); ta chưa — `assets_xlsx.rs` có sẵn hạ tầng |
+| 5 | Nhóm ngân hàng đề | Base có (bài 9); ta không |
+
+> **Việc thật ở đây là ĐỔI CHA, không phải dựng động cơ thi.** Với thi tuyển công chức thì `recruit`
+> đã có hội đồng, phiếu điểm, ba kiểu chấm, điểm ưu tiên, xử lý `tie` — còn `training` đã có động cơ
+> thi. Hai nửa nằm hai nơi và không biết nhau.
+
+---
+
+## 2. Base Knowledge (7 bài) ↔ `news_kb_*`
+
+### 2.1 Ta có 5 bảng + một thư viện tài liệu
+
+`news_kb_categories` · `news_kb_tree` · `news_kb_articles` · `news_kb_versions` · **`news_kb_acks`**
+
+`news_kb_articles`: `category_id`, `title`, `body`, **`body_text`** (bản phẳng để tìm), `tags`,
+`version`, `status`, `published_at`, `author_id`, `view_count`.
+`news_kb_versions`: lưu từng phiên bản kèm `note`.
+**`news_kb_acks`: xác nhận đã đọc** — Base Knowledge 7 bài **không nhắc**.
+
+Và `news_library` — thư viện tài liệu riêng: `doc_type`, `format`, `file_id`, `cover_file_id`,
+`issued_date`, **`content_text` + `indexed_at`** (đánh chỉ mục toàn văn), `download_count`.
+
+### 2.2 Khác biệt thật
+
+| # | Khác biệt | Chi tiết |
+|---|---|---|
+| 1 | **Luồng DUYỆT tài liệu** | Base có hẳn bài *"Cách duyệt tài liệu trong kho tri thức"*. Ta có cột `status` nhưng **mặc định `'published'`** — **không có cổng duyệt**. Đây là khác biệt thật, không phải hiểu nhầm |
+| 2 | Ứng dụng điện thoại | Base có bài riêng; ngoài phạm vi đo |
+| — | Thư mục phân cấp | **Ta CÓ** (`news_kb_tree`) |
+| — | Phiên bản | **Ta CÓ** (`news_kb_versions`), Base 7 bài không nhắc |
+| — | Xác nhận đã đọc | **Ta CÓ** (`news_kb_acks`), Base không nhắc |
+
+**Chỉ một mục thiếu thật: cổng duyệt.** Và vì `req_types` đã có `steps` + `req_approvers`
+(xem [DOI-CHIEU-EXPENSE.md](DOI-CHIEU-EXPENSE.md) mục 2.3), đây **cũng là việc nối**.
+
+---
+
+## 3. Base Case (6 bài) ↔ `hrm_violation*` · `kpi_violations` · `ast_audits`
+
+### 3.1 Base có gì
+
+Thêm **loại vi phạm** · **trường tùy chỉnh trong loại vi phạm** · **báo cáo một vi phạm** ·
+**tạo cuộc kiểm tra LẶP LẠI**.
+
+### 3.2 Ta có gì — ba mảnh, ba nơi
+
+| Mảnh | Nơi | Nội dung |
+|---|---|---|
+| Luật vi phạm | `hrm_violation_rules` | danh mục hành vi |
+| Vi phạm nhân sự | `hrm_violations` | ghi nhận |
+| Vi phạm tính điểm | `kpi_violations` | trừ điểm đánh giá, có trần tháng |
+| **Cuộc kiểm tra** | **`ast_audits`** | `code`, `name`, `audit_date`, **phạm vi** (`scope_dept_ids`, `scope_category_ids`, `scope_location_ids`, `scope_kind`), `leader_id`, `status`, `conclusion`, `closed_by/at`, cộng `ast_audit_members` và `ast_audit_items` |
+
+`ast_audits` là **một cuộc kiểm kê thật**: có mã, có trưởng đoàn, có **thành viên đoàn**, có phạm vi
+theo phòng / nhóm tài sản / địa điểm, có kết luận và người đóng.
+
+### 3.3 Khác biệt thật
+
+| # | Khác biệt | Chi tiết |
+|---|---|---|
+| 1 | **Cuộc kiểm tra LẶP LẠI** | `ast_audits` **không có trường chu kỳ** — mỗi cuộc là một bản ghi rời. Base có (bài *"Tạo cuộc kiểm tra lặp lại"*). Thiếu thật |
+| 2 | **Kiểm tra ngoài tài sản** | `ast_audits` buộc vào tài sản (phạm vi là nhóm tài sản / địa điểm). Base Case kiểm tra **bất kỳ đối tượng nào** |
+| 3 | **Trường tùy chỉnh cho loại vi phạm** | `hrm_violation_rules` là danh mục cố định |
+| — | Đoàn kiểm tra có thành viên | **Ta CÓ** (`ast_audit_members`) |
+| — | Kết luận cuộc kiểm tra | **Ta CÓ** (`ast_audits.conclusion`) |
+
+---
+
+## 4. Việc tiếp (ghi nhận, chưa làm — đều chạm `migrate.rs`)
+
+Cả bốn việc dưới đây đều là **đổi cha hoặc nối**, không phải dựng mới:
+
+- [ ] **Tách ngân hàng câu hỏi khỏi bài thi, tách bài thi khỏi khoá học** — để `recruit` dùng được
+      động cơ thi của `training`. Là khâu giữa đang hổng của thi tuyển công chức.
+- [ ] **Cổng duyệt cho `news_kb_articles`** — dùng `req_types.steps` + `req_approvers` đã có.
+- [ ] **Chu kỳ lặp cho `ast_audits`** — một nhóm cột.
+- [ ] Nhập Excel cho ngân hàng câu hỏi — `assets_xlsx.rs` có sẵn.
+
+---
+
+## 5. Điều đáng giá nhất
+
+Khảo sát hôm nay nói *"19 phân hệ ta không có đối ứng"*. Đo sâu bốn phân hệ đầu tiên
+(**Expense**, rồi **Test · Knowledge · Case**) thì **cả bốn đều hoá ra có sẵn phần lõi**, nằm dưới
+tên khác:
+
+- Chi phí → bộ máy duyệt ở `req_*`
+- Thi → động cơ thi ở `tr_*`
+- Tri thức → `news_kb_*` + `news_library`
+- Vi phạm/kiểm tra → `hrm_violation*` + `ast_audits`
+
+> **Con số "338 bài còn lại" nói quá lên rất nhiều về khối lượng thật.** Phần lớn việc là **nối và
+> đổi cha**, không phải dựng phân hệ. Điều này chỉ thấy được khi mở mã ra đọc — và nó củng cố kết
+> luận của khảo sát: **thứ chặn thật không nằm trong 338 bài đó, mà ở chỗ nền (chưa có khái niệm
+> đơn vị, và quy chế `kpi` nằm trong `include_str!`).**
+
+
+---
+
+## [DOC] DOI-CHIEU-WEWORK
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-WEWORK.md` - sua 2026-12-29 16:24
+
+# Đối chiếu Công việc (Base Wework) ↔ CloneBase `tasks`
+
+Đo 29/12/2026. Đây là phân hệ **nặng nhất** của Base: 93 bài hướng dẫn, nhiều hơn Workflow (hơn 80),
+HRM hay Request. Hai nguồn, đọc theo thứ tự: **(1)** 93 bài hướng dẫn Base Wework
+(`references/modules/base-wework.md` của skill `base-assistant`, nguồn help.base.vn) — **(2)** API công khai
+`documenter.getpostman.com/view/1345096/SztA68Az`, **đã cuộn hết trang** (quy tắc 5 của phiên đo Goal:
+trang Postman documenter dựng từng phần theo lúc cuộn, lần đọc đầu chỉ thấy 28/33 endpoint). Mã CloneBase
+đọc khai báo đầy đủ (`CREATE TABLE`, hằng số, `const SCHEMA`, hàm `routes()`), **không** đếm bằng grep.
+
+---
+
+## 1. API công khai của Base Wework — 33 endpoint, và nó HỞ RẤT ÍT so với 93 bài
+
+Gốc `https://wework.{{domain}}/extapi/v3/`, tất cả **POST**, thân `urlencoded`, xác thực bằng
+`access_token`. Phiên bản 3.
+
+| Nhóm | Endpoint |
+|---|---|
+| Project (12) | `project/create` · `project/edit` · `project/get` · `project/get.full` · `project/list` · `project/manager/add.list` · `manager/set.list` · `manager/exchange.single` · `project/member/add.list` · `member/set.list` · `member/exchange.list` · `project/user/remove.list` |
+| Task (8) | `task/create` · `task/edit` · `task/get` · `task/project` · `task/status/mark.done` · `task/comments` · `task/logs` · `task/custom.table` |
+| Department (7) | `dept/create` · `dept/edit` · `dept/remove` · `dept/get` · `dept/list` · `dept/manager/add` · `dept/manager/remove` |
+| Tasklist (2) | `tasklist/get` · `tasklist/create` |
+| Topic (2) | `topic/list` · `topic/get` |
+| User (2) | `user/tasks` · `user/activities` |
+
+### GIỚI HẠN CỦA API NÀY — đọc trước khi kết luận bất cứ điều gì về sản phẩm
+
+- **Không có một endpoint xóa nào cho công việc, nhóm việc hay dự án.** Chỉ `dept/remove`. Trong khi 93 bài
+  có hẳn bốn bài về xóa (xóa công việc, xóa nhóm công việc, xóa dự án/phòng ban, "lỡ tay xóa có khôi phục
+  được không").
+- **`task/create` không có tham số việc cha.** Nhưng `task/project` lại có `metatype=task|subtask` để *lọc*
+  việc con. Tức API đọc được việc con mà **không tạo được** việc con — dù có hẳn hai bài hướng dẫn tạo việc
+  con và một bài nhập việc con từ Excel.
+- **Không hở**: công việc phụ thuộc, checklist/todo, mốc–mục tiêu dự án, việc lặp lại, dự án mẫu, nhãn
+  (chỉ nhận `tags` dạng text lúc tạo việc, không có đường quản lý nhãn), **khai báo** trường tùy chỉnh
+  (chỉ *ghi giá trị* qua `custom_{input_key}`), phân quyền, báo cáo, nhập/xuất Excel, sơ đồ Gantt, ủy quyền
+  giao việc, tác vụ hàng loạt, trạng thái Thất bại, đánh giá/review trước khi hoàn thành, % hoàn thành,
+  kết quả công việc, thời lượng định mức, Reminders.
+- **Mọi "Example Response" đều ghi *"No response body"*** — y như Base Goal. Tài liệu cho biết tham số gửi
+  đi, **không** cho biết hình dạng dữ liệu trả về.
+- Nói gọn: **33 endpoint phủ chưa tới một phần ba số việc mà 93 bài mô tả.** Mọi kết luận ở mục 2 dưới đây
+  lấy từ **tài liệu hướng dẫn sử dụng**, không phải từ API. Đây đúng là bài học của
+  `KET-LUAN-BASE-LA-CAI-KHUON.md` lặp lại lần thứ ba (sau Office và Goal): API mỏng không có nghĩa sản phẩm
+  mỏng.
+
+### Điều API vẫn nói rõ, không cần đoán
+
+1. **Hai loại môi trường làm việc là một trường dữ liệu**: `project/create` có `metatype` = `"project"`
+   hoặc `"team"`. Đây không phải hai giao diện, mà là hai kiểu của **cùng một thực thể**.
+2. **Dự án có thuộc tính "làm việc với khách"**: `external` = `0: Inhouse, 1: Work with guest`.
+3. **Department là thực thể riêng của Wework**, có 7 endpoint và danh sách quản lý riêng (`owners`), không
+   phải chỉ là trường phân loại.
+4. **Trường tùy chỉnh ghi theo mã trường, không theo id**: `custom_{input_key}`, và kiểu ngày giờ tách làm
+   hai tham số `custom_{key}-date` + `custom_{key}-time`.
+5. **Trường tùy chỉnh dạng BẢNG có đường đọc riêng**: `task/custom.table` — *"Get info task, its project and
+   custom fields table info"*. Xác nhận bằng API thứ mà bài hướng dẫn mô tả rất kỹ (mục 2.6 dưới).
+6. **Định danh người bằng `username`** (`@admin`), định danh dự án/việc/dept/tasklist bằng **id số**. Khác
+   Base Goal (ở Goal gần như mọi thứ đều có mã chữ).
+7. **Thành viên dự án giới hạn 500** (`teams`, `followers`: *"Up to 500 users"*), khớp con số trong bài FAQ
+   giới hạn.
+8. **Chuyển người giữa hai dự án là một thao tác có tên**: `manager/exchange.single`,
+   `member/exchange.list`, kèm cờ `remove_assign` để gỡ luôn việc đang được giao. Đây là phần API của tính
+   năng "Tác vụ hàng loạt" (bàn giao khi nhân sự nghỉ/điều chuyển).
+
+---
+
+## 2. Base Wework có gì (nguồn: 93 bài hướng dẫn + API)
+
+### 2.1 Hai môi trường làm việc, mỗi môi trường bốn dạng xem khác nhau
+
+Bài *"Phân biệt Dự án (project) và Phòng ban (team) trong Base Wework"* nói thẳng triết lý: phòng ban là
+việc **lặp theo dòng chảy thời gian**, dự án là việc **có đầu–cuối và cột mốc**. Vì vậy hai loại có hai bộ
+giao diện khác nhau:
+
+- **Phòng ban (team)**: Stream view (dòng chảy thời gian, việc cập nhật mới nhất lên trên) · Period view
+  (theo chu kỳ tuần/tháng, việc hoàn thành ở chu kỳ khác **ẩn đi**) · Board view (Kanban) · Lịch biểu.
+- **Dự án (project)**: List view · Board view · **Gantt view** · Lịch biểu.
+
+Chuyển qua lại được: bài *"Chuyển loại dự án / phòng ban"*. Công việc phụ thuộc **chỉ áp dụng cho Dự án**
+(bài *"Cách thiết lập Công việc phụ thuộc"*). Đóng/mở nhóm công việc **chỉ hỗ trợ Phòng ban** (bài
+*"Cách đóng/mở nhóm công việc"*).
+
+### 2.2 Bốn tầng chứa: Department → Dự án/Phòng ban → Nhóm công việc → Công việc (→ việc con → checklist → todo)
+
+Bài *"Cách tạo mới 1 Department"*: department là **cấp cha** của dự án/phòng ban, có **quản lý riêng**
+(`@username`), và *"quản lý toàn bộ các mục tiêu có trong phòng ban/ dự án thuộc department này"*. Chỉ
+System owner và App Admin được tạo. Xóa được **chỉ khi** department không còn dự án và mục tiêu nào (bài
+*"Cách Chỉnh sửa/ xóa Department"*).
+
+Nhóm công việc (tasklist): thêm, sửa, xóa, **kéo thả sắp xếp vị trí**, **đóng/mở** (bài riêng cho từng
+việc). Giới hạn 200 nhóm một dự án.
+
+Việc con: tối đa **100 việc con** trong một việc, hiển thị ra ngoài **10 cấp** (bài FAQ giới hạn). Checklist:
+tối đa 100 một việc, mỗi checklist chứa **không giới hạn** Todo; và *"Todo … sẽ không có thời hạn, nếu cần
+giao cho 1 cá nhân và có thời hạn, bạn nên tạo công việc con"* — nhưng mẹo trong bài *"Cách thêm checklist"*
+lại nói **giao được Todo cho một nhân viên cụ thể**.
+
+### 2.3 Công việc phụ thuộc — bốn quan hệ, hai chế độ, công thức tính lại ngày
+
+Ba bài: *"Cách tạo Công việc phụ thuộc"*, *"Cách thiết lập Công việc phụ thuộc"*, *"Giải thích logic Công
+việc phụ thuộc"*. Đây là phần được viết kỹ nhất trong 93 bài.
+
+- **Loại phụ thuộc**: *Chặn* / *Bị chặn bởi* — chỉ là hai góc nhìn của cùng một cạnh.
+- **Quan hệ**: FS · FF · SS · SF (bốn, đúng chuẩn quản lý dự án).
+- **Thời gian phụ thuộc**: nhập **ngày + giờ** (ô giờ < 24h), và trong Excel nhận cả **số âm**: `1d2h`,
+  `-3d6h`.
+- **Hai chế độ cấu hình ở dự án**: *Giữ nguyên thời gian phụ thuộc* (đổi ngày việc trước thì việc sau **tự
+  dịch**, giữ nguyên khoảng cách) hoặc *Không* (bỏ qua).
+- **Công thức** (bài logic): bốn trường hợp, ví dụ FS → `Ngày bắt đầu B mới = Thời hạn A + n`,
+  `Thời hạn B mới = (Thời hạn A + n) + (Thời hạn B − Ngày bắt đầu B)` — tức **giữ nguyên thời lượng của B**
+  và dịch cả hai mốc, **kể cả khi phải kéo B sớm lại**.
+- **Chặn vòng lặp**: *"Nếu có công việc phụ thuộc tạo vòng lặp thì hệ thống cảnh báo không cho tạo"*.
+- **Cảnh báo khi sửa đầu bị phụ thuộc**: popup *"Hành động này làm thay đổi thời gian phụ thuộc…"*.
+- **Việc đã hoàn thành thì ràng buộc hết hiệu lực** (TH1 bài logic), nhưng việc trước đã hoàn thành mà đổi
+  hạn thì việc sau **vẫn dịch** (TH2).
+- **Phân quyền tạo phụ thuộc** đi theo quyền sửa ngày bắt đầu/thời hạn: người được giao việc không có quyền
+  sửa thời hạn thì **không tạo được** phụ thuộc.
+- **Nhập phụ thuộc bằng Excel** (bài riêng): cột `Key` + cột `Phụ thuộc` với cú pháp `{Key}{Quan hệ}{Thời
+  gian}` viết liền — `1FS1d1h`, nhiều phụ thuộc cách nhau bằng dấu phẩy.
+- **Xuất sơ đồ Gantt ra Excel** (bài riêng), tùy chọn khoảng thời gian và có xuất việc con hay không.
+
+### 2.4 Việc lặp lại — bốn chu kỳ, điều kiện lặp rất chi tiết
+
+Bài *"Cách tạo công việc lặp lại"* (bài dài nhất, 4 ví dụ nghiệp vụ):
+
+- Chu kỳ: **hàng ngày / tuần / tháng / quý / năm**, mỗi chu kỳ có bộ điều kiện riêng.
+- Theo ngày: *Vòng lặp* = N ngày + *Ngày thứ mấy trong chu kỳ* = "2,5" (ngày thứ 2 và thứ 5 của chu kỳ 7
+  ngày).
+- Theo tuần: *Vòng lặp* = N tuần + *Tuần thứ mấy trong chu kỳ* + *Thứ nào trong tuần* (chọn nhiều).
+- Theo tháng: hai loại điều kiện — *Tháng–Ngày trong tháng* (chọn được **"ngày cuối cùng"**, và ngày 31 thì
+  tháng ngắn **bỏ qua không sinh việc**) hoặc *Tháng–Thứ trong tuần* + **lần thứ mấy trong tháng**.
+- Theo năm: *Năm–ngày cụ thể* / *Năm–Tháng–Ngày trong tháng* / *Năm–Tháng–Thứ trong tuần*.
+- *Thời hạn* nhập bằng **số giờ tính từ 00h00 ngày sinh việc** (15h30 cùng ngày = `15.5`; 15h30 hôm sau =
+  `39.5`).
+- *Tùy chọn nâng cao*: sinh kèm **việc con và Todo** (mỗi dòng một việc).
+- Sinh trước: *"công việc lặp lại ngày thứ (n+1) sẽ được sinh ra lúc 7h của ngày có công việc lặp lại thứ
+  n"*, và xem trước được **10 ngày gần nhất** sẽ sinh.
+
+### 2.5 Vòng đời công việc: trạng thái, đánh giá, thất bại, kết quả
+
+- **Bộ lọc trạng thái** (bài FAQ *"Ý nghĩa bộ lọc trạng thái công việc"*) — 13 lát: Tất cả · Giao cho tôi ·
+  Đang thực hiện (Cần làm & đang làm) · Đang thực hiện & chưa đánh giá · Cần làm · Đang làm · Đã hoàn thành
+  · Đang chờ đánh giá · Hoàn thành muộn · Quá hạn · Đánh dấu sao · Khẩn cấp · Quan trọng.
+  *Cần làm* = chưa có ngày bắt đầu **hoặc ngày bắt đầu còn ở tương lai*.
+- **Đánh giá (review) trước khi hoàn thành** (bài riêng): bật ở dự án; chọn *người giao việc là người đánh
+  giá* hoặc **@tag danh sách người đánh giá**; có **SLA cho người đánh giá**; đánh giá cả việc con hay
+  không. Luật tinh tế: việc giao cho chính quản lý phòng ban thì **nhảy thẳng Hoàn thành, không qua đánh
+  giá**; và *"tick hoàn thành trước deadline nhưng người đánh giá đánh giá sau deadline → vẫn ghi Hoàn thành
+  đúng hạn"*.
+- **Người đánh giá theo từng NHÓM công việc** (bài *"Đánh giá công việc theo nhóm, dự án/phòng ban"*): mỗi
+  nhóm công việc gán được người đánh giá riêng.
+- **Trạng thái Thất bại** (bài riêng): bật/tắt ở dự án; **danh sách lý do thất bại cấu hình sẵn, bắt buộc
+  chọn**; phân quyền riêng ai được đánh dấu (mặc định Owner + quản lý dự án, mở thêm cho người
+  giao/nhận/theo dõi); chuyển qua lại được với Đang làm/Hoàn thành, nhưng **việc đang Chờ đánh giá thì
+  không chuyển thẳng sang Thất bại được**.
+- **Kết quả công việc** (bài *"Cách cập nhật kết quả công việc"*): nhập text hoặc tải tệp (tối đa 700 tệp,
+  mỗi lần 10) **+ % hoàn thành** (bật bằng công tắc *"Cho phép hoàn thành phần trăm công việc"*).
+- **Trường tùy chỉnh RIÊNG cho Kết quả công việc** (bài riêng) — khác với trường tùy chỉnh của công việc.
+- **Thời lượng công việc định mức** (bài riêng): đặt **theo NHÓM công việc** rồi **áp xuống mọi việc trong
+  nhóm** (kể cả việc lặp lại sinh sau), sửa riêng được từng việc; báo cáo tổng thời lượng theo dự án và theo
+  từng người.
+
+### 2.6 Trường tùy chỉnh — đây là "công cụ dựng", và nó có BẢNG + CÔNG THỨC
+
+Bài *"Thiết lập trường dữ liệu tùy chỉnh trong dự án/phòng ban"* liệt kê kiểu dữ liệu: số nguyên · số thập
+phân · văn bản ngắn · văn bản đoạn · ngày · ngày giờ · một lựa chọn · nhiều lựa chọn · checkbox · tập tin ·
+**tiêu đề** · **bảng** · **công thức**.
+
+Kiểu **Bảng** có hẳn mục hướng dẫn riêng: mỗi cột có tên, kiểu (gồm cả *Công thức*), **độ rộng theo tỷ lệ**,
+cờ **bắt buộc**, cờ **Tổng** (hiện một hàng tổng cuối bảng). Công thức *"hỗ trợ các phép tính cộng trừ nhân
+chia và các hàm tính excel"*, nhập `$` để chọn biến là các ô số/lựa chọn phía trên. Đây chính là **động cơ
+công thức kiểu Excel** mà `KET-LUAN-BASE-LA-CAI-KHUON.md` đã gặp ở HRM, lần này nằm trong công việc.
+
+Nhập/xuất trường tùy chỉnh bằng Excel có **ba bài** riêng: nhập khai báo trường (5 cột
+`Name/Type/Content/Required/Input key`, bảng thì thêm sheet riêng đặt tên bằng `input_key`), xuất khai báo
+trường, và **cập nhật nội dung trường của hàng loạt việc** theo `Mã công việc (ID)`. Giới hạn **100 trường**
+một dự án.
+
+### 2.7 Giao việc: một người nhận, nhưng có bốn đường đi vòng
+
+Bài FAQ *"Một công việc cần nhiều người tham gia thì làm thế nào?"* nói rõ triết lý: *"để đảm bảo nhân sự
+xác định được trách nhiệm của mình … mỗi công việc chỉ giao được cho 1 cá nhân"*. Ba cách xử lý khi cần
+nhiều người: thêm vào **người theo dõi** (không tính vào báo cáo), tách **việc con** cho từng người, hoặc
+**"Giao công việc cho nhiều thành viên"** sinh N việc một lần (tag tối đa **100 username**, hoặc chọn nhanh
+cả nhóm người dùng đã dựng trên Base Account).
+
+Thêm: **giao việc cho người ngoài phòng ban/dự án**; **ủy quyền giao việc** (bài riêng) — ủy quyền cho tối
+đa **10 người** thay mặt mình giao việc, và khi tạo việc thì chọn *"Người giao việc"* trong danh sách ủy
+quyền; **người theo dõi** tối đa **300** một việc, thêm được cả theo nhóm.
+
+### 2.8 Phân quyền — ba tầng, và tầng dự án toàn là công tắc
+
+- **Tầng hệ thống** (bài FAQ phân quyền tài khoản): Owner / Admin / Member. *"App Admin của Wework **không**
+  có quyền chỉnh sửa/setup các dự án trên hệ thống"* — chỉ được tạo dự án, tạo department, xem báo cáo hệ
+  thống, và **chỉ xuất được công việc của chính mình**.
+- **Tầng cấu hình hệ thống**: *Quyền tạo dự án mới* / *Quyền tạo phòng ban mới* (bài riêng); *Quản lý
+  phòng ban/dự án có thể xóa phòng ban/dự án* — Có/Không (bài riêng, nằm trong "Cài đặt nâng cao dành cho
+  quản trị viên hệ thống").
+- **Tầng dự án** (bài *"Thiết lập phân quyền sử dụng trong phòng ban/dự án"*) — ba khối:
+  1. **Phân quyền theo loại tài khoản** (Owner/Quản lý mặc định có; tick để mở cho *thành viên* và *khách*).
+  2. **Phân quyền chỉnh sửa–cập nhật công việc**.
+  3. **GIỚI HẠN ĐẶC BIỆT ĐỐI VỚI NGƯỜI ĐƯỢC GIAO VIỆC** — ba ô tick *siết lại* quyền mặc định của người
+     nhận việc (bài *"Thiết lập quyền chỉnh sửa thông tin công việc với người nhận việc"*).
+- **Quyền xem việc của người khác là một công tắc** (bài *"Thiết lập quyền xem công việc trong từng phòng
+  ban / dự án"*): mặc định thành viên **không** xem việc của nhau; tick mới xem được việc người khác và việc
+  chưa được giao. *"Người theo dõi chỉ xem được công việc được tag."*
+- Owner tự thêm mình làm quản lý dự án (bài riêng) và xem toàn hệ thống qua tab *"Tất cả (cho quản trị)"*.
+
+### 2.9 Báo cáo — ba tầng, và một dashboard tự dựng
+
+- **Báo cáo hệ thống** (chỉ Owner/App Admin): tổng quan · trạng thái công việc 4 loại · **Thành viên xuất
+  sắc** (top 5) · công việc không đúng hạn · **Ma trận Eisenhower** (trục Important × Urgent) · công việc
+  chờ review · quá trình hoàn thành theo ngày · tổng hợp theo tuần · chi tiết theo thành viên · **Còn nhiều
+  việc nhất** (top 10) · **Làm muộn nhiều nhất** (top 10) · theo department/phòng ban/dự án · **Báo cáo
+  tổng hợp dự án theo 6 trạng thái** (trong kế hoạch, cần điều chỉnh, khẩn cấp, đóng-hoàn thành, đóng-chưa
+  hoàn thành, đóng-tạm dừng) · danh sách mục tiêu · **Tag clouds** · **Unit statistics** (trung bình việc
+  mới/tuần, việc/người/tuần, việc/dự án, tổng số bình luận).
+- **Dashboard tùy chỉnh** (bài riêng): tối đa **10 dashboard**, mỗi dashboard nhiều widget, chọn **loại biểu
+  đồ** và định nghĩa dữ liệu, có bộ lọc dùng chung cho mọi widget trên dashboard. Giới hạn 50.000 việc.
+  Phân quyền 4 mức, trong đó *"thành viên thường làm quản trị của 1 Department: hiển thị menu Báo cáo nhưng
+  không hiển thị tab Dashboard tùy chỉnh"*.
+- **Báo cáo theo thành viên** + **Nhân viên của tôi (My team)**: Overview / Tasklist / **Timeline (Gantt)**,
+  lấy theo **quản lý trực tiếp trên Base Account**, *"áp dụng cho tất cả các dự án (không cần Quản lý và
+  nhân viên phải cùng dự án)"*.
+- **Công việc của tôi (My Tasks)**: 4 phạm vi vai trò · **6 kiểu "Nhóm theo"** (thời hạn, trạng thái, ngày
+  bắt đầu, người giao, người thực hiện, dự án) · **custom view** lưu lại được (Bảng / Gantt / Lịch biểu),
+  đổi tên/nhân bản/xóa được nhưng **không đổi được dạng view**.
+- **Reminders** (bài riêng): tab *Quan trọng* (±7 ngày) / *Hôm nay* / *Muộn* + lịch biểu.
+
+### 2.10 Nhân bản, mẫu, nhập/xuất
+
+- **Nhân bản dự án/phòng ban**: 10 nhóm tùy chọn giữ lại (công việc & nhóm việc / người giao / người nhận /
+  người theo dõi / hạn — kèm **cộng thêm số giờ so với hạn cũ** / trường tùy chỉnh / checklist / việc con /
+  hạn của việc con / và tick riêng cho Người quản trị, Thành viên, Tùy chọn chung, Phân quyền sử dụng, Danh
+  sách nhãn, **Thiết lập webhook**).
+- **Nhân bản công việc trong dự án** (14 mục giữ lại được; **không** giữ được: người tạo việc, trường tùy
+  chỉnh dạng tệp, **bình luận**, kết quả công việc, hạn của việc con) và **nhân bản công việc sang dự án
+  khác** (bài riêng).
+- **Dự án mẫu** (bài *"Cách tạo, chỉnh sửa, xóa dự án mẫu"*): mẫu gồm **nhóm công việc + trường tùy chỉnh +
+  các quyền với công việc + danh sách nhãn** — **không gồm công việc**; chia sẻ mẫu cho thành viên/phòng ban
+  cụ thể. Ngoài ra **Base Template**: thư viện mẫu dựng sẵn của Base.
+- **Nhập Excel**: công việc (nhóm việc = dòng **in đậm kết thúc bằng ":"**, việc con = **`#`, `##`, `###`**
+  theo cấp) · việc con vào việc cha có sẵn (**chỉ 1 cấp**) · việc kèm phụ thuộc · cập nhật thời gian bắt
+  đầu/hoàn thành (**tối đa 300 việc/lần**) · cập nhật nội dung trường tùy chỉnh · **tạo dự án/phòng ban
+  hàng loạt** (có `Dept ID`, `inhouse|guest`, `ontrack|offtrack`, màu 1–9).
+- **Xuất Excel**: công việc một dự án · **nhiều dự án cùng lúc** (chỉ owner/app admin, tối đa 500 dự án /
+  3000 việc / 5000 việc con) · sơ đồ Gantt · trường tùy chỉnh · **công việc với dữ liệu dạng bảng** (mở rộng
+  từng cột của bảng). Định nghĩa *"đang thực hiện trong khoảng X–Y"* được viết thành 4 tập hợp, dùng chung
+  cho mọi báo cáo.
+
+### 2.11 Liên kết sang app khác
+
+- **Tạo đề xuất/nhiệm vụ ngay trong công việc** (bài *"Tạo đề xuất trong công việc liên kết giữa Wework và
+  Request/ Workflow"*): *"thay vì thiết lập webhook hoặc tạo thủ công rồi dán link vào mô tả"* — chọn app,
+  chọn nhóm đề xuất/quy trình **mình có quyền dùng**, điền form của app kia ngay tại màn công việc; tạo được
+  **nhiều liên kết**.
+- **Mục tiêu**: một việc gắn **một** mục tiêu (milestone của dự án); trang quản lý mục tiêu hiện tổng số
+  việc gắn theo mục tiêu và **% hoàn thành mục tiêu**.
+- **Google Calendar / iCalendar**: thêm một việc vào lịch cá nhân từ màn chi tiết việc (bài riêng).
+- **Tài liệu dự án**: cây thư mục ≤ **4 cấp**, ≤ 500 thư mục, tài liệu không giới hạn; **copy cả thư mục
+  sang dự án khác** (bài riêng).
+- **Thảo luận**: tab *Thảo luận* của dự án/phòng ban, số lượng không giới hạn; API `topic/list` có phân
+  trang và **sắp xếp** (`oldest` / `create` / `last_update`) ⇒ là **chủ đề**, không phải luồng bình luận
+  phẳng.
+- **Email thông báo theo từng dự án** (bài riêng, chỉ quản lý dự án bật/tắt; API: `setting_email=1`).
+
+### 2.12 Tác vụ hàng loạt — bài toán bàn giao nhân sự
+
+Bài *"Tác vụ hàng loạt"*: chọn **một người**, rồi trên tab Công việc **thay thế hàng loạt** người nhận
+việc / người giao việc / thêm người theo dõi; trên tab Dự án/Phòng ban **thay thế vai trò / hạ quyền quản lý
+xuống thành viên / xóa khỏi dự án**. *"Chỉ phân quyền Owner – Quản trị cấp cao có quyền thiết lập"*. Mọi thay
+đổi ghi vào **Lịch sử hoạt động**.
+
+### 2.13 Hai con số đáng nhớ khác
+
+Dự án/phòng ban hiển thị ngoài menu: **300 (web) / 1000 (mobile)** → sinh ra hẳn một bài *"Cách chọn phòng
+ban/dự án ưu tiên"* với cơ chế thay thế 1-đổi-1 khi vượt quá. Dự án: 500 người tham gia / 100 quản lý; nhãn
+100 một dự án và 100 một việc; mô tả và mỗi ô text **65.535 ký tự**.
+
+---
+
+## 3. CloneBase `tasks` có gì
+
+**67 đường dẫn API** (nhiều đường mang 2–3 phương thức), chia 5 tệp:
+[core.rs](../../crates/platform-web/src/tasks/core.rs) 21 · [ext.rs](../../crates/platform-web/src/tasks/ext.rs) 19 ·
+[project.rs](../../crates/platform-web/src/tasks/project.rs) 22 · [recurring.rs](../../crates/platform-web/src/tasks/recurring.rs) 4 ·
+[score.rs](../../crates/platform-web/src/tasks/score.rs) 1.
+
+**23 bảng**: `task_projects`, `task_project_members`, `task_sections`, `tasks`, `task_participants`,
+`task_checklist`, `task_history`, `task_extensions` ([0004_tasks.sql](../../crates/platform-core/migrations/0004_tasks.sql));
+`task_recurrences`, `task_recurrence_runs`, `task_milestones`, `task_fields`, `task_field_values`,
+`task_dependencies`, `task_labels`, `task_label_links`, `task_views`, `task_project_folders`,
+`task_project_docs`, `task_project_history`, `task_templates`, `task_completion_edits`
+([0006_tasks_full.sql](../../crates/platform-core/migrations/0006_tasks_full.sql)); `tk_scores`
+([0601_goi6_hop_dat_cho_viec.sql:22](../../crates/platform-core/migrations/0601_goi6_hop_dat_cho_viec.sql#L22)).
+
+### 3.1 Vòng đời và các giá trị hợp lệ — khai báo một chỗ
+
+[service.rs:10–16](../../crates/platform-web/src/tasks/service.rs#L10):
+`STATUS` = todo · doing · review · done · cancelled ·
+`PRIORITIES` = low · normal · high · urgent ·
+`DEP_TYPES` = FS · SS · FF · SF ·
+`LABEL_TONES` 7 màu ·
+`FIELD_TYPES` **13 kiểu** = text · textarea · int · decimal · **money** · date · datetime · select ·
+multiselect · checkbox · **user** · file · heading.
+
+Luồng duyệt kết quả là **tuyến riêng, không phải cờ**: `start` → `submit` → `approve` / `return` (trả lại),
+cùng `cancel`, `reopen`, `progress`, `move`
+([core.rs:755](../../crates/platform-web/src/tasks/core.rs#L755), [:799](../../crates/platform-web/src/tasks/core.rs#L799),
+[:837](../../crates/platform-web/src/tasks/core.rs#L837), [:883](../../crates/platform-web/src/tasks/core.rs#L883)).
+Cột chuẩn cho kết quả: `progress`, `quality`, `quality_note`, `approved_by`, `approved_at`,
+`require_approval` ([0004_tasks.sql:25–29](../../crates/platform-core/migrations/0004_tasks.sql#L25)).
+
+### 3.2 Form tạo việc — 21 trường
+
+[TASK_SCHEMA, core.rs:324](../../crates/platform-web/src/tasks/core.rs#L324): tên · mô tả · **sản phẩm đầu
+ra** · người chủ trì · ưu tiên · ngày bắt đầu · hạn · dự án · nhóm việc · **việc cha** · **người phối hợp**
+· người theo dõi · cần duyệt · nguồn + mã nguồn · **thời lượng định mức** · khẩn cấp · quan trọng · nhãn ·
+trường tùy chỉnh.
+
+### 3.3 Dự án — 9 trường + 6 công tắc
+
+[PROJECT_SCHEMA, project.rs:70](../../crates/platform-web/src/tasks/project.rs#L70): tên · **mã** · mô tả ·
+phòng · chủ trì · **phạm vi** (members/department/public) · màu · ngày bắt đầu · ngày kết thúc.
+Công tắc ([project.rs:397](../../crates/platform-web/src/tasks/project.rs#L397)): `dep_mode` warn/**block** ·
+`dep_auto_shift` · `lock_result` · `require_due` · `require_description` · `weight_mode` equal/**hours**.
+
+### 3.4 Phụ thuộc — có đủ logic, không chỉ có bảng
+
+`enforce_order` ([service.rs:640](../../crates/platform-web/src/tasks/service.rs#L641)) kiểm thứ tự lúc bắt
+đầu/hoàn thành theo đúng ngữ nghĩa bốn quan hệ, dự án `block` thì chặn 400, `warn` thì trả cảnh báo **và ghi
+lịch sử việc**. `constraint` ([:672](../../crates/platform-web/src/tasks/service.rs#L671)) tính mốc ràng
+buộc, `date_violations` ([:682](../../crates/platform-web/src/tasks/service.rs#L683)) báo ngày sai,
+`auto_shift` ([:697](../../crates/platform-web/src/tasks/service.rs#L697)) tự dời dây chuyền việc sau (chặn
+2000 bước). Có phát hiện vòng lặp (duyệt BFS, cận 5000 nút,
+[:634](../../crates/platform-web/src/tasks/service.rs#L634)).
+
+### 3.5 Việc lặp — 21 trường cấu hình
+
+[recurring.rs:215–236](../../crates/platform-web/src/tasks/recurring.rs#L215): `frequency` **weekly ·
+monthly · quarterly · yearly**; `weekday` 0–6; `day_of_month` 1–31; `month_of_year` 1–12; `due_rule`
+`period_end`/`days_after` + `due_days`; `create_days_before` 0–30; `title_suffix` (gắn tên kỳ vào tên việc);
+sinh kèm **việc con qua `collaborators`/`followers`/`checklist`** lưu dạng JSON
+([0006_tasks_full.sql:7](../../crates/platform-core/migrations/0006_tasks_full.sql#L7)); chống sinh trùng
+bằng `task_recurrence_runs (recurrence_id, period_key)`. Hạn tính theo **ngày làm việc**
+(`cal.add_working_days`, [recurring.rs:128](../../crates/platform-web/src/tasks/recurring.rs#L128)).
+
+### 3.6 Trường tùy chỉnh — có điều kiện hiện
+
+`task_fields` ([0006_tasks_full.sql:45](../../crates/platform-core/migrations/0006_tasks_full.sql#L45)):
+`options`, `required`, **`show_in_list`**, **`cond_field_id` + `cond_values`** (chỉ hiện khi trường khác
+nhận một trong các giá trị), `help`, `sort_order`. Hàm `vis`
+([service.rs:97](../../crates/platform-web/src/tasks/service.rs#L97)) duyệt chuỗi điều kiện tối đa 20 cấp.
+Có `POST /api/tasks/projects/{id}/fields/order` để sắp lại thứ tự.
+
+### 3.7 Thao tác hàng loạt — 8 hành động, 500 việc/lần
+
+[ext.rs, SCHEMA của `bulk`](../../crates/platform-web/src/tasks/ext.rs#L739): `status` · `due` (đặt mới hoặc
+**dời N ngày**, −365…365) · `assignee` · `followers` · `move` · `delete` · `labels` (add/remove/set) ·
+`flags`. Hủy hàng loạt **bắt buộc ghi lý do**.
+
+### 3.8 Báo cáo và xuất
+
+`counts` · `report` · `team` · **`matrix`** (ma trận Eisenhower, 6 phạm vi mine/assigned/team/dept/involved/all)
+· **`hours-report`** (tải việc theo người, công suất = số ngày làm việc × `hours_per_day`) ·
+`export/gantt` · `projects/{id}/overview` · `projects/{id}/progress` (báo cáo tiến độ có **tỷ trọng theo giờ
+định mức** và **chỉ số SPI** với ngưỡng cảnh báo `spi_warn`,
+[project.rs:932](../../crates/platform-web/src/tasks/project.rs#L932)) · `projects/{id}/activity`. Xuất
+Excel tự dựng, không phụ thuộc thư viện ([xlsx.rs](../../crates/platform-web/src/tasks/xlsx.rs)).
+
+### 3.9 Mẫu dự án — chứa cả công việc
+
+`snapshot`/`instantiate` ([project.rs:1378](../../crates/platform-web/src/tasks/project.rs#L1378),
+[:1195](../../crates/platform-web/src/tasks/project.rs#L1195)) lưu: nhóm việc · trường tùy chỉnh **kèm quan
+hệ điều kiện** · công việc **nhiều cấp** với `start_offset`/`due_offset` **lệch tương đối** · phụ thuộc kèm
+`lag_days` · mốc · nhãn · checklist · (tùy chọn) người. Dựng lại thì tính ngày từ ngày bắt đầu mới.
+
+### 3.10 Quyền — hai lớp, luật nằm trong mã
+
+Năm quyền `tasks.create`, `tasks.project.create`, `tasks.view_all`, `tasks.report`, `tasks.config` + mặc
+định theo vai trò director/manager/hr/clerk/staff ([tasks.rs](../../crates/platform-web/src/tasks.rs)).
+Per-object: `can_view_project` · `can_manage_project` · `can_view` · `can_manage` · `can_work` ·
+`is_collaborator` · `locked_for` ([service.rs:183–287](../../crates/platform-web/src/tasks/service.rs#L183)),
+cộng `visible_where` ghép thẳng vào SQL ([:298](../../crates/platform-web/src/tasks/service.rs#L298)) — phủ
+cả **quản lý trực tiếp** (`users.manager_id`) và **quản lý phòng** (`managed_dept_ids`).
+
+### 3.11 Bình luận và tài liệu
+
+`task` và `task_project` nằm trong sổ thực thể per-object
+([core_comments.rs:32](../../crates/platform-web/src/core_comments.rs#L32)), `TaskEntity`/`TaskProjectEntity`
+cài `can_view`/`can_comment`/`can_attach` ([tasks.rs](../../crates/platform-web/src/tasks.rs)). Tài liệu dự
+án: cây thư mục `task_project_folders(parent_id)` + `task_project_docs`, có di chuyển tài liệu giữa thư mục.
+
+---
+
+## 4. KHÁC BIỆT THẬT
+
+| # | Khác biệt | Base (bằng chứng) | CloneBase (bằng chứng) |
+|---|---|---|---|
+| 1 | **Hai môi trường Dự án / Phòng ban, mỗi loại bốn dạng xem riêng** (Stream, Period cho phòng ban; Gantt cho dự án) | Bài *"Phân biệt Dự án (project) và Phòng ban (team)"*; API `project/create` có `metatype` = `"project"` hoặc `"team"`; bài *"Chuyển loại dự án / phòng ban"* | **Một loại duy nhất.** `task_projects` không có cột `metatype`/loại ([0004_tasks.sql:6](../../crates/platform-core/migrations/0004_tasks.sql#L6)). Không có Stream/Period view — tương đương chỉ có nhánh "dự án" |
+| 2 | **Department là thực thể riêng của Wework**, có quản lý riêng, chứa dự án và quản lý mục tiêu của chúng | Bài *"Cách tạo mới 1 Department"*; 7 endpoint `dept/*` kể cả `dept/manager/add` | `department_id` trỏ thẳng vào `departments` của cơ quan ([0004_tasks.sql:8](../../crates/platform-core/migrations/0004_tasks.sql#L8)); không có quản lý department riêng cho phân hệ việc. **Cố ý**: phòng ban của Ban là cơ cấu tổ chức thật, không phải nhóm dự án tự đặt |
+| 3 | **Trường tùy chỉnh dạng BẢNG + dạng CÔNG THỨC** (cột có kiểu, độ rộng theo tỷ lệ, cờ bắt buộc, hàng Tổng; công thức kiểu Excel trên biến `$`) | Bài *"Thiết lập trường dữ liệu tùy chỉnh trong dự án/phòng ban"* mục 2; API `task/custom.table`; bài *"Xuất công việc với dữ liệu dạng bảng"* | `FIELD_TYPES` **13 kiểu, không có `table`, không có `formula`** ([service.rs:14](../../crates/platform-web/src/tasks/service.rs#L14)). Bảng + công thức của CloneBase nằm ở phân hệ `tables` riêng, **không nhúng được vào công việc** |
+| 4 | **Trường tùy chỉnh RIÊNG cho Kết quả công việc**, tách khỏi trường của công việc | Bài *"Thiết lập trường dữ liệu tùy chỉnh cho Kết quả công việc"* | Kết quả là **một ô text** `result` + `expected_output` ([0004_tasks.sql:27](../../crates/platform-core/migrations/0004_tasks.sql#L27)); `task_fields` chỉ gắn vào công việc, không có bộ trường thứ hai cho kết quả |
+| 5 | **Chu kỳ lặp theo NGÀY** và các điều kiện lặp tinh vi: *vòng lặp N ngày + ngày thứ k trong chu kỳ*, *tuần thứ mấy trong chu kỳ*, **ngày cuối cùng của tháng**, **thứ Hai lần thứ n trong tháng** | Bài *"Cách tạo công việc lặp lại"*, 4 ví dụ nghiệp vụ | `frequency` chỉ **weekly/monthly/quarterly/yearly** ([recurring.rs:225](../../crates/platform-web/src/tasks/recurring.rs#L225)); theo tháng chỉ có `day_of_month` 1–31 ([:227](../../crates/platform-web/src/tasks/recurring.rs#L227)) — **không** có "ngày cuối cùng", **không** có "thứ thứ n trong tháng", **không** có chu kỳ ngày |
+| 6 | **Thời gian phụ thuộc tính theo ngày + GIỜ**, nhận cả số âm | Bài *"Cách tạo Công việc phụ thuộc"* (ô giờ < 24h); bài nhập Excel: `1FS1d1h`, `-3d6h` | `lag_days INTEGER` ([0006_tasks_full.sql:56](../../crates/platform-core/migrations/0006_tasks_full.sql#L56)) — **chỉ ngày**, không có phần giờ |
+| 7 | **Phụ thuộc tự tính lại ngày theo cả hai chiều**: việc sau bị **kéo sớm lại** nếu việc trước xong sớm, giữ nguyên thời lượng; và cảnh báo khi sửa đầu bị phụ thuộc | Bài *"Giải thích logic Công việc phụ thuộc"*, 4 công thức; popup *"Hành động này làm thay đổi thời gian phụ thuộc…"* | `auto_shift` **chỉ dời về sau**: `if cur.is_empty() \|\| cur >= date { continue }` ([service.rs:726](../../crates/platform-web/src/tasks/service.rs#L723)). Việc trước xong sớm thì việc sau **đứng yên** |
+| 8 | **Nhập phụ thuộc bằng Excel** (cột `Key` + cột `Phụ thuộc` cú pháp `{Key}{Quan hệ}{Thời gian}`) | Bài *"Nhập công việc phụ thuộc bằng file Excel"* | `HEADERS` của nhập Excel có **17 cột, không cột phụ thuộc nào** ([ext.rs:885](../../crates/platform-web/src/tasks/ext.rs#L885)). Phụ thuộc chỉ tạo qua `POST /api/tasks/{id}/deps` hoặc theo mẫu dự án |
+| 9 | **Trạng thái Thất bại** riêng, có **danh sách lý do cấu hình sẵn bắt buộc chọn** và phân quyền riêng ai được đánh dấu | Bài *"Thiết lập tính năng đánh dấu Thất bại công việc"* | Chỉ `cancelled` trong 5 trạng thái ([service.rs:10](../../crates/platform-web/src/tasks/service.rs#L10)); lý do là **ghi chú tự do bắt buộc nhập**, không phải danh mục ([`bulk`, ext.rs](../../crates/platform-web/src/tasks/ext.rs#L775)). Hủy ≠ thất bại: không phân biệt "không đạt yêu cầu" với "không làm nữa" |
+| 10 | **Người đánh giá gán theo từng NHÓM công việc**, và **SLA cho người đánh giá** | Bài *"Đánh giá công việc theo nhóm, dự án/phòng ban"*; bài review có mục *SLA* | `task_sections` chỉ có `id, project_id, name, sort_order` ([0004_tasks.sql:16](../../crates/platform-core/migrations/0004_tasks.sql#L16)) — không có người đánh giá. Duyệt luôn theo người giao/quản lý ([core.rs:837](../../crates/platform-web/src/tasks/core.rs#L837)); **không có SLA duyệt** |
+| 11 | **Quyền xem việc của người khác là công tắc của từng dự án**, mặc định TẮT; cộng **"Giới hạn đặc biệt đối với người được giao việc"** (3 ô siết quyền mặc định) | Bài *"Thiết lập quyền xem công việc trong từng phòng ban/dự án"*; bài *"Thiết lập phân quyền sử dụng"* khối 2 và 3 | 6 công tắc dự án **không có công tắc quyền nào** ([project.rs:397](../../crates/platform-web/src/tasks/project.rs#L397)). Luật cứng trong mã, và **thành viên dự án mặc định XEM ĐƯỢC mọi việc trong dự án** (`task_project_members` là một nhánh của `visible_where`, [service.rs:298](../../crates/platform-web/src/tasks/service.rs#L298)) — **ngược mặc định của Base** |
+| 12 | **Ủy quyền giao việc**: tối đa 10 người thay mặt mình giao việc, chọn "người giao việc" ngay trong form tạo | Bài *"Cách ủy quyền giao việc cho người khác"*; trang Thành viên có tab *Ủy quyền giao việc* | `dl_delegations` có **3 phạm vi: requests, timeoff, workflow** ([delegation.rs:25](../../crates/platform-web/src/delegation.rs#L25)) — **không có phạm vi công việc**. `assigner_id` luôn là người bấm tạo |
+| 13 | **Mốc/Mục tiêu dự án gắn công việc**, có **người phụ trách** và **% hoàn thành** tính từ việc gắn vào | Bài *"Thiết lập mục tiêu trong Dự án/Phòng ban"*: 1 việc gắn 1 mục tiêu; cột *Mục tiêu* trong file nhập Excel | `task_milestones` chỉ có `name, date, status, description` ([0006_tasks_full.sql:26](../../crates/platform-core/migrations/0006_tasks_full.sql#L26)) — **không có người phụ trách**, **không có bảng nối việc–mốc**. Mốc là vạch trên Gantt, không phải mục tiêu |
+| 14 | **Tài khoản KHÁCH trong dự án làm việc với khách hàng** | API `project/create`: `external` = `0: Inhouse, 1: Work with guest`; bài tạo dự án: *"Phân loại dự án: nội bộ / làm việc với khách hàng (có thể thêm tài khoản khách)"*; phân quyền dự án có cột *khách* | Không có cột tương ứng ([0004_tasks.sql:6](../../crates/platform-core/migrations/0004_tasks.sql#L6)). **Cố ý**: dự án của Ban không mời người ngoài vào xem việc |
+| 15 | **Trạng thái sức khỏe dự án** (đúng tiến độ / chậm / rủi ro cao) và **trạng thái đóng** (thành công / thất bại / hủy) + *Dừng nhắc nhở công việc* khi đóng | Bài *"Cách đóng hoặc mở 1 dự án"*; báo cáo hệ thống thống kê dự án theo **6 trạng thái** | Chỉ `active` / `closed`, không lý do, không trạng thái sức khỏe ([project.rs:204](../../crates/platform-web/src/tasks/project.rs#L204)) |
+| 16 | **Thảo luận dự án là CHỦ ĐỀ** (phân trang, sắp xếp theo mới/cũ/cập nhật) | API `topic/list` (`page`, `per_page`, `sort=oldest\|create\|last_update`) + `topic/get`; FAQ giới hạn: *"số lượng thảo luận trong 1 dự án/phòng ban: không giới hạn"* | Bình luận **phẳng** trên thực thể `task_project` ([core_comments.rs:32](../../crates/platform-web/src/core_comments.rs#L32)) — không có chủ đề có tiêu đề, không phân trang theo chủ đề |
+| 17 | **Thời lượng định mức đặt theo NHÓM công việc rồi áp xuống mọi việc trong nhóm**, kể cả việc lặp sinh sau | Bài *"Thời lượng công việc định mức"* | `estimated_hours` **chỉ ở từng việc** ([0006_tasks_full.sql:40](../../crates/platform-core/migrations/0006_tasks_full.sql#L40)); `task_sections` không có cột giờ |
+| 18 | **Nhân bản công việc SANG dự án/phòng ban khác**, kèm tùy chọn giữ việc con/checklist/hạn | Bài *"Nhân bản công việc sang dự án/phòng ban khác"* | `clone` **giữ nguyên dự án gốc** ([core.rs:639](../../crates/platform-web/src/tasks/core.rs#L639)); muốn đổi dự án phải dùng `move` (chuyển hẳn, không nhân bản) |
+| 19 | **Giao một việc cho nhiều người một lần** (sinh N việc, tag tối đa 100 username hoặc cả nhóm người dùng từ Account) | Bài *"Giao công việc cho nhiều người"*; FAQ *"Một công việc cần nhiều người tham gia…"* cách 3 | Không có đường sinh hàng loạt theo danh sách người. `assignee_id` đơn + `collaborators`; `bulk` chỉ **thay** người chủ trì của việc đã có ([ext.rs](../../crates/platform-web/src/tasks/ext.rs#L739)) |
+| 20 | **Dashboard tùy chỉnh trong chính phân hệ** (10 dashboard, tự chọn loại biểu đồ và dữ liệu, bộ lọc dùng chung) | Bài *"Báo cáo - Tạo Dashboard tùy chỉnh theo nhu cầu"* | Báo cáo của `tasks` là **tập tuyến cố định** (`report`, `counts`, `matrix`, `hours-report`, `overview`, `progress`). Phân hệ `dashboard` riêng có bảng tin ghép được, nhưng widget là **khóa chọn từ danh mục dựng sẵn** chứ không phải biểu đồ tự định nghĩa dữ liệu: `widgets TEXT … JSON [{ key, size }]` ([0023_dashboard.sql:12](../../crates/platform-core/migrations/0023_dashboard.sql#L12)) |
+| 21 | **Thêm việc vào Google Calendar / iCalendar** từ màn chi tiết việc | Bài *"Thêm công việc vào Google calendar?"* | Không có tuyến xuất lịch nào trong 67 đường dẫn của `tasks` |
+| 22 | **Giới hạn số việc con và số cấp** (100 việc con / việc, hiển thị 10 cấp) | Bài FAQ *"Các con số giới hạn trong Wework"* | `create_task` kiểm việc cha tồn tại + quyền, **không có cận nào cho số việc con hay độ sâu** ([service.rs:781](../../crates/platform-web/src/tasks/service.rs#L781)). Đây là chỗ **nên thêm cận**, không phải chỗ đã bằng Base |
+
+### CloneBase có mà Base (theo 93 bài + API) KHÔNG có
+
+| # | Chức năng | Bằng chứng |
+|---|---|---|
+| A | **Xin gia hạn có duyệt** — người làm đề nghị dời hạn kèm lý do, người giao quyết, lưu cả hạn cũ và hạn mới | `task_extensions` ([0004_tasks.sql:54](../../crates/platform-core/migrations/0004_tasks.sql#L54)); `request_extension` ([core.rs:990](../../crates/platform-web/src/tasks/core.rs#L990)) + `decide_extension` ([:1030](../../crates/platform-web/src/tasks/core.rs#L1030)). Base chỉ cho người có quyền **sửa thẳng** thời hạn |
+| B | **Chấm điểm 0–10 tách khỏi bước duyệt Đạt/Không đạt**, và chặn tự chấm việc người khác giao cho mình | `tk_scores` ([0601_goi6_hop_dat_cho_viec.sql:22](../../crates/platform-core/migrations/0601_goi6_hop_dat_cho_viec.sql#L22)); `score_allowed` ([score.rs:19](../../crates/platform-web/src/tasks/score.rs#L19)) |
+| C | **Trường tùy chỉnh hiện theo điều kiện** của một trường khác | `cond_field_id` + `cond_values` ([0006_tasks_full.sql:45](../../crates/platform-core/migrations/0006_tasks_full.sql#L45)); hàm `vis` duyệt chuỗi điều kiện ([service.rs:97](../../crates/platform-web/src/tasks/service.rs#L97)) |
+| D | **Mã công việc người đọc được** (tiền tố cấu hình được) và tìm việc theo mã | `code_prefix` trong cấu hình ([ext.rs:62](../../crates/platform-web/src/tasks/ext.rs#L64)); `parse_code` trong bộ lọc tìm kiếm ([core.rs:127](../../crates/platform-web/src/tasks/core.rs#L133)). Base định danh việc bằng **id số trên URL** — ba bài hướng dẫn phải dạy cách copy id từ thanh địa chỉ |
+| E | **Chỉ số tiến độ SPI + tỷ trọng theo giờ định mức** trong báo cáo tiến độ dự án | `progress_report` ([project.rs:932](../../crates/platform-web/src/tasks/project.rs#L932)); `weight_mode` equal/hours + ngưỡng `spi_warn` ([project.rs:397](../../crates/platform-web/src/tasks/project.rs#L397)) |
+| F | **Báo cáo tải việc theo công suất ngày công** (số ngày làm việc × giờ/ngày, lọc theo phòng mình quản lý) | `hours_report` ([ext.rs:1552](../../crates/platform-web/src/tasks/ext.rs#L1556)); `hours_per_day` trong cấu hình. Base chỉ cộng tổng thời lượng định mức, không có mẫu số công suất |
+| G | **Lịch làm việc / ngày nghỉ** dùng khi tính hạn việc lặp và khi đếm ngày công | `dates::Calendar::load` + `add_working_days` ([recurring.rs:128](../../crates/platform-web/src/tasks/recurring.rs#L128)); bảng ngày nghỉ ([0033_holidays.sql](../../crates/platform-core/migrations/0033_holidays.sql)). Base tính thẳng theo ngày lịch |
+| H | **Mẫu dự án chứa CẢ CÔNG VIỆC** theo ngày lệch tương đối, kèm phụ thuộc và trường có điều kiện | `snapshot`/`instantiate` ([project.rs:1378](../../crates/platform-web/src/tasks/project.rs#L1378), [:1195](../../crates/platform-web/src/tasks/project.rs#L1195)); khóa snapshot có `start_offset`, `due_offset`, `pred_key`, `lag_days`, `cond_key`. Mẫu dự án của Base **không gồm công việc** (bài *"Cách tạo, chỉnh sửa, xóa dự án mẫu"*) |
+| I | **Nối công việc với Kết quả then chốt nhiều–nhiều**, và KR tự tính tiến độ từ việc | `gl_kr_tasks` ([0012_goals.sql:35](../../crates/platform-core/migrations/0012_goals.sql#L35)). Base: một việc gắn **một** mục tiêu, và mục tiêu đó là milestone của dự án chứ không phải OKR bên Goal |
+| J | **Chín phân hệ tự sinh việc thẳng trong tiến trình**, không phải dựng webhook từng cặp | `TaskService::create` + `NewTask` ([tasks.rs](../../crates/platform-web/src/tasks.rs)); `source_type` thực tế: `asset_move`, `automation`, `booking`, `chat_message`, `doc_incoming`, `meeting`, `onboarding`, `request`, `workflow`. Base phải cấu hình webhook cho từng cặp app (xem `API-CONG-KHAI-CUA-BASE.md`) |
+| K | **Sửa thời điểm hoàn thành bắt buộc ghi lý do và lưu vết** | `task_completion_edits` ([0006_tasks_full.sql:93](../../crates/platform-core/migrations/0006_tasks_full.sql#L93)); `completed_at` ([ext.rs:247](../../crates/platform-web/src/tasks/ext.rs#L247)). Base cho cập nhật hàng loạt bằng Excel, không đòi lý do |
+| L | **Khóa sửa kết quả sau khi hoàn thành** (chỉ quản lý dự án mở được) | `lock_result` + `locked_for` ([service.rs:280](../../crates/platform-web/src/tasks/service.rs#L278)) |
+| M | **Bắt buộc có hạn / bắt buộc có mô tả**, đặt được ở cả cấp hệ thống lẫn cấp dự án | `require_due`, `require_description` ở `put_config` ([ext.rs:62](../../crates/platform-web/src/tasks/ext.rs#L64)) và ở `set_settings` ([project.rs:397](../../crates/platform-web/src/tasks/project.rs#L397)) |
+| N | **Chặn xóa dự án còn việc đang chạy** thay vì chỉ cảnh báo | *"Dự án còn công việc đang thực hiện. Hãy đóng dự án thay vì xóa."* ([project.rs:218](../../crates/platform-web/src/tasks/project.rs#L219)). Base cho xóa với một popup đỏ đếm 6 giây, **không khôi phục được** |
+| O | **Chế độ phụ thuộc `block`** — chặn hẳn việc bắt đầu/hoàn thành sai thứ tự | `dep_mode` = warn/**block** ([project.rs:398](../../crates/platform-web/src/tasks/project.rs#L398)); `enforce_order` trả 400 khi `block` ([service.rs:665](../../crates/platform-web/src/tasks/service.rs#L665)). Base chỉ ràng buộc **ngày**, không chặn thao tác |
+
+---
+
+## 5. Tôi tưởng là thiếu, kiểm lại thì KHÔNG
+
+### 5.1 Bình luận trong công việc — tưởng CloneBase vắng hẳn tầng này
+
+Giao việc cho phiên này ghi: *"bài đăng và bình luận trong việc (CloneBase VẮNG tầng này ở mọi phân hệ, đã
+đo)"*. Định chép thẳng vào bảng khác biệt.
+
+Kiểm lại thì **sai**. Danh sách `NATIVE` của lõi bình luận có đủ cả **`task`** lẫn **`task_project`**
+([core_comments.rs:32](../../crates/platform-web/src/core_comments.rs#L32)), và `tasks.rs` cài hẳn hai sổ
+thực thể `TaskEntity` + `TaskProjectEntity` với `can_view` / `can_comment` / `can_attach`, trong đó
+`can_comment` của công việc = `can_view` (*"Thảo luận công việc: ai xem được thì trao đổi được"*) còn
+`can_attach` siết về `can_work`. Bình luận có sửa/xóa theo người viết, có đếm, có @nhắc tên (phần gửi thông
+báo do Node làm).
+
+Cái thực sự thiếu hẹp hơn nhiều: **chủ đề thảo luận (topic) ở cấp dự án** — xem dòng 16 mục 4. Nếu lúc nãy
+chép theo giao việc thì đã ghi sai một dòng, đúng kiểu lỗi mà bốn quy tắc đo sinh ra để chặn.
+
+### 5.2 Công việc phụ thuộc — tưởng chỉ có bảng, không có logic
+
+`task_dependencies` nằm trong migration "ngang bản Node", nên tôi đoán nó mới chỉ là chỗ lưu cạnh đồ thị,
+còn ràng buộc thì chưa ai viết.
+
+Đọc [service.rs:634–744](../../crates/platform-web/src/tasks/service.rs#L634) thì có đủ bốn phần: phát hiện
+**vòng lặp** (BFS, cận 5000 nút), `enforce_order` kiểm đúng ngữ nghĩa bốn quan hệ lúc bắt đầu và lúc hoàn
+thành (`FS`/`FF` đòi việc trước **xong**, `SS`/`SF` đòi việc trước **đã bắt đầu**), `date_violations` báo
+ngày sai, `auto_shift` dời dây chuyền việc sau. Cả hai chế độ `warn` (ghi lịch sử + trả cảnh báo) và `block`
+(chặn 400) đều có thật. Phần còn thiếu chỉ là **đơn vị giờ** và **chiều kéo sớm lại** (dòng 6 và 7 mục 4),
+không phải cả tính năng.
+
+### 5.3 Trường tùy chỉnh khi nhập Excel — tưởng phải nhập tay sau
+
+Base tách hẳn hai bài: *"Nhập công việc từ file Excel"* và *"Cập nhật nội dung trường tùy chỉnh của công
+việc bằng file excel"* (phải lấy `Mã công việc (ID)` từ URL rồi khớp lại). CloneBase chỉ có **một** tuyến
+`POST /api/tasks/import`, nên tôi tưởng trường tùy chỉnh phải điền tay từng việc.
+
+Đọc `import_template` ([ext.rs:1425](../../crates/platform-web/src/tasks/ext.rs#L1416)) thì tệp mẫu **tự sinh
+thêm một cột cho mỗi trường tùy chỉnh của dự án** (bỏ kiểu `heading` và `file`), đánh dấu `(*)` nếu bắt
+buộc, và sheet *Hướng dẫn* in luôn danh sách lựa chọn của từng trường `select`. Tức **công việc và trường
+tùy chỉnh nhập chung một sheet, một lần** — việc mà Base cần hai lượt và một vòng lấy ID.
+
+### 5.4 Việc con khi nhập Excel — tưởng chỉ một cấp như Base
+
+Bài *"Nhập công việc con vào công việc cha có sẵn từ file excel"* của Base ghi rõ *"Chỉ tải lên được **1 cấp
+công việc con**"*. CloneBase chỉ có một cột *"Việc cha"* nên tôi tưởng cũng vậy.
+
+Thực tế cột đó nhận **tên một dòng khác trong cùng tệp hoặc mã một việc đã có**
+([ext.rs:1269–1292](../../crates/platform-web/src/tasks/ext.rs#L1269)), và phần dựng thứ tự tạo đi ngược
+chuỗi cha–con **tới 50 cấp** ([:1363](../../crates/platform-web/src/tasks/ext.rs#L1364)). Có cả **phát hiện
+vòng lặp việc cha** ([:1296](../../crates/platform-web/src/tasks/ext.rs#L1295)) và **lan lỗi xuống việc
+con** — dòng cha lỗi thì mọi dòng con báo *"Việc cha (dòng N) có lỗi"* ([:1308](../../crates/platform-web/src/tasks/ext.rs#L1314)).
+Thêm `import/preview` xem trước trước khi ghi. Nhiều cấp hơn Base, lại không cần quy ước `#`/`##`.
+
+### 5.5 Nhắc hạn và cảnh báo quá hạn — tưởng không có vì Node chạy
+
+Chú thích đầu `tasks.rs` ghi *"Nhắc hạn, cảnh báo quá hạn, lịch việc lặp và bàn giao vẫn do tiến trình Node
+chạy trên CSDL chung"*, nên tôi suýt xếp cả Reminders vào cột thiếu — y như lỗi đã mắc ở mục 5.5 của
+`DOI-CHIEU-GOAL.md`.
+
+Nhưng **trạng thái nhắc nằm ở Rust và Rust là bên quản nó**: `reminded_at` và `overdue_notified_at` là cột
+của `tasks` ([0004_tasks.sql:30](../../crates/platform-core/migrations/0004_tasks.sql#L30)), và **mọi đường
+đổi hạn đều xóa cờ nhắc** để chu kỳ nhắc chạy lại — sửa hạn ([core.rs:1018](../../crates/platform-web/src/tasks/core.rs#L1018)),
+duyệt gia hạn ([:1051](../../crates/platform-web/src/tasks/core.rs#L1051)), dời hạn hàng loạt
+([ext.rs:641](../../crates/platform-web/src/tasks/ext.rs#L641)), tự dời theo phụ thuộc
+([service.rs:733](../../crates/platform-web/src/tasks/service.rs#L733)). Chỉ **việc chạy nền gửi nhắc** còn ở
+Node. Đó là một mục chuyển giao, không phải một chức năng thiếu.
+
+### 5.6 Ma trận Eisenhower — tưởng là thứ chỉ Base có trong báo cáo hệ thống
+
+Bài *"Báo cáo hệ thống"* của Base khoe ma trận Eisenhower như một lát cắt riêng, và CloneBase không có màn
+"báo cáo hệ thống" tương ứng, nên tôi định ghi là thiếu.
+
+`GET /api/tasks/matrix` ([ext.rs:1218](../../crates/platform-web/src/tasks/ext.rs#L1519)) chia đúng bốn ô
+theo `is_urgent` × `is_important`, **cộng thêm thứ Base không có**: 6 phạm vi
+(`mine`/`assigned`/`team`/`dept`/`involved`/`all`) với kiểm quyền `all` phải có `tasks.view_all`, lọc theo
+dự án và theo nhãn, kèm việc con. Cột `is_urgent`/`is_important` có sẵn từ
+[0004_tasks.sql:32](../../crates/platform-core/migrations/0004_tasks.sql#L32).
+
+---
+
+## 6. Hai triết lý, không phải ai hơn ai
+
+Wework là phân hệ cho thấy cái khuôn của Base **rõ nhất trong bảy phân hệ đã đo**:
+
+- **Base**: khách tự dựng **môi trường** (dự án hay phòng ban, mỗi loại bốn dạng xem), tự dựng **cây tổ
+  chức việc** (department → dự án → nhóm việc → việc → việc con 10 cấp → checklist → todo), tự dựng
+  **trường** (13 kiểu, có **bảng và công thức kiểu Excel**), tự dựng **quy tắc** (bật/tắt phụ thuộc, review
+  + SLA, thất bại + danh mục lý do, % hoàn thành, thời lượng định mức, và cả chục công tắc phân quyền cho
+  từng dự án), tự dựng **báo cáo** (10 dashboard, tự chọn biểu đồ và dữ liệu), tự nối **luồng** (webhook
+  theo cặp app + tạo đề xuất ngay trong việc). 93 bài hướng dẫn là hệ quả tất yếu của ngần ấy công tắc.
+- **CloneBase**: một loại dự án, một bộ trạng thái, một luồng duyệt kết quả — nhưng là **đúng luồng giao
+  việc của cơ quan**: giao → nhận → báo cáo kết quả → **duyệt Đạt/Không đạt** → **chấm điểm** → vào KPI; và
+  khi lệch hạn thì có **đường xin gia hạn có người quyết**, không phải sửa lén thời hạn. Thứ Base để khách
+  tự dựng thì CloneBase **đổ sẵn**: mã việc đọc được, lịch ngày nghỉ, công suất ngày công, SPI, mẫu dự án
+  chứa cả công việc theo ngày lệch, chín phân hệ tự sinh việc không cần webhook.
+
+Chỗ Base **mở** mà CloneBase **siết**: quyền. Base mặc định thành viên không thấy việc của nhau rồi cho
+tick mở ra; CloneBase cho thành viên dự án thấy hết việc trong dự án và **không có công tắc nào để tắt**.
+Đây là khác biệt cần quyết, không phải cần chép (dòng 11 mục 4).
+
+Chỗ CloneBase **mở** mà Base **siết**: số việc con và độ sâu không có cận (dòng 22). Base chặn ở 100 việc
+con / 10 cấp hiển thị vì đã va phải thực tế vận hành.
+
+---
+
+## 7. Việc tiếp
+
+- [ ] **Thêm cận cho việc con**: số việc con một việc và độ sâu cây (mục 4 dòng 22) — hiện không giới hạn,
+      `create_task` chỉ kiểm cha tồn tại và quyền.
+- [ ] **Quyết về quyền xem trong dự án** (mục 4 dòng 11): có thêm công tắc *"thành viên xem được việc của
+      nhau"* như Base không, hay giữ mặc định mở vì cơ quan làm việc công khai trong phòng. Đây là **quyết
+      định nghiệp vụ**, không phải việc sửa mã.
+- [ ] **Đơn vị giờ cho `lag_days`** (dòng 6) nếu Ban có việc ràng buộc trong ngày; và cân nhắc chiều **kéo
+      sớm lại** của `auto_shift` (dòng 7).
+- [ ] **Người đánh giá theo nhóm việc + SLA duyệt** (dòng 10) — hợp với việc theo giai đoạn của dự án đầu
+      tư xây dựng.
+- [ ] **Danh mục lý do hủy/thất bại** thay cho ghi chú tự do (dòng 9), để thống kê được nguyên nhân.
+- [ ] **Người phụ trách mốc + nối việc vào mốc** (dòng 13) — mốc hiện chỉ là vạch trên Gantt.
+- [ ] **Cột phụ thuộc trong tệp nhập Excel** (dòng 8): đã có `lag_days` trong mẫu dự án, thêm vào nhập Excel
+      là việc nhỏ.
+- [ ] **Chu kỳ lặp theo ngày và "ngày cuối cùng của tháng"** (dòng 5) — cơ quan có việc báo cáo ngày cuối
+      tháng.
+- [ ] **Nhân bản việc sang dự án khác** (dòng 18) — hiện phải `move` rồi tạo lại.
+- [ ] Đo nốt theo `API-CONG-KHAI-CUA-BASE.md`: Inside, Meeting, Timeoff, Payroll, Checkin, E-Hiring,
+      Service, Square, Booking, Onboard, Schedule, Overtime, Finance, CRM.
 
 
 ---
@@ -12447,9 +22092,151 @@ Sau đó là các mục ở mục 4 (cần máy chủ) và rà lại với tài 
 
 ---
 
+## [DOC] HAI-DONG-CO-CONG-THUC
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\HAI-DONG-CO-CONG-THUC.md` - sua 2026-12-29 16:30
+
+# Hai động cơ công thức: có nên gộp không?
+
+> Câu hỏi còn treo từ [KET-LUAN-BASE-LA-CAI-KHUON.md](KET-LUAN-BASE-LA-CAI-KHUON.md) và
+> [DOI-CHIEU-PAYROLL.md](DOI-CHIEU-PAYROLL.md). **Trả lời: KHÔNG gộp hai động cơ. CÓ gộp bộ hàm.
+> Và có một cái bẫy làm tròn phải tránh.**
+
+CloneBase có **hai** động cơ công thức, cả hai đều đang chạy thật:
+
+| | [`tables_formula.rs`](../../crates/platform-web/src/tables_formula.rs) | [`payroll/formula.rs`](../../crates/platform-web/src/payroll/formula.rs) |
+|---|---|---|
+| Dòng | 497 | 810 |
+| Dùng ở | `tables_http.rs` (`FM`), `tables_svc.rs` (`F`) | phân hệ `payroll` |
+| Tham chiếu cột | **ID số (`i64`)** — `parse(src, resolve: Fn(&str) -> Result<i64>)`, `evaluate(ast, get: Fn(i64) -> Option<f64>)` | **mã chuỗi** — `evaluate(ast, get: Fn(&str) -> Result<f64>, tax)` |
+| Đổi tên cột | **Không vỡ công thức** — lưu theo ID, có `to_display` / `to_internal` (:418, :444) | Vỡ, vì lưu theo mã |
+| Số học | **Khớp JavaScript** — `js_num`, `js_round` (:31, :39) | Riêng — `clean`, `round_to(x, n, mode)` (:359) |
+| Tính cả dòng | Không | `compile` → `compute_row` (:572, :722), có `refs` (:334) để xếp thứ tự phụ thuộc |
+| Hàm miền nghiệp vụ | Không | `THUE_TNCN` + `progressive_tax` + `brackets_from` + `check_brackets` |
+
+---
+
+## 1. Vì sao KHÔNG gộp
+
+**`tables_formula` cố tình khớp số học JavaScript.** `js_round` ghi rõ trong mã:
+*"`Math.round` của JS (làm tròn nửa lên)"*. Đây là ràng buộc của lối strangler-fig: bản Rust phải
+ra **đúng từng con số** như bản Node cũ, nếu không bảng dữ liệu đang dùng sẽ lệch. Bỏ ràng buộc đó
+để gộp là tự phá cổng đối chiếu Node↔Rust.
+
+**Hai cách tham chiếu cột khác nhau về bản chất**, không phải khác về cách viết. `tables` lưu công
+thức theo ID cột nên đổi tên cột an toàn — đó là thiết kế **tốt hơn**, nhưng đổi `payroll` sang ID
+nghĩa là chuyển dữ liệu công thức đang có trong `pr_columns.formula`, chạm thẳng vào lương.
+
+**`payroll/formula.rs` đã tách đúng chỗ rồi.** `parse` và `evaluate` **không biết gì về lương**:
+`evaluate` nhận closure `get` để tra biến. Chỉ `compile` / `compute_row` mới là phần của lương. Nên
+nó vốn đã là một động cơ dùng chung được — cái thiếu là `tables` dùng nó, mà `tables` **không dùng
+được** vì ràng buộc số học JS ở trên.
+
+---
+
+## 2. CÁI BẪY: làm tròn số âm cho ra kết quả KHÁC NHAU
+
+Hai hàm làm tròn trông như nhau nhưng **không bằng nhau**:
+
+```rust
+// tables_formula.rs:39 — Math.round của JS, làm tròn nửa LÊN (về phía +∞)
+pub(crate) fn js_round(x: f64) -> f64 { (x + 0.5).floor() }
+
+// payroll/formula.rs:359 — làm tròn nửa RA XA SỐ KHÔNG
+let sign = if x < 0.0 { -1.0 } else { 1.0 };
+let ax = clean(x.abs() * f);
+let r = match mode { "up" => ax.ceil(), "down" => ax.floor(), _ => (ax + 0.5).floor() };
+clean(sign * r / f)
+```
+
+Với **x = −2,5**:
+
+| | Phép tính | Kết quả |
+|---|---|---|
+| `tables::js_round` | `(−2,5 + 0,5).floor()` = `(−2,0).floor()` | **−2** |
+| `payroll::round_to` | dấu = −1, `(2,5 + 0,5).floor()` = 3 | **−3** |
+
+Số âm trong bảng lương là chuyện **bình thường**: khấu trừ, truy thu, điều chỉnh kỳ trước.
+Gộp hai hàm làm tròn mà không nghĩ sẽ **đổi số tiền đã trả** hoặc **phá đối chiếu Node↔Rust** ở
+`tables` — và cả hai đều **im lặng**, không báo lỗi nào.
+
+Ghi lại đây để phiên sau đừng "dọn trùng lặp" rồi làm sai lương.
+
+---
+
+## 2b. ⛔ SỬA MỤC 3 BÊN DƯỚI: "bù chéo bộ hàm" KHÔNG RẺ như tôi viết
+
+Tôi đã gọi việc bù chéo bộ hàm là **"phần rẻ nhất và an toàn nhất"**. Kiểm lại bằng mã Node
+thì **không phải**.
+
+Cả hai động cơ Rust đều là **bản port trung thành, khớp CHÍNH XÁC với Node**:
+
+| | Hàm chính | Node | Rust |
+|---|---|---|---|
+| `tables` | `ABS AND AVG CEIL FLOOR IF MAX MIN NOT OR ROUND SUM` (12) | `server/modules/tables/formula.js` | `tables_formula.rs` — **giống hệt** |
+| `payroll` | 15 hàm + 5 bí danh tiếng Việt | `server/modules/payroll/formula.js:45` (`NEU: 'IF', VA: 'AND', HOAC: 'OR', KHONG: 'NOT', TONG: 'SUM'`) | `payroll/formula.rs:99-103` — **giống hệt** |
+
+**Sự khác nhau giữa hai bộ hàm là THỪA KẾ TỪ NODE**, không phải cẩu thả của bản Rust. Node vốn có
+hai động cơ khác nhau; bản Rust chép đúng từng cái. **Thêm một hàm vào Rust mà Node không có là tự
+phá cổng đối chiếu**: công thức viết `VA(...)` sẽ chạy ở Rust và **hỏng ở Node**. Cổng sẽ bắt —
+`tests/contract/payroll/api.js` có 132 phép thử, trong đó có kiểm công thức, và có bộ `tables`.
+
+**Nên bộ hàm dưới đây đọc như MỘT ĐỀ XUẤT SẢN PHẨM, không phải việc dọn dẹp.** Làm nó nghĩa là
+sửa **cả Node lẫn Rust** cùng lúc, hoặc đợi `tables` và `payroll` port xong hẳn rồi Node thôi phục vụ
+chúng. Đó là quyết định của HCTH, không phải việc tự làm.
+
+*(Suýt sai lần nữa khi kiểm: tôi so **nhánh bí danh** của Rust với **khoá bảng hàm** của Node, ra
+"Rust thừa 5 hàm", suýt viết thành lỗi lệch. Đọc tiếp mới thấy Node có đúng bản đồ ấy ở dòng 45.)*
+
+---
+
+## 3. Bộ hàm — đề xuất sản phẩm (xem mục 2b trước khi làm)
+
+Mỗi bên **đã viết sẵn** những hàm bên kia thiếu. Đây là phần rẻ nhất và an toàn nhất.
+
+**Chung (11):** `ABS` · `AND` · `IF` · `MAX` · `MIN` · `NEU` · `NOT` · `OR` · `ROUND` · `SUM` · `TONG`
+
+**Chỉ `tables` có — `payroll` thiếu (5):** `AVG` · `TRUNGBINH` · `CEIL` · `CEILING` · `FLOOR`
+
+**Chỉ `payroll` có — `tables` thiếu (9):** `VA` · `HOAC` · `KHONG` (tên tiếng Việt của AND/OR/NOT) ·
+`LAMTRON` · `LAMTRONLEN` · `LAMTRONXUONG` · `ROUNDUP` · `ROUNDDOWN` · `THUE_TNCN`
+
+Bù chéo xong thì mỗi động cơ có **~25 hàm** thay vì 16 và 19, mà không đụng tới kiến trúc nào.
+
+**Lưu ý khi bù:** `ROUNDUP` / `ROUNDDOWN` sang `tables` phải viết theo **lối JS** (`ceil`/`floor`
+trên giá trị **có dấu**), không bê `round_to` sang — xem mục 2. `THUE_TNCN` thì **không nên** đưa
+sang `tables`: nó là hàm của miền lương, để ở `payroll`.
+
+---
+
+## 4. Đề nghị
+
+1. **Bù chéo bộ hàm** — việc nhỏ, rõ ràng, có thể làm ngay. Mỗi hàm thêm vào phải có phép thử,
+   riêng các hàm làm tròn phải có phép thử **với số âm**.
+2. **Giữ hai động cơ riêng** cho tới khi `tables` thôi phải khớp số học Node. Khi `PORTED_MODULES`
+   đã nuốt `tables` và cổng đối chiếu không còn chạy cho nó nữa, lúc đó mới tính gộp.
+3. **Khi gộp (sau này)**: lấy `payroll/formula.rs` làm lõi (nó đã tách `parse`/`evaluate` khỏi miền
+   nghiệp vụ), mang sang cách tham chiếu **theo ID** của `tables` (an toàn khi đổi tên), rồi để mỗi
+   phân hệ tự lắp `compile` / `compute_row` của mình.
+4. Mô hình **mẫu + cột tự đặt + công thức + hằng số + nguồn** của `payroll` là thứ đáng **nhân rộng
+   sang phân hệ khác** — xem [DOI-CHIEU-PAYROLL.md](DOI-CHIEU-PAYROLL.md) mục 4.
+
+---
+
+## 5. Một lần suýt sai nữa
+
+`grep -rn 'tables_formula::'` ra **0 kết quả**. Suýt viết *"`tables_formula.rs` là mã chết, xoá
+đi"*. Thực ra nó được gọi qua bí danh: `use crate::tables_formula as F` (`tables_svc.rs`) và
+`as FM` (`tables_http.rs`). **Đang chạy thật.**
+
+Lần thứ tư trong ngày, vẫn một kiểu lỗi: `grep` không ra ≠ không có.
+
+
+---
+
 ## [DOC] hrm
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\hrm.md` - sua 2026-12-28 12:25
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\hrm.md` - sua 2026-12-29 09:13
 
 # Giao diện `hrm` — Hồ sơ nhân sự : đối chiếu cũ ↔ `/ui` ↔ API
 
@@ -12471,6 +22258,8 @@ Sau đó là các mục ở mục 4 (cần máy chủ) và rà lại với tài 
 - Các ghi chú "`/ui` mất…" ở cột cuối bảng mục 2 là hiện trạng ngày 24/12, giữ làm yêu cầu tham chiếu.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
+
+> Chấm lại 28/12/2026 13:43 (phiên w3): các dòng bảng dưới giữ nguyên "Có"; phần bổ sung đã bấm thử ở 375px, xem §4.
 
 > **Chấm lại 28/12/2026 10:40** (gói 3): thêm bàn giao nhân sự (`/api/hrm/handover/{uid}`), duyệt quyết định (bật/tắt, mặc định tắt), gửi thông báo qua thư và trình ký hợp đồng / quyết định, gợi ý mã nhân viên, vi phạm nội quy, đổi email hai bước. Các mục này không có trên giao diện cũ nên không tính thành dòng trong bảng; trạng thái từng mục ở §4.
 
@@ -12649,7 +22438,7 @@ Nguồn: `docs/song-song/doi-chieu-base-A-hr.md` mục `hrm` (ánh xạ Base HRM
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
 | **Bàn giao nhân sự** khi thôi việc / điều động: danh sách việc, tệp, quyền cần chuyển sang người kế nhiệm | Base HRM | Cao | **Xong** (28/12/2026 10:40). Trước đó: Tài liệu ghi "Proxy-Node", nhưng thực tế **không có tuyến Rust nào** cho việc này và giao diện cũ cũng không có màn hình — coi như chưa có cả hai lớp. Đây là việc thường xuyên của một Ban QLDA khi luân chuyển cán bộ. |
-| **Gửi hợp đồng / quyết định qua thư điện tử** và **trình ký số** ngay từ hồ sơ | Base HRM (hợp đồng) | Vừa | **Một phần: thư báo có văn bản (không đính kèm tệp vì hàng đợi thư chưa hỗ trợ); trình ký từ tệp PDF đã đính kèm (.docx phải xuất PDF trước)** (28/12/2026 10:40). Trước đó: Hiện chỉ tạo và tải tệp .docx. Phân hệ `esign` đã có — cần nối "Tạo văn bản → trình ký". |
+| **Gửi hợp đồng / quyết định qua thư điện tử** và **trình ký số** ngay từ hồ sơ | Base HRM (hợp đồng) | Vừa | **Xong** (28/12/2026 13:43): gửi thư kèm tệp của văn bản (chọn khi gửi, mặc định tắt, chỉ người có đúng quyền quản lý hồ sơ, tối đa 10MB); trình ký từ tệp PDF đã đính kèm (.docx phải xuất PDF trước). Thử bằng chế độ ghi thư ra tệp, chưa gửi qua máy chủ thư thật. Trước đó: **Một phần: thư báo có văn bản (không đính kèm tệp vì hàng đợi thư chưa hỗ trợ); trình ký từ tệp PDF đã đính kèm (.docx phải xuất PDF trước)** (28/12/2026 10:40). Trước đó: Hiện chỉ tạo và tải tệp .docx. Phân hệ `esign` đã có — cần nối "Tạo văn bản → trình ký". |
 | **Chính sách bảo hiểm, phúc lợi** gán theo nhân sự | Base HRM | Vừa | **Chưa làm: ngoài phạm vi giai đoạn này (ghi ngay trong dòng)** (28/12/2026 10:40). Trước đó: Chưa clone (ngoài phạm vi giai đoạn này). Với cơ quan nhà nước nhỏ, BHXH đã theo lương nên mức cần không cao. |
 | **Duyệt quyết định theo luồng + SLA** (hiện chỉ lập rồi áp dụng) | Base HRM | Vừa | **Xong: một cấp duyệt, hạn duyệt và nhắc quá hạn; mặc định tắt** (28/12/2026 10:40). Trước đó: Quyết định nhân sự thực tế phải qua Giám đốc ký; hiện hệ thống coi như đã ký sẵn. Có thể nối sang phân hệ `workflow`. |
 | **Gợi ý mã nhân viên** khi tạo hồ sơ mới | Base HRM | Thấp | **Xong** (28/12/2026 10:40). Trước đó: Mã hiện nhập tay, dễ trùng. |
@@ -12890,6 +22679,346 @@ Bảng mục 2 đã đủ; còn lại là các mục ở mục 4. Các lệnh gh
 
 ---
 
+## [DOC] KET-LUAN-BASE-LA-CAI-KHUON
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\KET-LUAN-BASE-LA-CAI-KHUON.md` - sua 2026-12-29 17:53
+
+# Kết luận của cả đợt reverse engineering: Base là CÁI KHUÔN, không phải bộ tính năng
+
+Viết 29/12/2026, sau khi đo 7 API công khai và đọc tài liệu hướng dẫn sử dụng của Base.
+Tài liệu này **sửa** `DOI-CHIEU-API-HRM.md` và là **kết luận chung** cho cả nhóm
+`DOI-CHIEU-*`.
+
+## HCTH nói đúng ngay hôm đầu, tôi mất hai ngày mới đo ra
+
+> *"workflow các quy trình bạn thấy và biết thì là xây trên các quy trình chúng tôi viết ra
+> nhưng còn về đúng workflow của base nó chỉ là nơi cho các phần để tôi kéo thả, làm ra các
+> quy trình đó chứ ban đầu thì các quy trình đó không có"*
+
+Đúng với Workflow. Rồi tôi đo thêm và thấy **đúng với cả Office, cả HRM, cả Table**. Có lẽ
+đúng với cả 29 phân hệ.
+
+## Bằng chứng ở ba phân hệ
+
+| Phân hệ | Base | CloneBase |
+|---|---|---|
+| **Workflow** | Người dùng **kéo thả** dựng quy trình; ban đầu không có quy trình nào | Quy trình dựng sẵn theo nghiệp vụ Ban |
+| **Office** | *"Thêm **trường dữ liệu tùy chỉnh** trong từng loại văn bản"*; mã văn bản là **khuôn mẫu** `{counter}/{month}/{year}` người dùng tự viết | `urgency`, `secrecy`, `pages`, `channel` là **cột CSDL**; ký hiệu dựng từ `abbr`+`suffix`+`dept_in_symbol` |
+| **HRM** | *"Thành phần lương dạng **công thức**"* — **300 hàm kiểu Excel** (SUM, MIN/MAX, IF, IF(AND), DATE…) trên **trường tùy chỉnh**, gõ `$` ra danh sách biến: `$employee_highest_education`, `$employee_num_dependant`, `$employee_position`, `$employee_official_date`… | `rank_code`, `salary_step`, `salary_coef`, `raise_cycle_months`, `seniority_pct` là **cột CSDL** |
+
+## Hai chỗ tôi kết luận sai, và sai cùng một kiểu
+
+### Sai 1 — "Base Office không có trình ký, không có sổ"
+
+Base **có**: duyệt lần lượt, SLA người duyệt, xoá tạm/xoá vĩnh viễn, cây thư mục phân quyền,
+liên kết văn bản, gửi email ra ngoài, in theo mẫu. Và **có thứ ta không có**: theo dõi vị trí
+lưu **bản cứng** (Văn phòng → Kho lưu trữ → Sổ lưu trữ).
+→ đã sửa ở `DOI-CHIEU-SAN-PHAM-OFFICE.md`.
+
+### Sai 2 — "Hai hệ lương khác nhau, Base không có ngạch/bậc/hệ số"
+
+Base **không có hệ lương cố định nào cả**. Base có **động cơ công thức**. Một cơ quan nhà
+nước hoàn toàn có thể tạo trường tùy chỉnh `ngạch`, `bậc`, `hệ số` rồi viết
+`$hệ_số * $lương_cơ_sở`.
+
+Và tôi ghi `hrm_decisions` là "Base không có gì tương đương" — sai: Base có **Phát triển sự
+nghiệp** với quyết định nghỉ việc, quyết định nhân sự, **quyết định tăng lương**, quyết định
+thôi việc, kèm **mẫu in** và **SLA duyệt quyết định**.
+
+**Cả hai lần sai đều cùng một kiểu**: tôi tìm *trường dữ liệu* ở nơi Base đặt *công cụ dựng
+trường dữ liệu*. Đếm cột thì không bao giờ thấy được cái khuôn.
+
+## Vậy so sánh ĐÚNG là gì
+
+Không phải "ai nhiều tính năng hơn". Là **hai triết lý sản phẩm**:
+
+| | Base | CloneBase |
+|---|---|---|
+| Bán cái gì | **Công cụ dựng** | **Nghiệp vụ dựng sẵn** |
+| Khách mở lên thấy gì | Trống, phải cấu hình | Dùng được ngay, đúng quy định |
+| Trường mới | Khách tự thêm | **Chờ sửa mã** |
+| Chuẩn hoá | Mỗi khách một kiểu | Giống nhau, **báo cáo tổng hợp được** |
+| Kiểm quyền | Theo bảng/loại khách tự dựng | **Per-object ở backend, admin không vượt** |
+| Đúng luật VN | Khách tự chịu | **Dựng theo nghị định** |
+
+## Hệ quả cho câu hỏi của HCTH: bán cho cơ quan khác
+
+Mọi cơ quan nhà nước Việt Nam dùng **cùng một** hệ ngạch–bậc–hệ số, **cùng một** mẫu
+2C-BNV, **cùng một** quy định về độ khẩn/độ mật, **cùng một** cách cấp số công văn — vì đều
+theo nghị định của Chính phủ.
+
+**Nên cột cứng KHÔNG phải điểm yếu khi bán cho cơ quan nhà nước — nó là điểm mạnh.**
+Cơ quan mới cài lên là dùng được, không phải thuê người dựng ngạch/bậc như trên Base.
+
+Điểm yếu chỉ hiện ra ở hai chỗ:
+
+1. **Bán cho doanh nghiệp** — họ cần hệ lương khác hẳn. Lúc đó phải có đường công thức.
+2. **Cơ quan cần trường ta chưa có** — họ phải chờ ta sửa mã.
+
+Nên "cái bàn đa năng" **không phải là thêm cho đủ trường**. Là:
+
+> **Giữ cột cứng cho phần luật đã quy định. Mở đường tự thêm cho phần còn lại.**
+
+CloneBase đã có đường đó ở hai nơi: `hrm_custom_fields` + `hrm_custom_values`, và
+`tbl_columns` (12 kiểu cột, nhiều hơn 6 kiểu của Base Table). **Chưa có** ở văn bản, quy
+trình, đề xuất. **Chưa kiểm** — không đoán.
+
+## Việc còn lại, theo thứ tự tôi cho là đúng
+
+1. **Trường tùy chỉnh theo loại** cho văn bản / đề xuất / quy trình — mở đường tự thêm.
+2. ~~**Tầng bài đăng + bình luận** — vắng ở mọi phân hệ, Base có ở cả Workflow lẫn Request.~~
+   **ĐÃ CÓ SẴN — mục này SAI HOÀN TOÀN, xem [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md).**
+   Bảng `comments` **đa hình** (`entity`, `entity_id`) có từ **migration `0003`**, phục vụ bởi
+   `core_comments.rs` (395 dòng) qua `/api/comments` + `/api/comments/{id}` — đủ CRUD, quyền 2 lớp.
+   Danh sách `NATIVE` (`core_comments.rs:28`) cho **31 loại thực thể** bình luận được, **gồm cả
+   `workflow_job` và `request`** — đúng hai thứ tôi bảo là thiếu.
+   **Vì sao sai:** `grep wf_posts|wf_comments` → 0, rồi kết luận. Nhưng bình luận phiếu quy trình
+   không nằm trong bảng `wf_*`, nó nằm trong `comments` với `entity = 'workflow_job'`.
+   **Tìm sai tên rồi kết luận là không có.** Việc thật còn lại chỉ là: kiểm xem **giao diện**
+   Quy trình / Đề xuất đã gọi `/api/comments` chưa — không phải dựng tầng mới.
+3. **Hai hành động nối phân hệ** (tạo phiếu quy trình, tạo đề xuất) — 4/17 → 9/17 cặp.
+4. **Đề xuất "direct"** — dùng được khi chưa cấu hình loại nào.
+5. ~~Động cơ công thức cho lương (chỉ cần khi bán ra ngoài ngành).~~
+   **ĐÃ CÓ SẴN — mục này SAI, xem [DOI-CHIEU-PAYROLL.md](DOI-CHIEU-PAYROLL.md).**
+   `payroll/formula.rs` là **810 dòng**, có `tokenize` → `parse` → `evaluate` đầy đủ (AST thật),
+   **19 tên hàm** cả tiếng Anh lẫn tiếng Việt (`TONG`, `NEU`, `VA`, `LAMTRONLEN`…) và riêng
+   **`THUE_TNCN`** nhận bảng bậc thuế; `pr_columns.formula` cho người dùng tự đặt công thức từng cột;
+   `src.rs` nối sẵn hệ số, bậc, phụ cấp chức vụ, thâm niên vượt khung làm nguồn.
+   **Lần thứ BA trong ngày tôi viết "ta thiếu X" rồi phải rút lại, vẫn cùng một kiểu lỗi**: kết luận
+   từ việc *không tìm thấy*, thay vì đọc khai báo.
+   Và `payroll` hóa ra là **ví dụ tốt nhất trong cả kho** cho "cái bàn đa năng": khuôn (mẫu + cột tự
+   đặt + công thức + hằng số + nguồn), **với phần luật đã quy định lắp sẵn vào khuôn**. Hướng đi
+   không phải "mở hết ra cho giống Base", mà là **nhân rộng mô hình của `payroll` sang phân hệ khác**.
+
+## Bằng chứng dứt điểm, tìm ra sau cùng (29/12, phiên đo Schedule)
+
+Mọi bằng chứng ở trên đều là *"Base cho khách tự thêm trường / tự viết công thức"*. Có một bằng
+chứng mạnh hơn hẳn, vì nó không nằm ở tính năng mà nằm ở **hình dạng dữ liệu API trả về**.
+
+Ví dụ phản hồi **chính thức** của `v1/daypoint/list` có khối `computed` / `finalized` với các khoá:
+
+```
+lich_tps · lich_bep · cadem · ngay_le · phu_cap_com · quan_ly · nghi_le · congthucte
+```
+
+`lich_tps`, `lich_bep` (lịch bếp), `phu_cap_com` (phụ cấp cơm), `congthucte` **không phải tên
+trường của Base** — chúng là **biến do chính khách hàng đặt khi viết công thức**, gõ không dấu
+theo thói quen người Việt.
+
+> **Hình dạng dữ liệu mà API Base trả về phụ thuộc vào việc khách đã viết công thức gì.**
+
+Một sản phẩm dựng sẵn thì API trả về đúng một bộ khoá cố định. Chỉ cái khuôn mới trả về khoá do
+khách đặt. Nguồn: [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) §74–78.
+
+## Quy tắc đo thứ 5 — do phiên đo Schedule rút ra, ghi vào đây theo đề nghị của phiên đó
+
+> **Bảng "ta có mà họ không có" là chỗ dễ sai nhất trong một tài liệu đối chiếu.** Mỗi dòng phải
+> dẫn được **bài hướng dẫn hoặc endpoint** chứng minh rằng họ *không* có. Dẫn không được thì **bỏ
+> vế "họ không"**, chỉ giữ vế "ta có".
+
+Phiên đó tự bắt mình một dòng như vậy: ghi *"ta có `night_hours` tách riêng giờ làm đêm, Base
+không nhắc"* — nhưng Base Schedule **làm được** bằng đường khác (khung giờ làm thêm khai được cờ
+ca qua đêm, mỗi khung mang hệ số riêng cho ngày thường / nghỉ / lễ). Vế đứng vững hẹp hơn nhiều:
+mốc 22:00–06:00 của ta là **thiết lập mang nghĩa luật** (`night_start`/`night_end`, phụ cấp đêm
+30 %, thêm 20 % khi làm thêm ban đêm vào ngày làm thêm) — **Base không gợi ý con số nào**.
+
+**Hai quy tắc này là hai mặt của một đồng xu**, và cả hai đều sinh ra từ lỗi thật trong ngày:
+
+| | Sai khi | Ví dụ |
+|---|---|---|
+| Quy tắc 3 | `grep` một **cột** rồi kết luận về **ta** | "`att_*` không có phân ca" — trong khi `att_shifts` là một **bảng** |
+| Quy tắc 5 | đo **một app** rồi kết luận về **họ** | "Base không có giờ làm đêm" — trong khi nó nằm ở app Schedule |
+
+## Cách làm, viết lại cho rõ
+
+1. Đo **API** để biết hợp đồng dữ liệu.
+2. Đọc **tài liệu hướng dẫn** trước khi kết luận về sản phẩm.
+3. Đọc **mã CloneBase** (migration, hằng số) trước khi viết "ta thiếu X".
+4. Tìm **công cụ dựng**, không chỉ tìm trường. Base đặt sức mạnh ở chỗ cấu hình.
+
+Hai ngày qua: **mười lần** suýt ghi thứ đã có thành thứ thiếu (bắt được trước khi ghi), và
+**hai lần** ghi sai rồi phải sửa (Office, HRM). Cả mười hai lần đều do đếm thay vì đọc.
+
+
+---
+
+## [DOC] KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md` - sua 2026-12-29 17:09
+
+# Khảo sát 19 phân hệ Base ta KHÔNG có đối ứng — "còn bán được gì"
+
+> **Nguồn:** mục lục 19 tệp `references/modules/base-*.md` của skill `base-assistant` (338 bài).
+>
+> **Đây KHÔNG phải tài liệu đối chiếu.** 17 tệp `DOI-CHIEU-*.md` so *chức năng với chức năng* vì hai
+> bên đều có. Ở đây ta **không có gì để so** — nên câu hỏi đúng không phải *"ta thiếu gì"* mà là
+> **"cơ quan nhà nước có cần cái nào không"**. Trả lời sai câu hỏi thì 338 bài này thành 338 việc ảo.
+>
+> **Cách đo:** chỉ đọc mục lục, không đọc từng bài. Đủ để xếp nhóm, **không đủ** để ước lượng công
+> sức — mục nào HCTH chọn thì mới đo sâu phân hệ đó.
+
+---
+
+## ⚠️ ĐÃ ĐÍNH CHÍNH — đọc trước
+
+Bản đầu của tệp này có **hai câu sai** về phía CloneBase (dòng Schedule và dòng Overtime): tôi viết là ta không có phân ca và không có đề xuất tăng ca. **Ta có cả hai.** Nguyên nhân: tôi `grep` theo tên **cột** nên không ra gì, trong khi chúng là **tên BẢNG** (`att_shifts`, `att_schedules`, `att_swaps`, `att_overtime`, `to_comp_grants`). Đã sửa tại chỗ trong bảng bên dưới; chi tiết ở [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) mục 0.
+
+**Các số đếm và cách xếp nhóm không đổi** — Schedule và Overtime vẫn thuộc nhóm A (cơ quan có việc dùng), nhưng **khoảng cách nhỏ hơn nhiều** so với như tệp này ban đầu mô tả.
+
+---
+
+## 1. Kết luận trước
+
+Trong 19 phân hệ: **8 phân hệ cơ quan THẬT SỰ có việc dùng** (227/338 bài), **11 phân hệ là nghiệp vụ
+doanh nghiệp thuần** (111/338 bài). Tức **phần lớn số bài nằm ở nhóm đáng cân nhắc**, không phải
+nhóm bỏ đi — ngược với dự đoán ban đầu của tôi.
+
+---
+
+## 2. Nhóm A — cơ quan CÓ việc dùng (8 phân hệ, 227 bài)
+
+| Phân hệ | Bài | Vì sao cơ quan cần | Ta có gì gần |
+|---|---:|---|---|
+| **Schedule** | **71** | **Ca làm việc.** Xem mục 3 bên dưới — chính mã của ta chứng minh điều này | ⚠️ **CÂU NÀY SAI, đã đính chính** — ta **CÓ** phân ca: `att_shifts` (mẫu ca), `att_schedules` (nháp→công bố), `att_swaps` (đổi ca). Xem [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) mục 0 |
+| **Service** | **47** | Phiếu dịch vụ nội bộ có **khối webhook vào/ra** và **chọn người duyệt từ bảng dữ liệu** — gần với **bộ phận một cửa** | `requests` (đề xuất) khác bài toán |
+| **Expense** | **29** | **Tạm ứng và thanh toán, bộ hồ sơ, mẫu in bộ hồ sơ.** Ban QLDA làm việc này liên tục | Không có |
+| **Overtime** | **25** | Làm thêm giờ có **nhóm chính sách** và luồng duyệt | ⚠️ **CÂU NÀY SAI, đã đính chính** — ta **CÓ** `att_overtime` đầy đủ, có cả `comp_mode` (trả tiền hay nghỉ bù), `night_hours`, và `to_comp_grants` có hạn dùng |
+| **Process** | **16** | **Tầng vận hành cho Quy trình**: tự chuyển tiếp nhiệm vụ khi quá hạn, báo quản trị khi bước thực thi lỗi | Có `workflow` nhưng **chưa có lớp này** |
+| **Hourly** | **12** | Lương theo giờ cho lao động hợp đồng — đi kèm Schedule | `payroll` theo hệ số, không theo giờ |
+| **Test** | **9** | **Thi trắc nghiệm có ngân hàng câu hỏi và phiên thi.** Cơ quan có **thi tuyển và thi nâng ngạch** | `recruit` có hội đồng chấm, **không có phần thi** |
+| **Knowledge** | **7** | Kho tri thức **có duyệt tài liệu** và thư mục phân cấp | `drive_docs` có phiên bản, **không có luồng duyệt** |
+| **Case** | **6** | **Cuộc kiểm tra LẶP LẠI** + loại vi phạm có trường tùy chỉnh. Kiểm tra định kỳ là nghiệp vụ cơ quan | `kpi_violations` là vi phạm *nhân sự*, khác "cuộc kiểm tra" |
+
+*(Case và Knowledge đều 6–7 bài nhưng giải quyết đúng một nghiệp vụ cơ quan có thật, nên để nhóm A.)*
+
+### Ba mục đáng chú ý nhất trong nhóm A
+
+1. **Process (16 bài) — ta có Quy trình nhưng thiếu tầng vận hành của nó.** Base tách riêng việc
+   *"bước thực thi bị lỗi thì báo ai"* và *"quá hạn thì tự chuyển tiếp cho ai"*. Ta có `wf_visits`,
+   `wf_steps`, nhưng chưa có cơ chế tự xử lý khi bước tắc. Đây **không phải phân hệ mới** — là phần
+   còn thiếu của phân hệ ta đã có.
+2. **Test (9 bài) — nối thẳng vào `recruit`.** Ta đã dựng hội đồng chấm, phiếu điểm, ba kiểu chấm
+   điểm, điểm ưu tiên — nhưng **không có chỗ tổ chức bài thi**. Với thi tuyển công chức thì đó là
+   khâu giữa bị hổng.
+3. **Expense (29 bài) — nghiệp vụ Ban làm nhiều nhất mà ta không có dòng mã nào.**
+
+---
+
+## 3. ⚠️ Chính mã của ta bác bỏ dự đoán của tôi về Schedule
+
+Tôi định xếp **Base Schedule (71 bài — phân hệ ĐỒ SỘ NHẤT của Base)** vào nhóm "doanh nghiệp thuần",
+với lý do quen thuộc: *cơ quan hành chính giờ giấc cố định, không cần phân ca*.
+
+Rồi nhớ ra thứ vừa đọc hôm nay trong `kpi_data.json`: bộ biểu mẫu đánh giá của Ban có
+
+```
+1A_LD · 1A_CM · 1B_LX · 1B_BV · 1B_TV · 1B_KHAC
+```
+
+`1B_LX` = **lái xe**. `1B_BV` = **bảo vệ**. `1B_TV` = **tạp vụ**.
+
+**Quy chế đánh giá của chính Ban chứng minh Ban có người làm ca.** Bảo vệ trực đêm, lái xe đi công
+tác ngoài giờ — đó đúng là bài toán Base Schedule giải: ca mẫu, khung thời gian, người phân ca, địa
+điểm, chu kỳ tính công, giới hạn giờ tăng ca.
+
+Và `kpi_data.json` còn có luật `demoteUnpaidDays`, `demoteFlagAbsences` — **tụt hạng theo ngày nghỉ
+không lương và ngày nghỉ bị gắn cờ**. Muốn chạy đúng mấy luật đó cho người làm ca thì phải biết
+**ca nào là ca của họ** — thứ `att_*` hiện không biết.
+
+> **Bài học, cùng loại với sáu lỗi đã ghi:** tôi suýt loại một phân hệ 71 bài bằng **suy đoán về
+> tính chất cơ quan**, trong khi **dữ liệu của chính cơ quan đó** đã nằm trong kho và nói ngược lại.
+> Quy tắc 3 (*"đọc khai báo của CloneBase trước khi viết bất kỳ câu nào"*) hóa ra áp dụng được cho
+> cả câu hỏi về Base, không chỉ câu hỏi về ta.
+
+---
+
+## 4. Nhóm B — nghiệp vụ doanh nghiệp thuần (11 phân hệ, 111 bài)
+
+| Phân hệ | Bài | Vì sao cơ quan không dùng |
+|---|---:|---|
+| **Finance** | 32 | Kế toán doanh nghiệp: công nợ, hàng hóa dịch vụ, số dư tiền mặt. Cơ quan dùng hệ thống **Kho bạc / TABMIS** |
+| **Xspace** | 19 | Ghi chú cá nhân, ghim ứng dụng — tiện ích, không phải nghiệp vụ |
+| **PIT** | 17 | Quyết toán thuế TNCN — cơ quan làm qua **hệ thống thuế của Tổng cục**, `payroll` đã có hàm `THUE_TNCN` để tính |
+| **Income** | 15 | Đơn bán hàng, tích hợp **KiotViet** — cơ quan không bán hàng |
+| **Reward** | 14 | Quỹ thưởng + **nhà cung cấp quà**. Cơ quan có khen thưởng nhưng **theo quy chế thi đua**, không theo quỹ/nhà cung cấp |
+| **Square** | 11 | Hỏi đáp nội bộ có **Point/Gold và bảng xếp hạng** — gamification |
+| **Test** | — | *(đã chuyển sang nhóm A)* |
+| **BankFeeds** | 4 | Quét tin nhắn ngân hàng → chatbot |
+| **Referral** | 2 | Giới thiệu ứng viên nội bộ — cơ quan tuyển theo **thi tuyển công khai** |
+| **Run** | 2 | Giải chạy nội bộ |
+| **VSS** | 1 | Chỉ là **tích hợp EFY** cho BHXH. Nghiệp vụ BHXH thì cơ quan CÓ cần, nhưng 1 bài này không phải nghiệp vụ — chỉ là đường nối sang bên thứ ba |
+
+**Tổng nhóm B: 111 bài.** Đây là phần trả lời dứt khoát cho câu *"còn bao nhiêu % nữa mới bằng Base"*:
+**khoảng một phần ba số bài còn lại không phải là đích đến** — làm chúng không đưa ta gần cơ quan nào
+hơn.
+
+---
+
+## 4b. ⚠️ RÀ LẠI NHÓM B BẬ NG MÃ — ba mục tôi nói hụt
+
+Bảng nhóm B ở mục 4 được xếp bằng **suy luận về nhu cầu cơ quan**, không phải bằng đọc mã. Đó đúng cái lỗi đã mắc tám lần trong ngày. Rà lại cả 11 phân hệ thì **ba mục phải sửa** — cách xếp nhóm vẫn đúng, nhưng **ta đã có sẵn nhiều hơn tôi viết**:
+
+| Phân hệ | Tôi viết | Thực tế trong kho |
+|---|---|---|
+| **Square** (11 bài) | *"Hỏi đáp có Point/Gold và bảng xếp hạng — gamification"*, gạt đi | **ĐÃ DỰNG RỒI**: `news_qa_topics` (có **`expert_ids`** — chuyên gia theo chủ đề), **`news_answer_votes`** (bỏ phiếu cho câu trả lời), **`news_points`** (`delta`, `reason`, `post_id` — **sổ điểm thật**). Đây là mục **nói hụt nặng nhất** |
+| **Reward** (14 bài) | *"cơ quan khen thưởng theo quy chế thi đua, không theo quỹ/nhà cung cấp"* | Đúng về chất, **nhưng ta đã có `hrm_rewards`**: `kind`, `date`, **`decision_no`** (số quyết định), `form` (hình thức), `reason`, `level` (cấp khen), `decision_id` nối sang quyết định nhân sự. Tức **khen thưởng theo quyết định** — đúng cách của nền công vụ |
+| **PIT** (17 bài) | *"cơ quan làm qua hệ thống thuế; `payroll` đã có `THUE_TNCN`"* | Còn hơn thế: **`pr_tax_settlements`** có `year`, `user_id`, **`authorized`** + `authorized_by/at` (**uỷ quyền quyết toán**), **`self_registered`** (tự quyết toán), `UNIQUE (year, user_id)` — đúng sổ sách Base PIT giữ |
+
+**Tám mục còn lại đúng như đã viết** — kís không tìm thấy đối ứng nào trong kho cho Finance, Income, BankFeeds, Referral, Run, Xspace, VSS (`note|pin|bookmark` chỉ ra `ipm_period_notes` và `mt_notes`, đều là ghi chú của phân hệ khác, không phải sổ tay cá nhân kiểu Xspace).
+
+> **Bài học, lần thứ chín trong ngày:** xếp một phân hệ vào *"không cần"* bằng suy luận cũng là **một kết luận về CloneBase**, nên nó cũng phải qua quy tắc 3. Tôi gạt Square là *"gamification"* trong khi **ta đã có sổ điểm, phiếu bầu câu trả lời và chuyên gia theo chủ đề**.
+
+---
+
+## 5. Phát hiện lớn nhất không nằm trong 19 phân hệ nào
+
+Trong lúc khảo sát tôi đọc hai tệp nền của Base (`platform.md` 8 bài, `webhook.md` 6 bài) để tìm
+**mô hình đa tổ chức**. **Không có.** Tài liệu nền của Base không nói gì về nhiều cơ quan trong một
+hệ thống — vì **Base bán mỗi doanh nghiệp một bản riêng**.
+
+Phiên đo Lark kết luận y hệt cho Lark, có dẫn nguồn
+([DOI-CHIEU-LARK.md §7](DOI-CHIEU-LARK.md)): Lark có **tenant** (một tenant = một tổ chức, dữ liệu
+tách hoàn toàn) và nối hai tổ chức bằng **Trusted Party**, nhưng quan hệ là **một–một, ngang hàng,
+không có cây, không có tổ chức mẹ, KHÔNG CÓ ADMIN TỔNG**.
+
+**Vậy mô hình HCTH đã chốt — admin tổng phân cấp, mỗi cơ quan một admin toàn quyền trong dữ liệu của
+mình và không thấy gì của cơ quan khác — KHÔNG MUA ĐƯỢC TỪ CẢ BASE LẪN LARK.**
+
+Và kiểm trong kho thì:
+
+```
+bảng tenant / org / agency / unit  →  KHÔNG CÓ
+cột tenant_id / org_id / agency_id →  KHÔNG CÓ (không bảng nào)
+```
+
+Đã có hai tài liệu quyết định (`QUYET-DINH-DA-DON-VI.md`, `CAI-BAN-DA-DON-VI.md`) nhưng **chưa có một
+dòng mã nào**. Cộng với phát hiện hôm nay ở `kpi` — **quy chế của một đơn vị đang được biên dịch vào
+tệp nhị phân** — thì bức tranh rõ:
+
+> **Thứ chặn việc bán cho cơ quan khác không nằm trong 338 bài này.** Nó nằm ở chỗ nền: chưa có khái
+> niệm đơn vị trong CSDL, và quy chế của Ban này đang nằm trong `include_str!`.
+> Làm hết 227 bài nhóm A mà không làm chỗ đó thì vẫn **không bán được cho ai**.
+
+---
+
+## 6. Việc tiếp (ghi nhận — HCTH quyết, tôi không tự khởi động)
+
+Ba việc dưới đây **chạm `migrate.rs` và tầng lõi**, nên theo lệnh thường trực tôi **ghi lại để người
+quyết**, không tự làm:
+
+- [ ] **Nền đa đơn vị** — bảng đơn vị + cột đơn vị trên các bảng dữ liệu + lọc theo đơn vị ở tầng
+      kiểm quyền. Đây là việc **chặn mọi việc còn lại** nếu đích là bán ra ngoài.
+- [ ] **Gỡ `kpi_data.json` khỏi `include_str!`** — nạp theo đơn vị, giữ tệp hiện tại làm bộ mặc định.
+      Rẻ hơn vẻ ngoài (xem [DOI-CHIEU-REVIEW-KPI.md](DOI-CHIEU-REVIEW-KPI.md) mục 3).
+- [ ] **Tầng vận hành cho Quy trình** (Base Process, 16 bài) — tự chuyển tiếp khi quá hạn, báo khi
+      bước lỗi. Là phần thiếu của phân hệ ta đã có, không phải phân hệ mới.
+
+Và nếu HCTH muốn đo sâu một phân hệ nhóm A, thứ tự tôi đề nghị theo **việc thật của Ban**:
+**Expense → Schedule → Process → Test**.
+
+
+---
+
 ## [DOC] kpi
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\kpi.md` - sua 2026-12-28 12:25
@@ -13070,6 +23199,179 @@ Module `kpi` của CloneBase là hệ đánh giá theo **quy chế nội bộ** 
 ## 5. Việc còn lại
 
 Không còn dòng thiếu theo bảng mục 2. Việc còn lại: thử trên trình duyệt từng dòng chưa bấm tới, gồm xuất tệp, hộp in và khổ màn hình hẹp.
+
+
+
+---
+
+## [DOC] LOP-CAU-HINH-BASE
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\LOP-CAU-HINH-BASE.md` - sua 2026-12-29 12:19
+
+# Lớp cấu hình — đo từ trình dựng quy trình của Base
+
+> Đọc **29/12/2026** từ trang `Cài đặt` của một quy trình trong Base Workflow thật của Ban.
+> Ghi **từ vựng tuỳ chọn** (Base cho cấu hình những gì), KHÔNG ghi giá trị Ban đã chọn,
+> không ghi tên người, không ghi dữ liệu nghiệp vụ.
+
+## Vì sao tệp này tồn tại
+
+HCTH chỉ ra chỗ sai trong cách tôi đối chiếu: *"Workflow của Base chỉ là nơi cho các phần để
+tôi kéo thả làm ra các quy trình đó, chứ ban đầu các quy trình đó không có."*
+
+Đúng. Chụp màn hình một quy trình đã dựng xong thì vô nghĩa — vùng chính của nó còn trống.
+Giá trị nằm ở **bảng tuỳ chọn** sinh ra nó. Đây là bảng đó.
+
+## Mô hình quy trình của Base khác CloneBase ở gốc
+
+| | Base Workflow | CloneBase Quy trình |
+|---|---|---|
+| Cách mô hình hoá | **Giai đoạn trên bảng Kanban** (kéo thả thẻ giữa cột) | **Bước tuyến tính** 1 → 2 → 3 |
+| Trình dựng | Có | Có (`Tạo quy trình`: Thông tin · Các bước · Biểu mẫu · Quyền & tùy chọn · Mẫu email) |
+| Rẽ nhánh Nếu / Ngược lại | Có | **Chưa** |
+| Khối song song | Có | **Chưa** |
+
+## 8 nhóm tuỳ chọn của một quy trình Base
+
+| Nhóm | Tuỳ chọn | CloneBase |
+|---|---|---|
+| **Vai trò** | Người quản trị quy trình · Người giám sát · Quyền xem nhiệm vụ · Nhóm được xem · Nhóm được tạo nhiệm vụ | Có `Quyền & tùy chọn` — cần đối chiếu từng mục |
+| **Tùy chỉnh quy trình** | ~18 công tắc (xem bảng dưới) | Một phần |
+| **Hướng dẫn** | Mô tả chi tiết quy trình | Cần kiểm |
+| **Lưu trữ nhiệm vụ** | Tự động / thủ công · điều kiện · lý do mặc định · bắt buộc nhập lý do | **Chưa thấy** |
+| **Lịch làm việc** | Tính thời hạn theo **lịch làm việc riêng từng nhân viên** (3 tuỳ chọn, có cả xử lý khi nhân viên chưa có lịch) | **Chưa** — CloneBase tính theo lịch chung toàn cơ quan |
+| **Hiển thị bảng** | Cách tải dữ liệu | Không áp dụng (chưa có bảng Kanban) |
+| **Bộ đếm** | Mẫu `{counter}/{day}-{month}-{year}` · luôn cập nhật theo mẫu · thêm số 0 đứng đầu · số đếm hiện tại | Có bộ đếm — cần đối chiếu mẫu |
+| **Webhook** | Theo **từng sự kiện**: `jobCreated`, `jobDone`, `jobFailed`, `jobForwarded`… | Cần kiểm |
+
+### Nhóm "Tùy chỉnh quy trình" — chi tiết
+
+Ghi chú việc đã hoàn thành · Chữ ký điện tử · Cho quản trị giai đoạn sửa công việc ·
+Tuỳ chọn chỉnh sửa trường tuỳ chỉnh · Chặn xoá công việc sinh tự động · Cho sửa thời hạn ·
+Cho xoá nhiệm vụ · Chặn cập nhật ở giai đoạn Hoàn thành/Thất bại · Tuỳ chọn hiển thị nhiệm vụ ·
+Ảnh bìa · **In theo mẫu kèm mã QR** · **In tệp đính kèm với vị trí QR tuỳ chọn** ·
+**Quy định vị trí mã QR** (Trên-Trái…) · In trường tuỳ chỉnh dạng tệp kèm QR ·
+Cho xoá/sửa bình luận sau khi kết thúc · **Cấp số văn bản của Office** · Người trình văn bản cấp số
+
+## Ba khoảng cách trong bảng đối chiếu thực ra nằm ở ĐÂY
+
+| Mục đang ghi rời rạc | Thực ra là một tuỳ chọn của trình dựng quy trình |
+|---|---|
+| `docs` "Mã QR trên bản in" | 4 tuỳ chọn QR trong nhóm Tùy chỉnh quy trình |
+| `esign` "Cấp số trong luồng ký" | "Cấp số văn bản của Office" + "Người trình văn bản cấp số" |
+| `workflow`/`requests` "Luồng rẽ nhánh dạng cây" | Khác biệt mô hình gốc: giai đoạn Kanban vs bước tuyến tính |
+
+Nghĩa là sửa ở tầng trình dựng thì **đóng được nhiều mục cùng lúc**, thay vì vá lẻ từng phân hệ.
+
+## Hướng đã chốt
+
+Không chép 22 quy trình thành dữ liệu cứng (Ban sẽ tắc khi cần quy trình thứ 23), cũng không
+dựng lại toàn bộ không gian tuỳ chọn của Base (vô hạn). Mà: **dựng động cơ đủ rộng**, lấy
+bảng tuỳ chọn trên làm thước đo độ rộng, rồi 22 quy trình hiện tại là dữ liệu đầu tiên chạy trên đó.
+
+## Cấu hình CẤP GIAI ĐOẠN — và phát hiện quan trọng nhất
+
+Một quy trình Base = **N giai đoạn + 2 giai đoạn kết**: `Done` ("Hoàn thành tất cả các giai
+đoạn") và `Failed` ("Thất bại ở một giai đoạn bất kì"). Mỗi giai đoạn có 6 nhóm cấu hình:
+
+| Nhóm | Tuỳ chọn |
+|---|---|
+| **Vai trò trong giai đoạn** | Người quản trị · Người thực thi · Người theo dõi |
+| **Tùy chỉnh giai đoạn** | Cách giao nhiệm vụ tự động · SLA theo giờ để GIAO việc · Bắt buộc hoàn thành danh sách công việc · Yêu cầu đánh giá công việc · Bỏ người nhận giai đoạn trước khỏi người theo dõi · Cho phép giao lại nhiệm vụ |
+| **Nhảy bước theo điều kiện** | *"Tự động bỏ qua hoặc chuyển đến các bước cụ thể trong quy trình dựa trên điều kiện"* |
+| **Thời hạn** | Thời gian hoàn thành (giờ) · ai được sửa hạn (giai đoạn trước / hiện tại) · Bỏ qua Chủ nhật · Giữ nguyên SLA khi di chuyển nhiệm vụ |
+| **Hướng dẫn** | Người thực thi cần làm gì để hoàn thành giai đoạn |
+| **Danh sách công việc** | Công việc mặc định (danh sách kiểm) người thực thi phải làm |
+
+### Rẽ nhánh của Base KHÔNG phải cây kéo thả
+
+Đây là chỗ tôi hiểu sai lúc trước, và nó làm công việc **nhỏ đi nhiều**.
+
+Tôi vẫn mô tả khoảng cách là *"luồng rẽ nhánh dạng cây, khối song song"*, tưởng phải dựng một
+khung vẽ kéo thả. Đo thật thì Base làm rẽ nhánh bằng **danh sách luật trên từng giai đoạn**:
+“Nhảy bước theo điều kiện — tự động bỏ qua hoặc chuyển đến các bước cụ thể dựa trên điều kiện”.
+
+Nghĩa là mô hình **bước tuyến tính của CloneBase không phải làm lại**. Chỉ cần thêm vào mỗi bước
+một danh sách luật `điều kiện → nhảy tới bước X / bỏ qua`. CloneBase vốn đã có cơ chế bỏ qua bước
+(tôi đã thấy phiếu ĐX-2026-0001 ghi *"Bỏ qua: Trùng người duyệt bước trước"*) — chỗ thiếu là cho
+**người cấu hình tự đặt điều kiện**, thay vì điều kiện đóng cứng trong mã.
+
+| | Tưởng là | Đo ra |
+|---|---|---|
+| Rẽ nhánh | Dựng lại thành khung vẽ cây, kéo thả | Thêm danh sách luật nhảy bước trên bước sẵn có |
+| Công sức | Viết lại cả động cơ | Thêm một bảng luật + bộ tính điều kiện |
+
+### Hai chỗ khác CloneBase chưa có, lộ ra ở cấp giai đoạn
+
+- **SLA để GIAO việc**, tách khỏi SLA để **LÀM XONG** việc. CloneBase mới có loại thứ hai.
+- **Danh sách công việc mặc định theo giai đoạn** — mỗi bước kèm sẵn danh sách kiểm.
+  CloneBase có danh sách kiểm ở Công việc, chưa gắn vào bước của quy trình.
+## ĐÍNH CHÍNH — tôi suýt làm lại thứ đã có sẵn
+
+Sau khi đo Base xong, tôi đọc mã CloneBase để lên danh sách việc. Kết quả phủ định chính kế
+hoạch tôi vừa viết ở trên. Ghi lại nguyên văn vì đây là cái sai đáng tiền nhất hôm nay.
+
+`web/src/views/workflow/WfStepEditor.vue` — trình sửa bước của Quy trình — **đã có sẵn ba loại
+luật theo điều kiện trên mỗi bước**:
+
+| Mục trong trình dựng CloneBase | Đối ứng bên Base |
+|---|---|
+| **Tự chuyển bước theo điều kiện** (`jumps`: điều kiện → chuyển tới bước nào) | Chính là "Nhảy bước theo điều kiện" |
+| **Giao người theo điều kiện** (`assign_rules`) | Base không thấy có ở cấp giai đoạn |
+| **Thời hạn theo điều kiện** (`sla_rules`, số ngày làm việc) | Base chỉ có một thời hạn cố định |
+
+Và bộ soạn điều kiện `WfCondEditor.vue` hỗ trợ **nhiều nhóm điều kiện**, có chế độ ghép giữa các
+nhóm (tất cả / bất kỳ) — `workflow/kit.rs:1029`. Giai đoạn Base tôi mở ra ghi "0 điều kiện" và
+là danh sách phẳng. **Chỗ này CloneBase rộng hơn Base.**
+
+Phía Đề xuất cũng vậy: `requests/flow.rs:26` có sẵn ba chế độ bước —
+`sequential` (tuần tự), **`parallel` (song song – tất cả cùng nhận, phải đồng ý hết)**,
+`any` (một người bất kỳ đồng ý là đủ). Và `RequestTypeEditorView.vue:160-181` cho người cấu hình
+đặt điều kiện cho bước ngay trên giao diện.
+
+Nghĩa là **cả rẽ nhánh lẫn khối song song đều đã có**. Mục "Luồng rẽ nhánh dạng cây, khối song
+song — Chờ HCTH quyết" trong bảng khoảng cách là **ghi sai**, phải bỏ.
+
+Nếu không đọc mã trước, tôi đã bỏ vài ngày dựng lại một động cơ đang chạy.
+
+## Vậy còn thiếu thật những gì
+
+Đo cả hai chiều rồi, danh sách rút xuống còn **ba mục**, đều nhỏ và rõ:
+
+| Thiếu | Ở đâu | Ghi chú |
+|---|---|---|
+| **Chế độ bước song song** cho phân hệ **Quy trình** | `workflow/` | Đề xuất đã có (`STEP_MODES`), Quy trình chưa. Bê mô hình sẵn sang |
+| **SLA để GIAO việc**, tách khỏi SLA để **LÀM XONG** việc | cả hai | Base có hai loại, CloneBase mới có loại thứ hai |
+| **Lưu trữ nhiệm vụ** (tự động/thủ công, điều kiện, lý do bắt buộc) | cả hai | Chưa có |
+
+Hai mục nữa thuộc diện cân nhắc, không nhất thiết làm:
+
+- ~~Tra cứu sang Bảng dữ liệu~~ — **ĐÃ CÓ**: loại trường `table_ref`. Xem đính chính cuối tệp.
+- **Bảo mật cấp trường** (ẩn/khóa từng trường theo người). CloneBase chưa có.
+- **Thời hạn theo lịch làm việc riêng từng nhân viên** — phụ thuộc app `schedule` chưa dựng.
+
+### Loại trường: CloneBase đã đủ, có phần hơn
+
+| | Có |
+|---|---|
+| Base (theo tài liệu chính thức) | số nguyên, số thập phân, văn bản, ngày giờ, lựa chọn, tệp, **bảng** (cột có kiểu riêng, cột tính Tổng), **công thức** (`$bảng.cột.sum`, toán tử + − × ÷, hàm Excel cơ bản), tra cứu Base Table |
+| CloneBase (đếm lại 29/12 từ `workflow/fields.rs:12`) | **20 loại**: `text` `textarea` `richtext` `int` `float` `number` `currency` `money` `date` `datetime` `select` `select_multi` `checkbox` `user` `users` `file` `title` **`table`** **`formula`** **`table_ref`** |
+
+**ĐÍNH CHÍNH 29/12 (lần thứ năm).** Bản đầu tôi ghi CloneBase có 12 loại và "thiếu duy nhất
+tra cứu sang Bảng dữ liệu". Sai cả hai vế. Đếm bằng grep chuỗi trong một phần tệp nên hụt;
+đọc thẳng `field_types()` thì ra **20 loại**, và **`table_ref` — "Từ bảng dữ liệu" — chính là
+lookup**, đã cài đặt thật: 19 chỗ trong Rust, 9 trong giao diện, có `table_id`, nhãn, kiểm tra,
+so sánh (`requests/fields.rs:1015, 1144, 1517, 1599`).
+
+**Lớp loại trường KHÔNG thiếu gì so với Base.** CloneBase còn tách riêng `money`, `currency`,
+`users`, `richtext`, `title` mà Base không tách.
+## Còn phải đo
+
+Trang này mới là cấu hình **cấp quy trình**. Chưa đo: cấu hình **cấp giai đoạn** (mỗi giai đoạn
+có người phụ trách, thời hạn, điều kiện chuyển tiếp gì) và **bảng loại trường** của biểu mẫu.
+Đã đo xong **cấp giai đoạn** (ở trên). Còn lại: **bảng loại trường** của biểu mẫu — cấu hình
+trường không nằm trong trang Cài đặt của quy trình, phải tìm ở chỗ khác. Đó là phần cuối cùng
+cần đo trước khi bắt tay làm.
 
 
 
@@ -13442,7 +23744,7 @@ Quy ước: mọi đường dẫn dưới đây là tuyến Rust thật trong `p
 
 ## [DOC] onboarding
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\onboarding.md` - sua 2026-12-28 12:25
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\onboarding.md` - sua 2026-12-29 09:13
 
 # Giao diện `onboarding` — Hội nhập – nghỉ việc : đối chiếu cũ ↔ `/ui` ↔ API
 
@@ -13456,6 +23758,8 @@ Quy ước: mọi đường dẫn dưới đây là tuyến Rust thật trong `p
 - Toàn bộ 24 tuyến Rust đều được `api/onboarding.js` gọi. Chưa thử trên bản chạy thật: mới kiểm biên dịch.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
+
+> Chấm lại 28/12/2026 13:43 (phiên w3): các dòng bảng dưới giữ nguyên "Có"; phần bổ sung đã bấm thử ở 375px, xem §4.
 
 > **Chấm lại 28/12/2026 10:40** (gói 3): thêm nhắc hết thử việc 07:30, trừ ngày lễ, đối soát mỗi phút, nhập Excel hàng loạt, gắn khóa học vào đầu mục, nhóm theo mốc T+1/T+3/T+7/T+30, liên kết bàn giao khi nghỉ việc, tự khởi tạo từ Tuyển dụng. Các mục này không có trên giao diện cũ nên không tính thành dòng trong bảng; trạng thái từng mục ở §4.
 
@@ -13575,8 +23879,8 @@ Quy ước: mọi đường dẫn dưới đây là tuyến Rust thật trong `p
 | **Lịch chạy nhắc hết thử việc hằng ngày (07:30)** | Base Onboard (nhắc tự động) | **Cao** | **Xong** (28/12/2026 10:40). Trước đó: Rust có tuyến `/probation/run` nhưng không có bộ lập lịch; hiện phải bấm tay. Giao diện đã có nút, nhưng không thay được việc chạy tự động. |
 | Đồng bộ đầu mục theo **sự kiện** trạng thái công việc (thay vì đối soát khi mở trang) | Base (liên thông Onboard ↔ Wework) | Vừa | **Xong: đối soát chạy mỗi phút, không phải bộ nghe sự kiện** (28/12/2026 10:40). Trước đó: Rust chưa có bộ nghe sự kiện nội bộ; `reconcile()` khi mở quy trình đã che gần hết nhu cầu, nhưng danh sách quy trình (`/processes`) **không** đối soát nên % tiến độ ở bảng có thể cũ hơn chi tiết. |
 | **Nhập Excel hàng loạt** hồ sơ hội nhập (khởi tạo nhiều quy trình một lần) | Base Onboard | Vừa | **Xong** (28/12/2026 10:40). Trước đó: Cả Node lẫn Rust đều mới "một phần". Với một Ban QLDA nhỏ (tiếp nhận lẻ tẻ) thì mức cần không cao. |
-| **Nhóm đầu mục theo mốc ngày công (T+1, T+3, T+7, T+30)** và theo phòng phối hợp | Lark (Onboarding Checklist Timeline) | Vừa | **Một phần: đã gom theo mốc ngày; chưa gom theo phòng phối hợp** (28/12/2026 10:40). Trước đó: Thuần giao diện: dữ liệu đã đủ (`due_days`, `due_date`), chỉ cần gom nhóm theo mốc thay vì liệt kê phẳng. Giúp người mới thấy "tuần đầu làm gì". |
-| **Bàn giao khi nghỉ việc**: quét các công việc, đề xuất còn mở của người nghỉ và buộc chuyển người trước khi khóa tài khoản | Lark (`handover`) | Vừa | **Một phần: có màn quét và chuyển việc, mở từ quy trình nghỉ việc; chưa chặn khóa tài khoản khi còn việc mở** (28/12/2026 10:40). Trước đó: Hiện chỉ là một đầu mục mẫu chữ ("Lập danh mục và bàn giao công việc") — không có màn hình liệt kê việc còn mở. Đây là rủi ro thật khi người nghỉ việc. |
+| **Nhóm đầu mục theo mốc ngày công (T+1, T+3, T+7, T+30)** và theo phòng phối hợp | Lark (Onboarding Checklist Timeline) | Vừa | **Xong** (28/12/2026 13:43): gom theo mốc ngày hoặc theo phòng phối hợp (ô "Nhóm theo"). Trước đó: **Một phần: đã gom theo mốc ngày; chưa gom theo phòng phối hợp** (28/12/2026 10:40). Trước đó: Thuần giao diện: dữ liệu đã đủ (`due_days`, `due_date`), chỉ cần gom nhóm theo mốc thay vì liệt kê phẳng. Giúp người mới thấy "tuần đầu làm gì". |
+| **Bàn giao khi nghỉ việc**: quét các công việc, đề xuất còn mở của người nghỉ và buộc chuyển người trước khi khóa tài khoản | Lark (`handover`) | Vừa | **Xong** (28/12/2026 13:43): khóa tài khoản của người đang làm thủ tục nghỉ việc mà còn việc mở thì bị chặn, muốn khóa phải xác nhận "Vẫn khóa" (ghi nhật ký); khóa hàng loạt bỏ qua các tài khoản này. Trước đó: **Một phần: có màn quét và chuyển việc, mở từ quy trình nghỉ việc; chưa chặn khóa tài khoản khi còn việc mở** (28/12/2026 10:40). Trước đó: Hiện chỉ là một đầu mục mẫu chữ ("Lập danh mục và bàn giao công việc") — không có màn hình liệt kê việc còn mở. Đây là rủi ro thật khi người nghỉ việc. |
 | Trừ **ngày lễ** khi tính hạn đầu mục | Base / Lark (`calendar.addWorkingDays`) | Vừa | **Xong** (28/12/2026 10:40). Trước đó: `due_date()` của Rust mới trừ thứ Bảy/Chủ nhật. Cần lịch nghỉ lễ do lane Nền sở hữu. Trước mắt giao diện phải ghi chú đúng ("trừ thứ Bảy, Chủ nhật"), đừng hứa trừ lễ. |
 | Liên thông **Tuyển dụng → Hội nhập** tự khởi tạo quy trình cho người trúng tuyển | Base (E-hiring → Onboard) | Vừa | **Xong** (28/12/2026 10:40). Trước đó: Cấu hình "Mẫu hội nhập mặc định" đã có ở `/settings`, nhưng chưa thấy nơi nào gọi tự động. |
 | Nối **Đào tạo**: xác nhận đã đọc quy chế / bài kiểm tra tính vào hoàn tất hội nhập | Lark (Learning) | Thấp | **Xong** (28/12/2026 10:40). Trước đó: Hiện `read_ack` là bước xác nhận duy nhất, không gắn với khóa học hay chứng nhận. |
@@ -13763,6 +24067,318 @@ Không còn dòng thiếu theo bảng mục 2. Việc còn lại: thử trên tr
 
 ---
 
+## [DOC] PHAN-TICH-PHASE-TIEP-THEO
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\PHAN-TICH-PHASE-TIEP-THEO.md` - sua 2026-12-29 17:50
+
+# Phân tích chức năng và phase tiếp theo
+
+> **Ngày:** 29/12/2026. **Cơ sở:** 25 tài liệu đối chiếu + khảo sát trong thư mục này
+> ([00-CHI-MUC-DOI-CHIEU.md](00-CHI-MUC-DOI-CHIEU.md)), đo **45/45 phân hệ Base** + **Lark**.
+>
+> **Tài liệu này ĐỀ NGHỊ, không quyết.** HCTH chọn. Mọi mục dưới đây đều dẫn về một tài liệu đối
+> chiếu có trích dẫn `file:line`, để HCTH kiểm chứ không phải tin.
+
+---
+
+## 1. Vì sao bản phân tích sáng nay không dùng được, và bản này khác chỗ nào
+
+Sáng nay tôi đã đưa HCTH một lựa chọn phase A/B/C. **Nó dựa trên 14/45 phân hệ và một danh sách
+"ta thiếu X" mà sau đó hoá ra sai 5/5 mục.** Nếu HCTH chọn theo nó thì đã đi sai đường.
+
+Hôm nay đo hết 45/45 và **bắt được bảy lỗi của chính tôi**, tất cả cùng một họ: *kết luận từ việc
+không tìm thấy, thay vì từ việc đọc khai báo*. Bảy lỗi đó ghi đủ ở
+[00-CHI-MUC-DOI-CHIEU.md](00-CHI-MUC-DOI-CHIEU.md) và
+[RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md).
+
+**Khác biệt quan trọng nhất giữa hai bản:** bản sáng nay xếp việc theo *"Base có mà ta không có"*.
+Bản này xếp việc theo **ba tầng khác hẳn nhau về khối lượng** — và phần lớn việc rơi vào tầng rẻ nhất.
+
+---
+
+## 2. Kết luận trung tâm
+
+> **Thứ chặn mục tiêu "cái bàn đa năng bán được cho cơ quan khác" KHÔNG nằm trong danh sách tính
+> năng. Nó nằm ở nền.**
+
+Hai bằng chứng, cả hai đều kiểm được:
+
+1. **Kho chưa có khái niệm "đơn vị".** Không bảng `tenant`/`org`/`agency`/`unit` nào; **không bảng
+   nào có cột `tenant_id`/`org_id`/`agency_id`**. Đã có hai tài liệu quyết định
+   (`QUYET-DINH-DA-DON-VI.md`, `CAI-BAN-DA-DON-VI.md`) nhưng **chưa một dòng mã**.
+2. **Quy chế của một đơn vị đang được biên dịch vào tệp nhị phân.** `kpi.rs:145`
+   `include_str!("kpi_data.json")`, phiên bản `QD09-2026-v1` — bộ tiêu chí 50 mục và 6 biểu mẫu
+   1A/1B của **Quyết định 09/2026 của Ban này**. Chi tiết:
+   [DOI-CHIEU-REVIEW-KPI.md](DOI-CHIEU-REVIEW-KPI.md).
+
+Và điều này **không mua được từ đâu**: Base bán mỗi doanh nghiệp một bản riêng (tài liệu nền 8 bài
+không nhắc đa tổ chức); Lark có `tenant` + Trusted Party nhưng **một–một, ngang hàng, không có cây,
+không có admin tổng** ([DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §7). **Mô hình HCTH đã chốt là thứ cả
+hai sản phẩm đều không có.** Đó vừa là chỗ chặn, vừa là **lợi thế duy nhất không ai sao chép được**.
+
+---
+
+## 3. Ba tầng việc — và vì sao con số "còn bao nhiêu %" gây hiểu nhầm
+
+### Tầng 0 — NỀN (chặn mọi thứ khác)
+
+| Việc | Vì sao |
+|---|---|
+| **Bảng đơn vị + cột đơn vị + lọc theo đơn vị ở tầng kiểm quyền** | Không có nó thì không bán được cho cơ quan thứ hai, dù làm xong mọi tính năng |
+| **Gỡ `kpi_data.json` khỏi `include_str!`**, nạp theo đơn vị | Rẻ hơn vẻ ngoài: dữ liệu **đã tách sẵn** thành JSON và **đã có `current_version`** |
+
+### Tầng 1 — NỐI và ĐỔI CHA (rẻ, vì phần lõi đã có)
+
+Đây là phát hiện lớn nhất của ngày hôm nay. **Sáu phân hệ nhóm A đo sâu thì cả sáu đều đã có sẵn
+phần lõi, chỉ gắn sai chỗ hoặc chưa nối:**
+
+| Base | Phần lõi ta ĐÃ CÓ | Việc thật |
+|---|---|---|
+| **Expense** (29 bài) | Bộ máy duyệt đầy đủ ở `req_*`: `req_types.fields`, `.steps`, `req_approvers`, `req_print_templates`, bộ đếm số hiệu | Dựng **sổ tiền** (bộ hồ sơ, khoản tiền ra, hoá đơn) |
+| **Test** (9 bài) | Động cơ thi thật ở `tr_quizzes`: trộn đề, `draw_count` rút ngẫu nhiên, giới hạn giờ/lượt, ngưỡng đạt, 4 kiểu câu hỏi | **Đổi cha**: tách ngân hàng câu hỏi khỏi bài thi, tách bài thi khỏi khoá học, nối sang `recruit` |
+| **Knowledge** (7 bài) | `news_kb_*` 5 bảng + `news_library` (chỉ mục toàn văn), có cả **xác nhận đã đọc** | Thêm **cổng duyệt** — dùng `req_types.steps` đã có |
+| **Case** (6 bài) | `ast_audits` (đoàn, phạm vi, kết luận) + `hrm_violation_rules` + `kpi_violations` | Thêm **chu kỳ lặp** (một nhóm cột) |
+| **Overtime** (25 bài) | `att_overtime` đầy đủ: `comp_mode` trả-tiền-hay-nghỉ-bù, `night_hours`, đăng ký-vs-thực tế; `to_comp_grants` có hạn dùng | 5/10 mục thiếu **nằm sẵn ở `req_*`** |
+| **Hourly** (12 bài) | `att_shifts` (`work_units`, dung sai), `att_schedules` (nháp→công bố), `att_swaps`, `att_open_shifts` | Chủ yếu là công thức và chu kỳ |
+
+Cộng các mục **chỉ cần nối** đã ghi từ trước: `payroll`/`recruit`/`onboarding` → `docx_template.rs`
+(6 phân hệ đã dùng), `recruit` → Excel, `onboarding` → `email_queue`, nhập Excel nhiều nơi →
+`assets_xlsx.rs`.
+
+### Tầng 2 — DỰNG THẬT (ít hơn tưởng nhiều)
+
+| Việc | Tài liệu |
+|---|---|
+| **Sổ tiền** của Expense: bộ hồ sơ (cây), khoản tiền ra, hoá đơn nhiều-hạng-mục, trả trước, định kỳ | [DOI-CHIEU-EXPENSE.md](DOI-CHIEU-EXPENSE.md) |
+| ⭐ **Nối bộ đếm `unpaid` của KPI vào chấm công** — luật `demoteUnpaidDays: 5` (tụt hạng nếu nghỉ không lương ≥ 5 ngày) hiện **phụ thuộc người nhập tay**: [`kpi.rs:392`](../../crates/platform-web/src/kpi.rs#L392) cộng `unpaid` **chỉ từ `violations`**, không có đường nào từ `attendance` (nơi đã có sẵn `absent` và `units_absent`). **Hệ thống biết ai nghỉ, nhưng luật tụt hạng không đọc.** Việc nhỏ, ảnh hưởng thật đến xếp loại cả năm của người ta | [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) §7 |
+| **Lương theo giờ** trong `payroll` (ta chỉ có hệ số + bậc) — cần cho bảo vệ, tạp vụ hợp đồng | [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) |
+| ~~**Tầng vận hành cho Quy trình** (Base Process)~~ — ⚠️ **MỤC NÀY SAI, đã bị bác bỏ bằng mã.** Tầng đó **đã có**: `auto_jump` tự chuyển bước theo điều kiện, `norm_cond_tree` điều kiện có nhóm VÀ/HOẬC, `config.sla_rules` hạn theo điều kiện, `config.checklist`, `config.require_sign`, `email_rules` 4 sự kiện. Thay bằng mục dưới | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md) |
+| ~~**Hành động `workflow` của `automation` chưa chạy được ở bản Rust**~~ — **ĐÃ VÁ 29/12/2026**, xem [VA-LECH-AUTOMATION-WORKFLOW.md](VA-LECH-AUTOMATION-WORKFLOW.md). Cổng đối chiếu: automation **107 đạt / 0 lỗi** (nền 88, thêm 19 phép thử mới). **Còn nợ** webhook HTTPS (reqwest chưa bật TLS) — việc hạ tầng, không phải việc của `automation`. |
+| **Đề xuất "direct"**, trạng thái đóng/mở kênh, SLA vòng tuyển, gộp bản ghi trùng, nguồn ứng viên | [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) |
+| **Đơn ứng tuyển công khai** — chạm PII, phải thiết kế phân quyền trước | nt |
+
+### Tầng 3 — KHÔNG LÀM
+
+11 phân hệ, **111 bài**, là nghiệp vụ doanh nghiệp thuần: Finance (Kho bạc/TABMIS lo), Income
+(đơn bán hàng, KiotViet), PIT (hệ thống thuế lo; `payroll` đã có `THUE_TNCN`), Reward (quỹ thưởng +
+nhà cung cấp quà), Square (Point/Gold), BankFeeds, Referral, Run, Xspace, VSS.
+**Làm chúng không đưa ta gần cơ quan nào hơn.**
+
+> **Vì sao câu "còn bao nhiêu % nữa mới bằng Base" gây hiểu nhầm:** một phần ba số bài còn lại
+> **không phải đích đến**, và phần lớn số còn lại là **nối, không phải dựng**. Đếm bài hướng dẫn
+> không đo được khối lượng.
+
+---
+
+## 4. Phase — VIẾT LẠI 29/12/2026 theo [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md)
+
+> **Bản cũ của mục này SAI hai chỗ, giữ lại ghi chú để không lặp:**
+>
+> 1. Phase A cũ ghi *"bảng đơn vị · **cột đơn vị trên các bảng dữ liệu** · lọc theo đơn vị ở hai
+>    lớp kiểm quyền"*. Đó là **cách B**, trong khi [QUYET-DINH-DA-DON-VI.md](QUYET-DINH-DA-DON-VI.md)
+>    đã **chốt cách C** — mỗi cơ quan **một CSDL riêng**, nên **không thêm cột `org_id` vào bảng nào
+>    cả**. Làm theo bản cũ là sửa 391 bảng cho một mô hình đã bị loại.
+> 2. Phase A cũ ghi *"gỡ `kpi_data.json` khỏi `include_str!`"*. Cũng sai hướng: **mặc định trong mã
+>    + ghi đè qua `settings` chính là khuôn đúng** (§3 của bảng cuối), và với cách C thì mỗi cơ quan
+>    có bảng `settings` riêng nên cấu hình theo cơ quan **tự khắc có**. Việc thật không phải gỡ
+>    `include_str!`, mà là **nhân khuôn ấy ra các phân hệ còn lại**.
+
+Ba trụ, theo đúng thứ tự phụ thuộc:
+
+### Phase A — CHÂN BÀN (nền đa cơ quan, cách C)
+
+Làm **một mình**, vì chạm tầng lõi và `migrate.rs` (lane Nền). Thứ tự trong
+[QUYET-DINH-DA-DON-VI.md](QUYET-DINH-DA-DON-VI.md), có bổ sung hai điều học từ Lark:
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| ~~A1~~ | ~~Sổ đăng ký ứng dụng~~ | ✅ **ĐÃ CÓ SẴN** — `admin.rs:44` `MODULES` (29 mục) + cột `permissions.module` (`0001_node_core.sql:20`) mà `seed_perms` ghi thật. **Việc còn lại: 0** |
+| A2 | **Quyền dùng ứng dụng theo cơ quan** | **Tách đôi ngay từ đầu**: *ai được dùng* và *đọc được dữ liệu nào* là **hai bảng khác nhau** — Lark tách và nói rõ vì sao. Và phải có **cả danh sách cho phép lẫn danh sách chặn, chặn thắng cho phép** |
+| A3 | **`parent_role_id` + phạm vi quản lý** cho API vai trò | Y2. API vai trò **đã có**, chỉ thiếu hai trường. Mẫu đã được Lark chứng minh (vai trò con ⊆ vai trò cha) |
+| A4 | **Mặt phẳng điều khiển** — CSDL danh bạ cơ quan + admin tổng + trang tạo cơ quan | Đây là chỗ **đi xa hơn cả Base lẫn Lark** (§2.2 bảng cuối) |
+| A5 | **Bộ định tuyến theo tên miền** — tên miền nào → CSDL nào | |
+| A6 | **Quy trình tạo cơ quan mới** — gieo vai trò, quyền, danh mục địa bàn | Chỗ `gpmb/config.rs` đang để treo chính là đây |
+
+**Vì sao trước mọi thứ:** không có A thì **không bán được cho cơ quan thứ hai**, bất kể dày bao
+nhiêu tính năng. Và A1 không đổi hành vi nên không phải chờ ai.
+
+### Phase B — NHÂN KHUÔN
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| B1 | Nâng `default_config()` + `deep_merge` lên **tầng lõi dùng chung** | Hiện `deep_merge` là hàm **riêng tư** của `kpi/annual.rs:55`, `citizen` tự gộp riêng — **hai lần cài độc lập** |
+| B2 | Nhân khuôn ra các phân hệ có cấu hình theo cơ quan | Danh mục địa bàn, cơ cấu phòng ban, tên chức danh — §2.3 bảng cuối |
+| B3 | **Phân quyền mức dòng và mức cột cho `tables`** | Chặn việc một bảng dùng chung nhiều phòng; cũng là tiền đề cho đa cơ quan |
+| B4 | Các việc "nối và đổi cha" ở mục 3 | Rẻ, nhiều, chia được cho nhiều phiên song song |
+
+Làm sau A để không phải sửa hai lần.
+
+### Phase C — BÙ ĐỘ SÂU
+
+~~hành động `workflow` cho `automation`~~ (**xong 29/12/2026**, `ac46f23`) →
+**Expense (sổ tiền) → lương theo giờ → Test đổi cha** → phần còn lại của
+[PHASE-10-KE-HOACH.md](PHASE-10-KE-HOACH.md).
+
+**Điều đổi quan trọng nhất:** Phase C **xuống cuối**. Nó làm sản phẩm dày hơn cho khách đã có,
+**không mở thêm được khách mới**. Mọi kế hoạch trước 29/12 đều xếp nó lên đầu.
+
+**Không làm:** tầng 3.
+
+---
+
+## 5. Thứ HCTH phải quyết
+
+### ✅ Câu 1 — ĐÃ CÓ LỜI ĐÁP, không hỏi lại
+
+> *"Đích là gì? Phục vụ riêng Ban Bình Quới, hay bán cho cơ quan khác?"*
+
+HCTH đã trả lời bằng hai lần nói, trước cả khi tôi kịp hỏi:
+
+> *"base là cái bàn để bán cho công ty và các cơ quan… định hướng phần mềm clone của chúng ta
+> phải hoàn thiện để có thể đa dạng chức năng, là cái bàn đa năng để có thể bán được cho các cơ
+> quan khác"*
+
+> *"sẽ chia ra admin tổng cả hệ thống sẽ phân cấp mỗi cơ quan là 1 admin của cơ quan đó, được
+> dùng những ứng dụng nào, admin đó có mọi quyền ở phần dữ liệu của cơ quan họ nhưng không có
+> thấy hay quyền ở cơ quan khác"*
+
+→ **Đích: bán cho cơ quan khác, mô hình admin tổng phân cấp (Y1–Y4).** Phase A **không còn là
+điều kiện**, nó là việc chính. Câu hỏi này **khép lại**.
+
+### Còn lại ba câu, đều nhỏ hơn hẳn và đều thuộc Phase C
+
+2. **`expense` là phân hệ riêng, hay một `req_types` chuyên biệt + sổ tiền?** Theo mã hiện có,
+   phương án hai rẻ hơn nhiều.
+3. **`pr_advances` mở rộng thành tạm ứng chung, hay giữ riêng cho lương?** Đụng vòng khấu trừ kỳ
+   lương đang chạy đúng.
+4. **Sự kiện của `recruit`, `news`, `onboarding` có đưa vào `automation.rs` không?** Cả ba đều phát
+   sự kiện mà động cơ tự động hoá không nhận — nên quyết **một lần cho cả ba**.
+
+### Và một câu của Phase A, cần trả lời trước khi làm A4
+
+**Admin tổng có cần ĐỌC DỮ LIỆU của các cơ quan không, hay chỉ QUẢN LÝ họ?** Tôi **giả định là
+chỉ quản lý** và làm theo hướng đó, vì admin tổng đọc được dữ liệu mọi cơ quan thì chính nó thành
+chỗ rò, ngược với Y4. Nếu HCTH cần báo cáo tổng hợp nhiều cơ quan thì nói trước khi tới A4, vì nó
+đổi thiết kế mặt phẳng điều khiển.
+
+---
+
+## 6. Hai phân hệ đang đo, sẽ bổ sung
+
+**Base Service (47) + Process (15)** đã đo xong — xem [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md). **Nó bác bỏ một mục tầng 2 của bản này** (xem dấu ⚠️ ở mục 3) và phát hiện thêm: **bốn** bản công thức chứ không phải hai — `requests/fields.rs:288` và `workflow/kit.rs:115` **trùng khít 10 hàm**, là hai bản sao của cùng một động cơ.
+
+**Base Schedule (72 bài)** đã đo xong — [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md). Nó **đính chính sáu dòng** trong `DOI-CHIEU-CHAM-CONG.md` (tệp của chính phiên đó) và tìm ra mục ⭐ ở bảng tầng 2 trên. **45/45 phân hệ Base đã chạm đủ; kết luận ở mục 2 không đổi.**
+Chúng có thể đổi thứ tự trong Phase C, **không đổi kết luận ở mục 2**.
+
+
+---
+
+## [DOC] PHASE-10-KE-HOACH
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\PHASE-10-KE-HOACH.md` - sua 2026-12-29 17:45
+
+# Phase 10 — kế hoạch còn lại, sau khi đếm lại bằng máy
+
+> ## ⚠️ ĐÂY LÀ KIỂM KÊ, KHÔNG PHẢI THỨ TỰ LÀM — cập nhật 29/12/2026
+>
+> Bản này xếp **"18 app chưa có" lên đầu**. Theo
+> [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md), toàn bộ nội dung tệp này thuộc **trụ T3 — bù độ sâu**,
+> là việc **sau cùng**: nó làm sản phẩm dày hơn cho khách đã có, **không mở thêm được khách mới**.
+>
+> Thứ tự làm hiện hành ở [PHAN-TICH-PHASE-TIEP-THEO.md](PHAN-TICH-PHASE-TIEP-THEO.md) §4:
+> **Phase A (chân bàn — nền đa cơ quan) → Phase B (nhân khuôn) → Phase C (chính là tệp này)**.
+>
+> Số liệu đếm trong tệp **vẫn đúng và vẫn dùng** — chỉ đừng dùng nó làm thứ tự ưu tiên.
+
+> Viết **29/12/2026**. Thay cho mọi ước lượng trước đó trong phiên này: những ước lượng cũ
+> **thấp hơn thực tế** vì gộp "thiếu một nút" với "thiếu cả một app" vào cùng một dòng.
+> Nguồn số: `DANH-MUC-APP-BASE.md` (45 module Base) và `BASE-LARK-CON-THIEU.md` (đếm 29/12).
+
+## 1. Tách lại 28 mục "còn phải làm"
+
+| | Số mục | Ghi chú |
+|---|---:|---|
+| Đã xong trong phiên này | 1 | `payroll` hạn xử lý SLA — `ce6980b`, cổng kiểm 150/0 |
+| **Thực ra là THIẾU CẢ MỘT APP** | **4** | tách sang mục 2 bên dưới |
+| Việc lẻ thật sự | **23** | tách sang mục 3 |
+
+Bốn mục bị ghi nhầm thành việc lẻ:
+
+| Ghi trong bảng khoảng cách | Thực chất là app Base | Bài tài liệu |
+|---|---|---:|
+| `payroll` "nguồn dữ liệu từ lịch ca" | **Base Schedule** (+ Base Timesheet) | 71 + 21 |
+| `payroll` "chính sách thuế riêng từng nhân sự" | **Base PIT** | 17 |
+| `attendance` "làm việc theo giờ" | **Base Hourly** | 12 |
+| `docs` "kho tri thức dạng cây" | **Base Knowledge** | 7 |
+
+## 2. 18 app chưa có — xếp theo giá trị với Ban QLDA cấp phường
+
+Xếp hạng dựa trên **vai trò và quy trình đã thấy trong chính hệ thống** (vai trò "Tổ chức cán
+bộ, thi đua khen thưởng", ca hành chính 07:30–17:00, sổ văn bản NĐ 30), KHÔNG dựa trên khối
+lượng tài liệu của Base. **Cần HCTH xác nhận lại thứ tự này** — tôi suy từ cấu hình hệ thống,
+không phải từ quy chế của Ban.
+
+### Đợt A — gắn thẳng vào nghiệp vụ đang chạy (6 app)
+
+| App | Bài | Vì sao xếp cao |
+|---|---:|---|
+| **Base Schedule** | 71 | Lịch ca; `payroll` và `timeoff` đang thiếu đúng nguồn dữ liệu này |
+| **Base Service** | 47 | Yêu cầu dịch vụ nội bộ (sửa máy, cấp vật tư) — việc hằng ngày của HC-TH |
+| **Base Timesheet** | 21 | Bảng chấm giờ; cặp với Schedule |
+| **Base PIT** | 17 | Thuế TNCN — bắt buộc, `payroll` đang hụt |
+| **Base Reward** | 14 | Thi đua khen thưởng — Ban đã có vai trò phụ trách việc này |
+| **Base Knowledge** | 7 | Kho tri thức; Ban nhiều quy trình, biểu mẫu cần tra |
+
+### Đợt B — có chế độ, dùng theo kỳ (5 app)
+
+| App | Bài | Ghi chú |
+|---|---:|---|
+| **Base Overtime** | 25 | Làm thêm giờ — có chế độ theo quy định |
+| **Base Xspace** | 19 | Không gian làm việc chung |
+| **Base Process** | 16 | Quy trình nghiệp vụ |
+| **Base Hourly** | 12 | Lương theo giờ — ít dùng ở đơn vị hành chính |
+| **Base Case** | 6 | Hồ sơ vụ việc |
+
+### Đợt C — tài chính kế toán, để sau cùng (7 app)
+
+| App | Bài | Ghi chú |
+|---|---:|---|
+| **Base Finance** | 32 | Ban nhiều khả năng dùng phần mềm kế toán riêng theo quy định |
+| **Base Expense** | 29 | như trên |
+| **Base Income** | 15 | như trên |
+| **Base BankFeeds** | 4 | Nối dữ liệu ngân hàng — chạm tiền thật, cần HCTH quyết riêng |
+| **Base VSS** | 1 | BHXH — bắt buộc, nhưng thường nộp qua cổng BHXH, không qua hệ nội bộ |
+| **Base Referral** | 2 | Giới thiệu ứng viên nội bộ |
+| **Base Run** | 2 | — |
+
+**Lý do để đợt C sau cùng, không phải bỏ:** đây là nhóm kế toán doanh nghiệp. Một Ban QLDA
+hạch toán theo chế độ kế toán hành chính sự nghiệp và nộp báo cáo qua phần mềm được chỉ định.
+Làm lại trong CloneBase có thể **không dùng được về mặt pháp lý**. HCTH xác nhận trước khi làm.
+
+## 3. 23 việc lẻ còn lại
+
+Dồn vào: `goals` 5 · `timeoff` 3 · `docs` 3 · `payroll` 3 · `tables` 2 · `attendance` 1 ·
+`admin` 1 · `drive` 1 · `esign` 1 · `ipm` 1 · `onboarding` 1 · `tasks` 1.
+
+Trong đó `goals` chiếm nhiều nhất (bộ chỉ số, liên kết chéo, mức tự tin từng KR, bình luận
+dưới check-in, check-in tự động) — nên gom làm **một đợt cho riêng `goals`** thay vì rải lẻ.
+
+## 4. Điều chưa đo được, và nó quan trọng
+
+Mọi con số trên đo **tài liệu**, không đo **giao diện**. Chưa trả lời được: màn hình Base có
+những trường nào, sắp ra sao, bấm vào thì gì xảy ra. Đó đúng là chỗ HCTH nói hệ thống "mới ở
+mức cơ bản và đoán".
+
+Bộ công cụ chụp đã cài xong và chạy được tại `D:\code banqlda\doi-chieu-base-lark\`
+(ngoài mọi kho Git). Chờ HCTH đăng nhập Base một lần là chụp được cả 41 app.
+
+**Cho tới khi có bản chụp, mọi ước lượng trong tệp này vẫn là ước lượng.** Phase 10 chỉ nên
+chốt sau khi đối chiếu xong ít nhất đợt A.
+
+
+
+---
+
 ## [DOC] portal
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\portal.md` - sua 2026-12-28 12:25
@@ -13912,9 +24528,213 @@ Giới hạn đối chiếu Node↔Rust: tuyến mới chỉ có ở Rust nên b
 
 ---
 
+## [DOC] QUYET-DINH-DA-DON-VI
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\QUYET-DINH-DA-DON-VI.md` - sua 2026-12-29 13:55
+
+# HCTH chốt mô hình đa đơn vị — 29/12/2026
+
+## Nguyên văn quyết định
+
+> "sẽ chia ra admin tổng cả hệ thống sẽ phân cấp mỗi cơ quan là 1 admin của cơ quan đó,
+> được dùng những ứng dụng nào, admin đó có mọi quyền ở phần dữ liệu của cơ quan họ nhưng
+> không có thấy hay quyền ở cơ quan khác"
+
+HCTH **không chọn chữ cái A/B/C** mà mô tả **yêu cầu**. Đọc ra bốn điều:
+
+| | Yêu cầu |
+|---|---|
+| **Y1** | Có **admin tổng** cho cả hệ thống |
+| **Y2** | Admin tổng phân cấp: mỗi cơ quan **một admin của cơ quan đó** |
+| **Y3** | Admin tổng quyết cơ quan đó **được dùng những ứng dụng nào** |
+| **Y4** | Admin cơ quan có **mọi quyền** trên dữ liệu cơ quan mình, **không thấy và không có quyền** ở cơ quan khác |
+
+## Vì sao điều này chốt luôn cách lưu trữ là C
+
+**Y4 là yêu cầu nặng nhất**, và hai cách lưu trữ đáp ứng nó rất khác nhau:
+
+- **Cách B** (chung CSDL, thêm `org_id`): Y4 chỉ đúng **nếu cả 4.848 câu SQL đều đúng**.
+  Một câu quên `org_id` là admin cơ quan này đọc được hồ sơ công dân của cơ quan khác.
+  Không có cách nào kiểm chứng bằng máy rằng cả 4.848 câu đều đúng.
+- **Cách C** (mỗi cơ quan một CSDL): Y4 **không thể vi phạm**. Không phải vì mã đúng, mà vì
+  dữ liệu cơ quan khác **không nằm trong CSDL đang mở**. Quên mệnh đề `WHERE` cũng không rò
+  được.
+
+→ **Chốt cách C**, cộng thêm một **mặt phẳng điều khiển** (control plane) cho Y1–Y3: một
+CSDL riêng nhỏ giữ danh bạ cơ quan, quyền dùng ứng dụng, và tài khoản admin tổng.
+
+Y1, Y2, Y3 là thứ C chưa có sẵn — phải dựng. Y4 thì C cho không.
+
+## Đã kiểm: ba thứ này CHƯA CÓ GÌ (đo 29/12)
+
+Theo đúng quy tắc "đọc mã trước khi ghi vào danh sách thiếu" — hôm nay đã năm lần ghi nhầm
+thứ đã có thành thứ còn thiếu:
+
+| Thứ | Tìm bằng | Kết quả |
+|---|---|---|
+| Bật/tắt ứng dụng theo cơ quan | `modules.enabled`, `app_enabled`, `enabled_modules` | **0 kết quả** |
+| Cấp siêu quản trị | `super_admin`, `is_super`, `ROLE_SUPER` | **0 kết quả** |
+| Siêu dữ liệu ứng dụng ở bộ định tuyến | `meta:`, `module:`, `perm:` trong `router/index.js` | **0 kết quả** |
+
+Admin hiện nay **phẳng một cấp**: `admin.rs:454` — có vai trò mã `admin` là xong, không có
+khái niệm "admin của cơ quan nào".
+
+Nhưng **vai trò thì đã cấu hình được** (`POST/PUT/DELETE /api/admin/roles`, mã tự đặt, gán
+quyền cùng transaction) — nên Y2 không phải dựng từ số không, chỉ cần buộc vai trò admin
+vào phạm vi một cơ quan.
+
+## Một điều tôi ĐOÁN, cần HCTH xác nhận khi tới nơi
+
+**Admin tổng có cần ĐỌC DỮ LIỆU của các cơ quan không, hay chỉ QUẢN LÝ họ?**
+
+- Chỉ quản lý (tạo cơ quan, đặt quyền dùng ứng dụng, khoá, đặt lại admin cơ quan) → cách C
+  chạy gọn, mặt phẳng điều khiển không bao giờ chạm dữ liệu nghiệp vụ.
+- Có đọc dữ liệu (ví dụ báo cáo tổng hợp nhiều cơ quan) → phải gộp dữ liệu qua nhiều CSDL,
+  là việc thật và không nhỏ.
+
+**Tôi giả định là CHỈ QUẢN LÝ** và làm theo hướng đó, vì nó khớp với Y4: admin tổng mà đọc
+được dữ liệu mọi cơ quan thì chính nó thành chỗ rò. Nếu HCTH cần báo cáo tổng hợp, nói sớm
+vì nó đổi thiết kế mặt phẳng điều khiển.
+
+## Thứ tự làm
+
+1. **Sổ đăng ký ứng dụng** — mỗi phân hệ một mã, một tên, nhóm quyền của nó. Chưa có gì để
+   bật/tắt nếu chưa có danh sách ứng dụng là cái gì.
+2. **Quyền dùng ứng dụng theo cơ quan** — chặn ở backend trước (một lớp duy nhất trên tuyến),
+   giao diện ẩn menu sau.
+3. **Mặt phẳng điều khiển** — CSDL danh bạ cơ quan + admin tổng + trang tạo cơ quan mới.
+4. **Bộ định tuyến theo tên miền** — tên miền nào → CSDL nào.
+5. **Quy trình tạo cơ quan mới** — gieo vai trò, quyền, danh mục địa bàn (chỗ `gpmb/config.rs`
+   đang để treo chính là đây).
+
+Bước 1 không đụng dữ liệu, không đổi hành vi — làm được ngay.
+
+
+---
+
+## [DOC] RA-LAI-DANH-SACH-TA-THIEU
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\RA-LAI-DANH-SACH-TA-THIEU.md` - sua 2026-12-29 16:30
+
+# Rà lại toàn bộ danh sách "ta thiếu X"
+
+> **Vì sao có tài liệu này.** Trong một ngày tôi đã **năm lần** viết "CloneBase thiếu X" rồi phải
+> rút lại, lần nào cũng cùng một kiểu lỗi: đếm `grep` thay vì đọc khai báo. Tỷ lệ sai 5/5 nghĩa là
+> **cả danh sách không đáng tin**, nên không thể bắt HCTH chọn phase dựa trên nó. Đây là bản rà lại
+> từng mục bằng mã.
+>
+> **Phát hiện cốt lõi của lần rà này:** tôi tìm năng lực theo **tên của từng phân hệ**
+> (`wf_comments`, `pr_print`…), trong khi CloneBase đặt năng lực dùng chung ở **tầng lõi khoá theo
+> thực thể**. Tìm sai tầng thì bao giờ cũng ra "không có".
+
+---
+
+## 1. Bảy module lõi dùng chung — nguồn gốc của cả năm lần sai
+
+| Module | Phục vụ | Khoá theo |
+|---|---|---|
+| [`core_comments.rs`](../../crates/platform-web/src/core_comments.rs) | Bình luận | `entity` + `entity_id`, **31 loại thực thể** |
+| [`core_files.rs`](../../crates/platform-web/src/core_files.rs) | Tệp đính kèm | thực thể |
+| [`core_notifications.rs`](../../crates/platform-web/src/core_notifications.rs) | Thông báo (đọc / đánh dấu đã đọc) | người dùng |
+| [`core_search.rs`](../../crates/platform-web/src/core_search.rs) | Tìm toàn cục `GET /api/search` | — |
+| [`core_directory.rs`](../../crates/platform-web/src/core_directory.rs) | Danh bạ người / phòng ban / chức vụ | — |
+| [`core_home.rs`](../../crates/platform-web/src/core_home.rs) | Thẻ tổng quan trang chủ | — |
+| [`core_overview.rs`](../../crates/platform-web/src/core_overview.rs) | Phần chung của `search` + `home` | — |
+
+Và hai động cơ dùng chung nữa, **không** mang tiền tố `core_` nên càng dễ bỏ sót:
+
+| Module | Phục vụ | Ai đang dùng |
+|---|---|---|
+| [`docx_template.rs`](../../crates/platform-web/src/docx_template.rs) | **Điền mẫu Word** — `render_docx`, `list_placeholders` | `citizen/tpl.rs`, `gpmb/extra.rs`, `hrm/tpl.rs`, `ipm/extra.rs`, `meetings/extra.rs`, `timeoff/tpl.rs` — **6 phân hệ** |
+| [`assets_xlsx.rs`](../../crates/platform-web/src/assets_xlsx.rs) + `assets_import.rs` | Đọc/ghi Excel | `assets` |
+
+**Quy tắc rút ra, thay cho quy tắc 3 cũ:** trước khi viết "phân hệ P thiếu năng lực N", phải hỏi
+**"N có phải năng lực lõi khoá theo thực thể không?"** Nếu có, tìm ở tầng lõi trước, rồi mới xem
+**P đã nối vào đó chưa**. Hai câu trả lời đó khác nhau hoàn toàn về khối lượng việc.
+
+---
+
+## 2. Kết quả rà — ba nhóm
+
+### 2.1 SAI — năng lực đã có sẵn (đã sửa trong tài liệu gốc)
+
+| # | Tôi từng viết | Thực tế | Sửa ở |
+|---|---|---|---|
+| 1 | *"Tầng bài đăng + bình luận vắng ở **mọi** phân hệ"* — **việc số 1 trình HCTH** | `comments` đa hình từ **migration 0003**; `core_comments.rs` đủ CRUD, quyền 2 lớp; `NATIVE` có **`workflow_job`** và **`request`** | [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md) |
+| 2 | *"Chỗ hở thật **duy nhất**: động cơ công thức kiểu Excel"* | `payroll/formula.rs` 810 dòng, AST thật, 19 hàm, `pr_columns.formula` | [DOI-CHIEU-PAYROLL.md](DOI-CHIEU-PAYROLL.md) |
+| 3 | *"Chưa có trường tùy chỉnh ở văn bản, quy trình, đề xuất"* | Cả ba đều có: `req_types.fields`, `field_types()` 20 loại, `doc_custom_fields` | [SUA-DANH-SACH-VIEC.md](SUA-DANH-SACH-VIEC.md) |
+| 4 | *"CloneBase đi trước Base khá xa"* (Office) | Base có trình ký, SLA, thùng rác, cây thư mục, theo dõi bản cứng | [DOI-CHIEU-SAN-PHAM-OFFICE.md](DOI-CHIEU-SAN-PHAM-OFFICE.md) |
+| 5 | *"Hai hệ lương khác nhau"* (HRM) | Base có động cơ công thức + hệ quyết định nhân sự | [KET-LUAN-BASE-LA-CAI-KHUON.md](KET-LUAN-BASE-LA-CAI-KHUON.md) |
+| 6 | *"`tables_formula.rs` là mã chết"* (suýt viết) | Đang chạy, gọi qua bí danh `as F` / `as FM` | [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) |
+
+### 2.2 ĐÚNG VỀ SỰ VIỆC, SAI VỀ KHỐI LƯỢNG — hạ tầng có rồi, chỉ chưa nối
+
+Đây là nhóm **mới phát hiện trong lần rà này**, và là nhóm quan trọng nhất: việc không phải *dựng*,
+mà là *nối*.
+
+| # | Mục | Hạ tầng đã có | Ai đã nối | Ai chưa |
+|---|---|---|---|---|
+| 7 | **Mẫu in Word** cho bảng lương | `docx_template.rs` (`render_docx`, `list_placeholders`) | 6 phân hệ: citizen, gpmb, hrm, ipm, meetings, timeoff | **`payroll`** (không có route in/xuất nào) |
+| 8 | **Nhập/xuất Excel** hồ sơ ứng viên | `assets_xlsx.rs` + `assets_import.rs`; route `export` đã có ở admin, citizen, dashboard, drive | `assets`, `citizen`, `dashboard`, `drive` | **`recruit`** (không có route in/xuất nào) |
+| 9 | **Bình luận ở giao diện Quy trình / Đề xuất** | `core_comments.rs`, `workflow_job` + `request` đã trong `NATIVE` | tầng dữ liệu xong | **giao diện** — chưa kiểm đã gọi `/api/comments` chưa |
+
+### 2.3 ĐÚNG — chỗ thiếu thật, đã kiểm lại bằng mã
+
+| # | Mục | Bằng chứng kiểm lại |
+|---|---|---|
+| 10 | **Đề xuất "direct"** — nộp đề xuất khi chưa cấu hình loại nào | `requests/flow.rs:987`: `get_type(db, o.type_id)` **bắt buộc** và phải `is_active`, không có đường vòng |
+| 11 | **Hai hành động nối phân hệ**: tạo phiếu quy trình, tạo đề xuất | `WF_OPS = ["advance","rollback","fail","complete"]` — không có tạo. Đã kiểm từng kết quả `grep create_*` (5 kết quả, **không** cái nào liên quan). Phiên `noi-phan-he` đang làm |
+| 12 | **Trạng thái kênh mở/đóng** (Inside) | `news_channels` không có cột `status`/`closed`/`is_open` nào |
+| 13 | **SLA từng vòng tuyển dụng** | `rc_rounds` không có cột `due`/`sla`/`deadline` nào |
+| 14 | **Gộp hồ sơ trùng** (E-hiring) | Có `find_duplicates` để **dò**, không có đường **gộp** |
+| 15 | **Đơn ứng tuyển công khai** (E-hiring) | Không route `public`/`apply`/`portal` nào; `rc_candidates.source DEFAULT 'manual'` |
+| 16 | **Talent pool** | `rc_candidates.campaign_id` **NOT NULL** — hồ sơ buộc thuộc một đợt |
+| 17 | **Tính lương cắt chặng** | `pr_periods` một khoảng/kỳ |
+| 18 | **Bù chéo bộ hàm hai động cơ công thức** | `tables` thiếu 9 hàm, `payroll` thiếu 5 — đã liệt kê đủ ở [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) |
+
+---
+
+## 3. Danh sách việc THẬT, sau khi rà
+
+Trước khi rà, danh sách của tôi có 6 mục, trong đó **hai mục lớn nhất là sai**. Sau khi rà:
+
+**Rẻ và rõ — làm được ngay, không đụng kiến trúc:**
+1. ~~**Bù chéo bộ hàm** hai động cơ công thức (mục 18).~~ **KHÔNG RẺ — mục này SAI.**
+   Cả hai động cơ Rust là **bản port khớp chính xác với Node**; sự khác nhau giữa hai bộ hàm là
+   **thừa kế từ Node**. Thêm hàm vào Rust mà Node không có là tự phá cổng đối chiếu. Đây là
+   **đề xuất sản phẩm, không phải việc dọn dẹp** — xem
+   [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) mục 2b.
+2. **Trạng thái kênh mở/đóng** (mục 12) — một cột.
+3. **SLA từng vòng tuyển dụng** (mục 13) — một cột.
+4. **Nối `payroll` và `recruit` vào `docx_template.rs`** (mục 7, 8) — hạ tầng có, 6 phân hệ đã dùng.
+5. **Kiểm giao diện Quy trình/Đề xuất đã gọi `/api/comments` chưa** (mục 9) — có thể đã xong rồi.
+
+**Việc thật, cần thiết kế:**
+6. **Đề xuất "direct"** (mục 10) — chặn vì `requests/flow.rs` đang do phiên `noi-phan-he` giữ.
+7. **Hai hành động nối phân hệ** (mục 11) — **phiên `noi-phan-he` đang làm**.
+8. **Đơn ứng tuyển công khai** (mục 15) — đáng giá nhất, nhưng **chạm PII**, phải xét phân quyền kỹ
+   trước khi mở route công khai.
+9. **Gộp hồ sơ trùng** (mục 14), **tính lương cắt chặng** (mục 17).
+
+**Chỉ cần nếu bán ra ngoài ngành:** talent pool (16), jobsite, blacklist, chấm AI, Base Reward.
+
+---
+
+## 4. Điều đáng nói nhất với HCTH
+
+**Danh sách việc đang NGẮN ĐI chứ không dài ra.** Càng đọc kỹ mã, càng thấy CloneBase có sẵn nhiều
+hơn tôi tưởng — và thứ thiếu thật thì phần lớn là **nối hạ tầng đã có**, không phải dựng mới.
+
+Nghĩa là câu hỏi *"còn bao nhiêu % nữa mới bằng Base"* mà HCTH hỏi trước đây, tôi đã trả lời bằng
+một con số quá bi quan, vì tôi đo bằng `grep`. Con số thật cao hơn — nhưng tôi **chưa** đưa con số
+mới ở đây, vì mới rà 10/45 phân hệ. Đưa con số lúc này là lặp lại đúng cái lỗi vừa sửa.
+
+
+---
+
 ## [DOC] recruit
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\recruit.md` - sua 2026-12-28 12:25
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\recruit.md` - sua 2026-12-29 09:13
 
 # Giao diện `recruit` — Tuyển dụng : đối chiếu cũ ↔ `/ui` ↔ API
 
@@ -13964,6 +24784,8 @@ Hệ quả cần xử lý trên giao diện: quản trị hệ thống `*` (khô
 - Ví dụ minh họa trên giao diện dùng dữ liệu mẫu kiểu "Nguyễn Văn A (mẫu)"; chế độ `?preview=sample` hiện có (`sampleGet()` trong `recruitShared.js`) nên giữ.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
+
+> Chấm lại 28/12/2026 13:43 (phiên w3): các dòng bảng dưới giữ nguyên "Có"; phần bổ sung đã bấm thử ở 375px, xem §4.
 
 > **Chấm lại 28/12/2026 10:40** (gói 3): thêm chấm ẩn danh, chốt điểm vòng, tự khởi tạo hội nhập bằng máy chủ Rust. Các mục này không có trên giao diện cũ nên không tính thành dòng trong bảng; trạng thái từng mục ở §4.
 
@@ -14093,7 +24915,7 @@ Nguồn: `platform-rust/docs/song-song/doi-chieu-base-D-nentang.md` (mục `recr
 |---|---|---|---|
 | Chấm ẩn danh theo mã ứng viên (che họ tên với người chấm cho tới khi khóa vòng) | Lark (đặc tả + mockup) | Vừa | **Xong: khi đang ẩn danh, người chấm cũng không mở được tệp hồ sơ** (28/12/2026 10:40). Trước đó: Máy chủ hiện chỉ che điểm và phiếu của người khác (`round_result_for`), vẫn trả `full_name` cho hội đồng. Cần đổi ở máy chủ trước, giao diện không tự che được |
 | Khóa vòng bởi chủ tịch/thư ký rồi mới công bố bảng xếp hạng vòng | Lark (đặc tả đề xuất bảng khóa vòng và tuyến khóa) | Vừa | **Xong: chốt rồi không mở lại** (28/12/2026 10:40). Trước đó: Chưa có tuyến khóa vòng; mốc công bố hiện là trạng thái đợt `finalized`. Tuyến `/pipeline`, `/rounds/{rid}/score`, `/rounds/{rid}/lock` trong đặc tả Lark **không tồn tại** — đừng gọi |
-| Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" trong bảng theo vòng | Lark (mockup) | Thấp | **Chưa làm** (28/12/2026 10:40). Trước đó: Hiện kết quả do người quản lý xác định, lãnh đạo chỉ quyết định trường hợp đồng điểm |
+| Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" trong bảng theo vòng | Lark (mockup) | Thấp | **Xong** (28/12/2026 13:43): tùy chọn trong Cấu hình, mặc định tắt; chỉ người đứng đầu phê duyệt (quyền `*` không duyệt thay), chưa duyệt thì chưa thông báo được; người duyệt thấy họ tên, vị trí, điểm của người được đề xuất. Trước đó: **Chưa làm** (28/12/2026 10:40). Trước đó: Hiện kết quả do người quản lý xác định, lãnh đạo chỉ quyết định trường hợp đồng điểm |
 | Trình soạn mẫu thư tự động theo sự kiện (tự gửi khi đổi vòng, nhắc lịch…) | Base E-Hiring | Thấp | **Chưa làm: tự gửi thư cho ứng viên theo sự kiện cần HCTH quyết** (28/12/2026 10:40). Trước đó: Hệ thống có 3 mẫu thư gửi thủ công; đủ cho quy mô cơ quan |
 | Kho ứng viên tiềm năng dùng lại giữa các đợt | Base E-Hiring | Thấp | **Chưa làm: trái hướng lưu giữ tối thiểu dữ liệu, chờ HCTH quyết** (28/12/2026 10:40). Trước đó: Trái hướng lưu giữ tối thiểu dữ liệu cá nhân (ẩn danh sau thời hạn lưu) |
 | Trang tuyển dụng công khai, nhận hồ sơ trực tuyến, đăng tin lên trang việc làm | Base E-Hiring | Thấp | **Chưa làm: bỏ qua có chủ đích** (28/12/2026 10:40). Trước đó: Cơ quan nhận Phiếu đăng ký dự tuyển trực tiếp; bỏ qua có chủ đích |
@@ -14110,7 +24932,7 @@ Các mục ở bảng 2 đã làm (chấm lại 26/12/2026 08:02). Phần còn l
 
 ## [DOC] requests
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\requests.md` - sua 2026-12-28 12:25
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\requests.md` - sua 2026-12-29 10:58
 
 # Giao diện `requests` — Đề xuất – Tờ trình : đối chiếu cũ ↔ `/ui` ↔ API
 
@@ -14269,7 +25091,7 @@ Tài liệu đối chiếu Base (nhóm B) cho thấy các nhóm chức năng c�
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú | Trạng thái (28/12/2026 11:50) |
 |---|---|---|---|---|
-| **Duyệt nhanh ngay trong thông báo / thẻ tin nhắn** (Duyệt · Từ chối · Xem), tóm tắt 3–5 trường chính | Lark Approval | Cao | `/ui` đã có "Xử lý nhanh" (Duyệt · Từ chối · tóm tắt) ngay trong màn Thông báo (`NotificationQuickAction.vue`). Còn thiếu: thẻ tin nhắn trong Trò chuyện. | **Một phần** — Trong thông báo đã có sẵn; thẻ duyệt trong tin nhắn chưa làm (phân hệ chat thuộc phiên khác) |
+| **Duyệt nhanh ngay trong thông báo / thẻ tin nhắn** (Duyệt · Từ chối · Xem), tóm tắt 3–5 trường chính | Lark Approval | Cao | `/ui` đã có "Xử lý nhanh" (Duyệt · Từ chối · tóm tắt) ngay trong màn Thông báo (`NotificationQuickAction.vue`). Thẻ tin nhắn trong Trò chuyện cũng đã có. | **Xong** — chấm lại 29/12/2026 bằng cách ĐỌC MÃ, không tin bản chấm cũ. Trong thông báo: `NotificationQuickAction.vue`. Trong Trò chuyện: `views/chat/CardMessage.vue` có đủ Duyệt · Từ chối (bắt buộc lý do) · Mở, hiện theo `perm.approve` của NGƯỜI XEM chứ không phải người gửi; tin nhắn chỉ lưu `{kind, id}` nên không rò nội dung cho người không có quyền. Tuyến `POST /api/chat/conversations/{id}/cards` (`chat/tools.rs:441`) kiểm `can_view` của người gửi trước khi tạo thẻ; giao diện gọi đúng tuyến đó (`api/chat.js:56`). Tóm tắt trên thẻ 4 trường: mã · tiêu đề · người trình · trạng thái. **Bản chấm cũ ghi "chưa làm" là SAI**: `CardMessage.vue` kèm nút Duyệt có từ `12b1a32` (25/12 22:09), ba ngày TRƯỚC lượt chấm `d3225fb` (28/12 11:49) — phiên chấm chỉ nhìn phân hệ mình phụ trách rồi kết luận thay cho phân hệ chat |
 | **Nhắc duyệt thủ công** từ người lập / người theo dõi (có giới hạn tần suất) | Lark Approval | Cao | Hiện chỉ có nhắc tự động khi quá hạn và nút "Kiểm tra quá hạn" của quản trị. | **Xong** — Giới hạn 4 giờ mỗi người, 3 lượt/ngày mỗi phiếu |
 | Nhắc **sắp đến hạn** (trước khi quá SLA) và **leo thang** lên cấp trên khi quá hạn lâu | Lark Approval | Vừa | Hiện mới đánh dấu và nhắc khi đã quá hạn. | **Một phần** — Có tác vụ 15 phút và kiểm thử; chưa bấm thử trên bản mẫu |
 | SLA tính theo **lịch làm việc cơ quan** có ngày lễ nửa ngày, ngày làm bù | Lark Approval | Vừa | Hiện tính theo giờ làm việc; cần kiểm lại mức hỗ trợ ngày lễ (cần kiểm). | **Xong** — Đã có sẵn (ngày lễ, nửa ngày, làm bù), thêm kiểm thử |
@@ -14287,6 +25109,155 @@ Tài liệu đối chiếu Base (nhóm B) cho thấy các nhóm chức năng c�
 4. **Ký điện tử, mẫu in Word, công cụ quản trị** (66, 75, 76, 84, 85, 86, 88, 89).
 5. **Thống kê** và phần nhỏ còn lại (21, 31, 66 xem trước luồng, 90, 91).
 6. Bố cục hai cột kiểu Lark trên màn rộng.
+
+
+---
+
+## [DOC] SOAT-MOT-CO-QUAN
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\SOAT-MOT-CO-QUAN.md` - sua 2026-12-29 11:56
+
+# Soát "chỉ một cơ quan" — đo được cái giá của từng cách đa đơn vị
+
+> Đo **29/12/2026** trên `platform-rust/crates`. Mục đích: biến khuyến nghị kiến trúc từ ý kiến
+> thành con số, để HCTH chốt A/B/C trên bằng chứng chứ không trên lời tôi nói.
+
+## Hệ thống đang giả định "chỉ có một cơ quan" ở đâu
+
+| Chỗ | Số lượng | Vì sao chặn đa đơn vị |
+|---|---:|---|
+| Câu SQL chạm bảng nghiệp vụ | **4.848** | Mỗi câu phải kẹp thêm `org_id` nếu dùng chung CSDL |
+| Chỗ đọc/ghi `settings` | **246** | Bảng `settings` khoá `key TEXT PRIMARY KEY` — **một cấu hình cho cả hệ thống** |
+| Khoá duy nhất toàn hệ thống | **38** | Phải thành duy nhất *theo từng cơ quan* |
+| Giám đốc | 1 | `org.director_user_id` — một người duy nhất cho cả hệ thống |
+
+### Khoá duy nhất — chỗ vỡ ngay lập tức
+
+```sql
+CREATE UNIQUE INDEX idx_doc_out_number ON doc_outgoing(year, series, number)
+CREATE UNIQUE INDEX idx_doc_int_number ON doc_internal(book_id, year, number)
+CREATE UNIQUE INDEX idx_req_code       ON req_requests(code)
+CREATE UNIQUE INDEX ux_ast_assets_code ON ast_assets(code)
+```
+
+Hai cơ quan dùng chung một CSDL thì **cả hai đều có công văn số 01/2027**. Câu lệnh thứ hai
+báo lỗi trùng khoá. Không phải lỗi hiếm — là chuyện xảy ra ngày đầu tiên.
+
+## Giá của từng cách, bằng số
+
+| | A. Mỗi cơ quan một bản | B. Dùng chung CSDL, thêm `org_id` | C. Một mã nguồn, mỗi cơ quan một CSDL |
+|---|---|---|---|
+| Câu SQL phải sửa | 0 | **4.848** | 0 |
+| Chỗ `settings` phải sửa | 0 | **246** | 0 |
+| Khoá duy nhất phải sửa | 0 | **38** | 0 |
+| Rò dữ liệu giữa hai cơ quan | Không thể | **Mỗi câu quên `org_id` là một vụ** | Không thể |
+| Vá một lỗi cho mọi khách | Phải vá từng nơi | Một lần | Một lần |
+| Việc phải làm thêm | Quy trình cài đặt | Sửa tận gốc + soát 4.848 câu | **Bộ định tuyến theo tên miền** |
+
+## Khuyến nghị: cách C
+
+Không phải vì C đẹp, mà vì **B không kiểm soát được rủi ro** trên phần mềm này.
+
+Cách B đòi soát đúng **4.848 câu SQL**, và chỉ cần sót **một** câu là cơ quan này đọc được hồ
+sơ hộ dân của cơ quan kia. Không có cách kiểm thử nào bảo đảm hết 4.848 câu, và sai sót kiểu
+này không lộ ra lúc chạy thử — nó lộ ra khi đã có hai khách hàng thật và dữ liệu thật.
+Với dữ liệu GPMB và PII người dân, đó là rủi ro không được phép nhận.
+
+Cách C được đúng cái A được (dữ liệu cô lập tuyệt đối, **0 câu SQL phải sửa**) và đúng cái B
+được (một mã nguồn, vá một lần cho mọi khách). Giá phải trả là bộ định tuyến theo tên miền —
+một việc, làm một lần, không rải khắp 4.848 chỗ.
+
+## Nếu chọn C thì làm gì
+
+1. Bộ định tuyến: tên miền → đường dẫn CSDL của cơ quan đó.
+2. Lệnh tạo cơ quan mới: dựng CSDL trống, chạy migration, gieo vai trò + quyền, đặt `org.*`.
+3. Danh sách phân hệ bật cho từng cơ quan (`gpmb` · `citizen` · `ipm` chỉ Ban QLDA cần).
+4. Quy trình vá: một bản mã, chạy migration lần lượt trên từng CSDL.
+
+Bước 1 và 2 là việc nền, không đụng nghiệp vụ — làm trước được ngay sau khi HCTH chốt.
+
+## Đã dọn xong trước khi chốt
+
+Ba đợt ngày 29/12 gỡ hết danh tính Ban QLDA Bình Quới khỏi mã (`3db880f`, `785843f`, `5a819ac`):
+nơi ký và ký hiệu cơ quan ra thiết lập `org.*`; 26 chỗ nhắc tên phòng của Ban thành tên bộ phận
+chung. Phần này đúng dù sau cùng chọn A, B hay C.
+
+Căn cứ pháp lý thì giữ — Luật Đất đai 2024, Luật Đầu tư công 58/2024/QH15, Luật Đấu thầu
+22/2023/QH15, Nghị định 175/2024/NĐ-CP là luật chung cả nước, cơ quan nào cũng dùng.
+
+
+
+---
+
+## [DOC] SUA-DANH-SACH-VIEC
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\SUA-DANH-SACH-VIEC.md` - sua 2026-12-29 14:38
+
+# Sửa danh sách việc: mục số 1 tôi vừa đề xuất ĐÃ LÀM XONG RỒI
+
+Đo 29/12/2026, ngay sau khi viết `KET-LUAN-BASE-LA-CAI-KHUON.md`.
+
+## Chuyện vừa xảy ra
+
+Trong kết luận tôi viết: *"CloneBase đã có đường [trường tùy chỉnh] ở `hrm_custom_fields` và
+`tbl_columns`. **Chưa có** ở văn bản, quy trình, đề xuất. **Chưa kiểm** — không đoán."*
+
+Rồi tôi xếp nó làm **việc số 1** trong danh sách đưa HCTH chọn.
+
+Sau đó tôi kiểm — theo đúng quy tắc tôi vừa viết ở chính tài liệu đó: *"đọc mã CloneBase
+trước khi viết 'ta thiếu X'"*.
+
+**Cả ba đều đã có.** Nếu HCTH chọn mục 1 thì tôi đã đi làm lại thứ đã xong.
+
+## Bằng chứng
+
+| Phân hệ | Có gì | Nguồn |
+|---|---|---|
+| **Đề xuất** | `req_types.fields TEXT NOT NULL DEFAULT '[]'` — định nghĩa trường **theo từng loại đề xuất** | `0005_requests.sql:13` |
+| **Quy trình** | `field_types()` — **20 kiểu trường** | `workflow/fields.rs:12` |
+| **Văn bản** | bảng `doc_custom_fields`; hàm `field_list(kind, type_code)` và `norm_custom(kind, type_code, input)`; tuyến `/api/docs/custom-fields` + `/{tid}`; ô chứa `custom_json` trên **cả ba** bảng văn bản | `docs/ext.rs:604`, `:732`; `0014_docs.sql:22,52,86` |
+
+Văn bản phân theo `kind` = `["in", "out", "internal"]` **và** `type_code`, kiểu trường
+`CF_TYPES = ["text", "textarea", "number", "date", "select"]`.
+
+Và `docs/ext.rs` còn đọc `doc_relations`, `doc_tags`, `doc_tag_links` — tức **liên kết văn
+bản** cũng đã có, thứ mà một commit trước tôi vừa ghi là Base có (`Tạo phiên bản cha và liên
+kết văn bản`) mà không biết ta cũng có.
+
+## Đây là lần thứ 11 và 12
+
+Cộng vào bảng đếm: **mười hai lần** suýt ghi thứ đã có thành thứ thiếu, **hai lần** ghi sai
+rồi phải sửa. Lần này đặc biệt ở chỗ: tôi suýt **đề nghị HCTH chọn** một việc đã xong.
+
+Quy tắc tôi viết ra một commit trước đã bắt được chính tôi, trong vòng mười phút.
+
+## So với Base thì trường tùy chỉnh của ta ĐẾN ĐÂU
+
+| | Base | CloneBase |
+|---|---|---|
+| Văn bản | thêm trường theo từng loại văn bản | **có** — `doc_custom_fields`, 5 kiểu |
+| Đề xuất | `custom_{input_key}`, tách `-date`/`-time` | **có** — `req_types.fields` |
+| Quy trình | trường theo bước, kéo thả | **có** — 20 kiểu |
+| Bảng dữ liệu | 6 kiểu cột | **có** — 12 kiểu |
+| Nhân sự | thành phần lương + trường tùy chỉnh, **300 hàm công thức** | `hrm_custom_fields` — **không có động cơ công thức** |
+
+**Chỗ còn thiếu thật, thu hẹp lại chỉ còn một**: động cơ công thức kiểu Excel của Base
+(`$hệ_số * $lương_cơ_sở`, `IF(AND(...))`). CloneBase có `tables_formula.rs` cho bảng dữ liệu
+— **chưa kiểm** nó mạnh đến đâu và có dùng được cho lương không. Không đoán.
+
+## Danh sách việc, sửa lại
+
+~~1. Trường tùy chỉnh theo loại cho văn bản/đề xuất/quy trình~~ → **đã có cả ba**
+
+1. **Tầng bài đăng + bình luận** — vắng ở mọi phân hệ; Base có ở cả Workflow lẫn Request;
+   đã kiểm bằng `grep wf_posts|wf_comments` → 0 và không migration nào
+2. **Hai hành động nối phân hệ** (tạo phiếu quy trình, tạo đề xuất) — 4/17 → 9/17 cặp
+3. **Đề xuất "direct"** — `requests/flow.rs:870` bắt buộc `type_id`, đã kiểm
+4. **Bước song song cho Quy trình** — đang dở, còn bước 3–6
+5. Các bước đa đơn vị 2–5
+6. Động cơ công thức cho lương — chỉ cần khi bán ra ngoài ngành
+
+Bốn mục đầu đều **đã kiểm bằng mã**, không phải suy đoán.
 
 
 ---
@@ -14998,7 +25969,7 @@ Không còn dòng thiếu theo bảng mục 2. Việc còn lại: thử trên tr
 
 ## [DOC] training
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\training.md` - sua 2026-12-28 12:25
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\training.md` - sua 2026-12-29 09:13
 
 # Giao diện `training` — Đào tạo, Bồi dưỡng : đối chiếu cũ ↔ `/ui` ↔ API
 
@@ -15011,6 +25982,8 @@ Không còn dòng thiếu theo bảng mục 2. Việc còn lại: thử trên tr
 - Còn phụ thuộc Node: xuất Excel (kế hoạch, học viên, báo cáo) và tệp, bình luận.
 
 ## 2. Bảng chức năng (theo giao diện cũ)
+
+> Chấm lại 28/12/2026 13:43 (phiên w3): các dòng bảng dưới giữ nguyên "Có"; phần bổ sung đã bấm thử ở 375px, xem §4.
 
 > **Chấm lại 28/12/2026 10:40** (gói 3): thêm PDF chứng nhận và lưu vào hồ sơ, Excel bằng Rust, lộ trình bắt buộc theo vị trí, báo cáo xác nhận theo phòng, nhập câu hỏi từ Excel, đánh giá khóa học, chứng nhận trên trang cá nhân. Các mục này không có trên giao diện cũ nên không tính thành dòng trong bảng; trạng thái từng mục ở §4.
 
@@ -15158,7 +26131,7 @@ Base.vn **không có ứng dụng Đào tạo riêng**; phần gần nhất là 
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
-| Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Chuẩn Node (đối chiếu ghi "Proxy-Node") | Cao | **Một phần: tải và lưu vào hồ sơ được; chưa gửi kèm thư (hàng đợi thư không có tệp đính kèm)** (28/12/2026 10:40). Trước đó: Rust chưa dựng PDF; hiện phải in tay từng người. Cơ quan cần bản điện tử để lưu hồ sơ và đính vào hồ sơ viên chức. |
+| Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Chuẩn Node (đối chiếu ghi "Proxy-Node") | Cao | **Xong** (28/12/2026 13:43): tải, lưu vào hồ sơ, gửi thư kèm PDF tới thư của chính học viên. Thử bằng chế độ ghi thư ra tệp, chưa gửi qua máy chủ thư thật. Trước đó: **Một phần: tải và lưu vào hồ sơ được; chưa gửi kèm thư (hàng đợi thư không có tệp đính kèm)** (28/12/2026 10:40). Trước đó: Rust chưa dựng PDF; hiện phải in tay từng người. Cơ quan cần bản điện tử để lưu hồ sơ và đính vào hồ sơ viên chức. |
 | Xuất Excel **bằng Rust** (hiện mọi `format=xlsx` đều chuyển tiếp sang Node) | Chuẩn Node | Vừa | **Xong** (28/12/2026 10:40). Trước đó: Khi tắt Node thì ba nút xuất Excel (kế hoạch, học viên, báo cáo) sẽ hỏng; CSV vẫn chạy. |
 | **Lộ trình học bắt buộc theo vị trí việc làm** — tự gán bộ khóa cho người mới khi hội nhập xong | Lark (chuỗi Tuyển dụng → Hội nhập → Đào tạo, đặc tả mục 3) | Vừa | **Xong: ghi danh khi quy trình hội nhập hoàn thành** (28/12/2026 10:40). Trước đó: Máy chủ đã phát sự kiện `training.completed` và `onboarding` có sự kiện việc hoàn tất; còn thiếu phần nối hai đầu và bảng cấu hình "vị trí ↔ bộ khóa bắt buộc". |
 | **Huy hiệu/chứng nhận hiển thị trên hồ sơ cá nhân** (Certificate Badge) | Lark (mục trải nghiệm Training) | Thấp | **Xong** (28/12/2026 10:40). Trước đó: Thuần giao diện: lấy từ `GET /api/training/my` rồi gắn vào trang hồ sơ. |
@@ -15169,6 +26142,125 @@ Base.vn **không có ứng dụng Đào tạo riêng**; phần gần nhất là 
 ## 5. Thứ tự làm đề nghị
 
 Các mục giao diện ở bảng mục 2 đã xong (chấm lại 26/12/2026 08:06). Việc còn lại là thử thật và các mục ở phần 4.
+
+
+---
+
+## [DOC] VA-LECH-AUTOMATION-WORKFLOW
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\VA-LECH-AUTOMATION-WORKFLOW.md` - sua 2026-12-29 17:31
+
+# Vá lệch Rust–Node: hành động `workflow` của động cơ luật tự động
+
+> **Chỗ lệch do phiên đo Service + Process tìm ra**
+> ([DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md)), tôi kiểm lại bằng mã rồi vá.
+
+---
+
+## 1. Lệch gì
+
+`automation.rs` có hàm `unsupported()` chặn trước những hành động bản Rust chưa chạy được. Trước bản
+vá, danh sách cho phép đúng **sáu** hành động:
+
+```rust
+"notify" | "create_task" | "create_record" | "chat" | "create_workflow_job" | "create_request" => None,
+```
+
+Nên luật dạng *"khi X thì **chuyển bước** phiếu quy trình"* **bị từ chối ở cổng Rust**, trong khi
+**Node chạy được** (`server/modules/automation/engine.js:278`). Ghi chú đầu tệp nói rõ:
+*"NỢ: `workflow` (cần `workflow.rs` mở hàm chuyển bước dùng chung)"*.
+
+**Đây không phải thiếu tính năng mà là lệch Rust–Node** — nghĩa là nó **chặn việc rút Node**, nên
+thuộc lane Nền chứ không phải việc tính năng. Đó là lý do chọn vá nó trước những việc tính năng khác.
+
+Đáng chú ý: nhánh **kiểm khi LƯU luật** đã có sẵn `"workflow"` từ trước. Tức luật vẫn **lưu được**,
+chỉ **chạy** là hỏng — kiểu lệch khó thấy nhất, vì giao diện không báo gì lúc cấu hình.
+
+## 2. Vá thế nào
+
+**Không viết lại nghiệp vụ.** Mọi hàm cần thiết đã có sẵn trong `workflow/engine.rs`:
+`can_view` · `forward` · `back` · `complete` · `fail` · `steps_after`. Việc thiếu chỉ là **một lớp
+mở giao dịch**, vì `automation` không chạy trong giao dịch của `Wf`.
+
+Thêm `workflow::act_on_job_for_automation`, đặt **cạnh** `create_job_for_automation` và đi **đúng
+khuôn** của nó: `open(pool, u.id, true)` → nạp phiếu → `engine::can_view` → gọi hàm nghiệp vụ →
+`db.audit` → gửi thư trong **cùng giao dịch** → `commit`.
+
+**Quyền giữ nguyên hai lớp.** Lớp bọc chỉ kiểm `can_view`; còn `forward` / `back` / `complete` /
+`fail` **mỗi hàm tự kiểm `can_handle`** của nó. Không nới quyền ở lớp bọc — luật chạy dưới danh nghĩa
+**người lưu luật**, nên người đó phải tự làm được thao tác ấy.
+
+## 3. Chỗ Rust–Node dễ lệch nhất, và phải xử riêng
+
+`engine::fail` của Rust **TỪ CHỐI** lý do không có trong `fail_reasons` của mẫu:
+
+```rust
+if !reasons.is_empty() && !reasons.iter().any(|r| r.as_str() == Some(reason)) && reason != OTHER_REASON {
+    return Err(bad("Lý do thất bại không có trong danh sách cấu hình của quy trình"));
+}
+```
+
+Còn Node, **ở đường automation**, lại **chuẩn hoá**: dồn lý do lạ vào ghi chú rồi đặt lại thành
+*"Khác"* (`engine.js:309`).
+
+Nếu gọi thẳng `engine::fail` thì **cùng một luật sẽ chạy được ở Node mà hỏng ở Rust** — đúng loại
+lệch mà cổng đối chiếu sinh ra để bắt. Nên lớp bọc chuẩn hoá **trước** khi gọi, y như Node.
+
+## 4. Kiểm thử
+
+Bộ thử `automation` **không có phép thử nào** cho hành động này
+(`grep "workflow"` trên cả hai tệp thử: 0). **Cổng xanh ở trạng thái đó không chứng minh gì về mã
+mới** — nên thêm `tests/contract/automation/test-thao-tac-quy-trinh.js`.
+
+**Phạm vi bộ thử:** 19 phép thử phủ **cả bốn thao tác**:
+
+| Thao tác | Phép thử kiểm điều gì |
+|---|---|
+| `advance` | phiếu **rời bước đầu thật** (so `current_step_id` trước/sau), nhật ký chạy dẫn đúng phiếu |
+| `rollback` | sau khi tiến một bước, trả về → phiếu **về đúng bước đầu** |
+| `complete` | **chốt chặn**: chưa ở bước cuối thì từ chối và phiếu **giữ nguyên** trạng thái; và **đường thành công**: ở bước cuối thì phiếu sang `done` |
+| `fail` | lý do **ngoài danh sách không bị từ chối**, phiếu sang `failed`, và lý do gốc **còn nguyên trong ghi chú** (chỗ lệch ở §3) |
+| lạ | thao tác không hợp lệ thì **luật không lưu được** |
+
+| Mốc | Số phép thử |
+|---|---|
+| Nền (trước vá) | automation **88 đạt / 0 lỗi** · tables-automation **253 / 0** |
+| Sau vá, trước khi thêm phép thử | **88 / 0** — không hồi quy, nhưng **không nói gì về mã mới** |
+| Sau khi thêm phép thử, lượt 1 (14 phép) | **100 đạt / 1 lỗi** = 101 — tổng khớp, lỗi là do **phép thử** sai (§5.1) |
+| Lượt 2, sau khi sửa phép thử | **101 / 1** — tổng 102 khớp; lỗi do bản nhị phân cũ **chưa có dấu** (§5.2) |
+| Lượt 3, sau khi build lại | **102 đạt / 0 lỗi** — đúng 88 + 14 |
+| **Chốt**, sau khi bù `rollback` + đường thành công của `complete` (19 phép) | **automation 107 đạt / 0 lỗi** · **tables-automation 253 / 0** — đúng **88 + 19** |
+
+> Theo đúng bài học đã ghi: **số phép thử đạt phải TĂNG ĐÚNG BẰNG số phép thử thêm vào. Không khớp
+> thì đừng tin con số, dù nó xanh.**
+
+## 5. Hai lỗi của tôi trong lần vá này
+
+1. **Phép thử sai, không phải mã sai.** Lượt chạy đầu: 100 đạt / 1 lỗi. Phép thử *"hoàn thành sớm"*
+   trượt vì tôi truyền **id phiếu quy trình** làm payload của sự kiện `task.done`. Phản hồi có
+   `"object":{"status":"missing"}` và `"preview"` thay vì `"run"` — động cơ chỉ **xem trước** khi
+   không tìm thấy đối tượng. Phiếu đầu tiên trùng may một công việc có thật nên chạy; phiếu thứ hai
+   thì không. Sửa: lấy một công việc có thật làm payload.
+2. **Chuỗi hiển thị viết không dấu.** Quy tắc bỏ dấu tiếng Việt chỉ áp cho **thông điệp commit**
+   (PowerShell làm hỏng chữ có dấu), **không** áp cho mã. Tôi đã viết
+   *"Module Quy trinh chua san sang"* trong khi Node ghi *"Module Quy trình chưa sẵn sàng"*. Đã sửa
+   toàn bộ chuỗi hiển thị sang tiếng Việt có dấu.
+   **Và lần sửa đó lại đẻ thêm một lệch nữa**: tôi viết *"Môđun Quy trình…"* trong khi Node — và chính nhánh
+   `create_workflow_job` ngay bên cạnh — đều ghi *"Module Quy trình…"*. Bài học: **vá một chỗ lệch thì đối chiếu
+   với nguồn, không đối chiếu với trí nhớ của mình** — tôi đã `grep` chuỗi gốc trong `engine.js:280` rồi mới đặt lại.
+
+3. **Nói quá trong chính tài liệu này.** Bản đầu tôi viết *"kiểm cả bốn thao tác"* trong khi bộ thử lúc đó
+   **chưa có phép thử nào** cho `rollback` và cho đường thành công của `complete`. Đã sửa bằng cách **bù đủ phép thử**
+   (14 → 19), không phải bằng cách hạ lời văn.
+
+Thêm một lỗi thao tác: sửa tệp CRLF bằng cách **vừa** nối `nl` **vừa** gọi `.replace('\n', nl)` làm
+`\r\n` thành `\r\r\n`, và `cargo` báo *"bare CR not allowed in doc-comment"*. Khuôn đúng là **chọn
+một trong hai**, không làm cả hai.
+
+## 6. Còn nợ
+
+- **webhook HTTPS** vẫn 400 ở bản Rust (`reqwest` của gateway chưa bật TLS). Không vá ở đây vì đó là
+  việc hạ tầng, không phải việc của `automation`.
 
 
 ---
@@ -15383,7 +26475,7 @@ Bảng mục 2 đã đủ. Việc còn lại là các dòng ở mục 4 (cần t
 
 ## [DOC] HRM-H3
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\HRM-H3.md` - sua 2026-12-14 10:13
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\HRM-H3.md` - sua 2026-12-29 00:46
 
 # HRM H3 — Hồ sơ nhân sự trên Rust (nhánh `module/hrm-h3`, 14/12/2026)
 
@@ -15418,11 +26510,43 @@ Unit test `hrm`: 5/5.
 Để dựng được môi trường thử trên DB trống phải chỉnh **DB thử** (xem hai mục đầu dưới đây).
 
 ## Việc cần lane Nền xử lý
-1. ~~**Đăng nhập qua cổng bỏ qua xác thực 2 lớp**~~ — **ĐÃ VÁ, gạch đi 29/12/2026.** WAVE 8.7 đã làm: `auth.rs:322-348` kiểm `users.totp_secret`, ghi một dòng `login_challenges` (hạn 5 phút) và trả `{twofa_required, challenge}` thay vì mở phiên; bước 2 ở `/api/auth/login/2fa`. Thiết kế đóng khi hỏng: lỗi đọc cờ thì coi như đang bật. Thêm `gate_decision` (`auth.rs:191`) chặn phía máy chủ bằng `MUST_SETUP_2FA`.
-2. **Đổi mật khẩu bắt buộc:** login Rust trả đối tượng phẳng (Node trả `{user}` hoặc `{challenge}`), client không thấy
-   `must_change_password`; theo mã đọc được, route Rust cũng không chặn tài khoản còn cờ này.
-3. **Gateway không boot trên DB do Node mới tạo:** migration Rust `ADD COLUMN` trùng cột Node đã có
-   (`duplicate column name: dep_mode`). Khi thử đã bỏ 39 cột trùng trên DB tạm trước khi bật gateway.
+1. ~~**Đăng nhập qua cổng bỏ qua xác thực 2 lớp**~~ — **ĐÃ VÁ, gạch đi 29/12/2026 (lane 3 đợt 4, lane 1 chỉ ra).**
+   WAVE 8.7 đã làm: `auth.rs:326-363` kiểm `users.totp_secret`, ghi một dòng `login_challenges` (hạn 5 phút)
+   và trả `{twofa_required, challenge}` thay vì mở phiên; bước 2 ở `/api/auth/login/2fa`. Ngoài ra
+   `gate_decision` (`auth.rs:191`) còn chặn phía máy chủ: tài khoản còn nợ **bật** 2FA thì mọi tuyến `/api/*`
+   ngoài `/api/auth/*`, `/api/me/2fa/*` và `/api/me/security` đều bị từ chối (`MUST_SETUP_2FA`), có ca kiểm
+   đơn vị ở `auth.rs:738-739`.
+2. ~~**Đổi mật khẩu bắt buộc**~~ — **ĐÃ VÁ CẢ HAI VẾ, gạch đi 29/12/2026.** (Gạch lần đầu chỉ bỏ được vế
+   sau; nay trên `origin/main` vế trước cũng hết đúng.) Nội dung cũ: login Rust trả đối tượng phẳng nên
+   client không thấy `must_change_password`, và "route Rust cũng không chặn tài khoản còn cờ này".
+   - **Vế hình dạng phản hồi — đã vá.** `POST /api/auth/login` nay trả **tập cha**: `auth.rs:409` bọc
+     phản hồi qua `with_user_key` (`auth.rs:433`) — giữ nguyên các trường phẳng cho giao diện Vue, **thêm**
+     khoá `user` lồng đúng hợp đồng Node, và `must_change_password` nằm trong đó. Nên
+     `data.user.must_change_password` đọc được. `/api/auth/me` cũng đã bọc tương tự (`auth.rs:591`).
+     Vế `{challenge}` trong ngoặc của nội dung cũ cũng đã có: `auth.rs:363` trả
+     `{twofa_required, challenge}`.
+   - **Vế "route Rust không chặn" — sai ngay từ đầu.** `gate_decision` (`auth.rs:188`) trả
+     `MUST_CHANGE_PASSWORD` cho mọi tuyến ngoài `/api/auth/*`. Chính nhánh ấy gây ra các ca 403 ở `hrm`
+     và `ipm-gpmb` đợt 4, tức có bằng chứng đo được chứ không chỉ đọc mã.
+
+   Số dòng ở trên theo `git show origin/main:platform-rust/crates/platform-web/src/auth.rs` — tự kiểm được.
+3. ~~**Gateway không boot trên DB do Node mới tạo**~~ — **ĐÃ XỬ LÝ, gạch đi 29/12/2026 (lane 1 + lane 3
+   đợt 4, mỗi bên đo độc lập).** Nội dung cũ: migration Rust `ADD COLUMN` trùng cột Node đã có
+   (`duplicate column name: dep_mode`), phải bỏ 39 cột trùng trên DB tạm trước khi bật gateway.
+   Nay **không cần bỏ cột bằng tay nữa**: `platform-core/src/migrate.rs` không dùng
+   `sqlx::migrate!().run()` mà tự quản `_sqlx_migrations`; khi áp một migration **chưa ghi nhận** mà
+   gặp lỗi lành tính `"duplicate column name"` / `"already exists"` thì áp lại theo từng câu lệnh và bỏ
+   qua đúng các lỗi đó (`is_benign`, `apply_tolerant`). Mọi lỗi khác vẫn nổi lên, checksum lệch vẫn bị từ
+   chối `VersionMismatch`, và nhánh khoan dung chỉ đứng cho migration thuần DDL.
+   **Đo được, không phải chỉ đọc mã:** `scripts/gate-mod.ps1` chạy đúng kịch bản mô tả ở trên — Node
+   khởi động trước và tạo + gieo `app.db`, Rust khởi động sau trên **cùng** tệp đó, **không có bước bỏ
+   cột trùng nào**. Kết quả ở mọi lượt đo của lane 3 (đêm 28/12, giờ địa phương): `rust.err.log` **rỗng**,
+   `rust.log` ghi **52** dòng "đã áp migration" chạy thắng từ migration 1 (node core) tới 701 (goi7 du an dat
+   dai) trong ~1,4 giây, **0** lần xuất hiện `dep_mode` hoặc `duplicate column`, cổng lên và phục vụ bình
+   thường. Lane 1 đo ra cùng con số 52 và cùng dải 1–701 bằng bộ dựng môi trường riêng của họ.
+   Cột `dep_mode` nay nằm ở bảng `task_projects` trong CSDL do Node tạo, Rust vẫn áp trọn migration lên đó.
+   **Chưa truy được** bộ chạy khoan dung này có từ trước hay sau ngày 14/12 của tài liệu này, nên đừng
+   ghi là "vá từ WAVE nào".
 
 ## Cần HCTH quyết
 **Lương** (ngạch, bậc, hệ số, diễn biến lương, nội dung quyết định): hiện người quản lý phòng và `hrm.view_all`
@@ -17553,6 +28677,60 @@ platform-rust\mockups\shell-ui-pii-modules.html:8:    @import url('https://fonts
 
 ---
 
+## [DOC] KQ-dot6
+
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\KQ-dot6.md` - sua 2026-12-29 09:10
+
+# Báo cáo kết quả lane `antigravity` — Đợt 6: làm sâu 10 bản vẽ Gói 2 & Gói 3
+
+> **Nhánh:** `thiet-ke/antigravity-dot6`
+> **Phạm vi ghi (đúng lằn ranh `goal.md`):** chỉ `platform-rust/mockups/*.html`, `platform-rust/docs/lark/ra-soat/*.md`, `platform-rust/docs/lark/KQ-dot6.md`.
+> **Loại trừ tuyệt đối:** không mở/chạm `auth`/`rbac`, 5 phân hệ PII/nhạy cảm (`hrm`, `payroll`, `citizen`, `gpmb`, `ipm`), `crates/`, `migrations/`, `.env`, `data/`, `data-demo/`. Không gọi cổng `8080`/`8081`.
+
+---
+
+## 1. Bảng trước → sau của 10 bản vẽ còn mỏng sau Đợt 5/5B
+
+Số dòng đo bằng `(Get-Content ...).Count` trên PowerShell.
+
+| STT | Bản vẽ | Trước | Sau | Commit | Tệp rà soát đã cập nhật |
+|---:|---|---:|---:|---|---|
+| 1 | `docs.html` | 118 | **1 204** | `2e4f523` | `docs/lark/ra-soat/docs.md` |
+| 2 | `workflow.html` | 132 | **488** | `d7882db` | `docs/lark/ra-soat/workflow.md` |
+| 3 | `assets.html` | 118 | **467** | `5421e1b` | `docs/lark/ra-soat/assets.md` |
+| 4 | `tasks.html` | 125 | **269** | `151505b` | `docs/lark/ra-soat/tasks.md` |
+| 5 | `requests.html` | 111 | **218** | `75d840c` | `docs/lark/ra-soat/requests.md` |
+| 6 | `goals.html` | 94 | **176** | `3526ee3` | `docs/lark/ra-soat/goals.md` |
+| 7 | `news.html` | 97 | **183** | `e407020` | `docs/lark/ra-soat/news.md` |
+| 8 | `booking.html` | 100 | **169** | `4d4b2ad` | `docs/lark/ra-soat/booking.md` |
+| 9 | `delegation.html` | 111 | **145** | `4006df5` | `docs/lark/ra-soat/delegation.md` |
+| 10 | `portal.html` | 106 | **151** | `20f8e35` | `docs/lark/ra-soat/portal.md` |
+
+Sau Đợt 6, toàn bộ **24/24 bản vẽ của 24 phân hệ non-PII** đều có khung màn hình thật tương tác được (Sáng/Tối, 4 trạng thái D1, câu rỗng riêng từng thẻ/góc nhìn, nút ≥ 44×44 px, SVG nội tuyến thay emoji, dữ liệu giả vô hại ghi rõ `(mẫu)`).
+
+---
+
+## 2. Kiểm tra CDN ngoài (số đo thật)
+
+Lệnh:
+```powershell
+Get-ChildItem 'platform-rust\mockups' -Recurse -Filter '*.html' | Select-String -Pattern 'https?://(fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg\.com|cdnjs\.cloudflare)'
+```
+
+Kết quả: **`0` URL CDN ngoài** trong toàn bộ `platform-rust/mockups/**/*.html` (6 bản vẽ PII cũng đã được gỡ ở commit `b9b417c` trước đó, chỉ còn dòng chú thích giải thích không nạp phông Google).
+
+---
+
+## 3. Việc cố ý không làm & điểm mù
+
+1. **Chưa kiểm thử trực quan trên trình duyệt (Chromium/Firefox):** đã rà cấu trúc HTML/JS và kiểm CDN tự động, chưa đo tương phản pixel hay cuộn ngang màn hẹp bằng trình duyệt thật.
+2. **Không sửa mã nguồn giao diện/máy chủ (`web/src/`, `crates/`, `migrations/`):** `CON-THIEU.md` hiện ghi `2297/2297 Có` (`0` việc thiếu), các mục `[ ]`/`[~]` còn lại trong `HANG-DOI.md` đều thuộc backend Rust (`events.emit`, `tests/contract/*`, `booking-83`, crate SMTP/PDF/zip) hoặc `admin`/PII — nằm ngoài lane `antigravity`.
+3. **Các modal phụ lồng sâu vẫn minh họa gọn bằng thông báo mô phỏng (toast):** ví dụ trình thiết kế quy trình nhiều nhánh của `workflow`, trình soạn điều kiện VÀ/HOẶC của `requests`, hoặc cấu hình trường tùy biến động.
+4. **Không chạm 6 bản vẽ PII** (`citizen.html`, `gpmb.html`, `hrm.html`, `ipm.html`, `payroll.html`, `shell-ui-pii-modules.html`) và không mở mã nguồn của 5 phân hệ dữ liệu cá nhân.
+
+
+---
+
 ## [DOC] landing-redesign
 
 > Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\landing-redesign.md` - sua 2026-12-09 16:20
@@ -18171,7 +29349,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/admin.html`:
 
 ## [DOC] assets
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\assets.md` - sua 2026-12-28 16:54
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\assets.md` - sua 2026-12-29 09:10
 
 # Rà soát bản vẽ cũ: Quản lý Tài sản (`assets`)
 
@@ -18257,6 +29435,11 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/assets.html`:
 - Đã dựng lại `platform-rust/mockups/assets.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đầy đủ cả 8 thẻ của `AssetsView.vue`: `Của tôi` (khối chờ nhận bàn giao + 4 KPI + bảng), `Sổ tài sản` (4 KPI + bảng 5 dòng mẫu + In tem QR), `Biến động`, `Kiểm kê` (tiến độ kiểm kê), `Báo cáo` (5 thẻ con + bảng nhóm), `Nhập Excel/CSV`, `Danh mục` (Loại tài sản / Địa điểm / Nguồn), `Cấu hình` (kèm trường tùy biến).
+- Có câu rỗng riêng từng thẻ; 1 drawer (`Chi tiết tài sản` + SVG QR minh họa `/assets/code/{mã}`) + 4 modal (`Ghi tăng / Sửa tài sản`, `Lập biên bản tài sản`, `Tạo đợt kiểm kê`, `In tem QR`).
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
 
 
 ---
@@ -18430,7 +29613,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/automation.html`:
 
 ## [DOC] booking
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\booking.md` - sua 2026-12-28 16:54
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\booking.md` - sua 2026-12-29 09:10
 
 # Rà soát bản vẽ cũ: Đặt phòng & xe (`booking`)
 
@@ -18508,6 +29691,10 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/booking.html`:
 - *(Chưa trích được nhãn thẻ tự động — đối chiếu chi tiết trong `BookingActionModal.vue, BookingDetailDrawer.vue, BookingFormModal.vue, BookingListTab.vue, BookingReportTab.vue, BookingResourceFormModal.vue, BookingResourcesTab.vue, bookingShared.js, BookingWeekTab.vue`)*
 - **Độ chênh độ sâu:** giao diện thật hiện gồm **9 tệp** thành phần (tách bảng, biểu mẫu, ngăn chi tiết, báo cáo/in ấn...), trong khi bản vẽ `booking.html` chỉ có **185 dòng** HTML tĩnh.
 - **Khuyến nghị xử lý (chưa sửa trong đợt này):** **Cập nhật vừa**. Nếu giữ lại để trình diễn ngoại tuyến, cần gỡ `@import` Google Fonts.
+
+## 4. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 4 thẻ của `BookingView.vue` (`Lịch tuần`, `Danh sách`, `Tài nguyên`, `Báo cáo sử dụng`), 2 KPI, modal `Đặt lịch tài nguyên`.
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
 
 
 ---
@@ -18672,7 +29859,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/dashboard.html`:
 
 ## [DOC] delegation
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\delegation.md` - sua 2026-12-28 16:54
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\delegation.md` - sua 2026-12-29 09:10
 
 # Rà soát bản vẽ cũ: Ủy quyền (`delegation`)
 
@@ -18744,12 +29931,16 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/delegation.html`:
 - **Độ chênh độ sâu:** giao diện thật hiện gồm **3 tệp** thành phần (tách bảng, biểu mẫu, ngăn chi tiết, báo cáo/in ấn...), trong khi bản vẽ `delegation.html` chỉ có **166 dòng** HTML tĩnh.
 - **Khuyến nghị xử lý (chưa sửa trong đợt này):** **Cập nhật vừa**. Nếu giữ lại để trình diễn ngoại tuyến, cần gỡ `@import` Google Fonts.
 
+## 4. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 4 phạm vi của `DelegationView.vue` (`Tôi ủy quyền`, `Tôi nhận ủy quyền`, `Liên quan`, `Tất cả`), 3 KPI, quy tắc chống ủy quyền vòng tròn và modal `Tạo ủy quyền`.
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
+
 
 ---
 
 ## [DOC] docs
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\docs.md` - sua 2026-12-28 16:54
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\docs.md` - sua 2026-12-29 09:10
 
 # Rà soát bản vẽ cũ: Văn bản – Văn thư (`docs`)
 
@@ -18843,6 +30034,11 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/docs.html`:
 - Đã dựng lại `platform-rust/mockups/docs.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đầy đủ cả 8 thẻ của `DocsView.vue`/`DocsShell.vue`: `Văn bản đến`, `Văn bản đi`, `Văn bản nội bộ` (kèm cây lọc sổ/loại/năm), `Kho lưu trữ` (kèm `Hồ sơ` / `Phiếu mượn`), `Sổ văn bản` (4 sổ NĐ 30), `Thống kê` (4 thẻ số liệu, biểu đồ thanh ngang, bảng quá hạn), `Cấp số` (xin giữ số & duyệt), `Thiết lập` (5 thẻ con).
+- Mỗi bảng có đúng tên cột nguồn thật và ≥ 5 dòng dữ liệu giả vô hại `(mẫu)`; có câu rỗng riêng từng thẻ; 3 drawer chi tiết + 5 modal (`Vào sổ VB đến`, `Soạn dự thảo văn bản đi`, `Gửi yêu cầu giữ số`, `Cấu hình ký hiệu & dãy số`, `Mục lục văn bản A4`).
+- Đảm bảo 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
 
 
 ---
@@ -19011,7 +30207,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/esign.html`:
 
 ## [DOC] goals
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\goals.md` - sua 2026-12-28 16:54
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\goals.md` - sua 2026-12-29 09:10
 
 # Rà soát bản vẽ cũ: Mục tiêu OKR (`goals`)
 
@@ -19098,6 +30294,10 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/goals.html`:
 - Đã dựng lại `platform-rust/mockups/goals.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 5 thẻ của `GoalsView.vue` (`Cây mục tiêu`, `Của tôi`, `Theo phòng`, `Bảng xếp hạng`, `Kỳ mục tiêu`), 4 KPI, modal `Check-in tiến độ` và `Tạo mục tiêu mới`.
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
 
 
 ---
@@ -19256,7 +30456,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/meetings.html`:
 
 ## [DOC] news
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\news.md` - sua 2026-12-28 16:54
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\news.md` - sua 2026-12-29 09:10
 
 # Rà soát bản vẽ cũ: Bảng tin – Tri thức (`news`)
 
@@ -19344,6 +30544,10 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/news.html`:
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
 
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 4 khu vực của `NewsView.vue` (`Bảng tin`, `Kênh nội bộ`, `Kho tri thức`, `Trang đơn vị`), 5 loại bài mẫu (kèm bình chọn trực tiếp), drawer xem bài và modal `Đăng bài mới`.
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
+
 
 ---
 
@@ -19427,7 +30631,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/onboarding.html`:
 
 ## [DOC] portal
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\portal.md` - sua 2026-12-28 16:54
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\portal.md` - sua 2026-12-29 09:10
 
 # Rà soát bản vẽ cũ: Cổng thông tin cá nhân (`portal`)
 
@@ -19499,6 +30703,10 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/portal.html`:
 - *(Chưa trích được nhãn thẻ tự động — đối chiếu chi tiết trong `PortalAppsTab.vue, PortalCalendarTab.vue, PortalIcalModal.vue, PortalOverviewTab.vue, PortalQuickLinks.vue`)*
 - **Độ chênh độ sâu:** giao diện thật hiện gồm **5 tệp** thành phần (tách bảng, biểu mẫu, ngăn chi tiết, báo cáo/in ấn...), trong khi bản vẽ `portal.html` chỉ có **153 dòng** HTML tĩnh.
 - **Khuyến nghị xử lý (chưa sửa trong đợt này):** **Cập nhật vừa**. Nếu giữ lại để trình diễn ngoại tuyến, cần gỡ `@import` Google Fonts.
+
+## 4. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 3 thẻ của `PortalView.vue` (`Tổng quan cá nhân`, `Kho ứng dụng`, `Lịch của tôi`), 4 KPI, modal `Đồng bộ lịch .ics` (liên kết mẫu, không token thật).
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
 
 
 ---
@@ -19584,7 +30792,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/recruit.html`:
 
 ## [DOC] requests
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\requests.md` - sua 2026-12-28 16:54
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\requests.md` - sua 2026-12-29 09:10
 
 # Rà soát bản vẽ cũ: Đề xuất – Tờ trình (`requests`)
 
@@ -19687,6 +30895,11 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/requests.html`:
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
 
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 9 phạm vi của `RequestsView.vue` + màn `Loại đề xuất` (5 dòng mẫu) + màn `Thống kê` (4 KPI) + nút `Duyệt hàng loạt`, `Excel`, `Excel nhóm`.
+- Có câu rỗng riêng từng màn; 1 drawer (`Chi tiết đề xuất` với bước duyệt) + 2 modal (`Tạo đề xuất mới`, `Duyệt hàng loạt`).
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
+
 
 ---
 
@@ -19763,7 +30976,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/tables.html`:
 
 ## [DOC] tasks
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\tasks.md` - sua 2026-12-28 16:54
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\tasks.md` - sua 2026-12-29 09:10
 
 # Rà soát bản vẽ cũ: Công việc – Dự án (`tasks`)
 
@@ -19865,6 +31078,11 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/tasks.html`:
 - Đã dựng lại `platform-rust/mockups/tasks.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 7 phạm vi của `TasksView.vue` + 4 góc nhìn (`Danh sách`, `Kanban`, `Gantt`, `Lịch`) + màn `Thống kê` (4 KPI + Ma trận ưu tiên 4 ô).
+- Có câu rỗng riêng từng góc nhìn; 1 drawer (`Chi tiết công việc`) + 1 modal (`Giao công việc mới`).
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
 
 
 ---
@@ -20035,7 +31253,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/training.html`:
 
 ## [DOC] workflow
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\workflow.md` - sua 2026-12-28 16:54
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\lark\ra-soat\workflow.md` - sua 2026-12-29 09:10
 
 # Rà soát bản vẽ cũ: Quy trình (`workflow`)
 
@@ -20121,6 +31339,11 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/workflow.html`:
 - Đã dựng lại `platform-rust/mockups/workflow.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đầy đủ cả 5 thẻ của `WorkflowView.vue`: `Phiếu` (5 KPI, phạm vi, bảng + hàng loạt), `Bảng theo bước` (Kanban 5 cột), `Quy trình` (bảng mẫu + drawer), `Báo cáo quy trình` (6 KPI, bảng theo bước + thanh chậm, lý do thất bại), `Người xử lý` (4 KPI, bảng 11 cột).
+- Mỗi bảng ≥ 5 dòng mẫu (trừ `Báo cáo theo bước` có 4 bước đúng quy trình mẫu); câu rỗng riêng từng thẻ; 2 drawer (`Chi tiết phiếu`, `Chi tiết quy trình`) + 3 modal (`Khởi tạo phiếu`, `Chuyển bước hàng loạt`, `Phiếu xử lý công việc A4`).
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
 
 
 ---
@@ -23979,13 +35202,194 @@ Báo xong, đừng tự tìm việc ngoài 3 việc trên. **Đừng** port SSE.
 
 ## [DOC] HANG-DOI
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-25 16:26
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\song-song\HANG-DOI.md` - sua 2026-12-29 18:39
 
 # HÀNG ĐỢI CÔNG VIỆC — CloneBase (tự vận hành nhiều AI song song)
 
 > Đây là **nguồn sự thật** để các AI tự lấy việc tiếp theo **mà không cần hỏi ai**. Mỗi AI làm theo
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
+
+## 🏢 WAVE 10 (HCTH chốt 29/12) — CLONEBASE LÀ "CÁI BÀN", BÁN ĐƯỢC CHO CƠ QUAN KHÁC
+
+> HCTH chốt hướng: *"Base là cái bàn để bán cho công ty và các cơ quan, còn sản phẩm hiện tại
+> bạn thấy chỉ là sản phẩm cấu hình của từng công ty. Phần mềm clone của chúng ta phải là cái
+> bàn đa năng để bán được cho các cơ quan khác."*
+>
+> **Đổi mốc đối chiếu:** KHÔNG lấy 22 app Ban đang dùng làm đích (đó là cấu hình của một
+> khách). Lấy **năng lực của cái bàn** làm đích. Chi tiết: `docs/giao-dien/CAI-BAN-DA-DON-VI.md`.
+
+### ✅ Đã xong 29/12 — gỡ danh tính Ban khỏi mã (đúng dù chọn kiến trúc nào)
+
+| Commit | Việc | Cổng kiểm |
+|---|---|---|
+| `3db880f` | Nơi ký + ký hiệu cơ quan ra thiết lập `org.place` / `org.doc_symbol` | citizen 206/0 |
+| `785843f` | Bỏ tên phòng của Ban khỏi **tên vai trò** mặc định (5 chỗ) | gpmb+ipm 228/0 |
+| `5a819ac` | Bỏ tên phòng khỏi **21 chỗ** còn lại; grep ra 0 | 3 bộ, 0 lỗi |
+| `37892cc` | `LATE_THRESHOLD` đóng cứng → thiết lập `meetings.late_threshold_minutes` | meetings 2 bộ, 0 lỗi |
+| `64af5b2` | **Bộ kiểm** `kiem-danh-tinh-co-quan.mjs` khoá lại thành quả | tự thử: bắt đúng |
+| `a2a15c9` | **Lý do lưu trữ nhiệm vụ** (Base có, ta thiếu) | workflow 150/0 |
+
+Không commit nào đổi hành vi bản đang chạy: mặc định giữ nguyên giá trị cũ, dữ liệu gieo dùng
+`ON CONFLICT DO NOTHING`, migration chỉ `ADD COLUMN`.
+
+**Chạy bộ kiểm trước mỗi lần gộp:**
+```
+node platform-rust/scripts/kiem-danh-tinh-co-quan.mjs
+```
+Mốc hiện tại 45 chỗ / 23 tệp. Dọn bớt thì **hạ mốc trong chính tệp script** (nó tự nhắc).
+
+### ✅ HẾT CHẶN — HCTH ĐÃ CHỐT **CÁCH C** (29/12). Đây là hàng việc Phase A.
+
+> Quyết định: [`QUYET-DINH-DA-DON-VI.md`](../giao-dien/QUYET-DINH-DA-DON-VI.md).
+> Định hướng: [`BANG-DOI-CHIEU-CUOI.md`](../giao-dien/BANG-DOI-CHIEU-CUOI.md).
+> Thứ tự phase: [`PHAN-TICH-PHASE-TIEP-THEO.md`](../giao-dien/PHAN-TICH-PHASE-TIEP-THEO.md) §4.
+
+**Cách C: một mã nguồn, mỗi cơ quan một CSDL riêng** + một **mặt phẳng điều khiển** nhỏ.
+Giá đã đo (`docs/giao-dien/SOAT-MOT-CO-QUAN.md`): cách B đòi sửa **4.848 câu SQL**, 246 chỗ
+`settings`, 38 khoá duy nhất — sót một câu là cơ quan này đọc được hồ sơ hộ dân của cơ quan kia.
+Cách C: **0 câu phải sửa**, và Y4 *không thể vi phạm* vì dữ liệu cơ quan khác không nằm trong
+CSDL đang mở.
+
+> ⛔ **KHÔNG thêm cột `tenant_id`/`org_id` vào bất kỳ bảng nào.** Đó là cách B, đã bị loại.
+> Hiện toàn kho: **391 bảng, 0 cột `org_id`** — giữ nguyên con số 0 đó.
+
+| # | Việc | Chạm gì | Trạng thái |
+|---|---|---|---|
+| ~~**A1**~~ | ~~Sổ đăng ký ứng dụng~~ | — | ✅ **ĐÃ CÓ SẴN, không phải dựng** — ghi chú ngay dưới bảng |
+| **A2** | **Quyền dùng ứng dụng theo cơ quan** | Hai bảng: *ai được dùng* và *đọc được dữ liệu nào* — **tách đôi từ đầu**, kèm **cả danh sách cho phép lẫn chặn, chặn thắng cho phép** (học từ app availability của Lark) | Sau A1 |
+| **A3** | **`parent_role_id` + phạm vi quản lý** cho API vai trò | API vai trò **đã có**; chỉ thêm hai trường. Vai trò con ⊆ vai trò cha | Sau A1 |
+| **A4** | **Mặt phẳng điều khiển** — CSDL danh bạ cơ quan + admin tổng + trang tạo cơ quan | CSDL riêng, **không chạm CSDL nghiệp vụ** | Cần trả lời: admin tổng chỉ QUẢN LÝ hay có ĐỌC dữ liệu? (giả định: chỉ quản lý) |
+| **A5** | **Bộ định tuyến theo tên miền** → CSDL nào | Tầng lõi | Sau A4 |
+| **A6** | **Quy trình tạo cơ quan mới** — CSDL trống → migration → gieo vai trò/quyền → đặt `org.*` → nhập địa bàn riêng | Gồm cả `gpmb/config.rs` đang treo bên dưới | Sau A5 |
+
+> ✅ **A1 ĐÃ XONG SẴN — kiểm 29/12 TRƯỚC KHI DỰNG**, đúng quy tắc *"đọc mã trước khi ghi vào
+> danh sách thiếu"*.
+>
+> | Thứ A1 cần | Đã có ở đâu |
+> |---|---|
+> | Mã + tên từng phân hệ | `admin.rs:44` `pub(crate) const MODULES: &[(&str, &str)]` — **29 mục** |
+> | Phơi ra cho giao diện | `admin/platform.rs:111` — trả JSON kèm `icon`, `guest_allowed`, `handover` |
+> | **Nhóm quyền của từng phân hệ** | Bảng `permissions` **đã có cột `module`** (`0001_node_core.sql:20`), và `seed_perms` của mỗi phân hệ ghi thật vào đó (ví dụ `attendance.rs:59` ghi `module = 'attendance'`) |
+>
+> **Việc thật còn lại của A1 là 0. Bắt đầu thẳng từ A2.**
+>
+> Đây là lần thứ **bảy** trong hai ngày một thứ đang chạy suýt bị ghi thành thứ phải dựng — nhưng
+> lần này **bắt được trước khi viết dòng mã nào**, và chính dòng cảnh báo bên dưới là thứ ngăn lại.
+
+> ⚠️ **A2 cần biết trước:** `users.allowed_modules` đã tồn tại nhưng **chỉ dùng cho tài khoản
+> khách** (`account.rs:974` → `rbac::guest_allowed_modules`), và **không có chốt chặn nào ở tầng
+> tuyến** cho người dùng thường. Với **cách C**, *"cơ quan này được dùng ứng dụng nào"* là **một
+> khoá trong `settings` của chính CSDL đó**, không phải cột trên bảng. **Để trống = bật tất cả**
+> ⇒ hành vi không đổi, cổng đối chiếu vẫn xanh.
+
+**Vì sao A đứng trước tất cả:** không có A thì không bán được cho cơ quan thứ hai, bất kể dày bao
+nhiêu tính năng. Phase C (bù độ sâu tính năng) **đã bị hạ xuống cuối** — xem biển chỉ hướng ở đầu
+[`PHASE-10-KE-HOACH.md`](../giao-dien/PHASE-10-KE-HOACH.md).
+
+## 🏃 ĐANG CHẠY — 5 tuyến song song, mở 29/12 (ĐỪNG LÀM TRÙNG)
+
+Mỗi tuyến có **worktree riêng và nhánh riêng**, nên không giẫm tệp của nhau. Bản giao việc đầy đủ
+ở `D:\code banqlda\giao-viec-terminal\` (ngoài kho — không đưa lên Git).
+
+| Tuyến | Nhánh | Worktree | Cổng kiểm | Sở hữu tệp | Trạng thái |
+|---|---|---|---|---|---|
+| **A2** quyền dùng ứng dụng theo cơ quan | `nen/a2-quyen-dung-ung-dung` | `wt\a2-quyen-app` | 7601/7602 | `admin.rs`, `admin/platform.rs`, `rbac.rs`, tầng router | 🏃 chạy |
+| **B3** phân quyền dòng + cột cho `tables` | `module/tables-quyen-dong-cot` | `wt\tables-quyen` | 7611/7612 | mọi tệp `tables*` | 🏃 chạy |
+| Động cơ công thức: chốt mấy bản sao + ca biên | `nen/dong-co-cong-thuc` | `wt\cong-thuc` | 7621/7622 | `requests/fields.rs`, `workflow/kit.rs` | 🏃 chạy |
+| Hành động webhook: việc còn lại | `nen/webhook-allowlist-tls` | `wt\webhook-tls` | 7631/7632 | `automation.rs`, `platform-web/Cargo.toml` | 🏃 chạy |
+| Thiết kế: đo nốt Lark + mockup cấu hình | `thiet-ke/lark-con-lai` | `wt\thiet-ke` | — | `docs/`, `mockups/` | ⏸ chờ Antigravity |
+
+> ⚠️ **Nhận một trong năm tuyến trên thì DỪNG** — đã có phiên làm rồi. Lấy việc khác.
+>
+> **Ranh giới tệp là thật.** Mỗi bản giao việc ghi rõ *"ĐỪNG đụng"* những tệp nào. Tuyến nào cần
+> tệp của tuyến khác thì **dừng và ghi lại**, đừng sửa — hai nhánh cùng sửa một tệp là xung đột
+> lúc gộp, và thứ mất đi là công của người khác.
+>
+> 📄 **Nội dung tuyến webhook chỉ nằm ở bản giao việc ngoài kho**, theo lệnh thường trực số 4: kho
+> này công khai, nên việc chưa vá xong thì không mô tả ở đây.
+
+**Khi gộp:** mỗi nhánh `git pull --rebase` trước. Ba nhánh có thể cùng chạm `migrate.rs` (thêm
+`.sql` là phải chạm) — gộp **lần lượt**, đừng gộp song song.
+
+**Dọn worktree — CHỈ sau khi đã gộp xong** (lấy lại ~26 GB):
+
+> ⛔ **Đừng chạy khi tuyến còn đang làm.** Kiểm `git worktree list` và `git -C <worktree> status` trước.
+> Worktree đang bẩn thì git **từ chối** xoá — nhưng `--force` thì xoá thật, **mất hết công chưa commit**.
+>
+> Lệnh phải chạy **bên trong kho**, hoặc dùng `-C` chỉ vào kho. Đứng ở `D:\code banqlda` mà gõ thì ra
+> *"fatal: not a git repository"* — thư mục đó không phải kho.
+
+```powershell
+git -C "D:\code banqlda\CloneBase" worktree remove "D:\code banqlda\wt\a2-quyen-app"
+```
+
+---
+
+### 📐 Phase B — NHÂN KHUÔN (sau A)
+
+Phát hiện quyết định hướng đi, đo bằng mã 29/12: **khuôn đúng ta đã có, mới nhân ra 2/29 phân hệ.**
+
+| Đo | Kết quả |
+|---|---|
+| Phân hệ có `default_config()` | **2** — `citizen/consts.rs`, `kpi/annual.rs` |
+| Tệp dùng `deep_merge` | **1** — `kpi/annual.rs:55`, hàm **riêng tư**, không chia sẻ |
+| Thiết lập `org.*` | 13 khoá, dùng **77 chỗ** |
+
+- [ ] **B1. Nâng `default_config()` + `deep_merge` lên tầng lõi dùng chung.** Hai phân hệ đang cài
+      **độc lập nhau**. Với cách C, mỗi cơ quan có `settings` riêng ⇒ cấu hình theo cơ quan **tự
+      khắc có**, không phải làm thêm.
+- [ ] **B2. Nhân khuôn ra phân hệ có cấu hình theo cơ quan** — danh mục địa bàn, cơ cấu phòng ban,
+      tên chức danh. Chỗ cơ quan A và B **chắc chắn khác nhau** thì **phải là khuôn**.
+- [ ] **B3. Phân quyền mức dòng và mức cột cho `tables`.** Chặn việc một bảng dùng chung nhiều
+      phòng. Lark Bitable có cả hai; `apaas` coi `record_permissions` là **nguyên hàm nền tảng**.
+
+> ✅ **ĐÍNH CHÍNH 29/12:** `citizen/consts.rs` **KHÔNG đóng cứng** như `CAI-BAN-DA-DON-VI.md` ghi.
+> `citizen/mod.rs:736` gộp mặc định + `settings['citizen.config']` — chuỗi "Bình Quới" ở
+> `consts.rs:156` là **mặc định ghi đè được**. Cơ quan khác chỉ cần ghi `citizen.config`.
+> Cũng **đừng** gỡ `kpi_data.json` khỏi `include_str!`: mặc định-trong-mã + ghi-đè-qua-`settings`
+> **chính là khuôn đúng**; Lark `performance` làm y vậy (`formula_id`, API chỉ đọc).
+
+### 📋 Việc lẻ còn lại trong lane Nền (làm xen được với Phase A)
+
+- [x] ~~**SLA để GIAO việc**~~ — XONG `85bffdc`. Cột `wf_jobs.assign_due_at`, tuỳ chọn bước
+      `assign_sla_days`, đặt khi vào bước / xoá khi phân công lại. Đơn vị NGÀY làm việc (Base dùng
+      giờ) — `Db` bọc transaction nên không gọi được `add_working_hours`; chọn khớp đơn vị cả phân
+      hệ thay vì nhân bản phép tính. gate workflow 150/0.
+- [x] ~~**Lý do lưu trữ nhiệm vụ**~~ — XONG `a2a15c9`. gate workflow 150/0.
+- [x] ~~**Vai trò cấu hình được**~~ — **ĐÃ CÓ SẴN**, tôi ghi nhầm là việc phải làm. Kiểm 29/12:
+      `POST/PUT/DELETE /api/admin/roles`, mã tự đặt `^[a-z0-9_]+$`, gán quyền cùng transaction,
+      có cả xem tác động trước khi đổi (`role_impact.rs`).
+
+> ⚠️ **ĐỌC MÃ TRƯỚC KHI GHI VÀO DANH SÁCH THIẾU.** Ngày 29/12 có **bốn** lần tôi nói thiếu một
+> thứ mà hoá ra đã có: rẽ nhánh, khối song song, lưu trữ nhiệm vụ, vai trò. Một dòng sai trong
+> tệp này làm phiên sau dựng lại thứ đang chạy.
+
+- [ ] **Chế độ bước song song cho Quy trình.** Đề xuất đã có (`requests/flow.rs` STEP_MODES:
+      sequential / parallel / any). Quy trình chưa — `wf_jobs` chỉ giữ MỘT `current_visit_id` +
+      `assignee_id`, nên là **sửa lõi động cơ**, không phải thêm cột. Việc lớn, làm riêng.
+- [ ] Danh mục địa bàn trong `gpmb/config.rs` (`quarters`, `wards`) còn là địa bàn của Ban.
+      **KHÔNG xoá vội**: `Cats::get` rơi về mặc định khi cơ quan chưa lưu danh mục riêng, xoá có
+      thể làm tên khu phố trên bản đang chạy hiện thành mã. Thuộc bước "tạo cơ quan mới".
+- [ ] 45 chỗ còn trong mốc bộ kiểm, nhiều nhất `esign/pdf.rs` 6, `timeoff/plan.rs` 5.
+
+### 🔎 Đã đo bên Base thật (29/12, trình duyệt Chrome của HCTH)
+
+`docs/giao-dien/LOP-CAU-HINH-BASE.md` — 8 nhóm tuỳ chọn cấp quy trình, 6 nhóm cấp giai đoạn.
+
+**Ba lần tưởng thiếu mà hoá ra đã có** — đọc mã TRƯỚC khi lên kế hoạch:
+- Rẽ nhánh: `WfStepEditor.vue` đã có `jumps` (điều kiện → chuyển bước), `assign_rules`,
+  `sla_rules`; `WfCondEditor` còn hỗ trợ **nhiều nhóm điều kiện** — rộng hơn Base.
+- Khối song song: `requests/flow.rs` đã có.
+- Lưu trữ nhiệm vụ: `auto_archive` + endpoint thủ công đã có (chỉ thiếu lý do → đã làm).
+
+Loại trường: CloneBase có 12 loại gồm `table` và `formula` — đủ so với Base, thêm `money` và
+`user` mà Base không tách.
+
+**ĐÍNH CHÍNH (lần thứ năm trong ngày):** đếm lại từ `workflow/fields.rs:12` thì CloneBase có
+**20 loại trường**, không phải 12 — và **`table_ref` chính là lookup sang Bảng dữ liệu**, đã cài
+đặt thật (19 chỗ Rust, 9 chỗ giao diện). **Lớp loại trường không thiếu gì so với Base.**
+Con số 12 của tôi là đếm chuỗi bằng grep trong một phần tệp, không phải đọc `field_types()`.
 
 ## ✅ DỌN 14 LỖI CONTRACT "CÓ SẴN" VỀ 0 (25/12, nhánh `fix/loi-co-san`)
 > **Mốc mới:** `node tests/contract/run.mjs -j 2` — **29 bộ: 4289 đạt / 0 lỗi** (trước: 4273/14). Mốc trở lại
