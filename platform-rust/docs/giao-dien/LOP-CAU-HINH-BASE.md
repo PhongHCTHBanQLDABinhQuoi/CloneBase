@@ -59,9 +59,48 @@ Không chép 22 quy trình thành dữ liệu cứng (Ban sẽ tắc khi cần q
 dựng lại toàn bộ không gian tuỳ chọn của Base (vô hạn). Mà: **dựng động cơ đủ rộng**, lấy
 bảng tuỳ chọn trên làm thước đo độ rộng, rồi 22 quy trình hiện tại là dữ liệu đầu tiên chạy trên đó.
 
+## Cấu hình CẤP GIAI ĐOẠN — và phát hiện quan trọng nhất
+
+Một quy trình Base = **N giai đoạn + 2 giai đoạn kết**: `Done` ("Hoàn thành tất cả các giai
+đoạn") và `Failed` ("Thất bại ở một giai đoạn bất kì"). Mỗi giai đoạn có 6 nhóm cấu hình:
+
+| Nhóm | Tuỳ chọn |
+|---|---|
+| **Vai trò trong giai đoạn** | Người quản trị · Người thực thi · Người theo dõi |
+| **Tùy chỉnh giai đoạn** | Cách giao nhiệm vụ tự động · SLA theo giờ để GIAO việc · Bắt buộc hoàn thành danh sách công việc · Yêu cầu đánh giá công việc · Bỏ người nhận giai đoạn trước khỏi người theo dõi · Cho phép giao lại nhiệm vụ |
+| **Nhảy bước theo điều kiện** | *"Tự động bỏ qua hoặc chuyển đến các bước cụ thể trong quy trình dựa trên điều kiện"* |
+| **Thời hạn** | Thời gian hoàn thành (giờ) · ai được sửa hạn (giai đoạn trước / hiện tại) · Bỏ qua Chủ nhật · Giữ nguyên SLA khi di chuyển nhiệm vụ |
+| **Hướng dẫn** | Người thực thi cần làm gì để hoàn thành giai đoạn |
+| **Danh sách công việc** | Công việc mặc định (danh sách kiểm) người thực thi phải làm |
+
+### Rẽ nhánh của Base KHÔNG phải cây kéo thả
+
+Đây là chỗ tôi hiểu sai lúc trước, và nó làm công việc **nhỏ đi nhiều**.
+
+Tôi vẫn mô tả khoảng cách là *"luồng rẽ nhánh dạng cây, khối song song"*, tưởng phải dựng một
+khung vẽ kéo thả. Đo thật thì Base làm rẽ nhánh bằng **danh sách luật trên từng giai đoạn**:
+“Nhảy bước theo điều kiện — tự động bỏ qua hoặc chuyển đến các bước cụ thể dựa trên điều kiện”.
+
+Nghĩa là mô hình **bước tuyến tính của CloneBase không phải làm lại**. Chỉ cần thêm vào mỗi bước
+một danh sách luật `điều kiện → nhảy tới bước X / bỏ qua`. CloneBase vốn đã có cơ chế bỏ qua bước
+(tôi đã thấy phiếu ĐX-2026-0001 ghi *"Bỏ qua: Trùng người duyệt bước trước"*) — chỗ thiếu là cho
+**người cấu hình tự đặt điều kiện**, thay vì điều kiện đóng cứng trong mã.
+
+| | Tưởng là | Đo ra |
+|---|---|---|
+| Rẽ nhánh | Dựng lại thành khung vẽ cây, kéo thả | Thêm danh sách luật nhảy bước trên bước sẵn có |
+| Công sức | Viết lại cả động cơ | Thêm một bảng luật + bộ tính điều kiện |
+
+### Hai chỗ khác CloneBase chưa có, lộ ra ở cấp giai đoạn
+
+- **SLA để GIAO việc**, tách khỏi SLA để **LÀM XONG** việc. CloneBase mới có loại thứ hai.
+- **Danh sách công việc mặc định theo giai đoạn** — mỗi bước kèm sẵn danh sách kiểm.
+  CloneBase có danh sách kiểm ở Công việc, chưa gắn vào bước của quy trình.
 ## Còn phải đo
 
 Trang này mới là cấu hình **cấp quy trình**. Chưa đo: cấu hình **cấp giai đoạn** (mỗi giai đoạn
 có người phụ trách, thời hạn, điều kiện chuyển tiếp gì) và **bảng loại trường** của biểu mẫu.
-Hai cái đó mới là phần kéo thả thật sự. Làm tiếp ở lượt sau.
+Đã đo xong **cấp giai đoạn** (ở trên). Còn lại: **bảng loại trường** của biểu mẫu — cấu hình
+trường không nằm trong trang Cài đặt của quy trình, phải tìm ở chỗ khác. Đó là phần cuối cùng
+cần đo trước khi bắt tay làm.
 
