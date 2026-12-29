@@ -70,7 +70,7 @@ sẽ không dùng. Phải **bật/tắt được theo đơn vị**, không ép c
 |---|---|---|
 | **Đa đơn vị** (chọn A/B/C ở trên) | Không có thì không bán được cho nơi thứ hai | **Chưa có gì** |
 | **Bật/tắt phân hệ theo đơn vị** | Mỗi cơ quan một nhu cầu | Có `PORTED_MODULES` nhưng là cờ toàn hệ thống, không theo đơn vị |
-| **Tự dựng cơ cấu tổ chức, vai trò từ đầu** | Cơ quan mới chưa có gì | Vai trò đang đóng cứng 11 mã |
+| ~~Tự dựng vai trò từ đầu~~ | — | **ĐÃ CÓ.** Kiểm 29/12: `POST/PUT/DELETE /api/admin/roles`, mã tự đặt (`^[a-z0-9_]+$`), gán quyền cùng transaction, có cả xem tác động trước khi đổi. Tôi ghi sai ở bản đầu. |
 | **Bộ mẫu quy trình theo ngành** | Khách mới cần có cái chạy ngay | Có "Nạp bộ mẫu chuẩn" — nhưng là mẫu của Ban |
 | **Thương hiệu theo đơn vị** (tên, dấu, mẫu in) | Văn bản phải mang tên cơ quan họ | Một phần: qua thiết lập `org.*` |
 | Gỡ chữ "Bình Quới"/"BQLDA" khỏi `citizen/consts.rs` | Lộ khách hàng gốc | Chưa |
@@ -82,3 +82,13 @@ ngoài. Và phần động cơ đã khá: trình dựng quy trình có luật đ
 trên mỗi bước, 12 loại trường gồm bảng và công thức. **Cái bàn đã có mặt bàn.** Thiếu là
 **chân bàn để kê được ở nhiều cơ quan**.
 
+## Đính chính 29/12 — lần thứ tư
+
+Dòng "vai trò đóng cứng 11 mã" ở bảng trên là **tôi ghi sai**, đã sửa. Kiểm lại mã thì vai trò
+tạo/sửa/xoá được từ giao diện quản trị, mã tự đặt, gán quyền ngay.
+
+Đây là **lần thứ tư trong một ngày** tôi nói thiếu một thứ hoá ra đã có: rẽ nhánh, khối song
+song, lưu trữ nhiệm vụ, rồi vai trò. Ghi lại thành quy tắc vì nó tốn thật:
+
+> **Đọc mã trước khi ghi vào danh sách thiếu.** Một dòng sai trong tài liệu nguồn làm phiên sau
+> dựng lại thứ đang chạy.

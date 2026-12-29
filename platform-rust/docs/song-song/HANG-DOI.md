@@ -56,10 +56,19 @@ Bước 1–2 không đụng nghiệp vụ.
 
 ### 📋 Việc tiếp trong lane Nền (không vướng A/B/C)
 
-- [ ] **SLA để GIAO việc**, tách khỏi SLA làm xong. `assign_kinds()` đã có `owner_decides`
-      (= "để người phụ trách bước quyết định" của Base) nhưng **chưa có hạn để phân công**.
-      Cần: cấu hình `assign_sla_hours` trên bước, đặt hạn khi `how == "owner_decides"`, xoá khi
-      đã phân công, đưa vào cron nhắc quá hạn.
+- [x] ~~**SLA để GIAO việc**~~ — XONG `85bffdc`. Cột `wf_jobs.assign_due_at`, tuỳ chọn bước
+      `assign_sla_days`, đặt khi vào bước / xoá khi phân công lại. Đơn vị NGÀY làm việc (Base dùng
+      giờ) — `Db` bọc transaction nên không gọi được `add_working_hours`; chọn khớp đơn vị cả phân
+      hệ thay vì nhân bản phép tính. gate workflow 150/0.
+- [x] ~~**Lý do lưu trữ nhiệm vụ**~~ — XONG `a2a15c9`. gate workflow 150/0.
+- [x] ~~**Vai trò cấu hình được**~~ — **ĐÃ CÓ SẴN**, tôi ghi nhầm là việc phải làm. Kiểm 29/12:
+      `POST/PUT/DELETE /api/admin/roles`, mã tự đặt `^[a-z0-9_]+$`, gán quyền cùng transaction,
+      có cả xem tác động trước khi đổi (`role_impact.rs`).
+
+> ⚠️ **ĐỌC MÃ TRƯỚC KHI GHI VÀO DANH SÁCH THIẾU.** Ngày 29/12 có **bốn** lần tôi nói thiếu một
+> thứ mà hoá ra đã có: rẽ nhánh, khối song song, lưu trữ nhiệm vụ, vai trò. Một dòng sai trong
+> tệp này làm phiên sau dựng lại thứ đang chạy.
+
 - [ ] **Chế độ bước song song cho Quy trình.** Đề xuất đã có (`requests/flow.rs` STEP_MODES:
       sequential / parallel / any). Quy trình chưa — `wf_jobs` chỉ giữ MỘT `current_visit_id` +
       `assignee_id`, nên là **sửa lõi động cơ**, không phải thêm cột. Việc lớn, làm riêng.
