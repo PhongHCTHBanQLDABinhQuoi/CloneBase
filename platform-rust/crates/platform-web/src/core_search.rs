@@ -28,8 +28,9 @@ async fn search(State(st): State<AppState>, AuthUser(u): AuthUser, Query(pairs):
     let guest = guest_modules(db, u.id).await;
     let mut results = people(db, &u, &q, guest.is_some()).await;
     results.extend(crate::groups::search(db, &u, &q).await);
+    let tat = crate::apps::dang_tat(db).await;
     for (id, name, _) in MODULES {
-        if !allowed(&guest, id) {
+        if !allowed(&guest, id) || tat.contains(id) {
             continue;
         }
         match module_search(id, db, &u, &q).await {

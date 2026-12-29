@@ -558,6 +558,8 @@ async fn main() -> anyhow::Result<()> {
         // Mã API Bearer → Node (Rust không xác thực Bearer). Lớp TRONG CÙNG: chạy ngay trước khi
         // chọn route, sau `peer_ip`/`ip_guard` nên vẫn giữ giới hạn theo dải IP.
         .layer(axum::middleware::from_fn_with_state(state.clone(), bearer_to_node))
+        // Ứng dụng cơ quan chưa được dùng → 403. Bọc ngoài `bearer_to_node` để mã API cũng bị chặn.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), apps::enforce))
         // Ghi thao tác nhạy cảm kèm kết quả — nằm trong auth để đã biết người dùng.
         .layer(axum::middleware::from_fn_with_state(state.clone(), security_log::record))
         // Middleware nạp User từ cookie cho MỌI route (kể cả route proxy, để tiêm x-gateway-*).

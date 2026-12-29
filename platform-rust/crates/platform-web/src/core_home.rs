@@ -15,9 +15,10 @@ pub fn routes() -> Router<AppState> {
 async fn summary(State(st): State<AppState>, AuthUser(u): AuthUser) -> Json<Value> {
     let db = &st.pg;
     let guest = guest_modules(db, u.id).await;
+    let tat = crate::apps::dang_tat(db).await;
     let mut blocks = vec![];
     for m in MODULES {
-        if !allowed(&guest, m.0) {
+        if !allowed(&guest, m.0) || tat.contains(m.0) {
             continue;
         }
         match module_summary(m.0, db, &u).await {
