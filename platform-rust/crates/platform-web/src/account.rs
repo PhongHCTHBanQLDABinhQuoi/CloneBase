@@ -390,6 +390,7 @@ async fn login_2fa(State(st): State<AppState>, jar: CookieJar, h: HeaderMap, Jso
     });
     let pu = crate::auth::pub_user_for_ui(db, uid, user.is_admin).await;
     let nav = crate::nav::nav_for(|p| user.can(p), acc.guest.then_some(acc.allowed.as_slice()));
+    let nav = crate::apps::an_menu(&st.pg, nav).await;
     let mut out = flat.as_object().cloned().unwrap_or_default();
     out.insert("user".into(), pu.unwrap_or_else(|| flat.clone()));
     out.insert("nav".into(), json!(nav));
@@ -981,7 +982,8 @@ pub(crate) async fn public_user(db: &PgPool, uid: i64) -> Result<Value, Response
 async fn categories(db: &PgPool, u: &User) -> Vec<(String, String)> {
     let acc = one(db, "SELECT account_type, allowed_modules FROM users WHERE id = ?", &[P::I(u.id)]).await.unwrap_or(json!({}));
     let guest = (acc["account_type"].as_str() == Some("guest")).then(|| rbac::guest_allowed_modules(acc["allowed_modules"].as_str()));
-    let shown: Vec<String> = crate::nav::nav_for(|p| u.can(p), guest.as_deref()).iter().filter_map(|n| n["module"].as_str().map(str::to_string)).collect();
+    let nav = crate::apps::an_menu(db, crate::nav::nav_for(|p| u.can(p), guest.as_deref())).await;
+    let shown: Vec<String> = nav.iter().filter_map(|n| n["module"].as_str().map(str::to_string)).collect();
     // `mail.categories` của Node đi theo thứ tự nạp phân hệ (không theo thứ tự menu), bỏ 'admin'.
     let mut out: Vec<(String, String)> = crate::admin::MODULES
         .iter()

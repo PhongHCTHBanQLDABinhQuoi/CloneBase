@@ -428,6 +428,7 @@ pub async fn login(
     });
     let public_user = pub_user_for_ui(&st.pg, uid, user.is_admin).await;
     let nav = crate::nav::nav_for(|p| user.can(p), acc.guest.then_some(acc.allowed.as_slice()));
+    let nav = crate::apps::an_menu(&st.pg, nav).await;
     let mut out = flat.as_object().cloned().unwrap_or_default();
     out.insert("user".into(), public_user.unwrap_or_else(|| flat.clone()));
     out.insert("nav".into(), json!(nav));
@@ -594,6 +595,7 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
     let acc = account_state(&st.pg, user.id).await;
     let guest = acc.guest.then_some(acc.allowed.as_slice());
     let nav = crate::nav::nav_for(|p| user.can(p), guest);
+    let nav = crate::apps::an_menu(&st.pg, nav).await;
     // Hạn dùng chỉ có nghĩa với tài khoản khách (hiện cạnh huy hiệu Khách).
     let expires_at: Option<String> = if acc.guest {
         sqlx::query_scalar::<_, Option<String>>("SELECT expires_at FROM users WHERE id = ?").bind(user.id).fetch_optional(&st.pg).await.ok().flatten().flatten()
