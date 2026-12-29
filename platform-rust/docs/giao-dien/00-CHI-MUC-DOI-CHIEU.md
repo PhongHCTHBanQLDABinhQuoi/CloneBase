@@ -148,3 +148,16 @@ dùng chung ở tầng lõi (`core_comments` phủ 31 loại thực thể, `core
 
 **Lark:** đã đo bản đồ ứng dụng con + hai phân hệ sâu (Approval, Attendance).
 Phần chưa đo ghi rõ ở [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §9.
+
+---
+
+## Bản vá sinh ra TỪ việc đo đối chiếu
+
+Đo không chỉ để biết còn thiếu gì; nó còn chỉ ra chỗ **hai bản Rust–Node lệch nhau**, tức chỗ
+**chặn việc rút Node**. Mục này ghi những chỗ đã vá, để lần sau không đo lại từ đầu.
+
+| Chỗ lệch | Phiên đo tìm ra | Trạng thái |
+|---|---|---|
+| Hành động `workflow` của `automation` chỉ chạy ở Node, cổng Rust chặn bằng `unsupported()` | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md) | **Đã vá 29/12/2026** — [VA-LECH-AUTOMATION-WORKFLOW.md](VA-LECH-AUTOMATION-WORKFLOW.md); cổng automation **107 đạt / 0 lỗi** (nền 88 + 19 phép thử mới) |
+| webhook HTTPS ở bản Rust trả 400 (`reqwest` của gateway chưa bật TLS) | cùng phiên trên | **Chưa vá** — việc hạ tầng |
+| Bộ đếm `unpaid` của KPI chỉ nhận số liệu nhập tay, không có đường từ `attendance` | [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) | **Chưa vá** — cần HCTH quyết trước (xem [PHAN-TICH-PHASE-TIEP-THEO.md](PHAN-TICH-PHASE-TIEP-THEO.md) §5) |

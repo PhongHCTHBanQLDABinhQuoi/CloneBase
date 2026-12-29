@@ -293,6 +293,113 @@ pub(crate) async fn create_job_for_automation(pool: &SqlitePool, u: &User, o: Au
     Ok((id, s(&j, "code")))
 }
 
+/// Tham so thao tac tren phieu quy trinh cho dong co luat tu dong.
+pub(crate) struct AutoAct<'a> {
+    pub job_id: i64,
+    /// `advance` | `rollback` | `complete` | `fail`.
+    pub op: &'a str,
+    pub note: &'a str,
+    /// Chi dung khi `op = "advance"`.
+    pub assignee_id: Option<i64>,
+    /// Chi dung khi `op = "fail"`.
+    pub reason: &'a str,
+    /// Ten luat, de ghi nhat ky.
+    pub rule: &'a str,
+}
+
+/// Thao tac tren mot phieu quy trinh theo yeu cau cua dong co luat tu dong (`automation`),
+/// duoi danh nghia NGUOI LUU LUAT. Di DUNG duong cua tuyen nguoi dung: kiem per-object
+/// `engine::can_view` roi goi thang `engine::forward` / `back` / `complete` / `fail` —
+/// moi ham do TU kiem `can_handle` cua no, nen khong noi long quyen o day.
+/// Tra lai mot cau tom tat de ghi nhat ky luat.
+///
+/// Giao dich rieng, y nhu `create_job_for_automation`.
+pub(crate) async fn act_on_job_for_automation(pool: &SqlitePool, u: &User, o: AutoAct<'_>) -> R<String> {
+    let mut db = open(pool, u.id, true).await?;
+    let j = db
+        .job(o.job_id)
+        .await?
+        .ok_or_else(|| bad(format!("Không tìm thấy phiếu quy trình #{}", o.job_id)))?;
+    if !engine::can_view(&mut db, u, &j).await? {
+        return Err(deny("Người lưu luật không có quyền xem phiếu quy trình này"));
+    }
+    let note = o.note.trim();
+    let viec = match o.op {
+        "advance" => {
+            engine::forward(
+                &mut db,
+                u,
+                &j,
+                engine::Step { assignee_id: o.assignee_id, note: Some(note.to_string()), data: None, to_step_id: None },
+            )
+            .await?;
+            "chuyển bước"
+        }
+        "rollback" => {
+            engine::back(&mut db, u, &j, None, note).await?;
+            "trả về bước trước"
+        }
+        "complete" => {
+            if !engine::steps_after(&mut db, &j).await?.is_empty() {
+                return Err(bad(format!("Phiếu {} chưa ở bước cuối", ma_phieu(&j))));
+            }
+            engine::complete(
+                &mut db,
+                u,
+                &j,
+                engine::Step { assignee_id: None, note: Some(note.to_string()), data: None, to_step_id: None },
+            )
+            .await?;
+            "hoàn thành"
+        }
+        "fail" => {
+            // Node dồn lý do lạ vào ghi chú rồi đặt "Khác" (`automation/engine.js:309`), còn
+            // `engine::fail` của Rust TỪ CHỐI lý do lạ. Không chuẩn hoá ở đây thì cùng một luật
+            // chạy được ở Node mà hỏng ở Rust — đúng loại lệch mà cổng đối chiếu phải bắt.
+            let t = db.tpl_any(n(&j, "template_id").unwrap_or(0)).await?;
+            let reasons = kit::list(&t, "fail_reasons");
+            let mut reason = note_or(o.reason.trim(), OTHER_REASON);
+            let mut fail_note = note.to_string();
+            if !reasons.is_empty() && !reasons.iter().any(|r| r.as_str() == Some(reason.as_str())) && reason != OTHER_REASON {
+                // Node ghép thẳng `${reason}. ${note}` kể cả khi ghi chú rỗng (`engine.js:309`);
+                // giữ y hệt để chuỗi hai bản không lệch nhau một khoảng trắng.
+                fail_note = format!("{reason}. {fail_note}");
+                reason = OTHER_REASON.to_string();
+            }
+            engine::fail(&mut db, u, &j, &reason, &fail_note).await?;
+            "đánh dấu thất bại"
+        }
+        _ => return Err(bad("Thao tác quy trình không hợp lệ")),
+    };
+    let summary = format!("Luật tự động “{}” {} phiếu {}", o.rule, viec, s(&j, "code"));
+    db.audit(u, "workflow_job.automation", "workflow_job", o.job_id, &summary).await?;
+    // Thư theo mẫu quy trình nằm CÙNG giao dịch, y như `create_job_for_automation`.
+    for (name, p) in db.events.clone() {
+        let event = match name.as_str() {
+            "workflow.created" | "workflow.stage" => "enter",
+            "workflow.done" => "done",
+            "workflow.failed" => "failed",
+            _ => continue,
+        };
+        if let Some(jid) = n(&p, "id") {
+            mail::send(&mut db, jid, event, n(&p, "step_id"), n(&p, "assignee_id")).await?;
+        }
+    }
+    db.tx.commit().await.map_err(db_err)?;
+    Ok(summary)
+}
+
+/// Mã phiếu để đưa vào thông báo; chưa có mã thì lùi về `#id`, y như Node (`job.code || `#${job.id}``).
+fn ma_phieu(j: &Value) -> String {
+    let c = s(j, "code");
+    if c.is_empty() { format!("#{}", n(j, "id").unwrap_or(0)) } else { c }
+}
+
+/// Giá trị đã cắt khoảng trắng, hoặc `mac_dinh` nếu rỗng.
+fn note_or(v: &str, mac_dinh: &str) -> String {
+    if v.is_empty() { mac_dinh.to_string() } else { v.to_string() }
+}
+
 /// Ngữ cảnh module lấy thẳng từ `AppState` (gateway không cần gắn thêm lớp `Extension`).
 pub(crate) struct Wf {
     st: AppState,

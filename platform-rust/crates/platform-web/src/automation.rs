@@ -16,7 +16,9 @@
 //! Chạy thật/chạy lại tại Rust: `notify`, `create_task`, `create_workflow_job`, `create_request`,
 //! `create_record`, `chat`, `webhook` (http).
 //! Bộ nghe sự kiện vẫn ở Node (Rust phát sang qua `events.rs`) — KHÔNG nghe ở Rust để tránh chạy đôi.
-//! NỢ: `workflow` (cần `workflow.rs` mở hàm chuyển bước dùng chung) và webhook HTTPS (reqwest chưa bật TLS) → 400.
+//! NỢ: webhook HTTPS (reqwest chưa bật TLS) → 400.
+//! Hành động `workflow` ĐÃ chạy được: `workflow::act_on_job_for_automation` mở giao dịch riêng rồi gọi thẳng
+//! `engine::forward` / `back` / `complete` / `fail`; mỗi hàm tự kiểm `can_handle` của nó.
 
 pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod schedule;
@@ -765,7 +767,7 @@ impl AutomationService {
     fn unsupported(a: &Value) -> Option<String> {
         let t = a.get("type").and_then(|x| x.as_str()).unwrap_or("");
         match t {
-            "notify" | "create_task" | "create_record" | "chat" | "create_workflow_job" | "create_request" => None,
+            "notify" | "create_task" | "create_record" | "chat" | "create_workflow_job" | "create_request" | "workflow" => None,
             // reqwest của gateway chưa bật TLS
             "webhook" if a["config"]["url"].as_str().map_or(false, |u| u.to_ascii_lowercase().starts_with("http://")) => None,
             "webhook" => Some("webhook HTTPS chưa hỗ trợ ở bản Rust".into()),
@@ -840,6 +842,35 @@ impl AutomationService {
                 };
                 let (id, code) = match crate::workflow::create_job_for_automation(&self.db, user, o).await { Ok(x) => x, Err(r) => return Err(resp_msg(r).await) };
                 Ok((format!("Đã tạo phiếu quy trình {code}"), Some(json!({"type": "workflow_job", "id": id, "code": code, "link": format!("/workflow/jobs/{id}")}))))
+            }
+            "workflow" => {
+                if !self.has_table("wf_jobs").await { return Err("Module Quy trình chưa sẵn sàng".into()); }
+                let raw = gs("job");
+                let raw = if raw.trim().is_empty() { "{{id}}".to_string() } else { raw };
+                let doc = self.render(&raw, scope, 30).await;
+                let jid: i64 = doc.trim().parse().unwrap_or(0);
+                if jid <= 0 { return Err(format!("Không đọc được số phiếu quy trình từ “{}”", doc.trim())); }
+                let note = self.render(&gs("note"), scope, 1000).await;
+                let note = if note.trim().is_empty() { format!("Tự động theo luật “{}”", scope.rule_name) } else { note };
+                let op = cfg.get("op").and_then(|x| x.as_str()).unwrap_or("");
+                // Người xử lý bước sau: chỉ có nghĩa với `advance`.
+                let assignee = match cfg.get("assignee").filter(|x| !x.is_null()) {
+                    Some(a) => self.resolve_users(&[a.clone()], scope).await.first().copied(),
+                    None => None,
+                };
+                let reason = self.render(&gs("reason"), scope, 300).await;
+                let o = crate::workflow::AutoAct {
+                    job_id: jid,
+                    op,
+                    note: &note,
+                    assignee_id: assignee,
+                    reason: &reason,
+                    rule: &scope.rule_name,
+                };
+                match crate::workflow::act_on_job_for_automation(&self.db, user, o).await {
+                    Ok(tom_tat) => Ok((tom_tat, Some(json!({"type": "workflow_job", "id": jid, "link": format!("/workflow/jobs/{jid}")})))),
+                    Err(r) => Err(resp_msg(r).await),
+                }
             }
             "create_request" => {
                 if !self.has_table("req_requests").await { return Err("Module Đề xuất chưa sẵn sàng".into()); }

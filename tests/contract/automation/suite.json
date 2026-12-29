@@ -12,6 +12,9 @@
     },
     {
       "file": "test-noi-app.js"
+    },
+    {
+      "file": "test-thao-tac-quy-trinh.js"
     }
   ]
 }

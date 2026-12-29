@@ -80,7 +80,7 @@ Cộng các mục **chỉ cần nối** đã ghi từ trước: `payroll`/`recru
 | ⭐ **Nối bộ đếm `unpaid` của KPI vào chấm công** — luật `demoteUnpaidDays: 5` (tụt hạng nếu nghỉ không lương ≥ 5 ngày) hiện **phụ thuộc người nhập tay**: [`kpi.rs:392`](../../crates/platform-web/src/kpi.rs#L392) cộng `unpaid` **chỉ từ `violations`**, không có đường nào từ `attendance` (nơi đã có sẵn `absent` và `units_absent`). **Hệ thống biết ai nghỉ, nhưng luật tụt hạng không đọc.** Việc nhỏ, ảnh hưởng thật đến xếp loại cả năm của người ta | [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) §7 |
 | **Lương theo giờ** trong `payroll` (ta chỉ có hệ số + bậc) — cần cho bảo vệ, tạp vụ hợp đồng | [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) |
 | ~~**Tầng vận hành cho Quy trình** (Base Process)~~ — ⚠️ **MỤC NÀY SAI, đã bị bác bỏ bằng mã.** Tầng đó **đã có**: `auto_jump` tự chuyển bước theo điều kiện, `norm_cond_tree` điều kiện có nhóm VÀ/HOẬC, `config.sla_rules` hạn theo điều kiện, `config.checklist`, `config.require_sign`, `email_rules` 4 sự kiện. Thay bằng mục dưới | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md) |
-| **Hành động `workflow` của `automation` chưa chạy được ở bản Rust** — `unsupported()` ([`automation.rs:765`](../../crates/platform-web/src/automation.rs#L765)) chỉ cho 6 hành động; luật *"khi X thì chuyển bước phiếu"* **bị từ chối, chỉ Node chạy được**. Cộng webhook HTTPS (reqwest chưa bật TLS). Đây là **lệch Rust–Node**, không phải thiếu tính năng | nt |
+| ~~**Hành động `workflow` của `automation` chưa chạy được ở bản Rust**~~ — **ĐÃ VÁ 29/12/2026**, xem [VA-LECH-AUTOMATION-WORKFLOW.md](VA-LECH-AUTOMATION-WORKFLOW.md). Cổng đối chiếu: automation **107 đạt / 0 lỗi** (nền 88, thêm 19 phép thử mới). **Còn nợ** webhook HTTPS (reqwest chưa bật TLS) — việc hạ tầng, không phải việc của `automation`. |
 | **Đề xuất "direct"**, trạng thái đóng/mở kênh, SLA vòng tuyển, gộp bản ghi trùng, nguồn ứng viên | [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) |
 | **Đơn ứng tuyển công khai** — chạm PII, phải thiết kế phân quyền trước | nt |
 
@@ -110,7 +110,7 @@ Các việc "nối và đổi cha" ở mục 3. Rẻ, nhiều, và chia được
 chạm ít tệp. Làm sau Phase A để không phải sửa hai lần.
 
 **Phase C — Dựng tầng 2 theo việc thật của Ban**
-Thứ tự đề nghị: **Expense (sổ tiền) → hành động `workflow` cho `automation` bản Rust → lương theo giờ → Test đổi cha**.
+Thứ tự đề nghị: ~~hành động `workflow` cho `automation`~~ (**xong 29/12/2026**) → **Expense (sổ tiền) → lương theo giờ → Test đổi cha**.
 Xếp theo tần suất Ban dùng, không theo số bài Base.
 
 **Không làm:** tầng 3.
