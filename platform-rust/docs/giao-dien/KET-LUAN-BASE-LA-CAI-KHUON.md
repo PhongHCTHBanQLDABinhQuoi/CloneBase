@@ -84,7 +84,17 @@ trình, đề xuất. **Chưa kiểm** — không đoán.
 2. **Tầng bài đăng + bình luận** — vắng ở mọi phân hệ, Base có ở cả Workflow lẫn Request.
 3. **Hai hành động nối phân hệ** (tạo phiếu quy trình, tạo đề xuất) — 4/17 → 9/17 cặp.
 4. **Đề xuất "direct"** — dùng được khi chưa cấu hình loại nào.
-5. Động cơ công thức cho lương (chỉ cần khi bán ra ngoài ngành).
+5. ~~Động cơ công thức cho lương (chỉ cần khi bán ra ngoài ngành).~~
+   **ĐÃ CÓ SẴN — mục này SAI, xem [DOI-CHIEU-PAYROLL.md](DOI-CHIEU-PAYROLL.md).**
+   `payroll/formula.rs` là **810 dòng**, có `tokenize` → `parse` → `evaluate` đầy đủ (AST thật),
+   **19 tên hàm** cả tiếng Anh lẫn tiếng Việt (`TONG`, `NEU`, `VA`, `LAMTRONLEN`…) và riêng
+   **`THUE_TNCN`** nhận bảng bậc thuế; `pr_columns.formula` cho người dùng tự đặt công thức từng cột;
+   `src.rs` nối sẵn hệ số, bậc, phụ cấp chức vụ, thâm niên vượt khung làm nguồn.
+   **Lần thứ BA trong ngày tôi viết "ta thiếu X" rồi phải rút lại, vẫn cùng một kiểu lỗi**: kết luận
+   từ việc *không tìm thấy*, thay vì đọc khai báo.
+   Và `payroll` hóa ra là **ví dụ tốt nhất trong cả kho** cho "cái bàn đa năng": khuôn (mẫu + cột tự
+   đặt + công thức + hằng số + nguồn), **với phần luật đã quy định lắp sẵn vào khuôn**. Hướng đi
+   không phải "mở hết ra cho giống Base", mà là **nhân rộng mô hình của `payroll` sang phân hệ khác**.
 
 ## Cách làm, viết lại cho rõ
 
