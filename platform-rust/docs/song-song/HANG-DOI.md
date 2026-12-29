@@ -106,10 +106,16 @@ Mỗi tuyến có **worktree riêng và nhánh riêng**, nên không giẫm tệ
 **Khi gộp:** mỗi nhánh `git pull --rebase` trước. Ba nhánh có thể cùng chạm `migrate.rs` (thêm
 `.sql` là phải chạm) — gộp **lần lượt**, đừng gộp song song.
 
-**Dọn worktree sau khi gộp hết** (lấy lại ~26 GB):
+**Dọn worktree — CHỈ sau khi đã gộp xong** (lấy lại ~26 GB):
+
+> ⛔ **Đừng chạy khi tuyến còn đang làm.** Kiểm `git worktree list` và `git -C <worktree> status` trước.
+> Worktree đang bẩn thì git **từ chối** xoá — nhưng `--force` thì xoá thật, **mất hết công chưa commit**.
+>
+> Lệnh phải chạy **bên trong kho**, hoặc dùng `-C` chỉ vào kho. Đứng ở `D:\code banqlda` mà gõ thì ra
+> *"fatal: not a git repository"* — thư mục đó không phải kho.
 
 ```powershell
-git worktree remove "D:\code banqlda\wt\a2-quyen-app"
+git -C "D:\code banqlda\CloneBase" worktree remove "D:\code banqlda\wt\a2-quyen-app"
 ```
 
 ---
