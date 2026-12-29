@@ -16,6 +16,19 @@
 
 ---
 
+## Một mục treo đã đóng: `hrm` có che nhóm trường nhạy cảm không?
+
+**Có, và đúng lệnh thường trực số 2.** Kiểm 29/12/2026:
+
+- Nhóm `sensitive` trong `FIELDS` ([`hrm.rs:139–145`](../../crates/platform-web/src/hrm.rs#L139)): `id_number` (CCCD), `id_issue_date`, `id_issue_place`, `social_insurance_no` (BHXH), `tax_code`, `bank_account`, `bank_name`.
+- [`hrm.rs:506`](../../crates/platform-web/src/hrm.rs#L506): `has_sensitive` = `u.perms.iter().any(|p| p == PERM_MANAGE)` — **so khớp chuỗi CHÍNH XÁC** với `"hrm.manage"`, nên quyền `*` **KHÔNG thoả**. Admin tổng không tự thấy CCCD / BHXH / số tài khoản.
+- [`hrm.rs:513`](../../crates/platform-web/src/hrm.rs#L513): `can_view_sensitive` = chính chủ **hoặc** người giữ `hrm.manage`.
+- `strip_sensitive` áp ở cả danh sách ([`:1840`](../../crates/platform-web/src/hrm.rs#L1840)) và hồ sơ lẻ ([`:1859`](../../crates/platform-web/src/hrm.rs#L1859)).
+
+Ghi chú treo trước đây nói về `salary_input` / `legal_input` / `education_input` / `work_input` / `relation_input` — **những tên này không tồn tại ở đâu trong kho**. Cơ chế thật mang tên khác (`sensitive`), và chặt hơn: không phải năm công tắc mặc định tắt, mà là một nhóm trường với cổng riêng không nhận `*`.
+
+---
+
 ## Khảo sát phần Base ta KHÔNG có đối ứng
 
 [KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md](KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md) — 19 phân hệ, 338 bài. **Không phải tài liệu đối chiếu**: hai bên không có gì để so, nên câu hỏi là *"cơ quan có cần không"*. **8 phân hệ (227 bài) cơ quan thật sự có việc dùng**, 11 phân hệ (111 bài) là nghiệp vụ doanh nghiệp thuần. Trong đó: chính `kpi_data.json` của ta (biểu mẫu `1B_LX` lái xe, `1B_BV` bảo vệ) **bác bỏ** dự đoán rằng cơ quan không cần phân ca. Và **thứ chặn việc bán ra ngoài không nằm trong 338 bài này** — nó nằm ở chỗ nền: kho **chưa có bảng đơn vị hay cột `tenant_id` nào**, và cả Base lẫn Lark **đều không bán mô hình admin tổng phân cấp** mà HCTH đã chốt.
