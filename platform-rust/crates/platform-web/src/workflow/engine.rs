@@ -187,6 +187,51 @@ pub async fn default_assignee(db: &mut Db, step: &Value, creator: i64) -> R<Opti
     })
 }
 
+/// Danh sách ĐẦY ĐỦ người nhận của một bước — chỉ dùng cho bước song song.
+///
+/// `default_assignee` ở trên trả về MỘT người kể cả khi nguồn vốn là danh sách
+/// (`role`, `department`): nó chọn người cùng phòng, không có thì lấy người đầu. Bước song
+/// song cần cả danh sách, nên hàm này mở ra đúng hai nguồn đó và giữ nguyên thứ tự ưu tiên
+/// của `default_assignee` (người đầu danh sách ở đây chính là người `default_assignee` chọn,
+/// nên phiếu vẫn trỏ vào đúng người như trước — xem `start_visit`).
+///
+/// Các `assignee_type` còn lại chỉ ra được một người, nên trả đúng một phần tử: bước song
+/// song cấu hình trên chúng sẽ chạy y như bước tuần tự, không lỗi.
+pub async fn all_assignees(db: &mut Db, step: &Value, creator: i64) -> R<Vec<i64>> {
+    let nhieu: Vec<i64> = match st(step, "assignee_type") {
+        "role" => {
+            let ids = users_with_role(db, st(step, "assignee_role")).await?;
+            let same = db
+                .ids("SELECT id FROM users WHERE department_id = (SELECT department_id FROM users WHERE id = ?)", &p![creator])
+                .await?;
+            // Cùng phòng lên trước, cho khớp lựa chọn của `default_assignee`.
+            let (mut a, b): (Vec<i64>, Vec<i64>) = ids.into_iter().partition(|u| same.contains(u));
+            a.extend(b);
+            a
+        }
+        "department" => match db.row("SELECT * FROM departments WHERE id = ? AND deleted_at IS NULL", &p![n(step, "assignee_dept_id")]).await? {
+            Some(d) => {
+                let mut v: Vec<i64> = [n(&d, "head_user_id"), n(&d, "deputy_user_id")].into_iter().flatten().collect();
+                v.extend(db.ids("SELECT u.id FROM users u WHERE u.department_id = ? AND u.deleted_at IS NULL", &p![n(&d, "id")]).await?);
+                v
+            }
+            None => vec![],
+        },
+        _ => vec![],
+    };
+    let mut ra: Vec<i64> = vec![];
+    for u in nhieu {
+        if !ra.contains(&u) && db.active_user(u).await? {
+            ra.push(u);
+        }
+    }
+    if ra.is_empty() {
+        // Không mở ra được danh sách thì về đúng một người như bước tuần tự.
+        ra.extend(default_assignee(db, step, creator).await?);
+    }
+    Ok(ra)
+}
+
 async fn cond_holds(db: &mut Db, tpl: &Value, data: &Map<String, Value>, jid: Option<i64>, cond: &Value) -> R<bool> {
     let tags = match jid {
         Some(j) => db.rows("SELECT tag FROM wf_job_tags WHERE job_id = ?", &p![j]).await?.iter().map(|r| s(r, "tag")).collect(),
@@ -674,11 +719,63 @@ pub async fn start_visit(db: &mut Db, job: &Value, step: &Value, assignee: i64, 
     } else if let Some(old) = n(job, "current_visit_id") {
         db.exec("UPDATE wf_checklist SET visit_id = ? WHERE visit_id = ?", &p![vid, old]).await?;
     }
+    if enter {
+        fan_out(db, job, step, assignee, due).await?;
+    }
     Ok(vid)
 }
+
+/// Mở thêm lượt cho những người còn lại của bước SONG SONG.
+///
+/// Đặt trong `start_visit` chứ không ở sáu chỗ gọi, để không chỗ nào quên — y như cách
+/// `assign_due_at` đã làm. Bước tuần tự không có `mode` nên hàm này thoát ngay.
+///
+/// Phiếu vẫn giữ `current_visit_id` và `assignee_id` trỏ vào người ĐẦU TIÊN, nên toàn bộ mã
+/// cũ (70 chỗ đọc `assignee_id`, 13 chỗ đọc `current_visit_id`) chạy y như trước. Những
+/// người còn lại nhận việc qua `holders` — `jobs.rs` gom sẵn mọi lượt chưa đóng vào cột đó,
+/// và `is_handler` đã chấp nhận họ (xem `BUOC-SONG-SONG-QUY-TRINH.md`).
+///
+/// `wf_visits` KHÔNG có ràng buộc duy nhất trên `(job_id, step_id)` nên N lượt cùng mở được,
+/// không cần bảng mới.
+async fn fan_out(db: &mut Db, job: &Value, step: &Value, da_giao: i64, due: Option<&str>) -> R<()> {
+    let mode = st(&step["config"], "mode");
+    if mode != "parallel" && mode != "any" {
+        return Ok(());
+    }
+    let jid = n(job, "id").unwrap_or(0);
+    let creator = n(job, "created_by").unwrap_or(da_giao);
+    let t = now_str();
+    for u in all_assignees(db, step, creator).await? {
+        if u == da_giao {
+            continue;
+        }
+        db.exec(
+            "INSERT INTO wf_visits (job_id, step_id, step_no, step_name, assignee_id, started_at, due_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            &p![jid, n(step, "id"), n(step, "step_no"), st(step, "name"), u, t, due],
+        )
+        .await?;
+    }
+    Ok(())
+}
 pub async fn end_visit(db: &mut Db, job: &Value, result: &str, note: Option<&str>, actor: Option<i64>, ob: Option<i64>) -> R<()> {
-    if let Some(v) = n(job, "current_visit_id") {
-        db.exec("UPDATE wf_visits SET ended_at = ?, result = ?, note = ?, ended_by = ?, ended_on_behalf_of = ? WHERE id = ?", &p![now_str(), result, note.filter(|x| !x.is_empty()), actor, ob, v]).await?;
+    // Đóng MỌI lượt còn mở của phiếu, không chỉ `current_visit_id`: ở bước song song phiếu
+    // có N lượt mở cùng lúc (xem `fan_out`), bỏ sót thì `holders` vẫn còn tên họ và phiếu
+    // sẽ nằm trong danh sách việc của người đã xong việc.
+    //
+    // HAI QUYẾT ĐỊNH NGỮ NGHĨA, ghi ở đây vì tài liệu Base KHÔNG trả lời được — 81 bài hướng
+    // dẫn Base Workflow về bước song song đều là ảnh chụp màn hình, không câu nào nói luật:
+    //  1. Một người từ chối thì HỎNG CẢ PHIẾU, không đi tiếp vì người khác đã duyệt. Theo lệ
+    //     trình ký: một người không duyệt là trả lại. `fail` vốn đã ở mức phiếu
+    //     (`wf_jobs.status`) nên đây cũng là cách ít sửa nhất.
+    //  2. Hạn CHUNG cho bước (`step_due_at` trên phiếu), riêng cho việc phân công
+    //     (`assign_due_at` theo từng lượt). Không thêm cột nào.
+    // Cả hai đều đảo lại được: đổi điều kiện ở đây và ở `forward`.
+    if n(job, "current_visit_id").is_some() {
+        db.exec(
+            "UPDATE wf_visits SET ended_at = ?, result = ?, note = ?, ended_by = ?, ended_on_behalf_of = ? WHERE job_id = ? AND ended_at IS NULL",
+            &p![now_str(), result, note.filter(|x| !x.is_empty()), actor, ob, n(job, "id")],
+        )
+        .await?;
     }
     Ok(())
 }
