@@ -77,6 +77,7 @@ Cộng các mục **chỉ cần nối** đã ghi từ trước: `payroll`/`recru
 | Việc | Tài liệu |
 |---|---|
 | **Sổ tiền** của Expense: bộ hồ sơ (cây), khoản tiền ra, hoá đơn nhiều-hạng-mục, trả trước, định kỳ | [DOI-CHIEU-EXPENSE.md](DOI-CHIEU-EXPENSE.md) |
+| ⭐ **Nối bộ đếm `unpaid` của KPI vào chấm công** — luật `demoteUnpaidDays: 5` (tụt hạng nếu nghỉ không lương ≥ 5 ngày) hiện **phụ thuộc người nhập tay**: [`kpi.rs:392`](../../crates/platform-web/src/kpi.rs#L392) cộng `unpaid` **chỉ từ `violations`**, không có đường nào từ `attendance` (nơi đã có sẵn `absent` và `units_absent`). **Hệ thống biết ai nghỉ, nhưng luật tụt hạng không đọc.** Việc nhỏ, ảnh hưởng thật đến xếp loại cả năm của người ta | [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) §7 |
 | **Lương theo giờ** trong `payroll` (ta chỉ có hệ số + bậc) — cần cho bảo vệ, tạp vụ hợp đồng | [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) |
 | ~~**Tầng vận hành cho Quy trình** (Base Process)~~ — ⚠️ **MỤC NÀY SAI, đã bị bác bỏ bằng mã.** Tầng đó **đã có**: `auto_jump` tự chuyển bước theo điều kiện, `norm_cond_tree` điều kiện có nhóm VÀ/HOẬC, `config.sla_rules` hạn theo điều kiện, `config.checklist`, `config.require_sign`, `email_rules` 4 sự kiện. Thay bằng mục dưới | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md) |
 | **Hành động `workflow` của `automation` chưa chạy được ở bản Rust** — `unsupported()` ([`automation.rs:765`](../../crates/platform-web/src/automation.rs#L765)) chỉ cho 6 hành động; luật *"khi X thì chuyển bước phiếu"* **bị từ chối, chỉ Node chạy được**. Cộng webhook HTTPS (reqwest chưa bật TLS). Đây là **lệch Rust–Node**, không phải thiếu tính năng | nt |
@@ -133,5 +134,5 @@ Xếp theo tần suất Ban dùng, không theo số bài Base.
 
 **Base Service (47) + Process (15)** đã đo xong — xem [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md). **Nó bác bỏ một mục tầng 2 của bản này** (xem dấu ⚠️ ở mục 3) và phát hiện thêm: **bốn** bản công thức chứ không phải hai — `requests/fields.rs:288` và `workflow/kit.rs:115` **trùng khít 10 hàm**, là hai bản sao của cùng một động cơ.
 
-**Base Schedule (71 bài)** vẫn đang đo.
+**Base Schedule (72 bài)** đã đo xong — [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md). Nó **đính chính sáu dòng** trong `DOI-CHIEU-CHAM-CONG.md` (tệp của chính phiên đó) và tìm ra mục ⭐ ở bảng tầng 2 trên. **45/45 phân hệ Base đã chạm đủ; kết luận ở mục 2 không đổi.**
 Chúng có thể đổi thứ tự trong Phase C, **không đổi kết luận ở mục 2**.
