@@ -3,6 +3,52 @@
 > Tạo tự động từ mục **§4** của tất cả tệp đối chiếu phân hệ trong `platform-rust/docs/giao-dien/`.
 > Tài liệu này chỉ dùng để xếp thứ tự ưu tiên nghiệp vụ — **KHÔNG** sao chép mã, thương hiệu hay giao diện của sản phẩm bên ngoài.
 
+## ĐẾM LẠI TOÀN BỘ — 29/12/2026 (phiên điều phối)
+
+> Đếm bằng máy trên §4 của 26 tệp phân hệ, rồi **đối chiếu chéo với các bảng gói bên dưới**.
+> Lý do phải đếm lại: cột chấm trong tệp phân hệ và bảng gói **không khớp nhau**, và cả hai đều
+> do chính phiên làm việc đó tự chấm. Đã bắt được hai kiểu sai thật:
+> - **Sai theo hướng bi quan:** `requests` ghi thẻ duyệt trong tin nhắn "chưa làm", nhưng
+>   `views/chat/CardMessage.vue` có nút Duyệt từ `12b1a32` (25/12 22:09) — BA NGÀY TRƯỚC lượt
+>   chấm `d3225fb` (28/12 11:49). Phiên chấm kết luận thay cho phân hệ chat mà không mở mã.
+> - **Tệp phân hệ lạc hậu so với bảng gói:** 5 mục dưới đây.
+
+### Con số sau khi đối chiếu chéo
+
+| Loại | Số mục | Tỷ lệ |
+|---|---:|---:|
+| Xong | 100 | **56%** |
+| Một phần | 28 | 16% |
+| **Còn phải làm thật** | **28** | **16%** |
+| Bỏ qua có chủ đích (kèm lý do) | 16 | 9% |
+| Chờ HCTH quyết | 6 | 3% |
+| **Cộng** | **178** | |
+
+"Bỏ qua có chủ đích" KHÔNG phải việc tồn: là quyết định, phần lớn vì cơ quan không dùng (trang
+tuyển dụng công khai, chấm hồ sơ bằng AI, nhắn tin ứng viên qua kênh ngoài), riêng "kho ứng viên
+tiềm năng" bị bỏ vì **trái hướng lưu giữ tối thiểu dữ liệu**.
+
+Ở mức ưu tiên **Cao: 21/21 đạt** (xem `requests.md` §4, mục cuối đã chấm lại 29/12).
+
+### 5 mục tệp phân hệ ghi "chưa làm" mà bảng gói ghi Xong
+
+| Phân hệ | Mục | Bảng gói |
+|---|---|---|
+| admin | Giới hạn truy cập theo dải IP | Xong (gói 8 · A11) — đã thấy chạy thật ở màn Chấm công |
+| automation | Nhận webhook từ ngoài | Xong (gói 8 · T6) |
+| recruit | Khóa vòng rồi mới công bố xếp hạng | Xong (gói 3) |
+| recruit | Cột "Đề xuất trúng tuyển – chờ giám đốc duyệt" | Xong (gói 3) |
+| training | Nhận xét/đánh giá khóa học sau khi hoàn thành | Xong (gói 3) |
+
+### 28 mục CÒN PHẢI LÀM THẬT (không chỗ nào phủ nhận)
+
+Dồn vào 6 phân hệ: `payroll` 5 · `goals` 5 · `docs` 4 · `timeoff` 4 · `attendance` 2 · `tables` 2;
+còn lại mỗi phân hệ 1 (`admin` SSO, `drive` xem trước Word/Excel, `esign` cấp số trong luồng ký,
+`ipm` tìm kiếm toàn cục, `onboarding` móc tìm kiếm chung, `tasks` bấm huy hiệu đổi trạng thái).
+
+Dụng cụ đếm: `scripts/dem-khoang-cach.py` chưa đưa vào kho; cách đếm mô tả đủ ở trên để dựng lại.
+
+---
 ## Trạng thái gói 5 (tables 10 · drive 9 · docs 8 · news 8), cập nhật 28/12/2026 10:03
 
 Chi tiết từng mục kèm ghi chú ở cột "Chấm lại" của §4 trong `tables.md`, `drive.md`, `docs.md`, `news.md`.
