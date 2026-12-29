@@ -82,3 +82,8 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/workflow.html`:
 - Đã dựng lại `platform-rust/mockups/workflow.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đầy đủ cả 5 thẻ của `WorkflowView.vue`: `Phiếu` (5 KPI, phạm vi, bảng + hàng loạt), `Bảng theo bước` (Kanban 5 cột), `Quy trình` (bảng mẫu + drawer), `Báo cáo quy trình` (6 KPI, bảng theo bước + thanh chậm, lý do thất bại), `Người xử lý` (4 KPI, bảng 11 cột).
+- Mỗi bảng ≥ 5 dòng mẫu (trừ `Báo cáo theo bước` có 4 bước đúng quy trình mẫu); câu rỗng riêng từng thẻ; 2 drawer (`Chi tiết phiếu`, `Chi tiết quy trình`) + 3 modal (`Khởi tạo phiếu`, `Chuyển bước hàng loạt`, `Phiếu xử lý công việc A4`).
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
