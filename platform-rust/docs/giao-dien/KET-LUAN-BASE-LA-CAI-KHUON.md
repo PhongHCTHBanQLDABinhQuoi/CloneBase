@@ -1,0 +1,97 @@
+# Kết luận của cả đợt reverse engineering: Base là CÁI KHUÔN, không phải bộ tính năng
+
+Viết 29/12/2026, sau khi đo 7 API công khai và đọc tài liệu hướng dẫn sử dụng của Base.
+Tài liệu này **sửa** `DOI-CHIEU-API-HRM.md` và là **kết luận chung** cho cả nhóm
+`DOI-CHIEU-*`.
+
+## HCTH nói đúng ngay hôm đầu, tôi mất hai ngày mới đo ra
+
+> *"workflow các quy trình bạn thấy và biết thì là xây trên các quy trình chúng tôi viết ra
+> nhưng còn về đúng workflow của base nó chỉ là nơi cho các phần để tôi kéo thả, làm ra các
+> quy trình đó chứ ban đầu thì các quy trình đó không có"*
+
+Đúng với Workflow. Rồi tôi đo thêm và thấy **đúng với cả Office, cả HRM, cả Table**. Có lẽ
+đúng với cả 29 phân hệ.
+
+## Bằng chứng ở ba phân hệ
+
+| Phân hệ | Base | CloneBase |
+|---|---|---|
+| **Workflow** | Người dùng **kéo thả** dựng quy trình; ban đầu không có quy trình nào | Quy trình dựng sẵn theo nghiệp vụ Ban |
+| **Office** | *"Thêm **trường dữ liệu tùy chỉnh** trong từng loại văn bản"*; mã văn bản là **khuôn mẫu** `{counter}/{month}/{year}` người dùng tự viết | `urgency`, `secrecy`, `pages`, `channel` là **cột CSDL**; ký hiệu dựng từ `abbr`+`suffix`+`dept_in_symbol` |
+| **HRM** | *"Thành phần lương dạng **công thức**"* — **300 hàm kiểu Excel** (SUM, MIN/MAX, IF, IF(AND), DATE…) trên **trường tùy chỉnh**, gõ `$` ra danh sách biến: `$employee_highest_education`, `$employee_num_dependant`, `$employee_position`, `$employee_official_date`… | `rank_code`, `salary_step`, `salary_coef`, `raise_cycle_months`, `seniority_pct` là **cột CSDL** |
+
+## Hai chỗ tôi kết luận sai, và sai cùng một kiểu
+
+### Sai 1 — "Base Office không có trình ký, không có sổ"
+
+Base **có**: duyệt lần lượt, SLA người duyệt, xoá tạm/xoá vĩnh viễn, cây thư mục phân quyền,
+liên kết văn bản, gửi email ra ngoài, in theo mẫu. Và **có thứ ta không có**: theo dõi vị trí
+lưu **bản cứng** (Văn phòng → Kho lưu trữ → Sổ lưu trữ).
+→ đã sửa ở `DOI-CHIEU-SAN-PHAM-OFFICE.md`.
+
+### Sai 2 — "Hai hệ lương khác nhau, Base không có ngạch/bậc/hệ số"
+
+Base **không có hệ lương cố định nào cả**. Base có **động cơ công thức**. Một cơ quan nhà
+nước hoàn toàn có thể tạo trường tùy chỉnh `ngạch`, `bậc`, `hệ số` rồi viết
+`$hệ_số * $lương_cơ_sở`.
+
+Và tôi ghi `hrm_decisions` là "Base không có gì tương đương" — sai: Base có **Phát triển sự
+nghiệp** với quyết định nghỉ việc, quyết định nhân sự, **quyết định tăng lương**, quyết định
+thôi việc, kèm **mẫu in** và **SLA duyệt quyết định**.
+
+**Cả hai lần sai đều cùng một kiểu**: tôi tìm *trường dữ liệu* ở nơi Base đặt *công cụ dựng
+trường dữ liệu*. Đếm cột thì không bao giờ thấy được cái khuôn.
+
+## Vậy so sánh ĐÚNG là gì
+
+Không phải "ai nhiều tính năng hơn". Là **hai triết lý sản phẩm**:
+
+| | Base | CloneBase |
+|---|---|---|
+| Bán cái gì | **Công cụ dựng** | **Nghiệp vụ dựng sẵn** |
+| Khách mở lên thấy gì | Trống, phải cấu hình | Dùng được ngay, đúng quy định |
+| Trường mới | Khách tự thêm | **Chờ sửa mã** |
+| Chuẩn hoá | Mỗi khách một kiểu | Giống nhau, **báo cáo tổng hợp được** |
+| Kiểm quyền | Theo bảng/loại khách tự dựng | **Per-object ở backend, admin không vượt** |
+| Đúng luật VN | Khách tự chịu | **Dựng theo nghị định** |
+
+## Hệ quả cho câu hỏi của HCTH: bán cho cơ quan khác
+
+Mọi cơ quan nhà nước Việt Nam dùng **cùng một** hệ ngạch–bậc–hệ số, **cùng một** mẫu
+2C-BNV, **cùng một** quy định về độ khẩn/độ mật, **cùng một** cách cấp số công văn — vì đều
+theo nghị định của Chính phủ.
+
+**Nên cột cứng KHÔNG phải điểm yếu khi bán cho cơ quan nhà nước — nó là điểm mạnh.**
+Cơ quan mới cài lên là dùng được, không phải thuê người dựng ngạch/bậc như trên Base.
+
+Điểm yếu chỉ hiện ra ở hai chỗ:
+
+1. **Bán cho doanh nghiệp** — họ cần hệ lương khác hẳn. Lúc đó phải có đường công thức.
+2. **Cơ quan cần trường ta chưa có** — họ phải chờ ta sửa mã.
+
+Nên "cái bàn đa năng" **không phải là thêm cho đủ trường**. Là:
+
+> **Giữ cột cứng cho phần luật đã quy định. Mở đường tự thêm cho phần còn lại.**
+
+CloneBase đã có đường đó ở hai nơi: `hrm_custom_fields` + `hrm_custom_values`, và
+`tbl_columns` (12 kiểu cột, nhiều hơn 6 kiểu của Base Table). **Chưa có** ở văn bản, quy
+trình, đề xuất. **Chưa kiểm** — không đoán.
+
+## Việc còn lại, theo thứ tự tôi cho là đúng
+
+1. **Trường tùy chỉnh theo loại** cho văn bản / đề xuất / quy trình — mở đường tự thêm.
+2. **Tầng bài đăng + bình luận** — vắng ở mọi phân hệ, Base có ở cả Workflow lẫn Request.
+3. **Hai hành động nối phân hệ** (tạo phiếu quy trình, tạo đề xuất) — 4/17 → 9/17 cặp.
+4. **Đề xuất "direct"** — dùng được khi chưa cấu hình loại nào.
+5. Động cơ công thức cho lương (chỉ cần khi bán ra ngoài ngành).
+
+## Cách làm, viết lại cho rõ
+
+1. Đo **API** để biết hợp đồng dữ liệu.
+2. Đọc **tài liệu hướng dẫn** trước khi kết luận về sản phẩm.
+3. Đọc **mã CloneBase** (migration, hằng số) trước khi viết "ta thiếu X".
+4. Tìm **công cụ dựng**, không chỉ tìm trường. Base đặt sức mạnh ở chỗ cấu hình.
+
+Hai ngày qua: **mười lần** suýt ghi thứ đã có thành thứ thiếu (bắt được trước khi ghi), và
+**hai lần** ghi sai rồi phải sửa (Office, HRM). Cả mười hai lần đều do đếm thay vì đọc.

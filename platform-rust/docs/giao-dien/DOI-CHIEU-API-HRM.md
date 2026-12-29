@@ -2,6 +2,14 @@
 
 Đo 29/12/2026 từ `documenter.getpostman.com/view/30137628/2sB3HoneRk`.
 
+> ## ⚠️ PHẦN "HAI HỆ LƯƠNG" DƯỚI ĐÂY LÀ SAI — đọc `KET-LUAN-BASE-LA-CAI-KHUON.md`
+>
+> Base **không** có hệ lương cố định. Base có **thành phần lương dạng công thức**:
+> 300 hàm kiểu Excel trên trường tùy chỉnh. Ngạch/bậc/hệ số **dựng được** trên Base.
+> Và Base **có** quyết định nhân sự, trái với điều tôi viết ở đây.
+>
+> Phần đo API bên dưới vẫn đúng **về API**.
+
 ## 5 endpoint, gốc `https://hrm.{{domain}}/extapi/v1/`
 
 `employee/create` · `employee/list` · `employee/list.basic` · `employee/get` ·
