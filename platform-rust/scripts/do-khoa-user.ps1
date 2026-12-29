@@ -13,7 +13,11 @@
 param(
   [int]$NodePort = 8491,
   [int]$RustPort = 8492,
-  [string]$Repo = 'D:\code banqlda\CloneBase',
+  # Mac dinh = CHINH cay chua tep nay (<repo>/platform-rust/scripts/do-khoa-user.ps1 -> <repo>),
+  # khong phai kho chinh. Lane 2 bat duoc 29/12: de cung duong dan kho chinh thi lane chay tu
+  # worktree ma quen truyen -Repo se dung ma nguon CUA KHO CHINH, tuc do nham cay — dung cai bay
+  # ma gate-mod.ps1 van phai dan bang tay. Suy tu $PSScriptRoot thi khong con bay do.
+  [string]$Repo = (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent),
   [int]$BootTimeoutSec = 150
 )
 $ErrorActionPreference = 'Stop'
@@ -33,7 +37,7 @@ if ($inUse.Count -gt 0) {
 
 $tmp = Join-Path $env:TEMP ('qtdh-gate-' + [guid]::NewGuid().ToString('N').Substring(0,8))
 New-Item -ItemType Directory -Force $tmp | Out-Null
-Write-Host "[gate] bo kiem: $($Suites -join ', ')  |  Node $NodePort  Rust $RustPort  |  tam: $tmp"
+Write-Host "[do] khoa ``user``  |  kho: $Repo  |  Node $NodePort  Rust $RustPort  |  tam: $tmp"
 
 function New-TestPw([string]$pre) {
   $d = -join (1..3 | ForEach-Object { [char](Get-Random -Minimum 48 -Maximum 58) })

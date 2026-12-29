@@ -451,7 +451,7 @@ pub async fn login(
 /// Nên khoá `user` = `publicUser` + đúng một trường thừa `is_admin`. Trường thừa là an toàn: không bộ
 /// kiểm nào đòi phản hồi KHÔNG có trường lạ, và `is_admin` vốn đã nằm sẵn ở gốc phản hồi Rust nên
 /// không lộ thêm gì. Đọc `publicUser` hỏng thì trả `None` để bên gọi lùi về khối phẳng.
-async fn pub_user_for_ui(db: &sqlx::SqlitePool, uid: i64, is_admin: bool) -> Option<Value> {
+pub(crate) async fn pub_user_for_ui(db: &sqlx::SqlitePool, uid: i64, is_admin: bool) -> Option<Value> {
     let mut v = crate::account::public_user(db, uid).await.ok()?;
     if let Some(m) = v.as_object_mut() {
         m.insert("is_admin".into(), json!(is_admin));

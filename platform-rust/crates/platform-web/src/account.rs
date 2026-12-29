@@ -367,9 +367,19 @@ async fn login_2fa(State(st): State<AppState>, jar: CookieJar, h: HeaderMap, Jso
     // tu grep lai ngay tai cho se ra 36 va tuong chu thich sai. Dem tay hoac chay that `Object.keys(publicUser(u))`.
     // Phai vá mot the
     // cho ca ba, khong phai vá le tung tuyen.
+    // VA 29/12: buoc 2 nay tung la be mat xac thuc DUY NHAT con lech sau khi `login` va `me` chuyen
+    // sang `publicUser` that. Lane 1 do tren `main` da dung: Node 43 duong khoa, Rust 15, thieu 36,
+    // lo 0 — dung nhu con so ghi o tren. Nay dung CHUNG mot quy tac voi hai tuyen kia
+    // (`auth::pub_user_for_ui` = `publicUser` + dung mot truong thua `is_admin`) va them `nav`, nen
+    // ca ba tuyen xac thuc cung mot hinh dang. Doc `publicUser` hong thi lui ve khoi phang, de khoa
+    // `user` khong bao gio la `null`.
+    //
+    // Giu NGUYEN cac truong phang o goc: giao dien Vue (`web/src/stores/auth.js:116`) bo qua than
+    // phan hoi buoc 2 tru `backup_remaining` roi goi `/api/auth/me`, nen phang la thua voi no — nhung
+    // la tap cha, va khong bo kiem nao doi phan hoi KHONG co truong la.
     let (full_name, title) = crate::auth::load_profile(db, uid).await;
     let acc = crate::auth::account_state(db, uid).await;
-    let mut out = crate::auth::with_user_key(json!({
+    let flat = json!({
         "id": user.id,
         "username": user.username,
         "full_name": full_name,
@@ -377,7 +387,13 @@ async fn login_2fa(State(st): State<AppState>, jar: CookieJar, h: HeaderMap, Jso
         "is_admin": user.is_admin,
         "perms": user.perms,
         "must_change_password": acc.must_change,
-    }));
+    });
+    let pu = crate::auth::pub_user_for_ui(db, uid, user.is_admin).await;
+    let nav = crate::nav::nav_for(|p| user.can(p), acc.guest.then_some(acc.allowed.as_slice()));
+    let mut out = flat.as_object().cloned().unwrap_or_default();
+    out.insert("user".into(), pu.unwrap_or_else(|| flat.clone()));
+    out.insert("nav".into(), json!(nav));
+    let mut out = serde_json::Value::Object(out);
     if method == "backup_code" {
         // Node de `backup_remaining` o CAP GOC, khong nam trong khoi `user`.
         out["backup_remaining"] = json!(left);
