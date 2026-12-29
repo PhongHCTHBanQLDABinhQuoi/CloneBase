@@ -42,7 +42,11 @@ pub const PERM_FIXED: &str = "meetings.fixed_schedule";
 pub const PERM_TEMPLATES: &str = "meetings.templates";
 pub const PERM_STATS: &str = "meetings.stats";
 
-/// Phút đến muộn từ ngưỡng này trở lên mới bị tính (QĐ 09/QĐ-BQLDA-HCTH, Điều 4 1.a(iii)).
+/// Ngưỡng MẶC ĐỊNH phút đến muộn mới bị tính.
+///
+/// 15 phút là quy định riêng của Ban QLDA Bình Quới (QĐ 09/QĐ-BQLDA-HCTH, Điều 4 1.a(iii)).
+/// Cơ quan khác có quy chế khác, đổi bằng thiết lập `meetings.late_threshold_minutes`,
+/// KHÔNG phải sửa mã.
 pub const LATE_THRESHOLD: i64 = 15;
 
 pub const KINDS: &[(&str, &str)] = &[
@@ -1264,12 +1268,13 @@ async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
         }
     };
     let remind: i64 = setting("meetings.remind_minutes", "30").await.parse().unwrap_or(30);
+    let late: i64 = setting("meetings.late_threshold_minutes", "15").await.parse().unwrap_or(LATE_THRESHOLD);
     let pair = |a: String, b: String| json!([a, b]);
     let kinds: Map<String, Value> = KINDS.iter().map(|(c, n)| (c.to_string(), json!(n))).collect();
     let responses: Map<String, Value> = RESPONSES.iter().map(|(c, n)| (c.to_string(), json!(n))).collect();
     let attendance: Map<String, Value> = ATTENDANCE.iter().map(|(c, n)| (c.to_string(), json!(n))).collect();
     ok(json!({
-        "kinds": kinds, "responses": responses, "attendance": attendance, "lateThreshold": LATE_THRESHOLD,
+        "kinds": kinds, "responses": responses, "attendance": attendance, "lateThreshold": if late > 0 { late } else { LATE_THRESHOLD },
         "remindMinutes": if remind > 0 { remind } else { 30 },
         "rooms": rooms,
         "perms": {
