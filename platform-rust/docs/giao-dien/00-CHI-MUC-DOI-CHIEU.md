@@ -1,7 +1,7 @@
 # Chỉ mục đối chiếu Base / Lark ↔ CloneBase
 
 > Cập nhật 29/12/2026. **Đọc tệp này trước** khi mở bất cứ tài liệu đối chiếu nào.
-> Đã đo **18/45 phân hệ Base** + **Lark**. Mỗi dòng dưới đây dẫn thẳng tới tài liệu và nói kết luận
+> Đã **chạm đủ 45/45 phân hệ Base** + **Lark**: **31 phân hệ đo sâu** (có trích dẫn `file:line` hai chiều), **14 phân hệ khảo sát và rà lại bằng mã**. Mỗi dòng dưới đây dẫn thẳng tới tài liệu và nói kết luận
 > một câu.
 
 ---
@@ -133,7 +133,7 @@ dùng chung ở tầng lõi (`core_comments` phủ 31 loại thực thể, `core
 
 ## 4. Còn lại
 
-**Base: 31/45 phân hệ chưa đo.** Nhưng chúng chia hai loại, và chỉ một loại là "chỗ thiếu":
+**~~Base: 31/45 phân hệ chưa đo.~~ ĐÃ CHẠM ĐỦ 45/45** (29/12/2026). Nhưng chúng chia hai loại, và chỉ một loại là "chỗ thiếu":
 
 - **Loại 1 — ta cũng có phân hệ đó** (~8 còn lại): Asset (39 bài), Message (26), Sign (24),
   Booking (21), Review (19), Drive, Meeting, Onboard.
