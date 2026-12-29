@@ -1,6 +1,7 @@
 //! tables — dịch vụ: quyền (Quản lý/Biên tập/Xem), chuẩn hóa ô, công thức, truy vấn bản ghi. Khớp `service.js`.
 
 pub(crate) mod overview; // w6: tìm kiếm + tổng quan
+pub(crate) mod rows; // quyền cấp dòng theo giá trị trường
 use crate::goals::row_json;
 use crate::meetings::{bad, db_err, forbidden, into_resp};
 use crate::tables_calc as C;
@@ -259,6 +260,23 @@ pub(crate) async fn get_table(db: &SqlitePool, id: i64) -> Option<Value> {
 }
 pub(crate) async fn columns_of(db: &SqlitePool, tid: i64) -> Vec<Col> {
     all(db, "SELECT * FROM tbl_columns WHERE table_id = ? AND deleted_at IS NULL ORDER BY sort_order, id", &[P::I(tid)]).await.iter().map(Col::from_json).collect()
+}
+/// Mọi cột kể cả đã xóa — lịch sử bản ghi còn giữ giá trị của chúng nên phải xét quyền cả chúng.
+pub(crate) async fn all_columns_of(db: &SqlitePool, tid: i64) -> Vec<Col> {
+    all(db, "SELECT * FROM tbl_columns WHERE table_id = ? ORDER BY sort_order, id", &[P::I(tid)]).await.iter().map(Col::from_json).collect()
+}
+/// (tải được, sửa/xóa được) một tệp của bản ghi theo quyền cột đang chứa nó. Tệp không nằm ở cột nào: theo quyền bản ghi.
+pub(crate) async fn file_access(db: &SqlitePool, u: &platform_core::User, rid: i64, fid: i64) -> (bool, bool) {
+    let Some(rec) = one(db, "SELECT table_id, data FROM tbl_records WHERE id = ?", &[P::I(rid)]).await else { return (false, false) };
+    let Some(t) = get_table(db, vi(&rec, "table_id")).await else { return (false, false) };
+    let Some(role) = role_of(db, u, &t).await else { return (false, false) };
+    let cols = columns_of(db, vi(&t, "id")).await;
+    let (hidden, readonly) = C::restricted(&cols, role);
+    let data = data_of(&rec);
+    match cols.iter().find(|c| c.ty == "file" && data.get(&key(c.id)).is_some_and(|v| id_list(v).contains(&fid))) {
+        Some(c) => (!hidden.contains(&c.id), !hidden.contains(&c.id) && !readonly.contains(&c.id)),
+        None => (true, true),
+    }
 }
 pub(crate) fn primary_col(cols: &[Col]) -> Option<&Col> {
     cols.iter().find(|c| c.is_primary).or_else(|| cols.first())
@@ -817,10 +835,13 @@ pub(crate) struct Opts<'a> {
     pub lenient: bool,
     pub add_choice: Option<&'a mut HashMap<i64, Vec<String>>>,
     pub users: Option<&'a UserIdx>,
+    /// Ô Liên kết: phạm vi dòng của bảng nguồn (bí danh `r`) và các id đã có sẵn trong ô.
+    pub link_scope: Option<String>,
+    pub keep: HashSet<i64>,
 }
 impl Opts<'_> {
     pub fn plain() -> Opts<'static> {
-        Opts { lenient: false, add_choice: None, users: None }
+        Opts { lenient: false, add_choice: None, users: None, link_scope: None, keep: HashSet::new() }
     }
 }
 async fn active_user(db: &SqlitePool, id: i64) -> bool {
@@ -966,7 +987,8 @@ pub(crate) async fn clean_value(db: &SqlitePool, col: &Col, v: &Value, opts: &mu
                     _ => None,
                 };
                 if id.is_none() && opts.lenient {
-                    id = one(db, "SELECT id FROM tbl_records WHERE table_id = ? AND deleted_at IS NULL AND lower(label) = lower(?) LIMIT 1", &[P::I(tid), P::S(js_str(&x).trim().to_string())]).await.map(|r| vi(&r, "id"));
+                    let sql = format!("SELECT r.id FROM tbl_records r WHERE r.table_id = ? AND r.deleted_at IS NULL AND lower(r.label) = lower(?){} LIMIT 1", rows::and(&opts.link_scope));
+                    id = one(db, &sql, &[P::I(tid), P::S(js_str(&x).trim().to_string())]).await.map(|r| vi(&r, "id"));
                 } else if id.is_none() {
                     if let Value::Object(_) = &x {
                         id = x.get("id").and_then(as_id);
@@ -974,7 +996,10 @@ pub(crate) async fn clean_value(db: &SqlitePool, col: &Col, v: &Value, opts: &mu
                 }
                 let shown = if x.is_object() { x.get("id").map(js_str).unwrap_or_default() } else { js_str(&x) };
                 match id {
-                    Some(i) if i > 0 && count(db, "SELECT COUNT(*) FROM tbl_records WHERE id = ? AND table_id = ? AND deleted_at IS NULL", &[P::I(i), P::I(tid)]).await > 0 => {
+                    Some(i) if i > 0
+                        && count(db, "SELECT COUNT(*) FROM tbl_records WHERE id = ? AND table_id = ? AND deleted_at IS NULL", &[P::I(i), P::I(tid)]).await > 0
+                        && (opts.keep.contains(&i) || rows::record_in(db, i, &opts.link_scope).await) =>
+                    {
                         if !out.contains(&i) {
                             out.push(i);
                         }
@@ -1173,7 +1198,10 @@ pub(crate) async fn hidden_link_ids(db: &SqlitePool, user: Option<&platform_core
     let mut out = HashSet::new();
     for c in cols.iter().filter(|c| c.ty == "link") {
         let ok = match (get_table(db, c.opt_i("table_id").unwrap_or(0)).await, user) {
-            (Some(t), Some(u)) => role_of(db, u, &t).await.is_some(),
+            (Some(t), Some(u)) => match role_of(db, u, &t).await {
+                Some(role) => rows::scope(db, u, vi(&t, "id"), role, "r").await.is_none(),
+                None => false,
+            },
             (Some(_), None) => true,
             _ => false,
         };
@@ -1269,7 +1297,7 @@ pub(crate) async fn prepare(db: &SqlitePool, user: Option<&platform_core::User>,
     let mut data = po.current.map(data_of).unwrap_or_default();
     let before = po.current.map(data_of).unwrap_or_default();
     let mut touched: HashSet<i64> = HashSet::new();
-    let mut opts = Opts { lenient: po.lenient, add_choice, users };
+    let mut opts = Opts { lenient: po.lenient, add_choice, users, link_scope: None, keep: HashSet::new() };
     for (k, raw) in inp {
         let id_ref = {
             let t = k.strip_prefix('c').unwrap_or(k);
@@ -1281,6 +1309,13 @@ pub(crate) async fn prepare(db: &SqlitePool, user: Option<&platform_core::User>,
             None => None,
         };
         let Some(col) = col.filter(|c| !C::is_computed(&c.ty)) else { continue };
+        if col.ty == "link" {
+            opts.link_scope = match user {
+                Some(u) => rows::scope_of_table(db, u, col.opt_i("table_id").unwrap_or(0), "r").await,
+                None => None,
+            };
+            opts.keep = before.get(&key(col.id)).map(id_list).unwrap_or_default().into_iter().collect();
+        }
         let v = clean_value(db, col, raw, &mut opts).await?;
         touched.insert(col.id);
         if col.ty == "file" {
@@ -1762,13 +1797,18 @@ pub(crate) async fn decorate(db: &SqlitePool, user: Option<&platform_core::User>
             _ => HashSet::new(),
         };
         let lookups: Vec<&Col> = lcols.iter().filter(|x| want.contains(&x.id) && !secret.contains(&x.id)).collect();
+        let visible = match user {
+            Some(u) if ok => rows::scope_of_table(db, u, tid, "r").await,
+            _ => None,
+        };
+        let visible = visible.map_or_else(|| "1".to_string(), |s| format!("COALESCE({s}, 0)"));
         let mut map = HashMap::new();
         for part in ids.chunks(500) {
             let mut ps = vec![P::I(tid)];
             ps.extend(ids_p(part));
-            for x in all(db, &format!("SELECT id, seq, label, data, deleted_at FROM tbl_records WHERE table_id = ? AND id IN ({})", placeholders(part.len())), &ps).await {
+            for x in all(db, &format!("SELECT r.id, r.seq, r.label, r.data, r.deleted_at, {visible} AS visible FROM tbl_records r WHERE r.table_id = ? AND r.id IN ({})", placeholders(part.len())), &ps).await {
                 let id = vi(&x, "id");
-                if !ok {
+                if !ok || vi(&x, "visible") == 0 {
                     map.insert(id, json!({ "id": id, "hidden": true }));
                     continue;
                 }
@@ -1827,7 +1867,7 @@ pub(crate) async fn decorate(db: &SqlitePool, user: Option<&platform_core::User>
 }
 
 /// Chọn bản ghi: [{id,label}] (không kiểm quyền — nơi gọi kiểm).
-pub(crate) async fn options(db: &SqlitePool, tid: i64, q: &str, limit: i64) -> Vec<Value> {
+pub(crate) async fn options(db: &SqlitePool, tid: i64, q: &str, limit: i64, scope: &Option<String>) -> Vec<Value> {
     let cols = columns_of(db, tid).await;
     let Some(p) = primary_col(&cols) else { return vec![] };
     let lim = limit.clamp(1, 500);
@@ -1845,6 +1885,7 @@ pub(crate) async fn options(db: &SqlitePool, tid: i64, q: &str, limit: i64) -> V
             ps.push(P::S(format!("%{}%", like_esc(&qs))));
         }
     }
+    wh.push_str(&rows::and(scope));
     all(db, &format!("SELECT r.id, r.seq, r.label FROM tbl_records r WHERE {wh} ORDER BY json_extract(r.sdata, '$.{pk}'), r.id LIMIT {lim}"), &ps)
         .await
         .iter()

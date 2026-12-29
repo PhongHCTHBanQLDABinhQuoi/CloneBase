@@ -458,7 +458,8 @@ pub async fn table_options(w: Wf, AuthUser(u): AuthUser, Query(q): Q) -> Out {
         return Err(deny("Bạn không có quyền xem bảng dữ liệu này"));
     }
     let term: String = q.get("q").map(|x| x.chars().take(100).collect()).unwrap_or_default();
-    let rows = crate::tables_svc::options(&w.st.pg, tid, &term, 50).await;
+    let scope = crate::tables_svc::rows::scope_of_table(&w.st.pg, &u, tid, "r").await;
+    let rows = crate::tables_svc::options(&w.st.pg, tid, &term, 50, &scope).await;
     let out: Vec<Value> = rows.iter().map(|x| json!({ "id": text_of(&x["id"]), "label": x.get("label").map_or_else(|| text_of(&x["id"]), text_of) })).collect();
     ok(json!(out))
 }

@@ -104,6 +104,14 @@ async fn forward(st: &AppState, parts: Parts, body: Bytes) -> Response {
     proxy::proxy_handler(State(st.clone()), Request::from_parts(parts, Body::from(body))).await
 }
 
+/// Luật xem dòng chỉ cổng Rust biết: phải chặn TRƯỚC khi chuyển tiếp sang Node.
+async fn row_hidden(st: &AppState, u: &User, entity: &str, id: Option<i64>) -> bool {
+    match id {
+        Some(id) if entity == "tables_record" => crate::tables_svc::rows::blocked(&st.pg, u, id).await,
+        _ => false,
+    }
+}
+
 /// Loại thực thể ngoài tầm gateway: có Node thì Node quyết, không có thì từ chối.
 async fn forward_or_deny(st: &AppState, parts: Parts, body: Bytes, msg: &str) -> Response {
     if st.node_upstream.is_empty() {
@@ -177,11 +185,14 @@ async fn list(State(st): State<AppState>, Query(q): Query<HashMap<String, String
     // Thiếu `entity_id`: Node so với NULL (danh sách rỗng), riêng `user` vẫn được xem ⇒ dùng id không thể tồn tại.
     let id = q.get("entity_id").and_then(|v| parse_int(v)).or((entity == "user").then_some(i64::MIN));
     let denied = "Bạn không có quyền xem nội dung này";
+    if row_hidden(&st, &u, &entity, id).await {
+        return err(StatusCode::FORBIDDEN, denied);
+    }
     let (true, Some(id)) = (native(&st, &entity), id) else {
         if st.node_upstream.is_empty() {
             return err(StatusCode::FORBIDDEN, denied);
         }
-        return flag_upstream(&u, forward(&st, parts, raw).await).await;
+        return flag_upstream(&st, &u, forward(&st, parts, raw).await).await;
     };
     if !can_view(&st, &u, &entity, id).await {
         return err(StatusCode::FORBIDDEN, denied);
@@ -211,7 +222,7 @@ async fn list(State(st): State<AppState>, Query(q): Query<HashMap<String, String
 }
 
 /// Danh sách do Node trả (200 ⇒ người gọi xem được thực thể): bổ sung cờ bằng đúng luật ở trên.
-async fn flag_upstream(u: &User, res: Response) -> Response {
+async fn flag_upstream(st: &AppState, u: &User, res: Response) -> Response {
     if res.status() != StatusCode::OK {
         return res;
     }
@@ -219,9 +230,17 @@ async fn flag_upstream(u: &User, res: Response) -> Response {
     let Ok(bytes) = axum::body::to_bytes(body, usize::MAX).await else {
         return err(StatusCode::BAD_GATEWAY, "lỗi đọc phản hồi upstream");
     };
-    let Ok(Value::Array(mut rows)) = serde_json::from_slice::<Value>(&bytes) else {
+    let Ok(Value::Array(rows)) = serde_json::from_slice::<Value>(&bytes) else {
         return Response::from_parts(parts, Body::from(bytes));
     };
+    // Lọc theo chính dữ liệu Node trả về, phòng khi hai bên đọc chuỗi truy vấn khác nhau.
+    let mut kept = Vec::with_capacity(rows.len());
+    for r in rows {
+        if !row_hidden(st, u, &vs(&r, "entity"), Some(vi(&r, "entity_id"))).await {
+            kept.push(r);
+        }
+    }
+    let mut rows = kept;
     add_flags(u, &mut rows);
     parts.headers.remove(header::ETAG);
     Response::from_parts(parts, Body::from(Value::Array(rows).to_string()))
@@ -242,6 +261,13 @@ async fn add(State(st): State<AppState>, req: Request) -> Response {
     // Node có mà cầu nối tắt ⇒ để Node ghi luôn, nếu không người theo dõi mất thông báo.
     let lost_notify = !st.node_upstream.is_empty() && !st.events.is_enabled();
     let denied = "Bạn không có quyền bình luận";
+    if entity == "tables_record" {
+        // Chỉ nhận id viết đúng dạng số nguyên, để Rust và Node không hiểu khác nhau.
+        let exact = b.get("entity_id").map(js_str).is_some_and(|v| !v.is_empty() && v.bytes().all(|c| c.is_ascii_digit()));
+        if !exact || row_hidden(&st, &u, &entity, id).await {
+            return err(StatusCode::FORBIDDEN, denied);
+        }
+    }
     let (true, false, Some(id), Some(file_ids)) = (native(&st, &entity), lost_notify, id, file_ids) else {
         return forward_or_deny(&st, parts, raw, denied).await;
     };
@@ -298,6 +324,9 @@ async fn update(State(st): State<AppState>, Path(id): Path<String>, req: Request
     }
     let entity = vs(&c, "entity");
     let gone = "Bạn không còn quyền với nội dung này";
+    if row_hidden(&st, &u, &entity, Some(vi(&c, "entity_id"))).await {
+        return err(StatusCode::FORBIDDEN, gone);
+    }
     if !native(&st, &entity) {
         return forward_or_deny(&st, parts, raw, gone).await;
     }

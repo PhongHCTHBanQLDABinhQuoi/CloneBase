@@ -188,10 +188,18 @@ impl Rules {
     }
 
     /// Vai trò trong bảng của một bản ghi (`recTable` của Node: bản ghi không lọc xóa mềm, bảng thì có).
+    /// Bản ghi nằm ngoài luật xem dòng của người này thì coi như không có vai trò.
     async fn table_role(&self, u: &User, record_id: i64) -> Option<&'static str> {
         let r = self.row("SELECT table_id FROM tbl_records WHERE id = ?", record_id).await?;
         let t = tables_svc::get_table(&self.db, vi(&r, "table_id")).await?;
-        tables_svc::role_of(&self.db, u, &t).await
+        let role = tables_svc::role_of(&self.db, u, &t).await?;
+        let scope = tables_svc::rows::scope(&self.db, u, vi(&t, "id"), role, "r").await;
+        tables_svc::rows::record_in(&self.db, record_id, &scope).await.then_some(role)
+    }
+
+    /// Tệp của bản ghi bảng nằm trong cột mà vai trò này không thấy thì không tải, không liệt kê.
+    pub(super) async fn column_allows(&self, u: &User, t: &str, id: i64, file_id: i64) -> bool {
+        t != "tables_record" || tables_svc::file_access(&self.db, u, id, file_id).await.0
     }
 
     async fn meeting_manage(&self, u: &User, id: i64) -> bool {
@@ -382,7 +390,7 @@ impl Rules {
                         .is_some_and(|r| is(&r, "requester_id") && mine && st(&r, &["draft", "returned"]))
             }
             "request_print_tpl" => u.can(requests::PERM_TYPES),
-            "tables_record" => matches!(self.table_role(u, id).await, Some("manager" | "editor")),
+            "tables_record" => matches!(self.table_role(u, id).await, Some("manager" | "editor")) && tables_svc::file_access(&self.db, u, id, f.id).await.1,
             "task_cf" => self.reg.can_attach(u, "task", id).await,
             "task_project" => {
                 self.exists("SELECT id FROM task_projects WHERE id = ? AND deleted_at IS NULL", id).await

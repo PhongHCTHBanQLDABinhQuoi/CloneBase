@@ -1,0 +1,7 @@
+{
+  "title": "Bảng dữ liệu: quyền cấp dòng và cấp cột (chỉ cổng Rust)",
+  "modules": ["tables"],
+  "steps": [
+    { "file": "test-row-col.js" }
+  ]
+}
