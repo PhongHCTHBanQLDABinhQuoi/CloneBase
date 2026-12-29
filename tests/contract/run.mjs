@@ -100,6 +100,14 @@ async function waitReady(base, child, logFile, timeoutMs = 180000) {
   throw new Error(`Máy chủ không sẵn sàng sau ${timeoutMs / 1000}s. Xem ${logFile}`);
 }
 
+// Chế độ --base: MỌI bộ dùng chung một máy chủ và một CSDL. Vài bộ khai cùng một tệp kiểm
+// (vd `tables/suite.json` trỏ sang `../tables-automation/test-tables.js`), mà lọc theo tên
+// phân hệ lại chọn cả hai bộ ⇒ tệp chạy HAI lần trên một CSDL và thấy trạng thái lần đầu để
+// lại (test-tables.js bật "biểu mẫu công khai" ở cuối rồi lần sau khẳng định nó đang tắt).
+// Mỗi tệp vì vậy chỉ chạy một lần mỗi lượt --base. Tự khởi động máy chủ thì mỗi bộ có CSDL
+// riêng nên chạy lại là hợp lệ, không chặn.
+const daChayTep = new Set();
+
 const LOG_ROOT = path.join(os.tmpdir(), 'qtdh-contract-logs', new Date().toISOString().replace(/[:.]/g, '-'));
 fs.mkdirSync(LOG_ROOT, { recursive: true });
 
@@ -161,6 +169,12 @@ async function runSuite(suite) {
     for (const step of suite.steps) {
       if (step.db && !env.DB_PATH) { res.skipped.push(`${step.file} (cần DB_PATH)`); continue; }
       if (step.local && opt.base) { res.skipped.push(`${step.file} (chỉ chạy khi runner tự khởi động máy chủ)`); continue; }
+      const tepTuyetDoi = path.resolve(HERE, suite.dir, step.file);
+      if (opt.base && daChayTep.has(tepTuyetDoi)) {
+        res.skipped.push(`${step.file} (đã chạy ở bộ khác trong lượt này — chung một CSDL)`);
+        continue;
+      }
+      daChayTep.add(tepTuyetDoi);
       log.write(`\n[runner] ===== ${step.file} ${(step.args || []).join(' ')}\n`);
       const r = await runStep(suite, step, env, log);
       res.steps.push(r);
