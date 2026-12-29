@@ -52,6 +52,7 @@ mod attendance;
 // Lane B (esign): Ký điện tử nội bộ — SqlitePool native, dùng chung bảng `files`/`notifications`.
 mod esign;
 mod admin;
+mod apps; // Sổ đăng ký ứng dụng: "cơ quan được dùng ứng dụng nào" khoá theo đây.
 mod automation;
 mod workflow;
 mod kpi;
@@ -461,6 +462,8 @@ async fn main() -> anyhow::Result<()> {
     if cfg.is_ported("training") { app = app.merge(training::routes_with(training_svc)); tracing::info!("phân hệ 'training' BẬT — /api/training/*"); }
     if cfg.is_ported("recruit") { app = app.merge(recruit::routes_with(recruit_svc)); tracing::info!("phân hệ 'recruit' BẬT — /api/recruit/*"); }
     if cfg.is_ported("admin") { app = app.merge(admin::routes_with(state.clone())); tracing::info!("phân hệ 'admin' BẬT — /api/admin/*"); }
+    // Gắn cùng `admin`: Node không có tuyến này, bật riêng sẽ rơi proxy rồi 404.
+    if cfg.is_ported("admin") { app = app.merge(apps::routes()); }
     if cfg.is_ported("citizen") { app = app.merge(citizen::routes_with(citizen_svc.clone())); tracing::info!("phân hệ 'citizen' BẬT — /api/citizen/*"); }
     if cfg.is_ported("gpmb") {
         let s = gpmb_svc.clone();

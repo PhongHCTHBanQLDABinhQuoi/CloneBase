@@ -348,7 +348,19 @@ pub fn routes_with(svc: WorkflowService) -> Router<AppState> {
 
 pub async fn seed_perms(db: &SqlitePool) {
     for (code, name) in [(PERM_TEMPLATES, "Thiết kế, quản lý mẫu quy trình"), (PERM_VIEW_ALL, "Xem toàn bộ phiếu quy trình của cơ quan")] {
-        let _ = sqlx::query("INSERT OR IGNORE INTO permissions (code, name) VALUES (?, ?)").bind(code).bind(name).execute(db).await;
+        // Cột `module` BẮT BUỘC: lớp "cơ quan này được dùng ứng dụng nào" khoá theo nó
+        // (xem `docs/giao-dien/QUYET-DINH-DA-DON-VI.md`). Trước đây chỗ này bỏ trống cột
+        // đó nên quyền của Quy trình mang `module = NULL` — phân hệ sẽ bị bỏ sót hẳn.
+        let _ = sqlx::query("INSERT OR IGNORE INTO permissions (code, module, name) VALUES (?, 'workflow', ?)")
+            .bind(code)
+            .bind(name)
+            .execute(db)
+            .await;
+        // Bù cho hàng đã gieo từ trước: `INSERT OR IGNORE` không sửa dòng sẵn có.
+        let _ = sqlx::query("UPDATE permissions SET module = 'workflow' WHERE code = ? AND module IS NULL")
+            .bind(code)
+            .execute(db)
+            .await;
     }
     for (role, perm) in [("director", PERM_TEMPLATES), ("director", PERM_VIEW_ALL), ("manager", PERM_TEMPLATES)] {
         let _ = sqlx::query("INSERT OR IGNORE INTO role_permissions (role, perm_code) VALUES (?, ?)").bind(role).bind(perm).execute(db).await;
