@@ -83,3 +83,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/goals.html`:
 - Đã dựng lại `platform-rust/mockups/goals.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 5 thẻ của `GoalsView.vue` (`Cây mục tiêu`, `Của tôi`, `Theo phòng`, `Bảng xếp hạng`, `Kỳ mục tiêu`), 4 KPI, modal `Check-in tiến độ` và `Tạo mục tiêu mới`.
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.

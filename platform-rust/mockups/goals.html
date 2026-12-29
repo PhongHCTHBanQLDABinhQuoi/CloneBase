@@ -2,7 +2,7 @@
 <!--
   Đã đọc màn hình thật để dựng bản vẽ này:
   - web/src/views/GoalsView.vue
-  - Lưu ý: Khớp 5 thẻ chính (Toàn Ban / Theo phòng / Mục tiêu của tôi / Bảng điểm, xếp hạng / Kỳ mục tiêu); KHÔNG CDN ngoài; không dữ liệu cá nhân thật.
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
 -->
 <html lang="vi">
 <head>
@@ -10,85 +10,167 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mục tiêu OKR — Mockup bql-platform</title>
   <style>
-    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--r-sm:6px;--r:10px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--focus-ring:0 0 0 3px rgba(3,105,161,.22)}
-    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3)}
-    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
-    button:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}
+    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--surface-3:#e2e8f0;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-lg:14px;--r-pill:999px;--sh-2:0 6px 20px rgba(15,23,42,.12);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--focus-ring:0 0 0 3px rgba(3,105,161,.22);--backdrop:rgba(15,23,42,.45)}
+    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--surface-3:#334155;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--info:#60a5fa;--info-soft:rgba(96,165,250,.16);--backdrop:rgba(2,6,23,.68)}
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .hidden{display:none!important} .tabular{font-variant-numeric:tabular-nums} .faint{color:var(--ink-faint);font-size:12px}
     .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
-    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
-    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
-    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
-    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:10px}
-    .prog{height:8px;background:var(--border);border-radius:var(--r-pill);overflow:hidden}.prog span{display:block;height:100%;background:var(--accent)}
-    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600;width:fit-content}
-    .badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}
-    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
-    .err-box{padding:16px;border-radius:var(--r);background:#fee2e2;border:1px solid #b91c1c;color:#b91c1c;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
-    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
-    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto}
+    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12)} .brand-title{font-size:15px;font-weight:700} .brand-sub{font-size:12px;color:var(--brand-ink-soft)}
+    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);background:transparent;border:none;width:100%;text-align:left;cursor:pointer}
+    .nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .main{display:flex;flex-direction:column;min-width:0}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+    .topbar h1{margin:0;font-size:20px;font-weight:700} .sub{font-size:12.5px;color:var(--ink-soft)}
+    .tb-actions,.d1-group,.subtabs,.filterbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .wrap{padding:18px 24px 40px;display:flex;flex-direction:column;gap:14px;max-width:1460px;width:100%}
+    .d1-bar,.filterbar{padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);justify-content:space-between}
+    .subtabs{border-bottom:1px solid var(--border);padding-bottom:10px}
+    .btn,.tab-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .btn{background:var(--accent);color:var(--accent-ink)} .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}
+    .btn.ghost,.tab-btn{background:var(--surface);color:var(--ink-soft);border-color:var(--border)} .btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .tab-btn{border-radius:var(--r-pill)} .tab-btn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .input,.select{min-height:44px;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--ink)}
+    .input.grow{flex:1;min-width:220px}
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .kpi,.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px}
+    .kpi .lbl{font-size:12px;color:var(--ink-soft);font-weight:600} .kpi .val{font-size:24px;font-weight:700;margin-top:4px}
+    .kpi .val.ok{color:var(--ok)} .kpi .val.info{color:var(--info)} .kpi .val.warn{color:var(--warn)} .kpi .val.danger{color:var(--danger)}
+    .pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:var(--r-pill);font-size:11.5px;font-weight:700;white-space:nowrap}
+    .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.danger{background:var(--danger-soft);color:var(--danger)} .pill.info{background:var(--info-soft);color:var(--info)}
+    .bar{height:8px;background:var(--surface-3);border-radius:var(--r-pill);overflow:hidden;margin:6px 0} .bar span{display:block;height:100%;background:var(--accent)} .bar.ok span{background:var(--ok)} .bar.warn span{background:var(--warn)} .bar.danger span{background:var(--danger)}
+    .tree-child{margin-left:24px;border-left:2px solid var(--border);padding-left:14px;margin-top:10px}
+    .tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg)}
+    table{width:100%;border-collapse:collapse;font-size:13px;min-width:680px}
+    thead th{text-align:left;padding:11px 12px;font-size:12px;color:var(--ink-soft);background:var(--surface-2);border-bottom:1px solid var(--border)}
+    tbody td{padding:10px 12px;border-bottom:1px solid var(--border)} tbody tr:last-child td{border-bottom:none}
+    .state-box{background:var(--surface);border:1px dashed var(--border-strong);border-radius:var(--r-lg);padding:40px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+    .skeleton-line{height:16px;border-radius:var(--r-sm);background:var(--surface-3);animation:pulse 1.2s ease-in-out infinite} @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+    .overlay{position:fixed;inset:0;background:var(--backdrop);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal{width:min(580px,100%);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-2)}
+    .ov-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .ov-body{padding:16px 18px;display:flex;flex-direction:column;gap:10px} .ov-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+    .toast{position:fixed;bottom:20px;right:20px;z-index:90;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:var(--r);font-weight:600;box-shadow:var(--sh-2)}
+    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.brand-box{display:none}.nav-item{width:auto}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Mục tiêu</div></div>
-    <button type="button" class="nav-item active" data-tab="org">Toàn Ban</button>
-    <button type="button" class="nav-item" data-tab="dept">Theo phòng</button>
-    <button type="button" class="nav-item" data-tab="mine">Mục tiêu của tôi</button>
-    <button type="button" class="nav-item" data-tab="rank">Bảng điểm, xếp hạng</button>
-    <button type="button" class="nav-item" data-tab="cycles">Kỳ mục tiêu</button>
-    <a class="nav-item" href="index.html">Mục lục Mockup</a>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <div><h1>Mục tiêu OKR</h1><div class="sub">Theo dõi mục tiêu, kết quả then chốt (KR) và tiến độ theo kỳ</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-msg="Tạo mục tiêu mới (mô phỏng)">Tạo mục tiêu</button><button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button></div>
-    </header>
-    <main class="wrap">
-      <div class="d1-bar">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="faint" style="font-weight:700">Trạng thái:</span>
-          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
-          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
-          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
-          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand-box"><div class="brand-title">bql-platform · OKR</div><div class="brand-sub">Mục tiêu &amp; KR (mẫu)</div></div>
+      <button type="button" class="nav-item active" data-tab="tree">Cây mục tiêu</button>
+      <button type="button" class="nav-item" data-tab="mine">Của tôi</button>
+      <button type="button" class="nav-item" data-tab="dept">Theo phòng</button>
+      <button type="button" class="nav-item" data-tab="score">Bảng xếp hạng</button>
+      <button type="button" class="nav-item" data-tab="periods">Kỳ mục tiêu</button>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><h1>Mục tiêu OKR</h1><div class="sub">Mục tiêu và kết quả then chốt của Ban, các phòng và từng cá nhân (dữ liệu mẫu)</div></div>
+        <div class="tb-actions">
+          <button type="button" class="btn secondary" data-toast="Xuất Excel mục tiêu (mẫu)">Xuất Excel</button>
+          <button type="button" class="btn secondary" data-toast="Nhập Excel mục tiêu (mẫu)">Nhập Excel</button>
+          <button type="button" class="btn" data-open="create">+ Tạo mục tiêu</button>
+          <button type="button" class="btn ghost" id="themeToggle" aria-pressed="false">Chế độ tối</button>
         </div>
-        <span class="faint">Khớp GoalsView.vue · 5 thẻ chính · Đã dựng lại 28/12</span>
-      </div>
-      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:45%"></div><div class="skel" style="width:100%"></div></div>
-      <div id="d1-empty" class="empty-box hidden"><strong>Chưa có mục tiêu nào trong kỳ này</strong><button type="button" class="btn secondary" id="btnReset" style="margin-top:10px">Tải lại</button></div>
-      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được mục tiêu OKR.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
-      <div id="d1-ready">
-        <section data-panel="org" class="card"><span class="badge ok">Đúng tiến độ</span><strong>Hoàn thiện số hóa quy trình điều hành nội bộ (mẫu)</strong><div class="faint">Chủ trì: Phòng HCTH · Tiến độ: 78% · Kỳ: Quý IV/2026</div><div class="prog"><span style="width:78%"></span></div><div class="faint">• KR1: 100% phòng hoàn thành tập huấn (mẫu) · KR2: 90% tờ trình xử lý trực tuyến (mẫu)</div></section>
-        <section data-panel="dept" class="card hidden"><h2 style="margin:0;font-size:16px">Mục tiêu theo phòng</h2><div class="faint">Lọc và so sánh tiến độ OKR giữa các phòng ban.</div></section>
-        <section data-panel="mine" class="card hidden"><h2 style="margin:0;font-size:16px">Mục tiêu của tôi</h2><div class="faint">Cập nhật check-in tiến độ kết quả then chốt định kỳ.</div></section>
-        <section data-panel="rank" class="card hidden"><h2 style="margin:0;font-size:16px">Bảng điểm, xếp hạng</h2><div class="faint">Tổng hợp điểm tiến độ theo đơn vị trong kỳ đang chọn.</div></section>
-        <section data-panel="cycles" class="card hidden"><h2 style="margin:0;font-size:16px">Kỳ mục tiêu</h2><div class="faint">Mở, khóa hoặc gia hạn kỳ mục tiêu quý/năm.</div></section>
+      </header>
+      <div class="wrap">
+        <div class="d1-bar">
+          <div class="d1-group">
+            <span class="faint"><strong>Trạng thái xem thử (D1):</strong></span>
+            <button type="button" class="btn ghost active" data-state="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-state="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-state="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-state="error">Lỗi</button>
+          </div>
+          <span class="faint">Kỳ Quý IV/2026 (mẫu) · Không CDN ngoài</span>
+        </div>
+        <nav class="subtabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="tree">Cây mục tiêu</button>
+          <button type="button" class="tab-btn" data-tab="mine">Của tôi</button>
+          <button type="button" class="tab-btn" data-tab="dept">Theo phòng</button>
+          <button type="button" class="tab-btn" data-tab="score">Bảng xếp hạng</button>
+          <button type="button" class="tab-btn" data-tab="periods">Kỳ mục tiêu</button>
+        </nav>
+        <div id="content"></div>
       </div>
     </main>
   </div>
-</div>
-<div id="toast" class="toast hidden" role="status"></div>
-<script>
-  (function(){
-    var tEl=document.getElementById('toast');
-    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
-    document.querySelectorAll('.nav-item[data-tab]').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.nav-item[data-tab]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); document.querySelectorAll('[data-panel]').forEach(function(p){ p.classList.toggle('hidden',p.dataset.panel!==b.dataset.tab); }); }; });
-    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ var st=b.dataset.d1; document.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active',x.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }; });
-    document.getElementById('btnRetry').onclick=document.getElementById('btnReset').onclick=function(){ document.querySelector('[data-d1="ready"]').click(); toast('Đã tải lại'); };
-    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(){ toast(b.dataset.msg); }; });
-    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
-  })();
-</script>
+  <div id="overlayRoot"></div>
+  <div id="toastRoot" class="hidden toast" role="status"></div>
+  <script>
+    (function () {
+      const GOALS = [
+        { title: 'Nâng cao chất lượng xử lý văn bản điện tử (mẫu)', level: 'Cấp Ban', owner: 'Lê Minh C', dept: 'Ban Giám đốc', pct: 82, st: 'Đúng hướng', tone: 'ok', bar: 'ok' },
+        { title: 'Hoàn tất số hóa hồ sơ lưu trữ quý IV (mẫu)', level: 'Cấp phòng', owner: 'Nguyễn Văn A', dept: 'Phòng HC-TH', pct: 74, st: 'Đúng hướng', tone: 'ok', bar: 'ok' },
+        { title: 'Giảm thời gian luân chuyển đề xuất nội bộ (mẫu)', level: 'Cấp phòng', owner: 'Trần Thị B', dept: 'Phòng Kế hoạch', pct: 58, st: 'Có rủi ro', tone: 'warn', bar: 'warn' },
+        { title: 'Chuẩn hóa quy trình kiểm kê tài sản cuối năm (mẫu)', level: 'Cá nhân', owner: 'Phạm Thị D', dept: 'Phòng HC-TH', pct: 90, st: 'Đúng hướng', tone: 'ok', bar: 'ok' },
+        { title: 'Đào tạo nghiệp vụ sử dụng hệ thống mới (mẫu)', level: 'Cấp phòng', owner: 'Đỗ Văn E', dept: 'Phòng Kỹ thuật', pct: 40, st: 'Chệch hướng', tone: 'danger', bar: 'danger' }
+      ];
+      const EMPTY = {
+        tree: ['Chưa có mục tiêu', 'Tạo mục tiêu đầu tiên hoặc sao chép từ kỳ trước.'],
+        mine: ['Bạn chưa có mục tiêu nào trong kỳ', 'Bấm Tạo mục tiêu để thiết lập OKR cá nhân.'],
+        dept: ['Chưa có mục tiêu gắn với phòng trong kỳ này', 'Chọn phòng khác hoặc thêm mục tiêu cấp phòng.'],
+        score: ['Chưa có dữ liệu bảng xếp hạng', 'Cập nhật check-in để hệ thống tổng hợp điểm.'],
+        periods: ['Chưa có kỳ mục tiêu nào', 'Người quản trị cần khởi tạo kỳ mục tiêu mới.']
+      };
+      let tab = 'tree', viewState = 'ready';
+      const content = document.getElementById('content'), overlayRoot = document.getElementById('overlayRoot'), toastRoot = document.getElementById('toastRoot');
+      const pill = (t, tone) => `<span class="pill ${tone}">${t}</span>`;
+      function showToast(m) { toastRoot.textContent = m; toastRoot.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => toastRoot.classList.add('hidden'), 2600); }
+      function render() {
+        document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+        if (viewState === 'loading') { content.innerHTML = `<div class="card"><div class="skeleton-line" style="width:32%;margin-bottom:12px"></div><div class="skeleton-line" style="width:100%;margin-bottom:10px"></div><div class="skeleton-line" style="width:90%"></div></div>`; return; }
+        if (viewState === 'empty') { content.innerHTML = `<div class="state-box"><strong>${EMPTY[tab][0]}</strong><div class="faint">${EMPTY[tab][1]}</div></div>`; return; }
+        if (viewState === 'error') { content.innerHTML = `<div class="state-box" role="alert"><strong>Không tải được dữ liệu Mục tiêu OKR (mô phỏng lỗi)</strong><button type="button" class="btn secondary" data-action="retry">Tải lại</button></div>`; return; }
+        if (tab === 'periods') {
+          content.innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Kỳ mục tiêu</th><th>Từ ngày</th><th>Đến ngày</th><th>Trạng thái</th><th>Cây mục tiêu</th></tr></thead><tbody>
+            <tr><td><strong>Quý IV/2026 (mẫu)</strong></td><td class="tabular">01/10/2026</td><td class="tabular">31/12/2026</td><td>${pill('Đang mở','ok')}</td><td>Đang mở</td></tr>
+            <tr><td><strong>Quý III/2026 (mẫu)</strong></td><td class="tabular">01/07/2026</td><td class="tabular">30/09/2026</td><td>${pill('Đã đóng','info')}</td><td>Đã khóa</td></tr>
+            <tr><td><strong>Quý II/2026 (mẫu)</strong></td><td class="tabular">01/04/2026</td><td class="tabular">30/06/2026</td><td>${pill('Đã đóng','info')}</td><td>Đã khóa</td></tr>
+            <tr><td><strong>Quý I/2026 (mẫu)</strong></td><td class="tabular">01/01/2026</td><td class="tabular">31/03/2026</td><td>${pill('Đã đóng','info')}</td><td>Đã khóa</td></tr>
+            <tr><td><strong>Cả năm 2026 (mẫu)</strong></td><td class="tabular">01/01/2026</td><td class="tabular">31/12/2026</td><td>${pill('Đang mở','ok')}</td><td>Đang mở</td></tr>
+          </tbody></table></div>`; return;
+        }
+        if (tab === 'score') {
+          content.innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Hạng</th><th>Đơn vị / Cá nhân</th><th>Số mục tiêu</th><th>Tiến độ TB (mẫu)</th><th>Đánh giá</th></tr></thead><tbody>
+            ${GOALS.map((g,i)=>`<tr><td class="tabular"><strong>#${i+1}</strong></td><td>${g.owner} · ${g.dept}</td><td class="tabular">3</td><td class="tabular"><strong>${g.pct}%</strong></td><td>${pill(g.st,g.tone)}</td></tr>`).join('')}
+          </tbody></table></div>`; return;
+        }
+        const kpis = `<div class="kpi-grid"><div class="kpi"><div class="lbl">Mục tiêu (mẫu)</div><div class="val">5</div></div><div class="kpi"><div class="lbl">Tiến độ bình quân</div><div class="val info">69%</div></div><div class="kpi"><div class="lbl">Đúng hướng</div><div class="val ok">3</div></div><div class="kpi"><div class="lbl">Có rủi ro / Chệch hướng</div><div class="val danger">2</div></div></div>`;
+        const cards = `<div class="card">${GOALS.map((g,i)=>`<div class="${i>0?'tree-child':''}" style="padding:10px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div>${pill(g.level,'info')} <strong>${g.title}</strong></div>
+            <div style="display:flex;gap:8px;align-items:center">${pill(g.st,g.tone)}<strong class="tabular">${g.pct}%</strong><button type="button" class="btn secondary" data-open="checkin">Check-in</button></div>
+          </div>
+          <div class="bar ${g.bar}"><span style="width:${g.pct}%"></span></div>
+          <div class="faint">${g.owner} · ${g.dept}</div>
+        </div>`).join('')}</div>`;
+        content.innerHTML = kpis + `<div style="margin-top:12px">${cards}</div>`;
+      }
+      function openModal(kind) {
+        if (kind === 'checkin') overlayRoot.innerHTML = `<div class="overlay" role="dialog" aria-modal="true" data-bg="1"><div class="modal"><div class="ov-head"><h3>Check-in tiến độ mục tiêu</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div><div class="ov-body"><label class="faint">Tiến độ mới (%)</label><input class="input" type="number" value="80" min="0" max="100" /><label class="faint">Mức tự tin</label><select class="select"><option>Đúng hướng</option><option>Có rủi ro</option><option>Chệch hướng</option></select></div><div class="ov-foot"><button type="button" class="btn ghost" data-close="1">Hủy</button><button type="button" class="btn" data-close="1" data-toast="Đã lưu check-in tiến độ (mẫu)">Lưu check-in</button></div></div></div>`;
+        else overlayRoot.innerHTML = `<div class="overlay" role="dialog" aria-modal="true" data-bg="1"><div class="modal"><div class="ov-head"><h3>Tạo mục tiêu mới</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div><div class="ov-body"><label class="faint">Tiêu đề mục tiêu *</label><input class="input" placeholder="Nhập mục tiêu (mẫu)" /><label class="faint">Cấp độ</label><select class="select"><option>Cấp Ban</option><option>Cấp phòng</option><option>Cá nhân</option></select></div><div class="ov-foot"><button type="button" class="btn ghost" data-close="1">Hủy</button><button type="button" class="btn" data-close="1" data-toast="Đã tạo mục tiêu mới (mẫu)">Tạo mục tiêu</button></div></div></div>`;
+      }
+      document.addEventListener('click', (e) => {
+        const t = e.target.closest('button, [data-bg]'); if (!t) return;
+        if (t.dataset.bg && e.target === t) { overlayRoot.innerHTML = ''; return; }
+        if (t.dataset.close) { overlayRoot.innerHTML = ''; if (t.dataset.toast) showToast(t.dataset.toast); return; }
+        if (t.dataset.tab) { tab = t.dataset.tab; render(); return; }
+        if (t.dataset.state) { viewState = t.dataset.state; document.querySelectorAll('[data-state]').forEach((b)=>b.classList.toggle('active', b.dataset.state===viewState)); render(); return; }
+        if (t.dataset.action === 'retry') { viewState = 'ready'; document.querySelectorAll('[data-state]').forEach((b)=>b.classList.toggle('active', b.dataset.state==='ready')); render(); return; }
+        if (t.dataset.open) { openModal(t.dataset.open); return; }
+        if (t.dataset.toast) showToast(t.dataset.toast);
+      });
+      document.getElementById('themeToggle').addEventListener('click', (e) => {
+        const d = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (d) { document.documentElement.removeAttribute('data-theme'); e.currentTarget.textContent = 'Chế độ tối'; e.currentTarget.setAttribute('aria-pressed','false'); }
+        else { document.documentElement.setAttribute('data-theme','dark'); e.currentTarget.textContent = 'Chế độ sáng'; e.currentTarget.setAttribute('aria-pressed','true'); }
+      });
+      render();
+    })();
+  </script>
 </body>
 </html>
