@@ -358,6 +358,16 @@ async fn norm_step_config(db: &mut Db, cfg: &Value, flds: &[Value], name: &str, 
     if truthy(cfg.get("esign")) {
         out.insert("esign".into(), json!(true));
     }
+    // Hạn PHÂN CÔNG (ngày làm việc), tách khỏi hạn LÀM XONG. Dùng khi bước để người phụ
+    // trách tự chọn người xử lý (`assign_kind = owner_decides`): bao lâu phải chọn xong.
+    if let Some(v) = cfg.get("assign_sla_days").filter(|v| !v.is_null() && v.as_str() != Some("")) {
+        let d = int(v)
+            .filter(|d| (0..=365).contains(d))
+            .ok_or_else(|| bad(format!("Bước \"{name}\": hạn phân công phải từ 0 đến 365 ngày")))?;
+        if d > 0 {
+            out.insert("assign_sla_days".into(), json!(d));
+        }
+    }
     Ok(Value::Object(out))
 }
 

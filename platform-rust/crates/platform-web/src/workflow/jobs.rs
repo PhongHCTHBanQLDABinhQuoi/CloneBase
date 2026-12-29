@@ -123,7 +123,7 @@ pub(crate) async fn list_where(db: &mut Db, u: &User, q: &HashMap<String, String
 }
 
 const LIST_SELECT: &str = "SELECT j.id, j.template_id, j.code, j.counter_no, j.title, j.status, j.urgent, j.current_step_id, j.assignee_id, j.step_started_at, j.step_due_at, \
-    j.completed_at, j.cancelled_at, j.failed_at, j.fail_reason, j.created_by, j.created_at, j.updated_at, j.archived_at, \
+    j.completed_at, j.cancelled_at, j.failed_at, j.fail_reason, j.created_by, j.created_at, j.updated_at, j.archived_at, j.archive_reason, j.assign_due_at, \
     (SELECT group_concat(g.tag, '|') FROM wf_job_tags g WHERE g.job_id = j.id) AS tags_str, \
     t.name AS template_name, t.color AS template_color, s.name AS step_name, s.step_no AS step_no, u.full_name AS assignee_name, c.full_name AS creator_name, \
     (SELECT COUNT(*) FROM wf_steps x WHERE x.template_id = j.template_id AND x.deleted_at IS NULL) AS step_total, \

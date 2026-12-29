@@ -640,7 +640,22 @@ pub async fn start_visit(db: &mut Db, job: &Value, step: &Value, assignee: i64, 
     let vid = db
         .exec("INSERT INTO wf_visits (job_id, step_id, step_no, step_name, assignee_id, started_at, due_at) VALUES (?, ?, ?, ?, ?, ?, ?)", &p![jid, step["id"], step["step_no"], step["name"], assignee, t, due])
         .await?;
-    db.exec("UPDATE wf_jobs SET current_step_id = ?, current_visit_id = ?, assignee_id = ?, step_started_at = ?, step_due_at = ?, overdue_notified_at = NULL, updated_at = ? WHERE id = ?", &p![step["id"], vid, assignee, t, due, t, jid]).await?;
+    // Hạn PHÂN CÔNG: chỉ đặt khi phiếu VÀO bước (`enter`). Phân công lại cũng đi qua đây
+    // với `enter = false` — lúc đó việc đã giao xong nên xoá hạn, không đặt lại.
+    // Đơn vị là NGÀY LÀM VIỆC cho khớp cả phân hệ (`duration_days`, `sla_rules.days`).
+    // Base tính theo giờ, nhưng `Db` ở đây bọc transaction nên không gọi được
+    // `requests::add_working_hours` (cần pool) — thà một đơn vị thống nhất còn hơn nhân
+    // bản phép tính giờ làm việc thành hai bản.
+    let han_giao: Option<String> = if enter {
+        n(&step["config"], "assign_sla_days").filter(|d| *d > 0).map(|d| {
+            let day = db.cal.add_working_days(&today_str(), d);
+            let gio = if db.cal.half.get(&day[..10]).is_some_and(|p| p == "afternoon") { "11:30:00" } else { "17:00:00" };
+            format!("{day} {gio}")
+        })
+    } else {
+        None
+    };
+    db.exec("UPDATE wf_jobs SET current_step_id = ?, current_visit_id = ?, assignee_id = ?, step_started_at = ?, step_due_at = ?, assign_due_at = ?, overdue_notified_at = NULL, updated_at = ? WHERE id = ?", &p![step["id"], vid, assignee, t, due, han_giao, t, jid]).await?;
     if enter {
         for (i, c) in list(&step["config"], "checklist").iter().enumerate() {
             db.exec("INSERT INTO wf_checklist (job_id, step_id, visit_id, content, sort_order, done, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)", &p![jid, step["id"], vid, text_of(c), i as i64, t]).await?;
