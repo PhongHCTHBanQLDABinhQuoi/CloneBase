@@ -57,6 +57,16 @@ Bộ kiểm hợp đồng so **từng ca** giữa Node và cổng Rust. Lệnh c
 - Lịch là bẫy định kỳ: ca dùng `nextWork(D, n)` cố định sẽ rơi sang tháng sau vào cuối tháng, làm
   hỏng mọi giới hạn "mỗi tháng một đơn" — **hỏng ở cả Node lẫn Rust**, mỗi tháng tái diễn một lần.
 
+### Hai nhánh không đụng tệp vẫn đụng **hợp đồng**
+Nếu một lane đổi *hình dạng* phản hồi còn lane khác đổi *cách đọc* phản hồi đó, gate xanh của cả hai
+không nói lên gì — 29/12 đã mất `is_admin` khỏi khoá `user` đúng kiểu đó, menu quản trị tắt với chính
+tài khoản quản trị mà 29 bộ kiểm vẫn 0 lỗi. Khi gộp, tự truy: **ai đọc khoá này, và sau khi gộp họ
+còn đọc được không.** Đo hình dạng khoá `user` bằng:
+
+```powershell
+.\platform-rust\scripts\do-khoa-user.ps1 -NodePort 8493 -RustPort 8494
+```
+
 ### 7 cái bẫy của chính `gate-mod.ps1` (đã vá, đừng gỡ)
 `UPLOAD_DIR` phải theo `DATA_DIR` · kiểm cổng trùng bằng `Get-NetTCPConnection` trước khi dựng (cổng
 bị chiếm sẽ hiện ra như "sai mật khẩu") · chạy `prep-personas.mjs` · `-BootTimeoutSec 150`. Chi tiết
