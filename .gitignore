@@ -5,7 +5,10 @@ data/*
 !data/phan-cong.mau.json
 config.json
 *.log
-.claude/
+.claude/*
+# Rieng lenh dung chung (/goal) PHAI di theo kho: moi phien AI o worktree khac deu can.
+# Phan con lai cua .claude/ (worktrees, settings.local.json) van bi bo qua.
+!.claude/commands/
 data-demo/
 target-workflow/
 target-admin/
