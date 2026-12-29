@@ -2,8 +2,10 @@
 <!--
   Đã đọc màn hình thật để dựng bản vẽ này:
   - web/src/views/TasksView.vue
-  - web/src/views/tasks/TaskImportView.vue, TaskReportView.vue, TaskDetailView.vue
-  - Lưu ý: Khớp 7 thẻ phạm vi và 4 chế độ xem (Danh sách / Kanban / Gantt / Lịch); KHÔNG CDN ngoài.
+  - web/src/views/tasks/TaskListTable.vue
+  - web/src/views/tasks/TaskKanbanBoard.vue
+  - web/src/views/tasks/TaskReportView.vue
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
 -->
 <html lang="vi">
 <head>
@@ -11,115 +13,257 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Công việc – Dự án — Mockup bql-platform</title>
   <style>
-    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Code",Consolas,monospace;--focus-ring:0 0 0 3px rgba(3,105,161,.22)}
-    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3)}
-    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
-    button:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}.mono{font-family:var(--mono);font-size:12px}.tabular{font-variant-numeric:tabular-nums}
+    :root {
+      --bg:#f1f5f9; --surface:#fff; --surface-2:#f8fafc; --surface-3:#e2e8f0;
+      --ink:#0f172a; --ink-soft:#475569; --ink-faint:#64748b;
+      --border:#e2e8f0; --border-strong:#cbd5e1;
+      --brand:#0f172a; --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8;
+      --brand-border:rgba(255,255,255,.12); --brand-active:rgba(255,255,255,.14);
+      --accent:#0369a1; --accent-hover:#075985; --accent-ink:#fff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7;
+      --danger:#b91c1c; --danger-soft:#fee2e2; --info:#1d4ed8; --info-soft:#dbeafe;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px;
+      --sh-1:0 1px 2px rgba(15,23,42,.06); --sh-2:0 6px 20px rgba(15,23,42,.12);
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;
+      --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,.22); --backdrop:rgba(15,23,42,.45);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --surface-3:#334155;
+      --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617;
+      --accent:#38bdf8; --accent-hover:#7dd3fc; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,.16);
+      --danger:#f87171; --danger-soft:rgba(248,113,113,.16); --info:#60a5fa; --info-soft:rgba(96,165,250,.16);
+      --backdrop:rgba(2,6,23,.68);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .hidden{display:none!important} .mono{font-family:var(--mono);font-size:12px} .tabular{font-variant-numeric:tabular-nums}
+    .faint{color:var(--ink-faint);font-size:12px} .late{color:var(--danger);font-weight:700}
     .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
-    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
-    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--brand-border)}
+    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid var(--brand-border)}
+    .brand-title{font-size:15px;font-weight:700} .brand-sub{font-size:12px;color:var(--brand-ink-soft);margin-top:2px}
+    .nav-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--brand-ink-soft);padding:8px 8px 4px}
+    .nav-item{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;background:transparent;border:none;width:100%;text-align:left;cursor:pointer}
+    .nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .main{display:flex;flex-direction:column;min-width:0}
     .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
-    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
-    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:12px}
-    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600}
-    .badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.info{background:var(--info-soft);color:var(--info)}.badge.danger{background:var(--danger-soft);color:var(--danger)}
-    .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.col{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;display:flex;flex-direction:column;gap:8px}
-    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
-    table{width:100%;border-collapse:collapse;min-width:740px}
-    th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
-    th{background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:700}
-    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
-    .err-box{padding:16px;border-radius:var(--r);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
-    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
-    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}.board{grid-template-columns:1fr 1fr}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+    .topbar h1{margin:0;font-size:20px;font-weight:700} .sub{font-size:12.5px;color:var(--ink-soft)}
+    .tb-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .wrap{padding:18px 24px 40px;display:flex;flex-direction:column;gap:14px;max-width:1460px;width:100%}
+    .d1-bar,.filterbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .d1-group,.scopes,.subtabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .subtabs{border-bottom:1px solid var(--border);padding-bottom:10px}
+    .btn,.tab-btn,.chip-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .btn{background:var(--accent);color:var(--accent-ink)} .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}
+    .btn.ghost,.chip-btn,.tab-btn{background:var(--surface);color:var(--ink-soft);border-color:var(--border)}
+    .btn.active,.chip-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .tab-btn{border-radius:var(--r-pill)} .tab-btn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .chip-btn{border-radius:var(--r-pill);font-size:12.5px}
+    .input,.select,.textarea{min-height:44px;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--ink)}
+    .input.grow{flex:1;min-width:220px} .textarea{min-height:80px;width:100%}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;box-shadow:var(--sh-1)}
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px}
+    .kpi .lbl{font-size:12px;color:var(--ink-soft);font-weight:600} .kpi .val{font-size:24px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+    .kpi .val.ok{color:var(--ok)} .kpi .val.info{color:var(--info)} .kpi .val.danger{color:var(--danger)}
+    .tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg)}
+    table{width:100%;border-collapse:collapse;font-size:13px;min-width:780px}
+    thead th{text-align:left;padding:11px 12px;font-size:12px;font-weight:700;color:var(--ink-soft);background:var(--surface-2);border-bottom:1px solid var(--border);white-space:nowrap}
+    tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+    tbody tr:last-child td{border-bottom:none} tbody tr.clickable{cursor:pointer} tbody tr.clickable:hover{background:var(--surface-2)}
+    .pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:var(--r-pill);font-size:11.5px;font-weight:700;white-space:nowrap}
+    .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+    .pill.danger{background:var(--danger-soft);color:var(--danger)} .pill.info{background:var(--info-soft);color:var(--info)}
+    .pill.neutral{background:var(--surface-3);color:var(--ink-soft)}
+    .prog{width:96px;height:6px;background:var(--surface-3);border-radius:var(--r-pill);overflow:hidden;margin-top:4px}
+    .prog span{display:block;height:100%;background:var(--accent)}
+    .board{display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:12px;overflow-x:auto}
+    .col{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-lg);padding:10px;display:flex;flex-direction:column;gap:8px;min-height:280px}
+    .kcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+    .gantt-row{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+    .gantt-track{height:18px;background:var(--surface-2);border-radius:var(--r-sm);position:relative}
+    .gantt-bar{position:absolute;top:2px;height:14px;border-radius:var(--r-sm);background:var(--accent)}
+    .matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+    .cal-cell{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);min-height:84px;padding:6px;font-size:12px}
+    .state-box{background:var(--surface);border:1px dashed var(--border-strong);border-radius:var(--r-lg);padding:40px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+    .skeleton-line{height:16px;border-radius:var(--r-sm);background:var(--surface-3);animation:pulse 1.2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+    .overlay{position:fixed;inset:0;background:var(--backdrop);z-index:60;display:flex;justify-content:flex-end}
+    .overlay.center{align-items:center;justify-content:center;padding:16px}
+    .drawer{width:min(720px,100%);height:100%;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;box-shadow:var(--sh-2)}
+    .modal{width:min(620px,100%);max-height:90vh;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);display:flex;flex-direction:column;box-shadow:var(--sh-2)}
+    .ov-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .ov-body{padding:16px 18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px}
+    .ov-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    .kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px;margin:0} .kv dt{color:var(--ink-soft);font-weight:600} .kv dd{margin:0}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .field{display:flex;flex-direction:column;gap:4px} .field.full{grid-column:1/-1} .field label{font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+    .toast{position:fixed;bottom:20px;right:20px;z-index:90;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:var(--r);font-weight:600;box-shadow:var(--sh-2)}
+    @media(max-width:980px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.brand-box,.nav-label{display:none}.nav-item{width:auto}.kpi-grid,.matrix,.form-grid,.kv{grid-template-columns:1fr}.gantt-row{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Công việc</div></div>
-    <button type="button" class="nav-item active" data-view="list">Danh sách</button>
-    <button type="button" class="nav-item" data-view="kanban">Kanban</button>
-    <button type="button" class="nav-item" data-view="gantt">Gantt</button>
-    <button type="button" class="nav-item" data-view="calendar">Lịch</button>
-    <button type="button" class="nav-item" data-msg="Mở /tasks/projects (mô phỏng)">Dự án</button>
-    <button type="button" class="nav-item" data-msg="Mở /tasks/recurring (mô phỏng)">Việc lặp lại</button>
-    <button type="button" class="nav-item" data-msg="Mở /tasks/team (mô phỏng)">Nhân viên của tôi</button>
-    <button type="button" class="nav-item" data-msg="Mở /tasks/report (mô phỏng)">Thống kê</button>
-    <a class="nav-item" href="index.html">Mục lục Mockup</a>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <div><h1>Công việc – Dự án</h1><div class="sub">Giao việc, theo dõi tiến độ theo Danh sách, Kanban, Gantt và Lịch</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn secondary" data-msg="Nhập từ Excel (mô phỏng)">Nhập từ Excel</button>
-        <button type="button" class="btn" data-msg="Mở hộp Giao việc (mô phỏng)">Giao việc</button>
-        <button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button>
-      </div>
-    </header>
-    <main class="wrap">
-      <div class="d1-bar">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="faint" style="font-weight:700">Trạng thái:</span>
-          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
-          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
-          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
-          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand-box"><div class="brand-title">bql-platform · Công việc</div><div class="brand-sub">Danh sách · Kanban · Gantt · Lịch</div></div>
+      <div class="nav-label">Góc nhìn</div>
+      <button type="button" class="nav-item active" data-mode="list">Danh sách</button>
+      <button type="button" class="nav-item" data-mode="kanban">Kanban</button>
+      <button type="button" class="nav-item" data-mode="gantt">Gantt</button>
+      <button type="button" class="nav-item" data-mode="calendar">Lịch</button>
+      <div class="nav-label">Báo cáo</div>
+      <button type="button" class="nav-item" data-mode="report">Thống kê</button>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><h1>Công việc – Dự án</h1><div class="sub">Giao việc, theo dõi tiến độ Kanban / Gantt / Lịch và đánh giá kết quả (dữ liệu mẫu)</div></div>
+        <div class="tb-actions">
+          <button type="button" class="btn secondary" data-toast="Mở Dự án (mẫu)">Dự án</button>
+          <button type="button" class="btn secondary" data-toast="Mở Việc lặp lại (mẫu)">Việc lặp lại</button>
+          <button type="button" class="btn secondary" data-mode="report">Thống kê</button>
+          <button type="button" class="btn" data-open="create">+ Giao việc</button>
+          <button type="button" class="btn ghost" id="themeToggle" aria-pressed="false">Chế độ tối</button>
         </div>
-        <span class="faint">Khớp TasksView.vue · 7 phạm vi + 4 góc nhìn · Đã dựng lại 28/12</span>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn secondary active">Tôi chủ trì</button><button type="button" class="btn secondary">Tôi giao</button><button type="button" class="btn secondary">Tôi phối hợp</button><button type="button" class="btn secondary">Tôi theo dõi</button><button type="button" class="btn secondary">Nhân viên của tôi</button><button type="button" class="btn secondary">Phòng tôi</button><button type="button" class="btn secondary">Tất cả</button>
-      </div>
-
-      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:45%"></div><div class="skel" style="width:100%"></div></div>
-      <div id="d1-empty" class="empty-box hidden"><strong>Chưa có công việc nào</strong><button type="button" class="btn secondary" id="btnReset" style="margin-top:10px">Tải lại</button></div>
-      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được danh sách công việc.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
-
-      <div id="d1-ready">
-        <section data-panel="list" class="card">
-          <div class="table-wrap"><table><thead><tr><th>Mã</th><th>Tên công việc (mẫu)</th><th>Chủ trì</th><th>Hạn hoàn thành</th><th>Tiến độ</th><th>Trạng thái</th></tr></thead>
-            <tbody>
-              <tr><td class="mono">CV-318</td><td>Tổng hợp báo cáo tiến độ tuần</td><td>Nguyễn Văn A</td><td class="tabular">29/12/2026 17:00</td><td class="tabular">60%</td><td><span class="badge info">Đang làm</span></td></tr>
-              <tr><td class="mono">CV-315</td><td>Rà soát hồ sơ thiết kế mẫu</td><td>Trần Thị B</td><td class="tabular">27/12/2026 17:00</td><td class="tabular">25%</td><td><span class="badge danger">Quá hạn</span></td></tr>
-            </tbody>
-          </table></div>
-        </section>
-        <section data-panel="kanban" class="card hidden">
-          <div class="faint">Lưu ý: trên Kanban không kéo thẳng sang <strong>Chờ duyệt kết quả</strong> hoặc <strong>Hoàn thành</strong>; mở chi tiết việc để bấm <strong>Báo cáo kết quả</strong> / <strong>Duyệt hoàn thành</strong>.</div>
-          <div class="board">
-            <div class="col"><strong>Mới giao</strong><div class="card" style="padding:10px"><span class="mono">CV-315</span><div>Rà soát hồ sơ mẫu</div></div></div>
-            <div class="col"><strong>Đang làm</strong><div class="card" style="padding:10px"><span class="mono">CV-318</span><div>Báo cáo tiến độ tuần</div></div></div>
-            <div class="col"><strong>Chờ duyệt kết quả</strong><div class="faint">Cần nộp kết quả từ trang chi tiết</div></div>
-            <div class="col"><strong>Hoàn thành</strong><div class="faint">Cần người duyệt xác nhận</div></div>
+      </header>
+      <div class="wrap">
+        <div class="d1-bar">
+          <div class="d1-group">
+            <span class="faint"><strong>Trạng thái xem thử (D1):</strong></span>
+            <button type="button" class="btn ghost active" data-state="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-state="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-state="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-state="error">Lỗi</button>
           </div>
-        </section>
-        <section data-panel="gantt" class="card hidden"><h2 style="margin:0;font-size:16px">Biểu đồ Gantt (Tuần / Tháng / Quý)</h2><div class="faint">Hiển thị mốc tiến độ, phụ thuộc FS/SS/FF/SF và nút Xuất Gantt Excel.</div></section>
-        <section data-panel="calendar" class="card hidden"><h2 style="margin:0;font-size:16px">Lịch theo hạn hoàn thành</h2><div class="faint">Hiển thị công việc có hạn hoàn thành theo ngày.</div></section>
+          <span class="faint">Bản vẽ tĩnh tự chứa · Không CDN ngoài</span>
+        </div>
+        <nav class="subtabs" role="tablist">
+          <button type="button" class="tab-btn active" data-scope="mine">Tôi chủ trì (5)</button>
+          <button type="button" class="tab-btn" data-scope="assigned">Tôi giao</button>
+          <button type="button" class="tab-btn" data-scope="collab">Tôi phối hợp</button>
+          <button type="button" class="tab-btn" data-scope="follow">Tôi theo dõi</button>
+          <button type="button" class="tab-btn" data-scope="team">Nhân viên của tôi</button>
+          <button type="button" class="tab-btn" data-scope="dept">Phòng tôi</button>
+          <button type="button" class="tab-btn" data-scope="all">Tất cả</button>
+        </nav>
+        <div id="content"></div>
       </div>
     </main>
   </div>
-</div>
-<div id="toast" class="toast hidden" role="status"></div>
-<script>
-  (function(){
-    var tEl=document.getElementById('toast');
-    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
-    document.querySelectorAll('.nav-item[data-view]').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.nav-item[data-view]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); document.querySelectorAll('[data-panel]').forEach(function(p){ p.classList.toggle('hidden',p.dataset.panel!==b.dataset.view); }); }; });
-    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ var st=b.dataset.d1; document.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active',x.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }; });
-    document.getElementById('btnRetry').onclick=document.getElementById('btnReset').onclick=function(){ document.querySelector('[data-d1="ready"]').click(); toast('Đã tải lại'); };
-    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(){ toast(b.dataset.msg); }; });
-    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
-  })();
-</script>
+  <div id="overlayRoot"></div>
+  <div id="toastRoot" class="hidden toast" role="status"></div>
+  <script>
+    (function () {
+      const TASKS = [
+        { id: 1, code: 'CV-201', title: 'Tổng hợp báo cáo công tác tháng 12 (mẫu)', project: 'Điều hành quý IV', assignee: 'Nguyễn Văn A', start: '20/12', due: '28/12/2026', prio: 'Cao', pTone: 'warn', status: 'doing', sLabel: 'Đang làm', sTone: 'info', prog: 70, overdue: false, urgent: true, gStart: 12, gW: 48 },
+        { id: 2, code: 'CV-202', title: 'Rà soát danh mục hồ sơ lưu trữ năm 2026 (mẫu)', project: 'Lưu trữ NĐ 30', assignee: 'Trần Thị B', start: '18/12', due: '24/12/2026', prio: 'Trung bình', pTone: 'info', status: 'review', sLabel: 'Chờ duyệt', sTone: 'warn', prog: 100, overdue: true, urgent: false, gStart: 5, gW: 42 },
+        { id: 3, code: 'CV-203', title: 'Kiểm kê thiết bị phòng họp tầng 2 (mẫu)', project: 'Kiểm kê cuối năm', assignee: 'Lê Minh C', start: '23/12', due: '30/12/2026', prio: 'Cao', pTone: 'warn', status: 'todo', sLabel: 'Chưa làm', sTone: 'neutral', prog: 10, overdue: false, urgent: false, gStart: 28, gW: 45 },
+        { id: 4, code: 'CV-204', title: 'Cập nhật sổ theo dõi văn bản đến tuần 52 (mẫu)', project: 'Hành chính', assignee: 'Phạm Thị D', start: '22/12', due: '26/12/2026', prio: 'Thấp', pTone: 'neutral', status: 'done', sLabel: 'Hoàn thành', sTone: 'ok', prog: 100, overdue: false, urgent: false, gStart: 20, gW: 32 },
+        { id: 5, code: 'CV-205', title: 'Chuẩn bị tài liệu họp giao ban đầu tuần (mẫu)', project: 'Điều hành quý IV', assignee: 'Đỗ Văn E', start: '25/12', due: '29/12/2026', prio: 'Cao', pTone: 'warn', status: 'doing', sLabel: 'Đang làm', sTone: 'info', prog: 50, overdue: false, urgent: false, gStart: 38, gW: 36 }
+      ];
+      const EMPTY = {
+        list: ['Chưa có công việc nào phù hợp', 'Hãy bấm Giao việc hoặc nới rộng bộ lọc đang chọn.'],
+        kanban: ['Không có thẻ công việc trên bảng Kanban', 'Chuyển phạm vi hoặc tạo công việc mới để theo dõi.'],
+        gantt: ['Chưa có công việc đủ ngày bắt đầu/hạn cho Gantt', 'Cập nhật ngày bắt đầu và hạn hoàn thành để hiển thị tiến độ.'],
+        calendar: ['Không có công việc đến hạn trong tháng này', 'Chọn tháng khác hoặc tạo công việc mới.'],
+        report: ['Chưa có số liệu thống kê trong kỳ', 'Mở rộng khoảng ngày để xem kết quả thực hiện.']
+      };
+      let mode = 'list', viewState = 'ready';
+      const content = document.getElementById('content'), overlayRoot = document.getElementById('overlayRoot'), toastRoot = document.getElementById('toastRoot');
+      const pill = (t, tone) => `<span class="pill ${tone || 'neutral'}">${t}</span>`;
+      function showToast(m) { toastRoot.textContent = m; toastRoot.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => toastRoot.classList.add('hidden'), 2600); }
+      function renderToolbar() {
+        return `<div class="filterbar">
+          <input class="input grow" placeholder="Tìm tên việc, mã CV, nhãn..." />
+          <select class="select"><option>Đang mở</option><option>Chờ duyệt</option><option>Hoàn thành</option></select>
+          <select class="select"><option>Ưu tiên</option><option>Cao</option><option>Trung bình</option><option>Thấp</option></select>
+          <button type="button" class="btn ghost ${mode==='list'?'active':''}" data-mode="list">Danh sách</button>
+          <button type="button" class="btn ghost ${mode==='kanban'?'active':''}" data-mode="kanban">Kanban</button>
+          <button type="button" class="btn ghost ${mode==='gantt'?'active':''}" data-mode="gantt">Gantt</button>
+          <button type="button" class="btn ghost ${mode==='calendar'?'active':''}" data-mode="calendar">Lịch</button>
+          <button type="button" class="btn ghost" data-toast="Xuất Excel danh sách công việc (mẫu)">Excel</button>
+        </div>`;
+      }
+      function renderBody() {
+        if (viewState === 'loading') return `<div class="card"><div class="skeleton-line" style="width:32%;margin-bottom:12px"></div><div class="skeleton-line" style="width:100%;margin-bottom:10px"></div><div class="skeleton-line" style="width:92%"></div></div>`;
+        if (viewState === 'empty') return `<div class="state-box"><strong>${EMPTY[mode][0]}</strong><div class="faint">${EMPTY[mode][1]}</div></div>`;
+        if (viewState === 'error') return `<div class="state-box" role="alert"><strong>Không tải được dữ liệu Công việc (mô phỏng lỗi)</strong><div class="faint">Vui lòng thử lại.</div><button type="button" class="btn secondary" data-action="retry">Tải lại</button></div>`;
+        if (mode === 'kanban') {
+          const cols = [['todo','Chưa làm'],['doing','Đang làm'],['review','Chờ duyệt'],['done','Hoàn thành']];
+          return renderToolbar() + `<div class="board">${cols.map(([k,l]) => {
+            const list = TASKS.filter((t) => t.status === k);
+            return `<div class="col"><div><strong>${l}</strong> <span class="faint tabular">(${list.length})</span></div>${list.map((t) => `<button type="button" class="kcard" data-open-task="${t.id}"><span class="mono">${t.code} ${t.urgent ? pill('Khẩn cấp','danger'):''} ${pill(t.prio,t.pTone)}</span><strong>${t.title}</strong><div class="prog"><span style="width:${t.prog}%"></span></div><div class="faint">${t.assignee} · ${t.due}</div></button>`).join('')}</div>`;
+          }).join('')}</div>`;
+        }
+        if (mode === 'gantt') {
+          return renderToolbar() + `<div class="card"><h3>Biểu đồ tiến độ Gantt (mẫu)</h3>${TASKS.map((t) => `<div class="gantt-row"><div><strong>${t.title}</strong><div class="faint">${t.assignee} · ${t.start} → ${t.due}</div></div><div class="gantt-track"><div class="gantt-bar" style="left:${t.gStart}%;width:${t.gW}%"></div></div></div>`).join('')}</div>`;
+        }
+        if (mode === 'calendar') {
+          const days = ['T2','T3','T4','T5','T6','T7','CN'];
+          return renderToolbar() + `<div class="card"><h3>Lịch công việc tháng 12/2026 (mẫu)</h3><div class="cal-grid">${days.map((d) => `<div style="font-weight:700;text-align:center">${d}</div>`).join('')}${Array.from({length:14},(_,i)=>`<div class="cal-cell"><div class="faint tabular">${i+18<=31?i+18:''}</div>${i===6?'<span class="pill warn">CV-202</span>':i===10?'<span class="pill info">CV-201</span>':''}</div>`).join('')}</div></div>`;
+        }
+        if (mode === 'report') {
+          return `<div class="kpi-grid">
+            <div class="kpi"><div class="lbl">Tổng công việc (mẫu)</div><div class="val">48</div></div>
+            <div class="kpi"><div class="lbl">Hoàn thành</div><div class="val ok">36</div></div>
+            <div class="kpi"><div class="lbl">Đúng hạn</div><div class="val info">32</div></div>
+            <div class="kpi"><div class="lbl">Đang quá hạn</div><div class="val danger">2</div></div>
+          </div>
+          <div class="matrix">
+            <div class="card"><h4>1. Khẩn cấp &amp; Quan trọng (Làm ngay)</h4><div><strong>CV-201:</strong> Tổng hợp báo cáo công tác tháng 12 (mẫu)</div></div>
+            <div class="card"><h4>2. Quan trọng, không khẩn (Lập kế hoạch)</h4><div><strong>CV-203:</strong> Kiểm kê thiết bị phòng họp tầng 2 (mẫu)</div></div>
+            <div class="card"><h4>3. Khẩn cấp, không quan trọng (Ủy quyền)</h4><div><strong>CV-205:</strong> Chuẩn bị tài liệu họp giao ban (mẫu)</div></div>
+            <div class="card"><h4>4. Không khẩn, không quan trọng</h4><div class="faint">Không có việc</div></div>
+          </div>`;
+        }
+        return renderToolbar() + `<div class="tbl-wrap"><table>
+          <thead><tr><th>Mã</th><th>Công việc</th><th>Người chủ trì</th><th>Hạn</th><th>Ưu tiên</th><th>Tiến độ</th><th>Trạng thái</th></tr></thead>
+          <tbody>${TASKS.map((t) => `<tr class="clickable" data-open-task="${t.id}">
+            <td class="mono">${t.code}</td>
+            <td>${t.urgent ? pill('Khẩn','danger')+' ':''}<strong>${t.title}</strong><div class="faint">${t.project}</div></td>
+            <td>${t.assignee}</td>
+            <td class="tabular ${t.overdue?'late':''}">${t.due}</td>
+            <td>${pill(t.prio,t.pTone)}</td>
+            <td class="tabular">${t.prog}%<div class="prog"><span style="width:${t.prog}%"></span></div></td>
+            <td>${pill(t.sLabel,t.sTone)}${t.overdue?' '+pill('Quá hạn','danger'):''}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+      }
+      function render() {
+        document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+        content.innerHTML = renderBody();
+      }
+      function showTask(id) {
+        const t = TASKS.find((x) => x.id === Number(id)) || TASKS[0];
+        overlayRoot.innerHTML = `<div class="overlay" role="dialog" aria-modal="true" data-bg="1"><div class="drawer"><div class="ov-head"><h3>${t.code} · ${t.title}</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div><div class="ov-body"><dl class="kv"><dt>Dự án</dt><dd>${t.project}</dd><dt>Người chủ trì</dt><dd>${t.assignee}</dd><dt>Hạn hoàn thành</dt><dd class="tabular ${t.overdue?'late':''}">${t.due}</dd><dt>Ưu tiên</dt><dd>${pill(t.prio,t.pTone)}</dd><dt>Tiến độ</dt><dd>${t.prog}%</dd><dt>Trạng thái</dt><dd>${pill(t.sLabel,t.sTone)}</dd></dl></div><div class="ov-foot"><button type="button" class="btn secondary" data-close="1" data-toast="Đã gửi báo cáo tiến độ (mẫu)">Báo cáo tiến độ</button><button type="button" class="btn" data-close="1" data-toast="Đã duyệt hoàn thành (mẫu)">Duyệt hoàn thành</button></div></div></div>`;
+      }
+      function showCreate() {
+        overlayRoot.innerHTML = `<div class="overlay center" role="dialog" aria-modal="true" data-bg="1"><div class="modal"><div class="ov-head"><h3>Giao công việc mới</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div><div class="ov-body"><div class="form-grid"><div class="field full"><label>Tên công việc *</label><input class="input" placeholder="Nhập tên công việc (mẫu)" /></div><div class="field"><label>Người chủ trì</label><input class="input" value="Nguyễn Văn A (mẫu)" /></div><div class="field"><label>Hạn hoàn thành</label><input class="input" type="date" value="2026-12-30" /></div><div class="field full"><label>Mô tả</label><textarea class="textarea" placeholder="Mô tả yêu cầu đầu ra..."></textarea></div></div></div><div class="ov-foot"><button type="button" class="btn ghost" data-close="1">Hủy</button><button type="button" class="btn" data-close="1" data-toast="Đã giao công việc mới (mẫu)">Giao việc</button></div></div></div>`;
+      }
+      document.addEventListener('click', (e) => {
+        const t = e.target.closest('button, tr[data-open-task], [data-bg]');
+        if (!t) return;
+        if (t.dataset.bg && e.target === t) { overlayRoot.innerHTML = ''; return; }
+        if (t.dataset.close) { overlayRoot.innerHTML = ''; if (t.dataset.toast) showToast(t.dataset.toast); return; }
+        if (t.dataset.mode) { mode = t.dataset.mode; render(); return; }
+        if (t.dataset.scope) { document.querySelectorAll('[data-scope]').forEach((b) => b.classList.toggle('active', b === t)); return; }
+        if (t.dataset.state) { viewState = t.dataset.state; document.querySelectorAll('[data-state]').forEach((b) => b.classList.toggle('active', b.dataset.state === viewState)); render(); return; }
+        if (t.dataset.action === 'retry') { viewState = 'ready'; document.querySelectorAll('[data-state]').forEach((b) => b.classList.toggle('active', b.dataset.state === 'ready')); render(); return; }
+        if (t.dataset.openTask) { showTask(t.dataset.openTask); return; }
+        if (t.dataset.open === 'create') { showCreate(); return; }
+        if (t.dataset.toast) showToast(t.dataset.toast);
+      });
+      document.getElementById('themeToggle').addEventListener('click', (e) => {
+        const d = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (d) { document.documentElement.removeAttribute('data-theme'); e.currentTarget.textContent = 'Chế độ tối'; e.currentTarget.setAttribute('aria-pressed','false'); }
+        else { document.documentElement.setAttribute('data-theme','dark'); e.currentTarget.textContent = 'Chế độ sáng'; e.currentTarget.setAttribute('aria-pressed','true'); }
+      });
+      render();
+    })();
+  </script>
 </body>
 </html>
