@@ -1,7 +1,7 @@
 # Chỉ mục đối chiếu Base / Lark ↔ CloneBase
 
 > Cập nhật 29/12/2026. **Đọc tệp này trước** khi mở bất cứ tài liệu đối chiếu nào.
-> Đã đo **17/45 phân hệ Base** + **Lark**. Mỗi dòng dưới đây dẫn thẳng tới tài liệu và nói kết luận
+> Đã đo **18/45 phân hệ Base** + **Lark**. Mỗi dòng dưới đây dẫn thẳng tới tài liệu và nói kết luận
 > một câu.
 
 ---
@@ -69,6 +69,7 @@ Ghi chú treo trước đây nói về `salary_input` / `legal_input` / `educati
 |---|---|---|
 | **Tuyển dụng** ↔ `recruit` | [DOI-CHIEU-E-HIRING.md](DOI-CHIEU-E-HIRING.md) | **Không phải hai bản của một thứ**: Base chạy *phễu doanh nghiệp* (talent pool là trung tâm), ta chạy *thủ tục thi tuyển công chức* (hội đồng, điểm ưu tiên, quyết định công nhận). Bằng chứng: `rc_candidates.campaign_id NOT NULL` |
 | **Chấm công** ↔ `attendance`+`timeoff` | [DOI-CHIEU-CHAM-CONG.md](DOI-CHIEU-CHAM-CONG.md) | Ba phân hệ Base → hai của ta. Base bán *khuôn để khách tự dựng chính sách*; ta **đổ sẵn đúng luật** (BLLĐ 2019 Đ.113–115, Luật BHXH, phép năm 12 ngày + 1 ngày mỗi 5 năm thâm niên) |
+| **Phân ca** ↔ `att_*` | [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) | **Phân hệ đồ sộ nhất của Base, 72 bài** — và là API giàu nhất cụm chấm công (16 đường): khóa trả về của `daypoint/list` chính là **biến do khách tự đặt** (`lich_bep`, `phu_cap_com`), nên Base **không có hợp đồng dữ liệu cho số công**. Ta **có** khái niệm ca thật (hình học ca, dung sai theo ca, ca trực 24 giờ ăn 2 công) — thiếu là **CHIỀU**: một ca của ta là *người × ngày*, của Base là *người × ngày × thứ tự ca × vai trò × địa điểm × loại ca × trường tùy chỉnh*. ⚠️ **Đính chính SÁU dòng của chính tôi trong DOI-CHIEU-CHAM-CONG.md** — đúng cái bẫy mà tệp đó đã tự cảnh báo ở Quy tắc 6 |
 | **Tài sản** ↔ `assets` | [DOI-CHIEU-ASSET.md](DOI-CHIEU-ASSET.md) | **Phản đề của `payroll`**: Base bán *cái máy để khách tự dựng nghiệp vụ* (tự tạo trạng thái, tự tạo hành động có điều kiện + tác động, tự nạp mẫu in .docx); ta dựng sẵn **6 nghiệp vụ, 6 trạng thái, 6 mẫu biên bản đúng thể thức hành chính rồi đóng cửa** — với cơ quan thì đóng là đúng. Ta hơn ở **số quyết định thanh lý, cột Chênh lệch ở biên bản kiểm kê, nguồn hình thành, chốt hao mòn có khóa**; thiếu thật ở **trường tùy biến theo loại** và **linh kiện/tồn kho theo số lượng**. **5 mục tôi tưởng thiếu hoá ra có** — lần này do *tin danh sách tệp được giao thay vì `ls` thư mục* (8 tệp `assets*.rs`, đề bài chỉ nêu 4) |
 | **Công việc** ↔ `tasks` | [DOI-CHIEU-WEWORK.md](DOI-CHIEU-WEWORK.md) | **Phân hệ nặng nhất của Base, 93 bài** — và là nơi *cái khuôn* lộ rõ nhất: khách tự dựng môi trường, cây việc 10 cấp, 13 kiểu trường có công thức, chục công tắc phân quyền, 10 dashboard |
 | **Tài liệu + Hội nhập** ↔ `drive`, `onboarding` | [DOI-CHIEU-DRIVE-ONBOARD.md](DOI-CHIEU-DRIVE-ONBOARD.md) | Base Drive **chỉ có 6 bài** — mỏng thật, cả hai nguồn đều nói thế; ta có 10 bảng. Onboard: ta có thêm **thôi việc** và **thử việc có nhắc hạn**, thiếu mẫu email và trường tùy chỉnh theo quy trình |
