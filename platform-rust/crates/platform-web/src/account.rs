@@ -904,7 +904,7 @@ pub(crate) async fn inherited_roles(db: &PgPool, uid: i64) -> Vec<Value> {
 }
 
 /// Hồ sơ công khai của chính người dùng, cùng các trường với `publicUser` của Node.
-async fn public_user(db: &PgPool, uid: i64) -> Result<Value, Response> {
+pub(crate) async fn public_user(db: &PgPool, uid: i64) -> Result<Value, Response> {
     let r = one(
         db,
         "SELECT u.id, u.username, u.full_name, u.email, u.phone, u.department_id, d.name AS department_name, u.position_id, p.name AS position_name, \

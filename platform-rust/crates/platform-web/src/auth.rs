@@ -410,7 +410,14 @@ pub async fn login(
 
     let (full_name, title) = load_profile(&st.pg, uid).await;
     let jar = jar.add(session_cookie(&token, st.cookie_secure, body.remember != Some(false)));
-    (jar, Json(with_user_key(json!({
+    // ĐỢT 4 — lane xlsx/docx: Node trả `{ user: publicUser(user), nav }` (`server/core/routes.js:94`).
+    // Thiếu `user` thì giao diện cũ và các bộ kiểm đọc `r.data.user.…` vỡ ngay ở bước đăng nhập
+    // (vd `tests/contract/timeoff-attendance/tlib.mjs:38`). Giữ nguyên các trường phẳng cho giao
+    // diện Vue mới; chỉ THÊM `user` + `nav`.
+    //
+    // GỘP ĐỢT 4: khoá `user` là `publicUser` THẬT (35 trường), không phải bản sao khối phẳng qua
+    // [`with_user_key`]; đọc hỏng thì lùi về khối phẳng để khoá `user` không bao giờ là `null`.
+    let flat = json!({
         "id": user.id,
         "username": user.username,
         "full_name": full_name,
@@ -418,22 +425,26 @@ pub async fn login(
         "is_admin": user.is_admin,
         "perms": user.perms,
         "must_change_password": must_change,
-    })))).into_response()
+    });
+    let public_user = crate::account::public_user(&st.pg, uid).await.ok();
+    let nav = crate::nav::nav_for(|p| user.can(p), acc.guest.then_some(acc.allowed.as_slice()));
+    let mut out = flat.as_object().cloned().unwrap_or_default();
+    out.insert("user".into(), public_user.unwrap_or_else(|| flat.clone()));
+    out.insert("nav".into(), json!(nav));
+    (jar, Json(serde_json::Value::Object(out))).into_response()
 }
 
-/// Node (`server/core/routes.js:94`) trả `{ user: publicUser(...), nav }` cho `/api/auth/login`; giao diện
-/// Vue của bản Rust lại đọc PHẲNG (`web/src/stores/auth.js` đặt `user.value = me`), và bản đã dựng sẵn
-/// trong `web/dist` cũng vậy. Giữ cả hai: các trường phẳng cho giao diện, THÊM khoá `user` lồng đúng hợp
-/// đồng Node — tập cha của cả hai, không bộ kiểm nào đòi phản hồi KHÔNG có trường thừa.
+/// Lồng khối phẳng vào khoá `user`. Node (`server/core/routes.js`) trả `{ user: publicUser(...), nav }`;
+/// giao diện Vue của bản Rust lại đọc PHẲNG (`web/src/stores/auth.js` đặt `user.value = me`), và bản đã
+/// dựng sẵn trong `web/dist` cũng vậy. Giữ cả hai: các trường phẳng cho giao diện, THÊM khoá `user`.
 ///
 /// Thiếu khoá `user`, bên gọi đọc `r.data.user.must_change_password` luôn thấy `undefined` ⇒ bỏ qua bước
 /// đổi mật khẩu ⇒ tài khoản còn `must_change_password = 1` ⇒ cổng chung ([`gate_decision`]) chặn
 /// 403 `MUST_CHANGE_PASSWORD` ở MỌI tuyến `/api/*` ngoài `/api/auth/*`. Đó là nguyên nhân thật của
 /// "A1 HR xem danh sách :: 403" (`hrm`) và "phản hồi quyền thiếu khối finance" (`ipm-gpmb`) ở đợt 4.
 ///
-/// CHỈ dùng cho `login`. `/api/auth/me` lệch y hệt nhưng do **lane 3 (`gate/training`, commit `d7965dd`)**
-/// vá — bản của lane 3 còn thêm 4 trường `publicUser` nên phong phú hơn. Lane 1 cố ý KHÔNG đụng `me` để
-/// hai nhánh không chồng lấn khối mã khi gộp. Gộp xong có thể cho `me` dùng lại hàm này.
+/// CÒN DÙNG Ở: `account::login_2fa` (bước 2 của 2FA). `login` và `me` đã chuyển sang `publicUser` thật
+/// nên không còn gọi hàm này; bước 2 giữ bản lồng vì chưa đo lại.
 pub(crate) fn with_user_key(flat: Value) -> Value {
     let mut out = flat.clone();
     if let Some(m) = out.as_object_mut() {
@@ -573,6 +584,13 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
     //    `web/dist` cũng vậy, mà dựng lại gói đó là việc ngoài phạm vi một lane.
     // Nên: các trường phẳng giữ nguyên cho giao diện, thêm khoá `user` lồng cho đúng hợp đồng Node.
     // Đây là tập cha của cả hai, không bộ kiểm nào đòi phản hồi KHÔNG có trường thừa.
+    //
+    // ĐỢT 4 — lane xlsx/docx: khối phẳng thiếu hẳn `department_id`, `is_manager`, `managedDeptIds`,
+    // `roles`… nên giao diện cũ (`public/js/app.js:452` đọc `me.user`) hỏng, và mọi chỗ cần phòng ban
+    // của chính mình đều nhận `undefined` (bộ kiểm `requests-workflow` tạo quy trình với
+    // `department_id` rỗng ⇒ trưởng phòng không còn là quản lý quy trình). Vì vậy khoá `user` dùng
+    // `publicUser` THẬT, không phải bản sao khối phẳng.
+    let public_user = crate::account::public_user(&st.pg, user.id).await.ok();
     let profile = json!({
         "id": user.id,
         "username": user.username,
@@ -590,9 +608,11 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
         "allowed_modules": guest,
         "inherited_roles": crate::account::inherited_roles(&st.pg, user.id).await,
     });
+    // GỘP ĐỢT 4: khoá `user` lấy thẳng `publicUser` của Node (35 trường) thay vì lồng lại khối phẳng
+    // 15 trường. Khi đọc `publicUser` hỏng thì lùi về khối phẳng — vẫn còn khoá `user`, hơn là `null`.
     let mut body = profile.as_object().cloned().unwrap_or_default();
     body.insert("nav".into(), json!(nav));
-    body.insert("user".into(), profile.clone());
+    body.insert("user".into(), public_user.unwrap_or_else(|| profile.clone()));
     Json(serde_json::Value::Object(body)).into_response()
 }
 

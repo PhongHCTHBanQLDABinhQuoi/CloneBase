@@ -894,7 +894,7 @@ pub(super) async fn set_labels(State(st): State<AppState>, AuthUser(u): AuthUser
     if !b["label_ids"].is_array() {
         return Err(bad("Nhãn là bắt buộc"));
     }
-    let want = uniq_ints(&b["label_ids"]);
+    let want = label_ids_of(&b["label_ids"]);
     let group = flow::get_type(db, vi(&x, "type_id")).await.map(|t| vs(&t, "group_name")).unwrap_or_default();
     let mut names_ = Vec::new();
     for l in &want {
@@ -915,6 +915,40 @@ pub(super) async fn set_labels(State(st): State<AppState>, AuthUser(u): AuthUser
     audit(db, &u, "request.labels", "request", Some(id), &format!("Gắn nhãn đề xuất {}", code_name(&x)), None).await;
     changed(&st, id, u.id);
     ok(json!({ "ok": true, "label_ids": want }))
+}
+
+/// `label_ids` theo đúng `validate(..., { type: 'array', of: 'int' })` của Node:
+/// `v.map(Number).filter(Number.isInteger)` — `null` thành **0** và VẪN được giữ lại, nên phép kiểm
+/// "nhãn có thuộc nhóm không" ở dưới trả 400. `uniq_ints` thì bỏ mọi số không dương, khiến một phần
+/// tử sai kiểu bị **bỏ qua trong im lặng** và tuyến trả 200 nơi Node trả 400.
+fn label_ids_of(v: &Value) -> Vec<i64> {
+    let items: &[Value] = match v {
+        Value::Array(a) => a,
+        _ => &[],
+    };
+    let mut seen = std::collections::HashSet::new();
+    items
+        .iter()
+        .filter_map(|x| {
+            // Như `Number()` của JS: null → 0, chuỗi rỗng → 0, true → 1, mảng/đối tượng → NaN (bỏ).
+            let f: f64 = match x {
+                Value::Null => 0.0,
+                Value::Bool(b) => f64::from(u8::from(*b)),
+                Value::Number(n) => n.as_f64()?,
+                Value::String(s) => {
+                    let t = s.trim();
+                    if t.is_empty() {
+                        0.0
+                    } else {
+                        t.parse().ok()?
+                    }
+                }
+                _ => return None,
+            };
+            (f.is_finite() && f.fract() == 0.0).then_some(f as i64)
+        })
+        .filter(|n| seen.insert(*n))
+        .collect()
 }
 
 /// Khóa tệp trước khi trình ký. Tệp đang trình ký không mở khóa được (kể cả admin).

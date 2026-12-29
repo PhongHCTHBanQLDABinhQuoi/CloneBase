@@ -127,6 +127,22 @@ pub struct AppState {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
+    // ĐỢT 4 — lane xlsx/docx: kho tệp tải lên phải trùng Node. `server/config.js` tính
+    // `uploadDir = <DATA_DIR>/uploads`; Rust lại mặc định cứng `../data/uploads`, nên khi chạy với
+    // `DATA_DIR` khác (bộ kiểm hợp đồng, máy kiểm thử) hai bên ghi/đọc HAI thư mục khác nhau: tệp
+    // Rust nhận được Node không thấy, và ngược lại — tuyến nào rơi xuống Node liền báo "tệp đã bị
+    // mất trên máy chủ". Đặt một lần ở đây để cả 19 chỗ đọc `UPLOAD_DIR` cùng trỏ đúng.
+    if std::env::var_os("UPLOAD_DIR").is_none() {
+        if let Some(data) = std::env::var_os("DATA_DIR") {
+            // Node tính theo GỐC KHO (`path.resolve(ROOT, DATA_DIR)`); tiến trình Rust chạy trong
+            // `platform-rust/`, nên đường dẫn tương đối phải lùi một cấp — đúng như mặc định cũ
+            // `../data/uploads`. Đường dẫn tuyệt đối giữ nguyên.
+            let d = std::path::Path::new(&data);
+            let up = if d.is_absolute() { d.join("uploads") } else { std::path::Path::new("..").join(d).join("uploads") };
+            std::env::set_var("UPLOAD_DIR", &up);
+            eprintln!("UPLOAD_DIR theo DATA_DIR: {}", up.display());
+        }
+    }
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -529,6 +545,12 @@ async fn main() -> anyhow::Result<()> {
     let app = app
         .nest_service("/ui", ui_service)
         .fallback(proxy::proxy_handler)
+        // ĐỢT 4 — lane xlsx/docx: `?format=xlsx` / `?as=xlsx` đổi phản hồi CSV thành .xlsx cho MỌI
+        // tuyến xuất, đúng như Node làm trong `sendCsv` của `server/core/http.js` (một chỗ duy nhất,
+        // nên mọi tuyến xuất của Node đều có). Trước đây lớp này chỉ gắn lẻ cho booking/delegation/docs,
+        // nên 20+ tuyến xuất khác trả CSV nơi Node trả bảng tính. Lớp TRONG CÙNG để thấy phản hồi gốc
+        // của handler; tuyến đã tự sinh .xlsx và tuyến rơi xuống Node đi qua nguyên vẹn (xem `docs::csv`).
+        .layer(axum::middleware::from_fn(docs::csv::as_xlsx))
         // Mã API Bearer → Node (Rust không xác thực Bearer). Lớp TRONG CÙNG: chạy ngay trước khi
         // chọn route, sau `peer_ip`/`ip_guard` nên vẫn giữ giới hạn theo dải IP.
         .layer(axum::middleware::from_fn_with_state(state.clone(), bearer_to_node))
