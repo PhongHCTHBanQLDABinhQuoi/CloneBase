@@ -1857,7 +1857,8 @@ mod tests {
     #[test]
     fn unsupported_actions() {
         assert!(AutomationService::unsupported(&json!({"type": "chat"})).is_none());
-        assert!(AutomationService::unsupported(&json!({"type": "workflow"})).is_some());
+        // `workflow` chạy thật ở bản Rust từ `ac46f23` — không còn bị từ chối nữa.
+        assert!(AutomationService::unsupported(&json!({"type": "workflow"})).is_none());
         assert!(AutomationService::unsupported(&json!({"type": "webhook", "config": {"url": "https://a.test"}})).is_some());
         // Hai hành động TẠO: chạy thật được ở bản Rust.
         assert!(AutomationService::unsupported(&json!({"type": "create_workflow_job"})).is_none());
