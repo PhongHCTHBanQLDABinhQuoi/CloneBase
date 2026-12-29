@@ -66,7 +66,33 @@ Ghi lại đây để phiên sau đừng "dọn trùng lặp" rồi làm sai lư
 
 ---
 
-## 3. CÓ gộp: bộ hàm
+## 2b. ⛔ SỬA MỤC 3 BÊN DƯỚI: "bù chéo bộ hàm" KHÔNG RẺ như tôi viết
+
+Tôi đã gọi việc bù chéo bộ hàm là **"phần rẻ nhất và an toàn nhất"**. Kiểm lại bằng mã Node
+thì **không phải**.
+
+Cả hai động cơ Rust đều là **bản port trung thành, khớp CHÍNH XÁC với Node**:
+
+| | Hàm chính | Node | Rust |
+|---|---|---|---|
+| `tables` | `ABS AND AVG CEIL FLOOR IF MAX MIN NOT OR ROUND SUM` (12) | `server/modules/tables/formula.js` | `tables_formula.rs` — **giống hệt** |
+| `payroll` | 15 hàm + 5 bí danh tiếng Việt | `server/modules/payroll/formula.js:45` (`NEU: 'IF', VA: 'AND', HOAC: 'OR', KHONG: 'NOT', TONG: 'SUM'`) | `payroll/formula.rs:99-103` — **giống hệt** |
+
+**Sự khác nhau giữa hai bộ hàm là THỪA KẾ TỪ NODE**, không phải cẩu thả của bản Rust. Node vốn có
+hai động cơ khác nhau; bản Rust chép đúng từng cái. **Thêm một hàm vào Rust mà Node không có là tự
+phá cổng đối chiếu**: công thức viết `VA(...)` sẽ chạy ở Rust và **hỏng ở Node**. Cổng sẽ bắt —
+`tests/contract/payroll/api.js` có 132 phép thử, trong đó có kiểm công thức, và có bộ `tables`.
+
+**Nên bộ hàm dưới đây đọc như MỘT ĐỀ XUẤT SẢN PHẨM, không phải việc dọn dẹp.** Làm nó nghĩa là
+sửa **cả Node lẫn Rust** cùng lúc, hoặc đợi `tables` và `payroll` port xong hẳn rồi Node thôi phục vụ
+chúng. Đó là quyết định của HCTH, không phải việc tự làm.
+
+*(Suýt sai lần nữa khi kiểm: tôi so **nhánh bí danh** của Rust với **khoá bảng hàm** của Node, ra
+"Rust thừa 5 hàm", suýt viết thành lỗi lệch. Đọc tiếp mới thấy Node có đúng bản đồ ấy ở dòng 45.)*
+
+---
+
+## 3. Bộ hàm — đề xuất sản phẩm (xem mục 2b trước khi làm)
 
 Mỗi bên **đã viết sẵn** những hàm bên kia thiếu. Đây là phần rẻ nhất và an toàn nhất.
 

@@ -81,9 +81,11 @@ mà là *nối*.
 Trước khi rà, danh sách của tôi có 6 mục, trong đó **hai mục lớn nhất là sai**. Sau khi rà:
 
 **Rẻ và rõ — làm được ngay, không đụng kiến trúc:**
-1. **Bù chéo bộ hàm** hai động cơ công thức (mục 18) — mỗi bên đã viết sẵn hàm bên kia thiếu.
-   ⚠️ Phải có phép thử **số âm**: `js_round(−2,5) = −2` nhưng `round_to(−2,5) = −3` (xem
-   [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) mục 2).
+1. ~~**Bù chéo bộ hàm** hai động cơ công thức (mục 18).~~ **KHÔNG RẺ — mục này SAI.**
+   Cả hai động cơ Rust là **bản port khớp chính xác với Node**; sự khác nhau giữa hai bộ hàm là
+   **thừa kế từ Node**. Thêm hàm vào Rust mà Node không có là tự phá cổng đối chiếu. Đây là
+   **đề xuất sản phẩm, không phải việc dọn dẹp** — xem
+   [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) mục 2b.
 2. **Trạng thái kênh mở/đóng** (mục 12) — một cột.
 3. **SLA từng vòng tuyển dụng** (mục 13) — một cột.
 4. **Nối `payroll` và `recruit` vào `docx_template.rs`** (mục 7, 8) — hạ tầng có, 6 phân hệ đã dùng.
