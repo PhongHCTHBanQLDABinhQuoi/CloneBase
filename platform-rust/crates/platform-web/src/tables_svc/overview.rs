@@ -1,6 +1,7 @@
 //! Phần của phân hệ cho `/api/search` và `/api/home/summary` (đợt 3, w6). Bản gốc: server/modules/tables/index.js.
 
-use super::{all, columns_of, hidden_link_ids, role_of, search_word_sql, unaccent, visible_where, Col, P};
+use super::{all, columns_of, hidden_link_ids, role_of, rows, search_word_sql, unaccent, visible_where, Col, P};
+use crate::tables_calc::restricted as restricted_cols;
 use platform_core::User;
 use serde_json::{json, Value};
 use sqlx::SqlitePool;
@@ -14,6 +15,10 @@ fn i(v: &Value, k: &str) -> i64 {
 }
 fn marks(n: usize) -> String {
     vec!["?"; n].join(",")
+}
+
+async fn full(db: &SqlitePool, tid: i64) -> Value {
+    super::get_table(db, tid).await.unwrap_or(Value::Null)
 }
 
 pub(crate) async fn search(db: &SqlitePool, u: &User, q: &str) -> anyhow::Result<Vec<Value>> {
@@ -43,8 +48,22 @@ pub(crate) async fn search(db: &SqlitePool, u: &User, q: &str) -> anyhow::Result
     .await;
     let link_cols: Vec<Col> = link_rows.iter().map(Col::from_json).collect();
     let hidden = hidden_link_ids(db, Some(u), &link_cols).await;
-    // Bảng có cột liên kết tới bảng nguồn không được xem: tìm riêng, không so khớp trên nhãn bản ghi nguồn.
-    let restricted: HashSet<i64> = link_rows.iter().filter(|r| hidden.contains(&i(r, "id"))).map(|r| i(r, "table_id")).collect();
+    // Tìm riêng từng bảng khi người xem bị giới hạn ở đó: cột liên kết tới nguồn không được xem, cột ẩn theo
+    // vai trò, hoặc luật xem dòng — `search_text` chung không biết gì về ba thứ này.
+    let mut restricted: HashSet<i64> = HashSet::new();
+    let mut own: HashMap<i64, (Vec<Col>, HashSet<i64>, Option<String>)> = HashMap::new();
+    for t in &tables {
+        let tid = i(t, "id");
+        let Some(role) = role_of(db, u, &full(db, tid).await).await else { continue };
+        let cols = columns_of(db, tid).await;
+        let (mut hide, _) = restricted_cols(&cols, role);
+        hide.extend(cols.iter().filter(|c| hidden.contains(&c.id)).map(|c| c.id));
+        let scope = rows::scope(db, u, tid, role, "r").await;
+        if !hide.is_empty() || scope.is_some() {
+            restricted.insert(tid);
+            own.insert(tid, (cols, hide, scope));
+        }
+    }
     let ids: Vec<i64> = all_ids.iter().copied().filter(|x| !restricted.contains(x)).collect();
     let mut hits = if ids.is_empty() {
         vec![]
@@ -59,7 +78,9 @@ pub(crate) async fn search(db: &SqlitePool, u: &User, q: &str) -> anyhow::Result
         .await
     };
     for tid in all_ids.iter().filter(|x| restricted.contains(x)) {
-        let (sql, n) = search_word_sql(&columns_of(db, *tid).await, &hidden);
+        let (cols, hide, scope) = &own[tid];
+        let (sql, n) = search_word_sql(cols, hide);
+        let sql = format!("{sql}{}", rows::and(scope));
         let mut ps = vec![P::I(*tid)];
         ps.extend((0..n).map(|_| P::S(like.clone())));
         hits.extend(all(db, &format!("SELECT r.id, r.table_id, r.seq, r.label FROM tbl_records r WHERE r.deleted_at IS NULL AND r.table_id = ? AND {sql} ORDER BY r.id DESC LIMIT 8"), &ps).await);

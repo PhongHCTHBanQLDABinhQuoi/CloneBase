@@ -2,6 +2,7 @@
 //! Tính lúc đọc, không lưu vào bản ghi: quyền xem bảng nguồn được kiểm ở mỗi lần đọc.
 
 use crate::tables_svc::*;
+use crate::tables_svc::rows;
 use serde_json::{json, Map, Value};
 use sqlx::SqlitePool;
 use std::collections::{HashMap, HashSet};
@@ -30,6 +31,8 @@ pub(crate) struct Calc {
     pub table_id: i64,
     pub target: Option<Col>,
     pub agg: String,
+    /// Phạm vi dòng của bảng nguồn (bí danh `t`) đối với người đọc.
+    pub scope: Option<String>,
 }
 
 // ── quyền cấp cột ─────────────────────────────────────────────────────────────────────────────
@@ -107,7 +110,7 @@ pub(crate) async fn resolve(db: &SqlitePool, user: Option<&platform_core::User>,
         return;
     }
     let links: HashMap<i64, i64> = cols.iter().filter(|c| c.ty == "link").map(|c| (c.id, c.opt_i("table_id").unwrap_or(0))).collect();
-    let mut sources: HashMap<i64, Option<Vec<Col>>> = HashMap::new();
+    let mut sources: HashMap<i64, Option<(Vec<Col>, Option<String>)>> = HashMap::new();
     for c in cols.iter_mut().filter(|c| is_virtual(&c.ty)) {
         c.calc = None;
         let Some(link) = c.opt_i("link_col") else { continue };
@@ -123,7 +126,11 @@ pub(crate) async fn resolve(db: &SqlitePool, user: Option<&platform_core::User>,
                         Some(role) => {
                             let all = columns_of(db, tid).await;
                             let (hidden, _) = restricted(&all, role);
-                            Some(all.into_iter().filter(|x| !hidden.contains(&x.id)).collect())
+                            let scope = match user {
+                                Some(u) => rows::scope(db, u, tid, role, "t").await,
+                                None => None,
+                            };
+                            Some((all.into_iter().filter(|x| !hidden.contains(&x.id)).collect(), scope))
                         }
                         None => None,
                     }
@@ -132,13 +139,13 @@ pub(crate) async fn resolve(db: &SqlitePool, user: Option<&platform_core::User>,
             };
             sources.insert(tid, src);
         }
-        let Some(Some(src)) = sources.get(&tid) else { continue };
+        let Some(Some((src, scope))) = sources.get(&tid) else { continue };
         let agg = if c.ty == "rollup" { c.options.get("agg").and_then(|a| a.as_str()).unwrap_or("count").to_string() } else { String::new() };
         let target = c.opt_i("target_col").and_then(|id| src.iter().find(|x| x.id == id && can_be_target(&x.ty))).cloned();
         if target.is_none() && agg != "count" {
             continue;
         }
-        c.calc = Some(Box::new(Calc { link_key: key(link), table_id: tid, target, agg }));
+        c.calc = Some(Box::new(Calc { link_key: key(link), table_id: tid, target, agg, scope: scope.clone() }));
     }
 }
 /// Kiểu của giá trị sau khi tính, dùng để lọc/định dạng.
@@ -153,7 +160,7 @@ pub(crate) fn result_type(calc: &Calc) -> &'static str {
 }
 /// `FROM … WHERE …` các bản ghi nguồn còn sống mà bản ghi ngoài (`r`) liên kết tới (bí danh `t`).
 fn linked_from(calc: &Calc) -> String {
-    format!("FROM json_each(r.data, '$.{}') j JOIN tbl_records t ON t.id = j.value WHERE t.table_id = {} AND t.deleted_at IS NULL", calc.link_key, calc.table_id)
+    format!("FROM json_each(r.data, '$.{}') j JOIN tbl_records t ON t.id = j.value WHERE t.table_id = {} AND t.deleted_at IS NULL{}", calc.link_key, calc.table_id, rows::and(&calc.scope))
 }
 /// Biểu thức SQL vô hướng của cột Tổng hợp trên bản ghi `r`.
 pub(crate) fn rollup_sql(calc: &Calc) -> String {
@@ -235,7 +242,7 @@ pub(crate) async fn fill(db: &SqlitePool, cols: &[Col], records: &mut [Map<Strin
                         }
                     }
                 } else if let Some(target) = &calc.target {
-                    let sql = format!("SELECT r.id AS id, t.data AS d FROM tbl_records r, json_each(r.data, '$.{}') j JOIN tbl_records t ON t.id = j.value WHERE t.table_id = ? AND t.deleted_at IS NULL AND r.id IN ({}) ORDER BY r.id, j.key", calc.link_key, placeholders(part.len()));
+                    let sql = format!("SELECT r.id AS id, t.data AS d FROM tbl_records r, json_each(r.data, '$.{}') j JOIN tbl_records t ON t.id = j.value WHERE t.table_id = ? AND t.deleted_at IS NULL AND r.id IN ({}){} ORDER BY r.id, j.key", calc.link_key, placeholders(part.len()), rows::and(&calc.scope));
                     let mut ps = vec![P::I(calc.table_id)];
                     ps.extend(ids_p(part));
                     let mut found: HashMap<i64, Vec<Value>> = HashMap::new();

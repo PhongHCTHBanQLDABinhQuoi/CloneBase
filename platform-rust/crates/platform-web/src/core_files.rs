@@ -159,7 +159,9 @@ async fn can_access(rules: &Rules, u: &User, f: &FileRow) -> Result<bool, Respon
         FileAccess::Allow => true,
         FileAccess::Deny => false,
         FileAccess::ViaEntity(t, id) => {
-            if Rules::known(&t) {
+            if !rules.column_allows(u, &t, id, f.id).await {
+                false
+            } else if Rules::known(&t) {
                 rules.view_file(u, &t, id).await
             } else {
                 rules.view(u, &t, id).await
@@ -201,6 +203,9 @@ async fn list(Extension(ctx): Svc, AuthUser(u): AuthUser, Query(q): Query<Vec<(S
     .map_err(internal)?;
     let mut out = Vec::with_capacity(rows.len());
     for (fid, name, mime, size, created_at, by, by_name) in rows {
+        if !ctx.rules.column_allows(&u, &entity, rid, fid).await {
+            continue;
+        }
         let f = FileRef { id: fid, entity: Some(&entity), entity_id: id, uploaded_by: by };
         let decision = ctx.rules.delete(&u, &f).await;
         out.push(json!({

@@ -11,6 +11,7 @@ use crate::meetings::{guard_csrf, ok, Out};
 use crate::tables_calc as C;
 use crate::tables_formula as FM;
 use crate::tables_svc::*;
+use crate::tables_svc::rows;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::routing::{delete, get, post, put};
@@ -32,6 +33,7 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/tables", get(tables_list).post(table_create))
         .route("/api/tables/{id}", get(table_get).put(table_update).delete(table_delete))
         .route("/api/tables/{id}/members", get(members_get).put(members_put))
+        .route("/api/tables/{id}/row-rules", get(row_rules_get).put(row_rules_put))
         .route("/api/tables/{id}/columns", post(col_create))
         .route("/api/tables/{id}/columns/reorder", post(col_reorder))
         .route("/api/tables/{id}/columns/{cid}", put(col_update).delete(col_delete))
@@ -241,6 +243,12 @@ async fn tables_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Query(q): 
             continue;
         }
         let role = role_of(&db, &u, &t).await;
+        if let Some(role) = role {
+            let scope = rows::scope(&db, &u, vi(&t, "id"), role, "r").await;
+            if scope.is_some() {
+                t["record_count"] = json!(scoped_count(&db, vi(&t, "id"), false, &scope).await);
+            }
+        }
         t["my_role"] = role.map_or(Value::Null, |r| json!(r));
         out.push(t);
     }
@@ -275,8 +283,12 @@ async fn table_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Pa
     let mut out = t.clone();
     out["my_role"] = json!(role);
     out["owner_name"] = json!(user_name(&db, t.get("owner_id").and_then(|x| x.as_i64())).await);
-    out["record_count"] = json!(record_count(&db, id).await);
-    out["trash_count"] = json!(count(&db, "SELECT COUNT(*) FROM tbl_records WHERE table_id = ? AND deleted_at IS NOT NULL", &[P::I(id)]).await);
+    let scope = rows::scope(&db, &u, id, role, "r").await;
+    out["record_count"] = json!(scoped_count(&db, id, false, &scope).await);
+    out["trash_count"] = json!(scoped_count(&db, id, true, &scope).await);
+    if scope.is_some() {
+        out["row_restricted"] = json!(true);
+    }
     let (hidden, readonly) = C::restricted(&cols, role);
     let mut columns = cols_out(&db, &cols).await;
     // Cột Tra cứu/Tổng hợp: báo kiểu giá trị để giao diện lọc, định dạng đúng.
@@ -411,6 +423,43 @@ async fn members_put(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): 
     ok(json!({ "ok": true, "my_role": my }))
 }
 
+// ── luật xem dòng ─────────────────────────────────────────────────────────────────────────────
+/// Số bản ghi (còn sống hoặc trong thùng rác) mà người xem được thấy.
+async fn scoped_count(db: &SqlitePool, tid: i64, trash: bool, scope: &Option<String>) -> i64 {
+    let deleted = if trash { "IS NOT NULL" } else { "IS NULL" };
+    count(db, &format!("SELECT COUNT(*) FROM tbl_records r WHERE r.table_id = ? AND r.deleted_at {deleted}{}", rows::and(scope)), &[P::I(tid)]).await
+}
+/// Bản ghi ngoài phạm vi trả đúng như bản ghi không tồn tại.
+async fn must_see(db: &SqlitePool, rid: i64, scope: &Option<String>) -> R<()> {
+    if rows::record_in(db, rid, scope).await {
+        Ok(())
+    } else {
+        nf("Không tìm thấy bản ghi")
+    }
+}
+const OUT_OF_SCOPE: &str = "Bản ghi sau khi lưu phải nằm trong phạm vi bạn được xem";
+async fn row_rules_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
+    load_table(&db, &u, id, "manager").await?;
+    ok(json!({ "rules": rows::load(&db, id).await? }))
+}
+async fn row_rules_put(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    load_table(&db, &u, id, "manager").await?;
+    let rules = rows::normalize(b.get("rules").unwrap_or(&Value::Null), &columns_of(&db, id).await)?;
+    if rules.is_empty() {
+        run(&db, "DELETE FROM tbl_row_rules WHERE table_id = ?", &[P::I(id)]).await?;
+    } else {
+        run(
+            &db,
+            "INSERT INTO tbl_row_rules (table_id, rules, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(table_id) DO UPDATE SET rules = excluded.rules, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
+            &[P::I(id), P::S(Value::Array(rules.clone()).to_string()), P::I(u.id), P::S(now_ts())],
+        )
+        .await?;
+    }
+    audit(&db, u.id, "tables.row_rules", "tables_table", Some(id), &format!("Cập nhật luật xem dòng bảng #{id}: {} luật", rules.len()), None).await;
+    ok(json!({ "ok": true, "rules": rules }))
+}
+
 // ── cột ───────────────────────────────────────────────────────────────────────────────────────
 fn col_specs() -> Vec<F> {
     vec![
@@ -505,6 +554,9 @@ async fn col_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, c
         if !users.is_empty() {
             return bd(format!("Cột đang được dùng trong công thức: {}", users.join(", ")));
         }
+    }
+    if new_type != col.ty && rows::uses_column(&db, id, col.id).await {
+        return bd("Cột đang được dùng trong luật xem dòng; hãy sửa luật trước");
     }
     let mut raw_opts: Value = match &opts_in {
         Some(o) => match o {
@@ -635,7 +687,7 @@ async fn apply_mut(db: &SqlitePool, m: &Mut, data: &mut Map<String, Value>) {
                 return;
             }
             let input = if new.ty == "multiselect" { json!(split_semicolon(&txt)) } else { json!(txt) };
-            let mut o = Opts { lenient: true, add_choice: None, users: None };
+            let mut o = Opts { lenient: true, add_choice: None, users: None, link_scope: None, keep: HashSet::new() };
             if let Ok(Some(v)) = clean_value(db, new, &input, &mut o).await {
                 if !is_empty(Some(&v)) && !(new.ty == "checkbox" && v.as_i64() == Some(0)) {
                     data.insert(k, v);
@@ -729,6 +781,9 @@ async fn col_delete(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, c
     if !calc_users.is_empty() {
         return bd(format!("Cột đang được dùng bởi cột Tra cứu/Tổng hợp: {}", calc_users.join(", ")));
     }
+    if rows::uses_column(&db, id, col.id).await {
+        return bd("Cột đang được dùng trong luật xem dòng; hãy sửa luật trước");
+    }
     let forms: Vec<Value> = all(&db, "SELECT id, name, fields FROM tbl_forms WHERE table_id = ? AND deleted_at IS NULL", &[P::I(id)])
         .await
         .into_iter()
@@ -812,10 +867,9 @@ async fn formula_check(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id)
 // ── bản ghi ───────────────────────────────────────────────────────────────────────────────────
 pub(crate) async fn options_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
     let Some(t) = get_table(&db, id).await else { return fb("Bạn không có quyền xem bảng dữ liệu này") };
-    if role_of(&db, &u, &t).await.is_none() {
-        return fb("Bạn không có quyền xem bảng dữ liệu này");
-    }
-    ok(Value::Array(options(&db, id, q.get("q").map(|s| s.as_str()).unwrap_or(""), to_int(q.get("limit")).filter(|l| *l != 0).unwrap_or(50)).await))
+    let Some(role) = role_of(&db, &u, &t).await else { return fb("Bạn không có quyền xem bảng dữ liệu này") };
+    let scope = rows::scope(&db, &u, id, role, "r").await;
+    ok(Value::Array(options(&db, id, q.get("q").map(|s| s.as_str()).unwrap_or(""), to_int(q.get("limit")).filter(|l| *l != 0).unwrap_or(50), &scope).await))
 }
 async fn records_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
     let (_t, role) = load_table(&db, &u, id, "viewer").await?;
@@ -827,7 +881,8 @@ async fn records_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id):
     if !qs.trim().is_empty() {
         hidden_links.extend(secret.iter().copied());
     }
-    let bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, q.get("trash").map(|s| s.as_str()) == Some("1"), &hidden_links)?;
+    let mut bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, q.get("trash").map(|s| s.as_str()) == Some("1"), &hidden_links)?;
+    bq.where_.push_str(&rows::and(&rows::scope(&db, &u, id, role, "r").await));
     let total = count(&db, &format!("SELECT COUNT(*) FROM tbl_records r WHERE {}", bq.where_), &bq.params).await;
     let mut ps = bq.params.clone();
     ps.extend(bq.order_params.clone());
@@ -865,7 +920,8 @@ async fn summary_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): 
     if !qs.trim().is_empty() {
         hidden_links.extend(secret.iter().copied());
     }
-    let bq = build_query(id, &cols, u.id, &qs, &filters, any, &[], false, &hidden_links)?;
+    let mut bq = build_query(id, &cols, u.id, &qs, &filters, any, &[], false, &hidden_links)?;
+    bq.where_.push_str(&rows::and(&rows::scope(&db, &u, id, role, "r").await));
     let total = count(&db, &format!("SELECT COUNT(*) FROM tbl_records r WHERE {}", bq.where_), &bq.params).await;
     let fields = C::parse_fields(q.get("fields").map(String::as_str).unwrap_or(""), &cols);
     let values = C::summarize(&db, &fields, &bq.where_, &bq.params).await;
@@ -893,6 +949,9 @@ async fn record_create(Extension(TblDb(db)): Db, State(st): State<crate::AppStat
     let input = b.get("data").cloned().filter(|d| !d.is_null() && d.as_bool() != Some(false)).unwrap_or(json!({}));
     let (secret, locked) = guard_cols(&cols, role, &input)?;
     let data = prepare(&db, Some(&u), &cols, &input, PrepOpts { current: None, partial: false, lenient: false, skip_required: Some(&locked) }, None, None).await?;
+    if !rows::data_in(&db, &data, Some(u.id), &rows::scope(&db, &u, id, role, "r").await).await {
+        return fb(OUT_OF_SCOPE);
+    }
     let rid = insert_record(&db, Some(&u), id, &cols, &data, "app", None, None).await?;
     let rec = get_record_row(&db, id, rid).await.unwrap_or(Value::Null);
     audit(&db, u.id, "tables.record.create", "tables_record", Some(rid), &format!("Thêm bản ghi #{rid} vào bảng #{id}"), None).await;
@@ -904,7 +963,8 @@ async fn record_create(Extension(TblDb(db)): Db, State(st): State<crate::AppStat
 }
 async fn records_bulk_delete(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    let (t, _) = load_table(&db, &u, id, "editor").await?;
+    let (t, role) = load_table(&db, &u, id, "editor").await?;
+    let scope = rows::scope(&db, &u, id, role, "r").await;
     let mut ids: Vec<i64> = vec![];
     for x in b.get("ids").and_then(|a| a.as_array()).cloned().unwrap_or_default() {
         if let Some(n) = x.as_f64().or_else(|| js_str(&x).trim().parse().ok()).filter(|n| n.fract() == 0.0) {
@@ -920,6 +980,9 @@ async fn records_bulk_delete(Extension(TblDb(db)): Db, State(st): State<crate::A
     let ts = now_ts();
     let mut n = 0;
     for rid in ids {
+        if !rows::record_in(&db, rid, &scope).await {
+            continue;
+        }
         let ch = run(&db, "UPDATE tbl_records SET deleted_at = ?, deleted_by = ? WHERE id = ? AND table_id = ? AND deleted_at IS NULL", &[P::S(ts.clone()), P::I(u.id), P::I(rid), P::I(id)]).await?;
         if ch > 0 {
             n += 1;
@@ -934,19 +997,21 @@ async fn record_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, r
     let (_t, role) = load_table(&db, &u, id, "viewer").await?;
     let (cols, secret) = readable_cols(&db, &u, id, role).await;
     let Some(rec) = get_record_row(&db, id, rid).await else { return nf("Không tìm thấy bản ghi") };
+    must_see(&db, rid, &rows::scope(&db, &u, id, role, "r").await).await?;
     let mut dec = decorate(&db, Some(&u), &cols, &[rec.clone()]).await;
     C::strip_hidden(&mut dec, &secret);
     let mut out = dec.into_iter().next().unwrap_or(Value::Null);
     let hs = all(&db, "SELECT h.*, u.full_name AS user_name FROM tbl_record_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.record_id = ? ORDER BY h.id DESC LIMIT 200", &[P::I(rid)]).await;
     // Nhãn bản ghi nguồn trong lịch sử của cột liên kết bị che khi người xem không xem được bảng nguồn.
     let hidden_links = hidden_history_links(&db, Some(&u), id).await;
+    let (past_hidden, _) = C::restricted(&all_columns_of(&db, id).await, role);
     out["history"] = Value::Array(
         hs.into_iter()
             .map(|mut h| {
                 let mut c = parse_json(h.get("changes").and_then(|x| x.as_str()), Value::Null);
                 mask_history_changes(&mut c, &hidden_links);
                 if let Some(list) = c.as_array_mut() {
-                    list.retain(|ch| !ch.get("c").and_then(|x| x.as_i64()).is_some_and(|x| secret.contains(&x)));
+                    list.retain(|ch| !ch.get("c").and_then(|x| x.as_i64()).is_some_and(|x| secret.contains(&x) || past_hidden.contains(&x)));
                 }
                 h["changes"] = c;
                 h
@@ -965,9 +1030,14 @@ async fn record_update(Extension(TblDb(db)): Db, State(st): State<crate::AppStat
     let (t, role) = load_table(&db, &u, id, "editor").await?;
     let mut cols = columns_of(&db, id).await;
     let rec = load_record(&db, id, rid, false).await?;
+    let scope = rows::scope(&db, &u, id, role, "r").await;
+    must_see(&db, rid, &scope).await?;
     let input = b.get("data").cloned().filter(|d| !d.is_null() && d.as_bool() != Some(false)).unwrap_or(json!({}));
     let (secret, locked) = guard_cols(&cols, role, &input)?;
     let data = prepare(&db, Some(&u), &cols, &input, PrepOpts { current: Some(&rec), partial: true, lenient: false, skip_required: Some(&locked) }, None, None).await?;
+    if !rows::data_in(&db, &data, rec.get("created_by").and_then(|x| x.as_i64()), &scope).await {
+        return fb(OUT_OF_SCOPE);
+    }
     let changes = update_record(&db, Some(&u), id, &cols, &rec, &data).await?;
     let after = get_record_row(&db, id, rid).await.unwrap_or(Value::Null);
     if !changes.is_empty() {
@@ -983,8 +1053,9 @@ async fn record_update(Extension(TblDb(db)): Db, State(st): State<crate::AppStat
 }
 async fn record_delete(Extension(TblDb(db)): Db, State(st): State<crate::AppState>, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    let (t, _) = load_table(&db, &u, id, "editor").await?;
+    let (t, role) = load_table(&db, &u, id, "editor").await?;
     let rec = load_record(&db, id, rid, false).await?;
+    must_see(&db, rid, &rows::scope(&db, &u, id, role, "r").await).await?;
     let ts = now_ts();
     run(&db, "UPDATE tbl_records SET deleted_at = ?, deleted_by = ? WHERE id = ?", &[P::S(ts.clone()), P::I(u.id), P::I(rid)]).await?;
     hist(&db, rid, id, Some(u.id), "delete", None, None, &ts).await;
@@ -994,8 +1065,9 @@ async fn record_delete(Extension(TblDb(db)): Db, State(st): State<crate::AppStat
 }
 async fn record_restore(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, rid)): Path<(i64, i64)>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    load_table(&db, &u, id, "editor").await?;
+    let (_, role) = load_table(&db, &u, id, "editor").await?;
     load_record(&db, id, rid, true).await?;
+    must_see(&db, rid, &rows::scope(&db, &u, id, role, "r").await).await?;
     assert_capacity(&db, id, 1).await?;
     let ts = now_ts();
     run(&db, "UPDATE tbl_records SET deleted_at = NULL, deleted_by = NULL, updated_at = ? WHERE id = ?", &[P::S(ts.clone()), P::I(rid)]).await?;
@@ -1058,6 +1130,7 @@ async fn import_rows(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): 
     let start_line = body_int(b.get("start_line")).filter(|n| *n != 0).unwrap_or(2);
     let mut new_choices: HashMap<i64, Vec<String>> = HashMap::new();
     let users = load_user_idx(&db).await;
+    let scope = rows::scope(&db, &u, id, role, "r").await;
     let mut errors: Vec<Option<Value>> = vec![];
     let mut ready: Vec<(i64, Map<String, Value>)> = vec![];
     for (i, row) in rows.iter().enumerate() {
@@ -1083,7 +1156,8 @@ async fn import_rows(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): 
             input.insert(key(*cid), v);
         }
         match prepare(&db, Some(&u), &cols, &Value::Object(input), PrepOpts { current: None, partial: false, lenient: true, skip_required: None }, if add_choices { Some(&mut new_choices) } else { None }, Some(&users)).await {
-            Ok(data) => ready.push((start_line + i as i64, data)),
+            Ok(data) if rows::data_in(&db, &data, Some(u.id), &scope).await => ready.push((start_line + i as i64, data)),
+            Ok(_) => errors.push(if errors.len() < 200 { Some(json!({ "line": start_line + i as i64, "error": OUT_OF_SCOPE })) } else { None }),
             Err(resp) => {
                 if resp.status() != axum::http::StatusCode::BAD_REQUEST {
                     return Err(resp);
@@ -1171,7 +1245,8 @@ async fn export(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<
     if !qs.trim().is_empty() {
         hidden_links.extend(secret.iter().copied());
     }
-    let bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, false, &hidden_links)?;
+    let mut bq = build_query(id, &cols, u.id, &qs, &filters, any, &sort, false, &hidden_links)?;
+    bq.where_.push_str(&rows::and(&rows::scope(&db, &u, id, role, "r").await));
     let mut ps = bq.params.clone();
     ps.extend(bq.order_params.clone());
     let rows = all(&db, &format!("SELECT r.* FROM tbl_records r WHERE {} ORDER BY {} LIMIT {MAX_RECORDS}", bq.where_, bq.order), &ps).await;
