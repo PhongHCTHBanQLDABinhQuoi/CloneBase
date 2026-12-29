@@ -81,7 +81,16 @@ trình, đề xuất. **Chưa kiểm** — không đoán.
 ## Việc còn lại, theo thứ tự tôi cho là đúng
 
 1. **Trường tùy chỉnh theo loại** cho văn bản / đề xuất / quy trình — mở đường tự thêm.
-2. **Tầng bài đăng + bình luận** — vắng ở mọi phân hệ, Base có ở cả Workflow lẫn Request.
+2. ~~**Tầng bài đăng + bình luận** — vắng ở mọi phân hệ, Base có ở cả Workflow lẫn Request.~~
+   **ĐÃ CÓ SẴN — mục này SAI HOÀN TOÀN, xem [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md).**
+   Bảng `comments` **đa hình** (`entity`, `entity_id`) có từ **migration `0003`**, phục vụ bởi
+   `core_comments.rs` (395 dòng) qua `/api/comments` + `/api/comments/{id}` — đủ CRUD, quyền 2 lớp.
+   Danh sách `NATIVE` (`core_comments.rs:28`) cho **31 loại thực thể** bình luận được, **gồm cả
+   `workflow_job` và `request`** — đúng hai thứ tôi bảo là thiếu.
+   **Vì sao sai:** `grep wf_posts|wf_comments` → 0, rồi kết luận. Nhưng bình luận phiếu quy trình
+   không nằm trong bảng `wf_*`, nó nằm trong `comments` với `entity = 'workflow_job'`.
+   **Tìm sai tên rồi kết luận là không có.** Việc thật còn lại chỉ là: kiểm xem **giao diện**
+   Quy trình / Đề xuất đã gọi `/api/comments` chưa — không phải dựng tầng mới.
 3. **Hai hành động nối phân hệ** (tạo phiếu quy trình, tạo đề xuất) — 4/17 → 9/17 cặp.
 4. **Đề xuất "direct"** — dùng được khi chưa cấu hình loại nào.
 5. ~~Động cơ công thức cho lương (chỉ cần khi bán ra ngoài ngành).~~
