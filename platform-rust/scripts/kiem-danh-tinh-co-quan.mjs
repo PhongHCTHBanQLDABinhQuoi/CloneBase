@@ -28,11 +28,11 @@ const NEN = join(GOC, 'platform-web', 'src');
 
 const DAU_HIEU = [/Bình Quới/, /BQLDA/, /Ban QLDA/, /BT&PTQĐ/, /QLCTXD/];
 
-// Mốc hiện tại (29/12/2026) — số chỗ "còn lại" mỗi tệp. Tổng 35.
+// Mốc hiện tại (29/12/2026) — số chỗ "còn lại" mỗi tệp. Tổng 28.
 const MOC = {
-  'timeoff/plan.rs': 5, 'docs/import.rs': 4, 'citizen/consts.rs': 3, 'gpmb/config.rs': 3,
-  'timeoff/tpl.rs': 3, 'payroll/cfg.rs': 2, 'assets_http.rs': 1, 'attendance.rs': 1,
-  'citizen/tpl.rs': 1, 'docs.rs': 1, 'hrm.rs': 1, 'ipm/projects.rs': 1, 'kpi/annual.rs': 1,
+  'timeoff/plan.rs': 5, 'docs/import.rs': 1, 'citizen/consts.rs': 3, 'gpmb/config.rs': 3,
+  'payroll/cfg.rs': 2, 'assets_http.rs': 1, 'attendance.rs': 1,
+  'docs.rs': 1, 'hrm.rs': 1, 'ipm/projects.rs': 1, 'kpi/annual.rs': 1,
   'kpi.rs': 1, 'meetings/series_api.rs': 1, 'portal.rs': 1, 'recruit.rs': 1,
   'tables_http.rs': 1, 'timeoff/req.rs': 1, 'timeoff.rs': 1, 'training.rs': 1,
 };

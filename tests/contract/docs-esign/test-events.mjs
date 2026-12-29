@@ -9,8 +9,13 @@ if (mode === 'setup') {
   const r = await admin.post('/api/admin/webhooks', { name: 'Kiểm thử sự kiện Văn bản – Ký', url: 'http://127.0.0.1:9/hook', events: ['docs.incoming.created', 'docs.outgoing.issued', 'esign.completed', 'esign.voided', 'esign.rejected'] });
   console.log('webhook', r.status, JSON.stringify(r.data).slice(0, 200));
   E.report(r.status === 200 ? 1 : 0, r.status === 200 ? 0 : 1);
-  process.exit(r.status === 200 ? 0 : 1);
-}
+  // KHÔNG `process.exit()` ở đây: nhánh setup thoát NGAY sau một POST, trúng lúc socket
+  // keep-alive của fetch đang đóng dở → libuv assertion `!(handle->flags & UV_HANDLE_CLOSING)`
+  // (async.c:94) → abort 0xC0000409, cổng kiểm báo LỖI dù mọi phép thử đều đạt.
+  // Đặt mã thoát rồi để Node rút hết handle; socket keep-alive của fetch được unref nên
+  // tiến trình vẫn thoát ngay.
+  process.exitCode = r.status === 200 ? 0 : 1;
+} else {
 const db = new DatabaseSync(E.env.DB_PATH, { readOnly: true });
 const rows = db.prepare('SELECT event, payload FROM webhook_deliveries ORDER BY id').all();
 const by = (e) => rows.filter((x) => x.event === e).map((x) => JSON.parse(x.payload));
@@ -23,5 +28,10 @@ ok(inc.map(pick).every((p) => p.id && p.type === 'doc_incoming' && p.actor_id), 
 ok(out.length >= 3 && out.map(pick).every((p) => p.id && p.type === 'doc_outgoing' && /Văn bản đi số|\//.test(p.title || '')), `Sự kiện docs.outgoing.issued được phát (${out.length})`);
 ok(es.length >= 4 && es.map(pick).every((p) => p.id && p.type === 'esign_doc' && p.actor_id), `Sự kiện esign.completed được phát (${es.length})`);
 ok(by('esign.voided').length >= 2 && by('esign.rejected').length >= 1, 'Sự kiện bổ sung esign.voided, esign.rejected');
+// Đóng SQLite TRƯỚC khi thoát: `process.exit()` khi handle còn mở làm libuv trên Windows
+// bật assertion `!(handle->flags & UV_HANDLE_CLOSING)` (async.c:94) → abort 0xC0000409,
+// cổng kiểm báo LỖI dù mọi phép thử đều đạt.
+db.close();
 const r = summary();
-process.exit(r.fail ? 1 : 0);
+process.exitCode = r.fail ? 1 : 0;
+}

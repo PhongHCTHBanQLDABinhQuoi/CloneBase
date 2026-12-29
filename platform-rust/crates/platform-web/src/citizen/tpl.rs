@@ -30,7 +30,7 @@ const VARS: &[(&str, &str)] = &[
     ("dia_chi_co_quan", "Địa chỉ cơ quan"),
     ("dien_thoai_co_quan", "Số điện thoại cơ quan"),
     ("so_van_ban", "Số, ký hiệu văn bản (nhập khi in)"),
-    ("dia_danh_ngay", "Địa danh, ngày tháng năm ban hành, VD: Bình Quới, ngày 08 tháng 12 năm 2026"),
+    ("dia_danh_ngay", "Địa danh, ngày tháng năm ban hành, VD: <địa danh>, ngày 08 tháng 12 năm 2026"),
     ("ngay", "Ngày ban hành (2 chữ số)"),
     ("thang", "Tháng ban hành (2 chữ số)"),
     ("nam", "Năm ban hành"),

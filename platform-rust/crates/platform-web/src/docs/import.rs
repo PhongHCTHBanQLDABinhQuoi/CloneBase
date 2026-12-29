@@ -136,10 +136,10 @@ async fn template(AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String
     let y = today_str()[..4].to_string();
     let list = cols(kind_in);
     let sample: Vec<String> = if kind_in {
-        vec![String::new(), format!("{y}-01-05"), "125/UBND-VP".into(), format!("{y}-01-03"), "Ủy ban nhân dân phường Bình Quới".into(), "Công văn".into(),
+        vec![String::new(), format!("{y}-01-05"), "125/UBND-VP".into(), format!("{y}-01-03"), "Ủy ban nhân dân phường".into(), "Công văn".into(),
             "V/v triển khai kế hoạch năm".into(), "Thường".into(), "Thường".into(), "2".into(), String::new(), "Lưu".into(), "Dòng mẫu — xóa trước khi nhập".into()]
     } else {
-        vec!["01/QĐ-BQLDA-HCTH".into(), format!("{y}-01-05"), "Quyết định".into(), "Về việc ban hành quy chế …".into(), "HCTH".into(), String::new(),
+        vec!["01/QĐ-ABC-HCTH".into(), format!("{y}-01-05"), "Quyết định".into(), "Về việc ban hành quy chế …".into(), "HCTH".into(), String::new(),
             "- Như Điều 3;\n- Lưu: VT.".into(), "5".into(), "Thường".into(), "Thường".into(), "Dòng mẫu — xóa trước khi nhập".into()]
     };
     let names = TYPES.iter().filter(|t| kind_in || !t.4).map(|t| t.1).collect::<Vec<_>>().join(", ");
@@ -367,7 +367,7 @@ async fn analyse(svc: &DocsService, kind_in: bool, sheet: &[Vec<String>]) -> Res
                 .filter(|x| !x.is_empty() && x.len() <= 6 && x.chars().all(|c| c.is_ascii_digit()))
                 .and_then(|x| x.parse::<i64>().ok());
             if !symbol.is_empty() && number.is_none() {
-                errors.push("Ký hiệu phải bắt đầu bằng số (VD 12/QĐ-BQLDA)".into());
+                errors.push("Ký hiệu phải bắt đầu bằng số (VD 12/QĐ-ABC)".into());
             }
             d["number"] = json!(number);
             let series = match d["type_code"].as_str() {
