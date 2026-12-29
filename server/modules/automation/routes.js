@@ -7,6 +7,7 @@
 const crypto = require('crypto');
 const { ah, validate, badRequest, forbidden, notFound, toInt, paging, now, unaccent } = require('../../core/http');
 const C = require('./catalog');
+const webhookHost = require('./webhook-host');
 
 function buildRoutes(r, ctx, E) {
   const { db, rbac, audit, auth } = ctx;
@@ -161,6 +162,13 @@ function buildRoutes(r, ctx, E) {
       actions: normActions(body.actions, user, existing ? parseJson(existing.actions, []) : []),
     };
   }
+  /** Lúc lưu: máy chủ của mọi hành động webhook phải được phép (bộ máy còn kiểm lại lúc chạy). */
+  async function assertHosts(actions) {
+    for (const [i, a] of actions.entries()) {
+      if (a.type !== 'webhook') continue;
+      try { await webhookHost.check(db, a.config.url); } catch (e) { throw badRequest(`Hành động ${i + 1}: ${e.message}`); }
+    }
+  }
   const maskActions = (list) => (list || []).map((a) => (a.type === 'webhook' ? { ...a, config: { ...a.config, secret: '', secret_set: !!(a.config && a.config.secret) } } : a));
   const ruleOut = (x) => ({
     ...x, enabled: !!x.enabled, conditions: parseJson(x.conditions, { match: 'all', groups: [] }), actions: maskActions(parseJson(x.actions, [])),
@@ -225,6 +233,7 @@ function buildRoutes(r, ctx, E) {
   });
   r.post('/rules', ah(async (req, res) => {
     const d = normRule(req.body, req.user);
+    await assertHosts(d.actions);
     if ((db.value('SELECT COUNT(*) FROM auto_rules WHERE deleted_at IS NULL') || 0) >= 500) throw badRequest('Tối đa 500 luật');
     const t = T();
     const id = db.insert('auto_rules', {
@@ -247,6 +256,7 @@ function buildRoutes(r, ctx, E) {
   r.put('/rules/:id', ah(async (req, res) => {
     const x = loadRule(req);
     const d = normRule(req.body, req.user, x);
+    await assertHosts(d.actions);
     db.update('auto_rules', x.id, {
       name: d.name, description: d.description || null, event: d.event, conditions: JSON.stringify(d.conditions), actions: JSON.stringify(d.actions),
       enabled: d.enabled === undefined ? undefined : (d.enabled ? 1 : 0), run_as: req.user.id, updated_by: req.user.id, updated_at: T(),
@@ -266,6 +276,7 @@ function buildRoutes(r, ctx, E) {
     const x = loadRule(req);
     // Nhân bản: kiểm lại hành động với quyền của người nhân bản (luật mới chạy dưới danh nghĩa người này), luôn tắt để xem lại
     const actions = normActions(parseJson(x.actions, []).map((a) => ({ ...a, id: undefined, config: a.type === 'webhook' ? { ...a.config } : a.config })), req.user, []);
+    await assertHosts(actions);
     const t = T();
     const id = db.insert('auto_rules', {
       name: `${x.name} (bản sao)`.slice(0, 200), description: x.description, event: x.event, conditions: x.conditions, actions: JSON.stringify(actions),
@@ -290,6 +301,7 @@ function buildRoutes(r, ctx, E) {
   // Chạy thử luật chưa lưu (không thực hiện hành động)
   r.post('/test', ah(async (req, res) => {
     const d = normRule(req.body.rule || {}, req.user);
+    await assertHosts(d.actions);
     const rule = { id: 0, name: d.name, event: d.event, run_as: req.user.id, conditions: JSON.stringify(d.conditions), actions: JSON.stringify(d.actions) };
     res.json(await E.test(rule, d.event, req.body.payload || {}, req.user));
   }));

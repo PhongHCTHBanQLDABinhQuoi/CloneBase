@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { badRequest, forbidden, notFound, now, today, unaccent } = require('../../core/http');
 const C = require('./catalog');
+const webhookHost = require('./webhook-host');
 
 const PERM = 'automation.manage';
 const MAX_DEPTH = 3;
@@ -345,6 +346,8 @@ function makeEngine(ctx) {
     const url = webhookUrlOk(cfg.url);
     if (!url) throw new ActionError('Địa chỉ webhook không hợp lệ (chỉ nhận http/https, không kèm tài khoản)');
     if (!cfg.secret) throw new ActionError('Webhook chưa có khóa ký');
+    let pinned;
+    try { pinned = await webhookHost.check(ctx.db, url); } catch (e) { throw new ActionError(e.message); }
     const data = {};
     for (const f of Array.isArray(cfg.fields) ? cfg.fields : []) if (f && f.key) data[f.key] = render(f.value, scope, 2000);
     const delivery = `${ctxRun.runId || 0}-${ctxRun.index}-${crypto.randomBytes(4).toString('hex')}`;
@@ -359,16 +362,19 @@ function makeEngine(ctx) {
     for (let i = 0; i < delays.length; i++) {
       if (delays[i]) await new Promise((r) => setTimeout(r, delays[i]));
       try {
-        const res = await fetch(url, {
-          method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000),
-          headers: {
-            'Content-Type': 'application/json; charset=utf-8', 'User-Agent': 'QTDH-Automation/1.0',
-            'X-QTDH-Event': scope.event, 'X-QTDH-Delivery': delivery, 'X-QTDH-Timestamp': ts, 'X-QTDH-Signature': `sha256=${sig}`,
-          },
-          body,
-        });
+        const headers = {
+          'Content-Type': 'application/json; charset=utf-8', 'User-Agent': 'QTDH-Automation/1.0',
+          'X-QTDH-Event': scope.event, 'X-QTDH-Delivery': delivery, 'X-QTDH-Timestamp': ts, 'X-QTDH-Signature': `sha256=${sig}`,
+        };
+        let res;
         let text = '';
-        try { text = (await res.text()).slice(0, 300); } catch (_) { /* bỏ qua */ }
+        if (pinned) { // có danh sách: kết nối đúng địa chỉ đã kiểm
+          res = await webhookHost.postPinned(url, pinned, headers, body);
+          text = res.text;
+        } else {
+          res = await fetch(url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000), headers, body });
+          try { text = (await res.text()).slice(0, 300); } catch (_) { /* bỏ qua */ }
+        }
         if (res.status >= 200 && res.status < 300) return { message: `Webhook nhận ${res.status}${i ? ` (lần thử ${i + 1})` : ''}`, ref: { type: 'webhook', status: res.status } };
         last = `Webhook trả mã ${res.status}${text ? `: ${text.replace(/\s+/g, ' ').slice(0, 200)}` : ''}`;
         if (res.status < 500 && res.status !== 429) break; // lỗi phía yêu cầu: không thử lại
