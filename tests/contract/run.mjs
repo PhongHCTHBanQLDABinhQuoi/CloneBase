@@ -35,6 +35,8 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--keep') opt.keep = true;
   else if (a === '--verbose' || a === '-v') opt.verbose = true;
   else if (a === '--list') opt.list = true;
+  else if (a === '--chi-ten') opt.chiTen = true;
+  else if (a === '--bo') (opt.dirs ||= []).push(val());
   else if (a === '-h' || a === '--help') { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 11).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(0); }
   else if (a.startsWith('-')) { console.error(`Tùy chọn không hợp lệ: ${a}`); process.exit(2); }
   else opt.names.push(a);
@@ -52,11 +54,28 @@ if (opt.list) {
   process.exit(0);
 }
 let selected = suites;
-if (opt.names.length) {
+// `--bo <thu-muc>`: chon DUNG bo do. Khac voi ten phan he — ten phan he khop ca `dir`
+// lan `modules`, nen 'kpi' cung keo theo `kpi-goals` (bo nay khai modules: ['kpi']).
+// gate-mod.ps1 dung `--bo` khi da tach ra chay tung bo mot.
+if (opt.dirs && opt.dirs.length) {
+  const muon = opt.dirs.map((d) => d.toLowerCase());
+  selected = suites.filter((s) => muon.includes(s.dir.toLowerCase()));
+  const la = muon.filter((d) => !suites.some((s) => s.dir.toLowerCase() === d));
+  if (la.length) { console.error(`Không có bộ: ${la.join(', ')}. Dùng --list để xem.`); process.exit(2); }
+} else if (opt.names.length) {
   const want = opt.names.map((n) => n.toLowerCase());
   selected = suites.filter((s) => want.some((w) => s.dir === w || (s.modules || []).includes(w)));
   const unknown = want.filter((w) => !suites.some((s) => s.dir === w || (s.modules || []).includes(w)));
   if (unknown.length) { console.error(`Không có phân hệ: ${unknown.join(', ')}. Dùng --list để xem danh sách.`); process.exit(2); }
+}
+
+// `--chi-ten`: in ra TÊN THƯ MỤC của những bộ mà tên đã cho nở ra, mỗi dòng một bộ.
+// Lọc theo tên phân hệ có thể chọn nhiều bộ (vd `tables` kéo theo `tables-automation`),
+// mà ở chế độ --base các bộ dùng chung một CSDL. gate-mod.ps1 dùng cờ này để biết trước
+// và chạy từng bộ trên một CSDL sạch riêng.
+if (opt.chiTen) {
+  for (const s of selected) console.log(s.dir);
+  process.exit(0);
 }
 
 // ---------------------------------------------------------------- Tiện ích

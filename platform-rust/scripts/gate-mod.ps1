@@ -37,12 +37,43 @@ param(
   [Parameter(Mandatory=$true)][int]$NodePort,
   [Parameter(Mandatory=$true)][int]$RustPort,
   [switch]$NodeControl,
+  [switch]$MotBo,            # noi bo: da la mot bo don, khong no ra nua
   [string]$Repo = 'D:\code banqlda\CloneBase',
   [int]$BootTimeoutSec = 150
 )
 $ErrorActionPreference = 'Stop'
 $exe = Join-Path $Repo 'platform-rust\target\debug\platform-web.exe'
 if (-not (Test-Path $exe)) { Write-Host "[gate] THIEU $exe — chay .\build.ps1 build -p platform-web truoc"; exit 1 }
+
+# MOI BO MOT CSDL SACH.
+# Loc theo TEN PHAN HE co the no ra nhieu bo: 'tables' keo theo 'tables-automation',
+# 'drive' keo theo 'news-drive-chat', 'kpi' keo theo 'kpi-goals'. Chay het tren MOT
+# may chu nghia la chung MOT CSDL, trong khi cac bo deu duoc viet voi gia dinh CSDL sach
+# => ket qua phu thuoc BO NAO CHAY TRUOC (29/12: news-drive-chat 3 loi han muc khi chay
+# sau 'drive', nhung 242/0 khi chay rieng; kpi-goals 3 loi sau 'kpi', 145/0 sau 'goals').
+# Vi vay: no ra >1 bo thi chay TUNG BO, moi bo mot may chu + CSDL rieng.
+if (-not $MotBo) {
+  $dsBo = @(& node (Join-Path $Repo 'tests\contract\run.mjs') --chi-ten @Suites)
+  if ($LASTEXITCODE -ne 0) { Write-Host '[gate] Khong liet ke duoc bo kiem'; exit 1 }
+  if ($dsBo.Count -gt 1) {
+    Write-Host "[gate] '$($Suites -join ', ')' no ra $($dsBo.Count) bo: $($dsBo -join ', ')"
+    Write-Host '[gate] Chay TUNG BO tren CSDL sach rieng de ket qua khong phu thuoc thu tu.'
+    $np = $NodePort; $rp = $RustPort; $soLoi = 0
+    foreach ($b in $dsBo) {
+      Write-Host ''
+      Write-Host "[gate] ---- bo '$b'  (Node $np, Rust $rp)"
+      $tham = @{ Suites = $b; NodePort = $np; RustPort = $rp; Repo = $Repo;
+                 BootTimeoutSec = $BootTimeoutSec; MotBo = $true }
+      if ($NodeControl) { $tham['NodeControl'] = $true }
+      & $PSCommandPath @tham
+      if ($LASTEXITCODE -ne 0) { $soLoi++ }
+      $np += 2; $rp += 2
+    }
+    Write-Host ''
+    Write-Host "[gate] XONG $($dsBo.Count) bo | $soLoi bo co loi."
+    if ($soLoi -gt 0) { exit 1 } else { exit 0 }
+  }
+}
 
 # BAY THU BAY (lane 3 bat duoc 28/12): DUNG CONG MA Wait-Up KHONG PHAT HIEN RA.
 # Mot tien trinh la giu san $NodePort => Node cua gate chet EADDRINUSE, nhung Wait-Up van
@@ -149,7 +180,13 @@ if (-not $NodeControl) {
 $env:DB_PATH = (Join-Path $tmp 'app.db')   # cac buoc "db": true can bien nay
 Write-Host "[gate] ==== run.mjs $($Suites -join ' ') --base $target ===="
 Push-Location $Repo
-try { & node tests/contract/run.mjs --base $target @Suites }
+try {
+  # $MotBo: da tach ra chay tung bo => chon DUNG thu muc bo, khong de ten phan he
+  # keo theo bo khac (vd 'kpi' keo theo 'kpi-goals' vi bo do khai modules: ['kpi']).
+  if ($MotBo) { $doiSo = @(); foreach ($b in $Suites) { $doiSo += '--bo'; $doiSo += $b } }
+  else        { $doiSo = $Suites }
+  & node tests/contract/run.mjs --base $target @doiSo
+}
 finally {
   Pop-Location
   if ($rust) { Write-Host "[gate] dung Rust pid $($rust.Id)" }
