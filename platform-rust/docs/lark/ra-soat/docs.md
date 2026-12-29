@@ -90,3 +90,8 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/docs.html`:
 - Đã dựng lại `platform-rust/mockups/docs.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đầy đủ cả 8 thẻ của `DocsView.vue`/`DocsShell.vue`: `Văn bản đến`, `Văn bản đi`, `Văn bản nội bộ` (kèm cây lọc sổ/loại/năm), `Kho lưu trữ` (kèm `Hồ sơ` / `Phiếu mượn`), `Sổ văn bản` (4 sổ NĐ 30), `Thống kê` (4 thẻ số liệu, biểu đồ thanh ngang, bảng quá hạn), `Cấp số` (xin giữ số & duyệt), `Thiết lập` (5 thẻ con).
+- Mỗi bảng có đúng tên cột nguồn thật và ≥ 5 dòng dữ liệu giả vô hại `(mẫu)`; có câu rỗng riêng từng thẻ; 3 drawer chi tiết + 5 modal (`Vào sổ VB đến`, `Soạn dự thảo văn bản đi`, `Gửi yêu cầu giữ số`, `Cấu hình ký hiệu & dãy số`, `Mục lục văn bản A4`).
+- Đảm bảo 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
