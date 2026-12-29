@@ -119,7 +119,7 @@ Làm **một mình**, vì chạm tầng lõi và `migrate.rs` (lane Nền). Th�
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| A1 | **Sổ đăng ký ứng dụng** — mỗi phân hệ một mã, một tên, nhóm quyền của nó | Không đụng dữ liệu, không đổi hành vi. **Làm được ngay** |
+| ~~A1~~ | ~~Sổ đăng ký ứng dụng~~ | ✅ **ĐÃ CÓ SẴN** — `admin.rs:44` `MODULES` (29 mục) + cột `permissions.module` (`0001_node_core.sql:20`) mà `seed_perms` ghi thật. **Việc còn lại: 0** |
 | A2 | **Quyền dùng ứng dụng theo cơ quan** | **Tách đôi ngay từ đầu**: *ai được dùng* và *đọc được dữ liệu nào* là **hai bảng khác nhau** — Lark tách và nói rõ vì sao. Và phải có **cả danh sách cho phép lẫn danh sách chặn, chặn thắng cho phép** |
 | A3 | **`parent_role_id` + phạm vi quản lý** cho API vai trò | Y2. API vai trò **đã có**, chỉ thiếu hai trường. Mẫu đã được Lark chứng minh (vai trò con ⊆ vai trò cha) |
 | A4 | **Mặt phẳng điều khiển** — CSDL danh bạ cơ quan + admin tổng + trang tạo cơ quan | Đây là chỗ **đi xa hơn cả Base lẫn Lark** (§2.2 bảng cuối) |

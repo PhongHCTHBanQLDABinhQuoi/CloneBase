@@ -179,7 +179,7 @@ Ba trụ, theo đúng thứ tự phụ thuộc:
 
 | Trụ | Nội dung | Vì sao đứng ở vị trí này |
 |---|---|---|
-| **T1. Chân bàn** | Nền đa cơ quan: sổ đăng ký ứng dụng → quyền dùng ứng dụng (tách khỏi quyền đọc dữ liệu, có cả danh sách cho phép và chặn) → mặt phẳng điều khiển → bộ định tuyến theo tên miền → quy trình tạo cơ quan mới | Không có T1 thì **không bán được cho cơ quan thứ hai**, bất kể có bao nhiêu tính năng. Đây là rào chắn thật, và là chỗ đi xa hơn Lark |
+| **T1. Chân bàn** | Nền đa cơ quan: ~~sổ đăng ký ứng dụng~~ (**đã có sẵn**, xem §7) → quyền dùng ứng dụng (tách khỏi quyền đọc dữ liệu, có cả danh sách cho phép và chặn) → mặt phẳng điều khiển → bộ định tuyến theo tên miền → quy trình tạo cơ quan mới | Không có T1 thì **không bán được cho cơ quan thứ hai**, bất kể có bao nhiêu tính năng. Đây là rào chắn thật, và là chỗ đi xa hơn Lark |
 | **T2. Nhân khuôn** | Đưa `default_config()` + `deep_merge` lên tầng lõi, rồi nhân ra các phân hệ có cấu hình theo cơ quan; phân quyền mức dòng/cột cho `tables`; `parent_role_id` + phạm vi quản lý cho vai trò | Khuôn đã chứng minh 2 lần. Nhân ra là việc **cơ học, rủi ro thấp**, và T1 làm nó thành cấu hình-theo-cơ-quan miễn phí |
 | **T3. Bù độ sâu** | Những mục còn thiếu thật trong các `DOI-CHIEU-*`: sổ tiền cho Expense, lương theo giờ, đổi cha cho ngân hàng câu hỏi, cổng duyệt bài tri thức, chu kỳ kiểm kê… | Đây là thứ **lâu nay bị coi là việc chính**. Thực ra nó là việc **sau cùng**: nó làm sản phẩm dày hơn cho khách đã có, không mở thêm được khách mới |
 
@@ -217,3 +217,29 @@ grep -rioP '\b(tenant_id|org_id|agency_id)\b' --include=*.sql --include=*.rs . |
 grep -rln 'fn default_config' crates/platform-web/src     # 2
 grep -rln 'deep_merge'        crates/platform-web/src     # 1
 ```
+
+---
+
+## 7. Kiểm trước khi dựng — A1 hoá ra đã có sẵn
+
+Viết xong §4, tôi bắt tay việc đầu tiên (A1 — sổ đăng ký ứng dụng) và **đọc mã trước**. Nó đã có:
+
+| Thứ A1 cần | Đã có ở đâu |
+|---|---|
+| Mã + tên từng phân hệ | `admin.rs:44` `pub(crate) const MODULES: &[(&str, &str)]` — **29 mục** |
+| Phơi ra cho giao diện | `admin/platform.rs:111` — JSON kèm `icon`, `guest_allowed`, `handover` |
+| **Nhóm quyền của từng phân hệ** | Bảng `permissions` **đã có cột `module`** (`0001_node_core.sql:20`); `seed_perms` mỗi phân hệ ghi thật (ví dụ `attendance.rs:59`: `module = 'attendance'`) |
+
+→ **Việc thật của A1 là 0. Phase A bắt đầu từ A2.** Đã sửa trong
+[PHAN-TICH-PHASE-TIEP-THEO.md](PHAN-TICH-PHASE-TIEP-THEO.md) §4 và
+[`HANG-DOI.md`](../song-song/HANG-DOI.md).
+
+Lần thứ **bảy** trong hai ngày một thứ đang chạy suýt bị ghi thành thứ phải dựng. Khác sáu lần
+trước ở chỗ: **bắt được trước khi viết dòng mã nào**. Quy tắc có tác dụng thật, nhưng chỉ khi nó
+được chạy **trước** bàn phím chứ không phải sau.
+
+**Và nó cũng cho A2 một dữ kiện:** `users.allowed_modules` đã tồn tại nhưng **chỉ cho tài khoản
+khách** (`account.rs:974` → `rbac::guest_allowed_modules`), **chưa có chốt chặn ở tầng tuyến** cho
+người dùng thường. Với cách C, *"cơ quan này được dùng ứng dụng nào"* là **một khoá `settings`
+trong chính CSDL cơ quan đó**, không phải cột trên bảng — và **để trống = bật tất cả**, nên thêm
+nó **không đổi hành vi** và cổng đối chiếu vẫn xanh.

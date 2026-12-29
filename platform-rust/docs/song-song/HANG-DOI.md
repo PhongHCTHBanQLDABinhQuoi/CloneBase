@@ -50,12 +50,32 @@ CSDL đang mở.
 
 | # | Việc | Chạm gì | Trạng thái |
 |---|---|---|---|
-| **A1** | **Sổ đăng ký ứng dụng** — mỗi phân hệ một mã, tên, nhóm quyền của nó | Bảng mới, không đụng dữ liệu, **không đổi hành vi** | **Làm được NGAY, không chờ ai** |
+| ~~**A1**~~ | ~~Sổ đăng ký ứng dụng~~ | — | ✅ **ĐÃ CÓ SẴN, không phải dựng** — ghi chú ngay dưới bảng |
 | **A2** | **Quyền dùng ứng dụng theo cơ quan** | Hai bảng: *ai được dùng* và *đọc được dữ liệu nào* — **tách đôi từ đầu**, kèm **cả danh sách cho phép lẫn chặn, chặn thắng cho phép** (học từ app availability của Lark) | Sau A1 |
 | **A3** | **`parent_role_id` + phạm vi quản lý** cho API vai trò | API vai trò **đã có**; chỉ thêm hai trường. Vai trò con ⊆ vai trò cha | Sau A1 |
 | **A4** | **Mặt phẳng điều khiển** — CSDL danh bạ cơ quan + admin tổng + trang tạo cơ quan | CSDL riêng, **không chạm CSDL nghiệp vụ** | Cần trả lời: admin tổng chỉ QUẢN LÝ hay có ĐỌC dữ liệu? (giả định: chỉ quản lý) |
 | **A5** | **Bộ định tuyến theo tên miền** → CSDL nào | Tầng lõi | Sau A4 |
 | **A6** | **Quy trình tạo cơ quan mới** — CSDL trống → migration → gieo vai trò/quyền → đặt `org.*` → nhập địa bàn riêng | Gồm cả `gpmb/config.rs` đang treo bên dưới | Sau A5 |
+
+> ✅ **A1 ĐÃ XONG SẴN — kiểm 29/12 TRƯỚC KHI DỰNG**, đúng quy tắc *"đọc mã trước khi ghi vào
+> danh sách thiếu"*.
+>
+> | Thứ A1 cần | Đã có ở đâu |
+> |---|---|
+> | Mã + tên từng phân hệ | `admin.rs:44` `pub(crate) const MODULES: &[(&str, &str)]` — **29 mục** |
+> | Phơi ra cho giao diện | `admin/platform.rs:111` — trả JSON kèm `icon`, `guest_allowed`, `handover` |
+> | **Nhóm quyền của từng phân hệ** | Bảng `permissions` **đã có cột `module`** (`0001_node_core.sql:20`), và `seed_perms` của mỗi phân hệ ghi thật vào đó (ví dụ `attendance.rs:59` ghi `module = 'attendance'`) |
+>
+> **Việc thật còn lại của A1 là 0. Bắt đầu thẳng từ A2.**
+>
+> Đây là lần thứ **bảy** trong hai ngày một thứ đang chạy suýt bị ghi thành thứ phải dựng — nhưng
+> lần này **bắt được trước khi viết dòng mã nào**, và chính dòng cảnh báo bên dưới là thứ ngăn lại.
+
+> ⚠️ **A2 cần biết trước:** `users.allowed_modules` đã tồn tại nhưng **chỉ dùng cho tài khoản
+> khách** (`account.rs:974` → `rbac::guest_allowed_modules`), và **không có chốt chặn nào ở tầng
+> tuyến** cho người dùng thường. Với **cách C**, *"cơ quan này được dùng ứng dụng nào"* là **một
+> khoá trong `settings` của chính CSDL đó**, không phải cột trên bảng. **Để trống = bật tất cả**
+> ⇒ hành vi không đổi, cổng đối chiếu vẫn xanh.
 
 **Vì sao A đứng trước tất cả:** không có A thì không bán được cho cơ quan thứ hai, bất kể dày bao
 nhiêu tính năng. Phase C (bù độ sâu tính năng) **đã bị hạ xuống cuối** — xem biển chỉ hướng ở đầu
