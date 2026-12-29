@@ -2,7 +2,14 @@
 
 Đo 29/12/2026 từ `documenter.getpostman.com/view/14010308/UUy4d5eu`.
 
-**Kết quả ngược hẳn mọi lần đo trước: ở phân hệ văn bản, CloneBase đi trước Base khá xa.**
+> ## ⚠️ TÀI LIỆU NÀY ĐÃ NÓI QUÁ — đọc `DOI-CHIEU-SAN-PHAM-OFFICE.md` trước
+>
+> Viết xong tài liệu này tôi mới đọc **32 bài hướng dẫn sử dụng** của Base Office và
+> thấy Base **CÓ** nhiều thứ tôi viết là không có: trình ký lần lượt, SLA người duyệt,
+> sổ lưu trữ, xoá tạm/xoá vĩnh viễn, cây thư mục phân quyền, liên kết văn bản.
+>
+> Phần đo API bên dưới vẫn đúng **về API**. Nhưng câu "CloneBase đi trước Base khá xa"
+> là **sai**. Xem bản sửa.
 
 ## Base Office: chỉ 2 endpoint
 
