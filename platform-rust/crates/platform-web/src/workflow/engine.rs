@@ -284,8 +284,19 @@ fn delegated_from(principals: &[i64], uid: i64, job: &Value) -> Option<i64> {
     (st(job, "status") == "active" && a != uid && n(job, "created_by") != Some(uid) && principals.contains(&a)).then_some(a)
 }
 /// Người đang xử lý, hoặc được người xử lý ủy quyền.
+/// Người đang giữ phiếu: cột `assignee_id` (bước tuần tự), HOẶC một trong những người có
+/// lượt còn mở (`holders`) khi bước chạy song song.
+///
+/// Hàm này ĐỒNG BỘ nên không đọc được CSDL — vì vậy `holders` phải đi kèm dòng phiếu
+/// (`LIST_SELECT` trong `jobs.rs`). Hôm nay mỗi phiếu chỉ có một lượt mở nên `holders`
+/// trùng `assignee_id`: phép hợp dưới đây chỉ NỚI RA ở bước song song, không bao giờ siết
+/// lại so với trước. Xem `docs/giao-dien/BUOC-SONG-SONG-QUY-TRINH.md`.
 pub fn is_handler(db: &Db, u: &User, job: &Value) -> bool {
-    n(job, "assignee_id") == Some(u.id) || on_behalf_of(db, u, job).is_some()
+    n(job, "assignee_id") == Some(u.id) || is_holder(job, u.id) || on_behalf_of(db, u, job).is_some()
+}
+/// `u` có lượt còn mở trên phiếu không (đọc chuỗi `holders` dạng "3|7|12").
+pub fn is_holder(job: &Value, uid: i64) -> bool {
+    st(job, "holders").split('|').filter(|x| !x.is_empty()).any(|x| x.parse::<i64>() == Ok(uid))
 }
 pub fn on_behalf_of(db: &Db, u: &User, job: &Value) -> Option<i64> {
     delegated_from(&db.principals, u.id, job).filter(|p| db.tpl_limits.get(p).is_none_or(|l| n(job, "template_id").is_some_and(|t| l.contains(&t))))

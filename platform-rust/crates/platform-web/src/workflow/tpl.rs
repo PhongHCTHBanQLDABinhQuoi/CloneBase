@@ -358,6 +358,19 @@ async fn norm_step_config(db: &mut Db, cfg: &Value, flds: &[Value], name: &str, 
     if truthy(cfg.get("esign")) {
         out.insert("esign".into(), json!(true));
     }
+    // Chế độ nhận việc của bước. Tên lấy Y NGUYÊN từ `requests::flow::STEP_MODES` để hai
+    // phân hệ không đặt hai bộ tên cho cùng một khái niệm. `sequential` = hành vi hiện tại.
+    // Xem `docs/giao-dien/BUOC-SONG-SONG-QUY-TRINH.md`.
+    if let Some(v) = cfg.get("mode").filter(|v| !v.is_null() && v.as_str() != Some("")) {
+        let m = v.as_str().unwrap_or("");
+        if !crate::requests::flow::STEP_MODES.iter().any(|(k, _)| *k == m) {
+            return Err(bad(format!("Bước \"{name}\": chế độ nhận việc không hợp lệ")));
+        }
+        if m != "sequential" {
+            out.insert("mode".into(), json!(m));
+        }
+    }
+
     // Hạn PHÂN CÔNG (ngày làm việc), tách khỏi hạn LÀM XONG. Dùng khi bước để người phụ
     // trách tự chọn người xử lý (`assign_kind = owner_decides`): bao lâu phải chọn xong.
     if let Some(v) = cfg.get("assign_sla_days").filter(|v| !v.is_null() && v.as_str() != Some("")) {

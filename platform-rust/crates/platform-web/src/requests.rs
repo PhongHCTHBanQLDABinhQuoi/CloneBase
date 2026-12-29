@@ -18,7 +18,7 @@ use serde_json::Value;
 
 mod fields;
 pub(crate) mod docx;
-mod flow;
+pub(crate) mod flow; // `workflow` dùng chung STEP_MODES, không đặt bộ tên thứ hai
 mod extra;
 pub(crate) use extra::spawn_jobs;
 
