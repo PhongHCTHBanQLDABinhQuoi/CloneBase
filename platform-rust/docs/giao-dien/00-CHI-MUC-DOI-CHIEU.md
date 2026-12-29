@@ -1,7 +1,7 @@
 # Chỉ mục đối chiếu Base / Lark ↔ CloneBase
 
 > Cập nhật 29/12/2026. **Đọc tệp này trước** khi mở bất cứ tài liệu đối chiếu nào.
-> Đã đo **14/45 phân hệ Base** + **Lark**. Mỗi dòng dưới đây dẫn thẳng tới tài liệu và nói kết luận
+> Đã đo **15/45 phân hệ Base** + **Lark**. Mỗi dòng dưới đây dẫn thẳng tới tài liệu và nói kết luận
 > một câu.
 
 ---
@@ -25,6 +25,14 @@
 | **Tin nội bộ** ↔ `news` | [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md) | **Khớp sát nhất trong 14 phân hệ**, gần như một-một. Ta thêm cơ sở tri thức có phiên bản + bắt xác nhận đã đọc. **Sửa mục thiếu số 1 của tôi: tầng bình luận đã xong cả dữ liệu lẫn giao diện, 26 màn** |
 | **Lương** ↔ `payroll` | [DOI-CHIEU-PAYROLL.md](DOI-CHIEU-PAYROLL.md) | **Ví dụ tốt nhất trong cả kho cho "cái bàn đa năng"**: khuôn (mẫu + cột tự đặt + công thức + nguồn) **với phần luật lắp sẵn** (hệ số, bậc, phụ cấp, thâm niên vượt khung, `THUE_TNCN`). **Sửa kết luận sai của tôi về động cơ công thức** |
 | **Mục tiêu** ↔ `goals` | [DOI-CHIEU-GOAL.md](DOI-CHIEU-GOAL.md) | 17 khác biệt thật, 11 mục ta có mà Base không. Base định danh bằng **mã**, ta bằng **id** |
+
+### Nhóm "ta đổ sẵn luật của MỘT đơn vị" — đọc kỹ nếu muốn bán ra ngoài
+
+| Phân hệ | Tệp | Một câu |
+|---|---|---|
+| **Đánh giá** ↔ `kpi` | [DOI-CHIEU-REVIEW-KPI.md](DOI-CHIEU-REVIEW-KPI.md) | **Phân hệ gắn chặt nhất vào MỘT tổ chức trong cả kho.** Các **núm vặn** (ngưỡng, trần, trọng số, ma trận) chỉnh được lúc chạy qua `kpi.ext_config`; nhưng **bộ tiêu chí 50 mục và 6 biểu mẫu 1A/1B của Quyết định 09/2026 đang được BIÊN DỊCH vào tệp nhị phân** (`include_str!`). Đây **chính là chỗ chặn** việc bán cho cơ quan khác — và khoảng cách ngắn hơn vẻ ngoài |
+
+---
 
 ### Nhóm "hai bài toán khác nhau"
 
