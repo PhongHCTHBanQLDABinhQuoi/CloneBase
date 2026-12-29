@@ -15,6 +15,10 @@
     },
     {
       "file": "test-thao-tac-quy-trinh.js"
+    },
+    {
+      "file": "test-webhook-host.js",
+      "db": true
     }
   ]
 }

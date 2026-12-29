@@ -16,7 +16,7 @@
 //! Chạy thật/chạy lại tại Rust: `notify`, `create_task`, `create_workflow_job`, `create_request`,
 //! `create_record`, `chat`, `webhook` (http).
 //! Bộ nghe sự kiện vẫn ở Node (Rust phát sang qua `events.rs`) — KHÔNG nghe ở Rust để tránh chạy đôi.
-//! NỢ: webhook HTTPS (reqwest chưa bật TLS) → 400.
+//! Webhook: http/https (rustls, luôn kiểm chứng thư); máy chủ đích giới hạn theo `webhook_host`.
 //! Hành động `workflow` ĐÃ chạy được: `workflow::act_on_job_for_automation` mở giao dịch riêng rồi gọi thẳng
 //! `engine::forward` / `back` / `complete` / `fail`; mỗi hàm tự kiểm `can_handle` của nó.
 
@@ -25,6 +25,7 @@ mod schedule;
 mod watch;
 mod hooks;
 mod templates_more;
+mod webhook_host;
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::tables_svc::{all, count, ids_p, insert_id, one, parse_json, placeholders, run, unaccent, vi, vs, P, R};
@@ -767,10 +768,7 @@ impl AutomationService {
     fn unsupported(a: &Value) -> Option<String> {
         let t = a.get("type").and_then(|x| x.as_str()).unwrap_or("");
         match t {
-            "notify" | "create_task" | "create_record" | "chat" | "create_workflow_job" | "create_request" | "workflow" => None,
-            // reqwest của gateway chưa bật TLS
-            "webhook" if a["config"]["url"].as_str().map_or(false, |u| u.to_ascii_lowercase().starts_with("http://")) => None,
-            "webhook" => Some("webhook HTTPS chưa hỗ trợ ở bản Rust".into()),
+            "notify" | "create_task" | "create_record" | "chat" | "create_workflow_job" | "create_request" | "workflow" | "webhook" => None,
             _ => Some(format!("hành động “{}” chưa hỗ trợ ở bản Rust", action_label(t))),
         }
     }
@@ -964,7 +962,12 @@ impl AutomationService {
             "run_id": run_id, "delivery": delivery, "sent_at": now(), "payload": scope.payload, "data": data}).to_string();
         let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()).to_string();
         let sig = hmac_sha256_hex(secret.as_bytes(), format!("{ts}.{body}").as_bytes());
-        let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(std::time::Duration::from_secs(10)).build().map_err(|e| e.to_string())?;
+        let mut builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(std::time::Duration::from_secs(10));
+        if let Some(p) = webhook_host::check(&self.db, url).await? {
+            // Kết nối thẳng tới địa chỉ vừa kiểm; qua proxy thì proxy sẽ tự phân giải lại.
+            builder = builder.no_proxy().resolve_to_addrs(&p.host, &p.addrs);
+        }
+        let client = builder.build().map_err(|e| e.to_string())?;
         let mut last = String::from("Gọi webhook thất bại");
         for (i, delay) in [0u64, 1000, 3000].into_iter().enumerate() {
             if delay > 0 { tokio::time::sleep(std::time::Duration::from_millis(delay)).await; }
@@ -1372,6 +1375,7 @@ impl AutomationService {
                 _ => {
                     let url = cs("url", 500).trim().to_string();
                     if !webhook_url_ok(&url) { return bad(&format!("{whr}: địa chỉ webhook không hợp lệ (http:// hoặc https://, không kèm tài khoản)")); }
+                    if let Err(m) = webhook_host::check(&self.db, &url).await { return bad(&format!("{whr}: {m}")); }
                     let mut secret = cs("secret", 200).trim().to_string();
                     if secret.is_empty() {
                         if let Some(p) = existing.iter().find(|x| vs(x, "id") == id && vs(x, "type") == "webhook") { secret = vs(&p["config"], "secret"); }
@@ -1857,8 +1861,8 @@ mod tests {
     #[test]
     fn unsupported_actions() {
         assert!(AutomationService::unsupported(&json!({"type": "chat"})).is_none());
-        assert!(AutomationService::unsupported(&json!({"type": "workflow"})).is_some());
-        assert!(AutomationService::unsupported(&json!({"type": "webhook", "config": {"url": "https://a.test"}})).is_some());
+        assert!(AutomationService::unsupported(&json!({"type": "workflow"})).is_none());
+        assert!(AutomationService::unsupported(&json!({"type": "webhook", "config": {"url": "https://a.test"}})).is_none());
         // Hai hành động TẠO: chạy thật được ở bản Rust.
         assert!(AutomationService::unsupported(&json!({"type": "create_workflow_job"})).is_none());
         assert!(AutomationService::unsupported(&json!({"type": "create_request"})).is_none());
