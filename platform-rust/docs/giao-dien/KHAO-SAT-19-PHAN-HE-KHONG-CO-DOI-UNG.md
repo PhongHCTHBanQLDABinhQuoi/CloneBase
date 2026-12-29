@@ -106,6 +106,22 @@ hơn.
 
 ---
 
+## 4b. ⚠️ RÀ LẠI NHÓM B BẬ NG MÃ — ba mục tôi nói hụt
+
+Bảng nhóm B ở mục 4 được xếp bằng **suy luận về nhu cầu cơ quan**, không phải bằng đọc mã. Đó đúng cái lỗi đã mắc tám lần trong ngày. Rà lại cả 11 phân hệ thì **ba mục phải sửa** — cách xếp nhóm vẫn đúng, nhưng **ta đã có sẵn nhiều hơn tôi viết**:
+
+| Phân hệ | Tôi viết | Thực tế trong kho |
+|---|---|---|
+| **Square** (11 bài) | *"Hỏi đáp có Point/Gold và bảng xếp hạng — gamification"*, gạt đi | **ĐÃ DỰNG RỒI**: `news_qa_topics` (có **`expert_ids`** — chuyên gia theo chủ đề), **`news_answer_votes`** (bỏ phiếu cho câu trả lời), **`news_points`** (`delta`, `reason`, `post_id` — **sổ điểm thật**). Đây là mục **nói hụt nặng nhất** |
+| **Reward** (14 bài) | *"cơ quan khen thưởng theo quy chế thi đua, không theo quỹ/nhà cung cấp"* | Đúng về chất, **nhưng ta đã có `hrm_rewards`**: `kind`, `date`, **`decision_no`** (số quyết định), `form` (hình thức), `reason`, `level` (cấp khen), `decision_id` nối sang quyết định nhân sự. Tức **khen thưởng theo quyết định** — đúng cách của nền công vụ |
+| **PIT** (17 bài) | *"cơ quan làm qua hệ thống thuế; `payroll` đã có `THUE_TNCN`"* | Còn hơn thế: **`pr_tax_settlements`** có `year`, `user_id`, **`authorized`** + `authorized_by/at` (**uỷ quyền quyết toán**), **`self_registered`** (tự quyết toán), `UNIQUE (year, user_id)` — đúng sổ sách Base PIT giữ |
+
+**Tám mục còn lại đúng như đã viết** — kís không tìm thấy đối ứng nào trong kho cho Finance, Income, BankFeeds, Referral, Run, Xspace, VSS (`note|pin|bookmark` chỉ ra `ipm_period_notes` và `mt_notes`, đều là ghi chú của phân hệ khác, không phải sổ tay cá nhân kiểu Xspace).
+
+> **Bài học, lần thứ chín trong ngày:** xếp một phân hệ vào *"không cần"* bằng suy luận cũng là **một kết luận về CloneBase**, nên nó cũng phải qua quy tắc 3. Tôi gạt Square là *"gamification"* trong khi **ta đã có sổ điểm, phiếu bầu câu trả lời và chuyên gia theo chủ đề**.
+
+---
+
 ## 5. Phát hiện lớn nhất không nằm trong 19 phân hệ nào
 
 Trong lúc khảo sát tôi đọc hai tệp nền của Base (`platform.md` 8 bài, `webhook.md` 6 bài) để tìm
