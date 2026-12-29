@@ -12,6 +12,7 @@
 |---|---|---|
 | **Chi phí** (Base Expense, 29 bài) | [DOI-CHIEU-EXPENSE.md](DOI-CHIEU-EXPENSE.md) | Nghiệp vụ Ban làm nhiều nhất. Nhìn mục lục thì tưởng phải dựng từ đầu; đọc mã thì **phần đắt nhất đã có sẵn ở `req_*`** (loại có trường tùy chỉnh, người duyệt có điều kiện, số hiệu chứng từ tự sinh, mẫu in). Chỗ hở thật là **sổ tiền**. Ta còn có thứ Base không: `pr_advances.deducted_period_id` — **khấu trừ tạm ứng thẳng vào kỳ lương** |
 | **Thi · Tri thức · Vi phạm** (Test 9 + Knowledge 7 + Case 6) | [DOI-CHIEU-TEST-KNOWLEDGE-CASE.md](DOI-CHIEU-TEST-KNOWLEDGE-CASE.md) | **Cả ba đều đã có sẵn trong kho, dưới tên phân hệ khác**: động cơ thi ở `tr_quizzes` (trộn đề, `draw_count` rút ngẫu nhiên, giới hạn giờ/lượt, ngưỡng đạt) nhưng **gắn vào khoá học**; kho tri thức ở `news_kb_*` + `news_library` (có cả **xác nhận đã đọc**, Base không nhắc) nhưng **thiếu cổng duyệt**; cuộc kiểm tra ở `ast_audits` (có đoàn, phạm vi, kết luận) nhưng **không có chu kỳ lặp**. Việc thật là **đổi cha và nối**, không phải dựng mới |
+| **Tăng ca · Làm theo giờ** (Overtime 25 + Hourly 12) | [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) | ⚠️ **Tệp này đính chính hai câu sai của chính tôi trong bản khảo sát.** Ta **CÓ** phân ca (`att_shifts` có `work_units`/`late_grace`, `att_schedules` nháp→công bố, `att_swaps` đổi ca, `att_open_shifts` ca trống) và **CÓ** tăng ca đầy đủ (`att_overtime` có `comp_mode` trả tiền-hay-nghỉ-bù, `night_hours`, đăng ký-vs-thực tế; `to_comp_grants` nghỉ bù **có hạn dùng**). Chỗ hở thật còn lại: **lương theo giờ** trong `payroll` |
 
 ---
 

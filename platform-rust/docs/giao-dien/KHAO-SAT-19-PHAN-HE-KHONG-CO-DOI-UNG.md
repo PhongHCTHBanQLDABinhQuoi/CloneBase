@@ -11,6 +11,14 @@
 
 ---
 
+## ⚠️ ĐÃ ĐÍNH CHÍNH — đọc trước
+
+Bản đầu của tệp này có **hai câu sai** về phía CloneBase (dòng Schedule và dòng Overtime): tôi viết là ta không có phân ca và không có đề xuất tăng ca. **Ta có cả hai.** Nguyên nhân: tôi `grep` theo tên **cột** nên không ra gì, trong khi chúng là **tên BẢNG** (`att_shifts`, `att_schedules`, `att_swaps`, `att_overtime`, `to_comp_grants`). Đã sửa tại chỗ trong bảng bên dưới; chi tiết ở [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) mục 0.
+
+**Các số đếm và cách xếp nhóm không đổi** — Schedule và Overtime vẫn thuộc nhóm A (cơ quan có việc dùng), nhưng **khoảng cách nhỏ hơn nhiều** so với như tệp này ban đầu mô tả.
+
+---
+
 ## 1. Kết luận trước
 
 Trong 19 phân hệ: **8 phân hệ cơ quan THẬT SỰ có việc dùng** (227/338 bài), **11 phân hệ là nghiệp vụ
@@ -23,10 +31,10 @@ nhóm bỏ đi — ngược với dự đoán ban đầu của tôi.
 
 | Phân hệ | Bài | Vì sao cơ quan cần | Ta có gì gần |
 |---|---:|---|---|
-| **Schedule** | **71** | **Ca làm việc.** Xem mục 3 bên dưới — chính mã của ta chứng minh điều này | `att_*` chấm công, nhưng **không có phân ca** |
+| **Schedule** | **71** | **Ca làm việc.** Xem mục 3 bên dưới — chính mã của ta chứng minh điều này | ⚠️ **CÂU NÀY SAI, đã đính chính** — ta **CÓ** phân ca: `att_shifts` (mẫu ca), `att_schedules` (nháp→công bố), `att_swaps` (đổi ca). Xem [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md) mục 0 |
 | **Service** | **47** | Phiếu dịch vụ nội bộ có **khối webhook vào/ra** và **chọn người duyệt từ bảng dữ liệu** — gần với **bộ phận một cửa** | `requests` (đề xuất) khác bài toán |
 | **Expense** | **29** | **Tạm ứng và thanh toán, bộ hồ sơ, mẫu in bộ hồ sơ.** Ban QLDA làm việc này liên tục | Không có |
-| **Overtime** | **25** | Làm thêm giờ có **nhóm chính sách** và luồng duyệt | `att_*` ghi giờ, không có đề xuất tăng ca |
+| **Overtime** | **25** | Làm thêm giờ có **nhóm chính sách** và luồng duyệt | ⚠️ **CÂU NÀY SAI, đã đính chính** — ta **CÓ** `att_overtime` đầy đủ, có cả `comp_mode` (trả tiền hay nghỉ bù), `night_hours`, và `to_comp_grants` có hạn dùng |
 | **Process** | **16** | **Tầng vận hành cho Quy trình**: tự chuyển tiếp nhiệm vụ khi quá hạn, báo quản trị khi bước thực thi lỗi | Có `workflow` nhưng **chưa có lớp này** |
 | **Hourly** | **12** | Lương theo giờ cho lao động hợp đồng — đi kèm Schedule | `payroll` theo hệ số, không theo giờ |
 | **Test** | **9** | **Thi trắc nghiệm có ngân hàng câu hỏi và phiên thi.** Cơ quan có **thi tuyển và thi nâng ngạch** | `recruit` có hội đồng chấm, **không có phần thi** |
