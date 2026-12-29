@@ -2,8 +2,13 @@
 <!--
   Đã đọc màn hình thật để dựng bản vẽ này:
   - web/src/views/WorkflowView.vue
-  - web/src/views/workflow/WfJobDrawer.vue, WfBoardTab.vue, WfTemplatesTab.vue, WfReportTab.vue, WfHandlersTab.vue
-  - Lưu ý: Khớp đủ 5 thẻ thật; KHÔNG CDN ngoài; không dữ liệu cá nhân thật.
+  - web/src/views/workflow/WfJobsTab.vue
+  - web/src/views/workflow/WfBoardTab.vue
+  - web/src/views/workflow/WfTemplatesTab.vue
+  - web/src/views/workflow/WfReportTab.vue
+  - web/src/views/workflow/WfHandlersTab.vue
+  - web/src/views/workflow/WfJobDrawer.vue
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
 -->
 <html lang="vi">
 <head>
@@ -11,122 +16,473 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quy trình — Mockup bql-platform</title>
   <style>
-    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Code",Consolas,monospace;--focus-ring:0 0 0 3px rgba(3,105,161,.22)}
-    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3)}
-    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
-    button:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}.mono{font-family:var(--mono);font-size:12px}.tabular{font-variant-numeric:tabular-nums}
-    .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
-    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
-    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
-    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
-    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px}.kpi .lbl{font-size:11.5px;color:var(--ink-soft);font-weight:600}.kpi .val{font-size:22px;font-weight:700}
-    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:12px}
-    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600}
-    .badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.info{background:var(--info-soft);color:var(--info)}.badge.danger{background:var(--danger-soft);color:var(--danger)}
-    .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-    .col{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;display:flex;flex-direction:column;gap:8px}
-    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
-    table{width:100%;border-collapse:collapse;min-width:740px}
-    th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
-    th{background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:700}
-    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
-    .err-box{padding:16px;border-radius:var(--r);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
-    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
-    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}.kpi-grid,.board{grid-template-columns:1fr 1fr}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --surface-3: #e2e8f0;
+      --ink: #0f172a; --ink-soft: #475569; --ink-faint: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --brand: #0f172a; --brand-ink: #f8fafc; --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255,255,255,.12); --brand-hover: rgba(255,255,255,.08); --brand-active: rgba(255,255,255,.14);
+      --accent: #0369a1; --accent-hover: #075985; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7;
+      --danger: #b91c1c; --danger-soft: #fee2e2; --info: #1d4ed8; --info-soft: #dbeafe;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15,23,42,.06); --sh-2: 0 6px 20px rgba(15,23,42,.12);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3,105,161,.22); --backdrop: rgba(15,23,42,.45);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #0f172a; --surface-2: #1e293b; --surface-3: #334155;
+      --ink: #f8fafc; --ink-soft: #cbd5e1; --ink-faint: #94a3b8;
+      --border: #334155; --border-strong: #475569; --brand: #020617;
+      --accent: #38bdf8; --accent-hover: #7dd3fc; --accent-ink: #0f172a; --accent-soft: rgba(56,189,248,.16);
+      --ok: #34d399; --ok-soft: rgba(52,211,153,.16); --warn: #fbbf24; --warn-soft: rgba(251,191,36,.16);
+      --danger: #f87171; --danger-soft: rgba(248,113,113,.16); --info: #60a5fa; --info-soft: rgba(96,165,250,.16);
+      --focus-ring: 0 0 0 3px rgba(56,189,248,.3); --backdrop: rgba(2,6,23,.68);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .faint { color: var(--ink-faint); font-size: 12px; }
+    .late { color: var(--danger); font-weight: 700; }
+    .icon { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .shell { display: grid; grid-template-columns: 236px minmax(0,1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; overflow-y: auto; border-right: 1px solid var(--brand-border); }
+    .brand-box { padding: 0 8px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: 2px; }
+    .nav-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--brand-ink-soft); padding: 8px 8px 4px; }
+    .nav-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: var(--r-sm); color: var(--brand-ink); font-size: 13.5px; font-weight: 500; background: transparent; border: none; width: 100%; text-align: left; cursor: pointer; }
+    .nav-item:hover { background: var(--brand-hover); }
+    .nav-item.active { background: var(--brand-active); font-weight: 700; border-left: 3px solid var(--accent-soft); padding-left: 9px; }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .nav-cnt { padding: 1px 7px; border-radius: var(--r-pill); background: rgba(255,255,255,.16); font-size: 11px; font-weight: 700; }
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 20; }
+    .topbar h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .sub { font-size: 12.5px; color: var(--ink-soft); }
+    .tb-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .wrap { padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 1460px; width: 100%; }
+    .d1-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
+    .d1-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .subtabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .tab-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid transparent; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); border-color: var(--border); }
+    .btn.ok { background: var(--ok); color: #fff; }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .scopes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 13px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .chip-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .filterbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
+    .input, .select, .textarea { min-height: 44px; padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+    .textarea { min-height: 82px; width: 100%; resize: vertical; }
+    .input.grow { flex: 1; min-width: 220px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-1); }
+    .card h3, .card h4 { margin: 0 0 10px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; }
+    .kpi-grid.cols-6 { grid-template-columns: repeat(6, minmax(0,1fr)); }
+    .kpi-grid.cols-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; text-align: left; cursor: pointer; width: 100%; }
+    .kpi .lbl { font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+    .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .val.ok { color: var(--ok); }
+    .kpi .val.info { color: var(--info); }
+    .kpi .val.warn { color: var(--warn); }
+    .kpi .val.danger { color: var(--danger); }
+    .tbl-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 780px; }
+    thead th { text-align: left; padding: 11px 12px; font-size: 12px; font-weight: 700; color: var(--ink-soft); background: var(--surface-2); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.clickable:hover { background: var(--surface-2); }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .pill.danger { background: var(--danger-soft); color: var(--danger); }
+    .pill.info { background: var(--info-soft); color: var(--info); }
+    .pill.neutral { background: var(--surface-3); color: var(--ink-soft); }
+    .board { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+    .col { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 300px; }
+    .col-head { padding: 4px 4px 8px; border-bottom: 1px solid var(--border); }
+    .kcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 10px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 5px; box-shadow: var(--sh-1); }
+    .kcard.late { border-left: 3px solid var(--danger); }
+    .kcard:hover { border-color: var(--accent); }
+    .bar-track { height: 6px; background: var(--surface-3); border-radius: var(--r-pill); overflow: hidden; margin-top: 4px; }
+    .bar-fill { display: block; height: 100%; background: var(--accent); }
+    .bar-fill.slow { background: var(--danger); }
+    .state-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r-lg); padding: 40px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .skeleton-line { height: 16px; border-radius: var(--r-sm); background: var(--surface-3); animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+    .overlay { position: fixed; inset: 0; background: var(--backdrop); z-index: 60; display: flex; justify-content: flex-end; }
+    .overlay.center { align-items: center; justify-content: center; padding: 16px; }
+    .drawer { width: min(760px, 100%); height: 100%; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; box-shadow: var(--sh-2); }
+    .modal { width: min(640px, 100%); max-height: 90vh; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); display: flex; flex-direction: column; box-shadow: var(--sh-2); }
+    .ov-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .ov-head h3 { margin: 0; font-size: 16px; }
+    .ov-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .ov-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .steps { display: flex; flex-wrap: wrap; gap: 8px; }
+    .step { flex: 1; min-width: 110px; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; }
+    .step.done { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+    .step.curr { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .kv { display: grid; grid-template-columns: 165px minmax(0,1fr); gap: 8px 12px; margin: 0; font-size: 13px; }
+    .kv dt { color: var(--ink-soft); font-weight: 600; }
+    .kv dd { margin: 0; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+    .banner { padding: 10px 14px; border-radius: var(--r); font-size: 13px; border: 1px solid var(--border); }
+    .banner.info { background: var(--info-soft); color: var(--info); border-color: var(--info); }
+    .banner.danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+    .toast { position: fixed; bottom: 20px; right: 20px; z-index: 90; background: var(--ink); color: var(--bg); padding: 11px 16px; border-radius: var(--r); font-size: 13px; font-weight: 600; box-shadow: var(--sh-2); }
+    .a4-preview { background: #fff; color: #000; border: 1px solid #cbd5e1; padding: 20px; font-family: "Times New Roman", serif; font-size: 13px; }
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 10px; }
+      .brand-box, .nav-label { display: none; }
+      .nav-item { width: auto; }
+      .kpi-grid, .kpi-grid.cols-6, .kpi-grid.cols-4 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .form-grid, .kv { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Quy trình</div></div>
-    <button type="button" class="nav-item active" data-tab="jobs">Phiếu</button>
-    <button type="button" class="nav-item" data-tab="board">Bảng theo bước</button>
-    <button type="button" class="nav-item" data-tab="templates">Quy trình</button>
-    <button type="button" class="nav-item" data-tab="report">Báo cáo quy trình</button>
-    <button type="button" class="nav-item" data-tab="handlers">Người xử lý</button>
-    <a class="nav-item" href="index.html">Mục lục Mockup</a>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <div><h1>Quy trình</h1><div class="sub">Luồng công việc nhiều bước, biểu mẫu theo bước, bảng Kanban và in phiếu A4</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn" data-msg="Mở hộp Khởi tạo phiếu (mô phỏng)">Khởi tạo phiếu</button>
-        <button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng phân hệ Quy trình">
+      <div class="brand-box">
+        <div class="brand-title">bql-platform · Quy trình</div>
+        <div class="brand-sub">Phiếu xử lý nhiều bước (mẫu)</div>
       </div>
-    </header>
-    <main class="wrap">
-      <div class="kpi-grid">
-        <div class="kpi"><div class="lbl">Chờ tôi xử lý</div><div class="val">3</div></div>
-        <div class="kpi"><div class="lbl">Tôi đang quá hạn</div><div class="val" style="color:var(--danger)">1</div></div>
-        <div class="kpi"><div class="lbl">Tôi tạo (đang mở)</div><div class="val">2</div></div>
-        <div class="kpi"><div class="lbl">Đang theo dõi</div><div class="val">4</div></div>
-        <div class="kpi"><div class="lbl">Của nhân viên tôi</div><div class="val">5</div></div>
-      </div>
-      <div class="d1-bar">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="faint" style="font-weight:700">Trạng thái:</span>
-          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
-          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
-          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
-          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
+      <div class="nav-label">Nghiệp vụ</div>
+      <button type="button" class="nav-item active" data-nav="jobs"><span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>Phiếu</span><span class="nav-cnt tabular">6</span></button>
+      <button type="button" class="nav-item" data-nav="board"><span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="14" rx="1"/></svg>Bảng theo bước</span></button>
+      <button type="button" class="nav-item" data-nav="templates"><span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Quy trình</span><span class="nav-cnt tabular">5</span></button>
+      <div class="nav-label">Thống kê</div>
+      <button type="button" class="nav-item" data-nav="report"><span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Báo cáo quy trình</span></button>
+      <button type="button" class="nav-item" data-nav="handlers"><span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 20a5 5 0 0 0-4-4.9"/></svg>Người xử lý</span></button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1>Quy trình</h1>
+          <div class="sub">Phiếu xử lý nhiều bước, hạn bước, biểu mẫu, chuyển tiếp và báo cáo (dữ liệu mẫu)</div>
         </div>
-        <span class="faint">Khớp WorkflowView.vue · 5 thẻ đầy đủ · Đã dựng lại 28/12</span>
-      </div>
-
-      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:45%"></div><div class="skel" style="width:100%"></div></div>
-      <div id="d1-empty" class="empty-box hidden"><strong>Chưa có phiếu quy trình nào</strong><button type="button" class="btn secondary" id="btnReset" style="margin-top:10px">Tải lại</button></div>
-      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được danh sách phiếu.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
-
-      <div id="d1-ready">
-        <section data-panel="jobs" class="card">
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
-            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn secondary" data-msg="Chuyển bước hàng loạt (tối đa 20 phiếu) — mô phỏng">Chuyển bước hàng loạt</button><button type="button" class="btn secondary" data-msg="Trả về hàng loạt — mô phỏng">Trả về hàng loạt</button></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn secondary" data-msg="Xuất Excel (mô phỏng)">Excel</button><button type="button" class="btn secondary" data-msg="Xuất CSV (mô phỏng)">CSV</button></div>
+        <div class="tb-actions">
+          <button type="button" class="btn secondary" data-action="retry">Tải lại</button>
+          <button type="button" class="btn" data-open="createJob">+ Khởi tạo phiếu</button>
+          <button type="button" class="btn ghost" id="themeToggle" aria-pressed="false">Chế độ tối</button>
+        </div>
+      </header>
+      <div class="wrap">
+        <div class="d1-bar">
+          <div class="d1-group">
+            <span class="faint"><strong>Trạng thái xem thử (D1):</strong></span>
+            <button type="button" class="btn ghost active" data-state="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-state="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-state="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-state="error">Lỗi</button>
           </div>
-          <div class="table-wrap"><table><thead><tr><th>Mã phiếu</th><th>Tiêu đề (mẫu)</th><th>Quy trình</th><th>Đang ở bước</th><th>Người xử lý</th><th>Trạng thái</th></tr></thead>
-            <tbody>
-              <tr><td class="mono">QT-2026-088</td><td>Thanh toán hợp đồng mẫu</td><td>Thanh toán nội bộ</td><td>Kiểm soát chứng từ</td><td>Nguyễn Văn A</td><td><span class="badge danger">Quá hạn</span></td></tr>
-              <tr><td class="mono">QT-2026-091</td><td>Thẩm định hồ sơ mẫu</td><td>Thẩm định kỹ thuật</td><td>Rà soát chuyên môn</td><td>Trần Thị B</td><td><span class="badge info">Đang xử lý</span></td></tr>
-            </tbody>
-          </table></div>
-        </section>
-        <section data-panel="board" class="card hidden">
-          <div class="board">
-            <div class="col"><strong>1. Tiếp nhận</strong><div class="card" style="padding:10px"><span class="mono">QT-2026-094</span><div>Hồ sơ mới (mẫu)</div></div></div>
-            <div class="col"><strong>2. Rà soát</strong><div class="card" style="padding:10px"><span class="mono">QT-2026-091</span><div>Thẩm định hồ sơ mẫu</div></div></div>
-            <div class="col"><strong>3. Hoàn thành</strong><div class="faint">Các phiếu đã xong gần đây</div></div>
-            <div class="col"><strong>4. Thất bại</strong><div class="faint">Các phiếu thất bại gần đây</div></div>
-          </div>
-        </section>
-        <section data-panel="templates" class="card hidden"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:16px">Danh sách quy trình</h2><button type="button" class="btn" data-msg="Tạo quy trình mới (mô phỏng)">Tạo quy trình</button></div><div class="faint">Hỗ trợ thiết kế 5 thẻ, Mẫu in Word và Nhập phiếu từ tệp (bắt buộc bấm Chạy thử trước).</div></section>
-        <section data-panel="report" class="card hidden"><h2 style="margin:0;font-size:16px">Báo cáo quy trình</h2><div class="faint">Theo bước, Phễu chuyển đổi, Theo bước và người xử lý, Lý do thất bại.</div></section>
-        <section data-panel="handlers" class="card hidden"><h2 style="margin:0;font-size:16px">Người xử lý</h2><div class="faint">Thống kê lượt xử lý theo nhân sự (không tính Giao lại). Hỗ trợ Excel, CSV, In.</div></section>
+          <span class="faint">Bản vẽ tĩnh tự chứa · Không CDN ngoài</span>
+        </div>
+        <nav class="subtabs" role="tablist">
+          <button type="button" role="tab" class="tab-btn active" data-tab="jobs" aria-selected="true">Phiếu</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="board" aria-selected="false">Bảng theo bước</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="templates" aria-selected="false">Quy trình</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="report" aria-selected="false">Báo cáo quy trình</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="handlers" aria-selected="false">Người xử lý</button>
+        </nav>
+        <div id="tabContent"></div>
       </div>
     </main>
   </div>
-</div>
-<div id="toast" class="toast hidden" role="status"></div>
-<script>
-  (function(){
-    var tEl=document.getElementById('toast');
-    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
-    document.querySelectorAll('.nav-item[data-tab]').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.nav-item[data-tab]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); document.querySelectorAll('[data-panel]').forEach(function(p){ p.classList.toggle('hidden',p.dataset.panel!==b.dataset.tab); }); }; });
-    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ var st=b.dataset.d1; document.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active',x.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }; });
-    document.getElementById('btnRetry').onclick=document.getElementById('btnReset').onclick=function(){ document.querySelector('[data-d1="ready"]').click(); toast('Đã tải lại'); };
-    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(){ toast(b.dataset.msg); }; });
-    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
-  })();
-</script>
+  <div id="overlayRoot"></div>
+  <div id="toastRoot" class="hidden toast" role="status"></div>
+
+  <script>
+    (function () {
+      const JOBS = [
+        { id: 1, code: 'QT-001', no: 101, title: 'Rà soát hồ sơ thanh toán đợt 2 (mẫu)', tpl: 'Thẩm định thanh toán', step: '2/4 · Kiểm tra chứng từ', since: '2 giờ trước', assignee: 'Nguyễn Văn A', creator: 'Trần Thị B', created: '25/12/2026 09:10', due: '28/12/2026 17:00', overdue: false, urgent: true, status: 'Đang xử lý', tone: 'info', tags: ['Trọng tâm'], comments: 3 },
+        { id: 2, code: 'QT-002', no: 102, title: 'Phê duyệt kế hoạch mua sắm thiết bị văn phòng (mẫu)', tpl: 'Mua sắm nội bộ', step: '3/4 · Lãnh đạo duyệt', since: '1 ngày trước', assignee: 'Lê Minh C', creator: 'Nguyễn Văn A', created: '23/12/2026 14:20', due: '24/12/2026 17:00', overdue: true, urgent: false, status: 'Đang xử lý', tone: 'info', tags: ['HC-TH'], comments: 2 },
+        { id: 3, code: 'QT-003', no: 103, title: 'Tổng hợp hồ sơ mời thầu gói tư vấn (mẫu)', tpl: 'Quy trình lựa chọn nhà thầu', step: '1/5 · Tiếp nhận hồ sơ', since: '4 giờ trước', assignee: 'Phạm Thị D', creator: 'Đỗ Văn E', created: '26/12/2026 08:00', due: '30/12/2026 17:00', overdue: false, urgent: false, status: 'Đang xử lý', tone: 'info', tags: [], comments: 0 },
+        { id: 4, code: 'QT-004', no: 98, title: 'Đề nghị bảo trì hệ thống điều hòa (mẫu)', tpl: 'Mua sắm nội bộ', step: '4/4 · Nghiệm thu', since: '', assignee: 'Đỗ Văn E', creator: 'Trần Thị B', created: '15/12/2026 10:00', due: '20/12/2026 17:00', overdue: false, urgent: false, status: 'Hoàn thành', tone: 'ok', tags: ['Hoàn tất'], comments: 4 },
+        { id: 5, code: 'QT-005', no: 99, title: 'Bổ sung kinh phí hội nghị tổng kết (mẫu)', tpl: 'Thẩm định thanh toán', step: '2/4 · Kiểm tra chứng từ', since: '', assignee: 'Nguyễn Văn A', creator: 'Lê Minh C', created: '18/12/2026 15:30', due: '22/12/2026 17:00', overdue: false, urgent: false, status: 'Thất bại', tone: 'danger', tags: ['Thiếu chứng từ'], comments: 1 },
+        { id: 6, code: 'QT-006', no: 104, title: 'Phối hợp kiểm kê tài sản cuối năm (mẫu)', tpl: 'Kiểm tra nội bộ', step: '2/3 · Tổng hợp hiện trạng', since: '30 phút trước', assignee: 'Trần Thị B', creator: 'Nguyễn Văn A', created: '26/12/2026 10:15', due: '29/12/2026 17:00', overdue: false, urgent: false, status: 'Đang xử lý', tone: 'info', tags: ['Cuối năm'], comments: 1 }
+      ];
+      const TEMPLATES = [
+        { id: 1, color: '#0369a1', name: 'Thẩm định thanh toán', code: 'TT-01', dept: 'Phòng Kế toán', steps: 4, fields: 9, active: 12, overdue: 2, done: 48, failed: 3, mine: 2, state: true },
+        { id: 2, color: '#047857', name: 'Mua sắm nội bộ', code: 'MS-02', dept: 'Phòng HC-TH', steps: 4, fields: 7, active: 8, overdue: 1, done: 31, failed: 1, mine: 1, state: true },
+        { id: 3, color: '#b45309', name: 'Quy trình lựa chọn nhà thầu', code: 'LCNT-03', dept: 'Phòng Kỹ thuật', steps: 5, fields: 14, active: 6, overdue: 0, done: 19, failed: 2, mine: 0, state: true },
+        { id: 4, color: '#1d4ed8', name: 'Kiểm tra nội bộ', code: 'KT-04', dept: 'Ban Giám đốc', steps: 3, fields: 5, active: 4, overdue: 0, done: 22, failed: 0, mine: 1, state: true },
+        { id: 5, color: '#64748b', name: 'Quy trình lưu trữ cũ (mẫu)', code: 'CU-05', dept: 'Phòng HC-TH', steps: 3, fields: 4, active: 0, overdue: 0, done: 15, failed: 0, mine: 0, state: false }
+      ];
+      const HANDLERS = [
+        { name: 'Nguyễn Văn A', dept: 'Phòng Kế toán', active: 5, late_now: 1, no_due: 0, done: 28, on_time: 24, late: 4, rate: '86%', avg_h: '14.2', delegated: 2 },
+        { name: 'Trần Thị B', dept: 'Phòng HC-TH', active: 4, late_now: 0, no_due: 1, done: 35, on_time: 33, late: 2, rate: '94%', avg_h: '9.8', delegated: 0 },
+        { name: 'Lê Minh C', dept: 'Ban Giám đốc', active: 3, late_now: 1, no_due: 0, done: 41, on_time: 36, late: 5, rate: '88%', avg_h: '18.5', delegated: 1 },
+        { name: 'Phạm Thị D', dept: 'Phòng Kỹ thuật', active: 4, late_now: 0, no_due: 0, done: 19, on_time: 18, late: 1, rate: '95%', avg_h: '11.4', delegated: 0 },
+        { name: 'Đỗ Văn E', dept: 'Phòng Kế hoạch', active: 2, late_now: 0, no_due: 0, done: 22, on_time: 20, late: 2, rate: '91%', avg_h: '12.6', delegated: 3 }
+      ];
+      const EMPTY_TEXT = {
+        jobs: ['Không có phiếu phù hợp bộ lọc', 'Chưa có phiếu quy trình nào trong phạm vi đang chọn.'],
+        board: ['Chọn một quy trình để xem bảng theo bước', 'Chưa có phiếu nào trên các cột bước của quy trình này.'],
+        templates: ['Chưa có quy trình phù hợp', 'Chưa có mẫu quy trình nào được tạo hoặc phù hợp từ khóa.'],
+        report: ['Chọn quy trình để xem báo cáo', 'Không có số liệu thống kê trong khoảng ngày đã chọn.'],
+        handlers: ['Chưa có lượt xử lý trong kỳ', 'Không ghi nhận lượt chuyển bước nào cho bộ lọc hiện tại.']
+      };
+      let activeTab = 'jobs';
+      let viewState = 'ready';
+      const tabContent = document.getElementById('tabContent');
+      const overlayRoot = document.getElementById('overlayRoot');
+      const toastRoot = document.getElementById('toastRoot');
+
+      const pill = (t, tone) => `<span class="pill ${tone || 'neutral'}">${t}</span>`;
+      function showToast(msg) {
+        toastRoot.textContent = msg; toastRoot.classList.remove('hidden');
+        clearTimeout(showToast._t); showToast._t = setTimeout(() => toastRoot.classList.add('hidden'), 2600);
+      }
+      function wrapState(html) {
+        if (viewState === 'loading') return `<div class="card"><div class="skeleton-line" style="width:35%;margin-bottom:12px"></div><div class="skeleton-line" style="width:100%;margin-bottom:10px"></div><div class="skeleton-line" style="width:94%;margin-bottom:10px"></div><div class="skeleton-line" style="width:88%"></div></div>`;
+        if (viewState === 'empty') return `<div class="state-box"><strong>${EMPTY_TEXT[activeTab][0]}</strong><div class="faint">${EMPTY_TEXT[activeTab][1]}</div></div>`;
+        if (viewState === 'error') return `<div class="state-box" role="alert"><strong>Không tải được dữ liệu Quy trình (mô phỏng lỗi)</strong><div class="faint">Vui lòng kiểm tra kết nối và thử lại.</div><button type="button" class="btn secondary" data-action="retry">Tải lại</button></div>`;
+        return html;
+      }
+      function renderJobs() {
+        return `
+          <div class="kpi-grid">
+            <button type="button" class="kpi"><div class="lbl">Chờ tôi xử lý (mẫu)</div><div class="val">4</div></button>
+            <button type="button" class="kpi"><div class="lbl">Tôi đang quá hạn (mẫu)</div><div class="val danger">1</div></button>
+            <button type="button" class="kpi"><div class="lbl">Tôi tạo (đang mở)</div><div class="val info">2</div></button>
+            <button type="button" class="kpi"><div class="lbl">Đang theo dõi (mẫu)</div><div class="val ok">5</div></button>
+            <button type="button" class="kpi"><div class="lbl">Của nhân viên tôi</div><div class="val warn">6</div></button>
+          </div>
+          <div class="scopes">
+            <button type="button" class="chip-btn active">Chờ tôi xử lý</button>
+            <button type="button" class="chip-btn">Tôi tạo</button>
+            <button type="button" class="chip-btn">Đang theo dõi</button>
+            <button type="button" class="chip-btn">Của nhân viên tôi</button>
+            <button type="button" class="chip-btn">Tất cả được xem</button>
+            <button type="button" class="btn secondary" style="margin-left:auto" data-open="bulk">Chuyển bước hàng loạt</button>
+          </div>
+          <div class="filterbar">
+            <input class="input grow" placeholder="Tìm tiêu đề, mã, số phiếu, nội dung..." aria-label="Tìm phiếu quy trình" />
+            <select class="select" aria-label="Quy trình"><option>Quy trình</option><option>Thẩm định thanh toán</option><option>Mua sắm nội bộ</option></select>
+            <select class="select" aria-label="Trạng thái"><option>Đang xử lý</option><option>Hoàn thành</option><option>Thất bại</option></select>
+            <button type="button" class="btn ghost" data-toast="Đã xuất Excel danh sách phiếu (mẫu)">Excel</button>
+            <button type="button" class="btn ghost" data-toast="Đã xuất CSV danh sách phiếu (mẫu)">CSV</button>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Phiếu</th><th>Bước hiện tại</th><th>Người xử lý</th><th>Người tạo</th><th>Hạn bước</th><th>Trạng thái</th></tr></thead>
+            <tbody>${JOBS.map((j) => `<tr class="clickable" data-open-job="${j.id}">
+              <td><strong>${j.title}</strong><div class="faint"><span class="mono">${j.code}</span> · số ${j.no} · ${j.tpl}${j.comments ? ` · ${j.comments} trao đổi` : ''}</div>${j.tags.map((t) => pill(t, 'info')).join(' ')}</td>
+              <td><div>${j.step}</div>${j.since ? `<div class="faint">từ ${j.since}</div>` : ''}</td>
+              <td>${j.assignee}</td>
+              <td><div>${j.creator}</div><div class="faint tabular">${j.created}</div></td>
+              <td class="tabular ${j.overdue ? 'late' : ''}">${j.due}</td>
+              <td>${pill(j.status, j.tone)}${j.urgent ? ' ' + pill('Khẩn', 'danger') : ''}${j.overdue ? ' ' + pill('Quá hạn', 'warn') : ''}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+      }
+      function renderBoard() {
+        const cols = [
+          ['1. Tiếp nhận hồ sơ', 'hạn 1 ngày', [JOBS[2]]],
+          ['2. Kiểm tra chứng từ', 'hạn 2 ngày', [JOBS[0], JOBS[5]]],
+          ['3. Lãnh đạo duyệt', 'hạn 2 ngày', [JOBS[1]]],
+          ['Hoàn thành (gần đây)', '', [JOBS[3]]],
+          ['Thất bại (gần đây)', '', [JOBS[4]]]
+        ];
+        return `
+          <div class="filterbar">
+            <select class="select" style="min-width:260px" aria-label="Chọn quy trình"><option>Thẩm định thanh toán (mẫu)</option><option>Mua sắm nội bộ</option></select>
+            <span class="faint">Kéo thẻ sang cột sau để chuyển bước, về cột trước để trả về, vào Hoàn thành hoặc Thất bại để kết thúc.</span>
+          </div>
+          <div class="board">${cols.map(([t, d, items]) => `<div class="col">
+            <div class="col-head"><strong>${t}</strong><div class="faint">${items.length} phiếu${d ? ` · ${d}` : ''}</div></div>
+            ${items.map((j) => `<button type="button" class="kcard ${j.overdue ? 'late' : ''}" data-open-job="${j.id}">
+              <span class="faint"><span class="mono">${j.code}</span> số ${j.no} ${j.urgent ? pill('Khẩn', 'danger') : ''}</span>
+              <strong>${j.title}</strong>
+              <span class="faint">${j.assignee}</span>
+              <span class="${j.overdue ? 'late' : 'faint'} tabular">Hạn ${j.due}</span>
+            </button>`).join('')}
+          </div>`).join('')}</div>`;
+      }
+      function renderTemplates() {
+        return `
+          <div class="filterbar">
+            <input class="input grow" placeholder="Tìm quy trình..." aria-label="Tìm quy trình" />
+            <select class="select" aria-label="Phòng phụ trách"><option>Phòng phụ trách</option><option>Phòng Kế toán</option><option>Phòng HC-TH</option></select>
+            <button type="button" class="btn secondary" data-toast="Đã nạp bộ mẫu chuẩn (mẫu)">Nạp bộ mẫu chuẩn</button>
+            <button type="button" class="btn" data-toast="Mở trình thiết kế quy trình (mẫu)">+ Tạo quy trình</button>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Quy trình</th><th>Đang chạy</th><th>Quá hạn</th><th>Hoàn thành</th><th>Thất bại</th><th>Chờ tôi</th><th>Thao tác</th></tr></thead>
+            <tbody>${TEMPLATES.map((t) => `<tr class="clickable" data-open-tpl="${t.id}">
+              <td><div><span class="dot" style="background:${t.color}"></span><strong>${t.name}</strong> ${!t.state ? pill('Ngừng sử dụng', 'neutral') : ''}</div><div class="faint"><span class="mono">${t.code}</span> · ${t.dept} · ${t.steps} bước · ${t.fields} trường</div></td>
+              <td class="tabular">${t.active}</td><td class="tabular ${t.overdue ? 'late' : ''}">${t.overdue}</td>
+              <td class="tabular">${t.done}</td><td class="tabular">${t.failed}</td><td class="tabular">${t.mine}</td>
+              <td><button type="button" class="btn secondary" data-open="createJob">Tạo phiếu</button></td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+      }
+      function renderReport() {
+        const steps = [
+          ['1. Tiếp nhận hồ sơ', 1, 2, 0, 0, 62, 1, '4.5 giờ', 45, false],
+          ['2. Kiểm tra chứng từ', 2, 5, 1, 2, 58, 6, '36.2 giờ', 92, true],
+          ['3. Lãnh đạo duyệt', 2, 3, 1, 1, 51, 3, '18.0 giờ', 60, false],
+          ['4. Hoàn tất & chi trả', 1, 2, 0, 0, 48, 0, '8.5 giờ', 28, false]
+        ];
+        return `
+          <div class="filterbar">
+            <select class="select" style="min-width:240px" aria-label="Chọn quy trình"><option>Thẩm định thanh toán (mẫu)</option><option>Mua sắm nội bộ</option></select>
+            <input class="input" type="date" value="2026-01-01" aria-label="Tạo từ" />
+            <input class="input" type="date" value="2026-12-26" aria-label="Đến" />
+            <button type="button" class="btn ghost" data-toast="Xuất thống kê bước Excel (mẫu)">Thống kê bước (Excel)</button>
+            <button type="button" class="btn ghost" data-toast="Xuất báo cáo Excel (mẫu)">Báo cáo (Excel)</button>
+          </div>
+          <div class="kpi-grid cols-6">
+            <div class="kpi"><div class="lbl">Tổng phiếu (mẫu)</div><div class="val">63</div></div>
+            <div class="kpi"><div class="lbl">Đang xử lý</div><div class="val info">12</div></div>
+            <div class="kpi"><div class="lbl">Hoàn thành</div><div class="val ok">48</div></div>
+            <div class="kpi"><div class="lbl">Thất bại</div><div class="val danger">3</div></div>
+            <div class="kpi"><div class="lbl">Quá hạn</div><div class="val warn">2</div></div>
+            <div class="kpi"><div class="lbl">TB hoàn thành (giờ)</div><div class="val">67.2</div></div>
+          </div>
+          <section class="card"><h3>Theo bước (mẫu)</h3>
+            <div class="tbl-wrap"><table>
+              <thead><tr><th>Bước</th><th>Hạn (ngày)</th><th>Đang ở</th><th>Quá hạn</th><th>Thất bại</th><th>Đã qua</th><th>Trễ hạn</th><th>TB xử lý</th></tr></thead>
+              <tbody>${steps.map((s) => `<tr><td><strong>${s[0]}</strong></td><td class="tabular">${s[1]}</td><td class="tabular">${s[2]}</td><td class="tabular ${s[3] ? 'late' : ''}">${s[3]}</td><td class="tabular">${s[4]}</td><td class="tabular">${s[5]}</td><td class="tabular">${s[6]}</td><td><span class="${s[9] ? 'late' : ''}">${s[7]}</span><div class="bar-track"><span class="bar-fill ${s[9] ? 'slow' : ''}" style="width:${s[8]}%"></span></div></td></tr>`).join('')}</tbody>
+            </table></div>
+          </section>
+          <section class="card"><h3>Lý do thất bại (mẫu)</h3>
+            <div><strong>Thiếu chứng từ gốc</strong> — 2 phiếu (66.7%) <span class="faint">Bước 2. Kiểm tra chứng từ: 2</span></div>
+            <div style="margin-top:6px"><strong>Vượt dự toán được duyệt</strong> — 1 phiếu (33.3%) <span class="faint">Bước 3. Lãnh đạo duyệt: 1</span></div>
+          </section>`;
+      }
+      function renderHandlers() {
+        return `
+          <div class="filterbar">
+            <input class="input" type="date" value="2026-01-01" aria-label="Từ ngày" />
+            <input class="input" type="date" value="2026-12-26" aria-label="Đến ngày" />
+            <select class="select" aria-label="Quy trình"><option>Tất cả quy trình</option><option>Thẩm định thanh toán</option></select>
+            <select class="select" aria-label="Phòng"><option>Tất cả phòng</option><option>Phòng Kế toán</option><option>Phòng HC-TH</option></select>
+            <button type="button" class="btn ghost" data-toast="Xuất Excel thống kê người xử lý (mẫu)">Excel</button>
+            <button type="button" class="btn ghost" data-toast="In bảng người xử lý (mẫu)">In</button>
+          </div>
+          <div class="kpi-grid cols-4">
+            <div class="kpi"><div class="lbl">Đang xử lý (mẫu)</div><div class="val info">18</div></div>
+            <div class="kpi"><div class="lbl">Đang quá hạn</div><div class="val danger">2</div></div>
+            <div class="kpi"><div class="lbl">Lượt đã xử lý</div><div class="val ok">145</div></div>
+            <div class="kpi"><div class="lbl">Đúng hạn</div><div class="val">90%</div></div>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Người xử lý</th><th>Phòng</th><th>Đang giữ</th><th>Đang trễ</th><th>Không hạn</th><th>Đã xử lý</th><th>Đúng hạn</th><th>Quá hạn</th><th>% đúng hạn</th><th>TB giờ</th><th>Xử lý thay</th></tr></thead>
+            <tbody>${HANDLERS.map((h) => `<tr class="clickable" data-toast="Lọc phiếu đang giữ của ${h.name} (mẫu)">
+              <td><strong>${h.name}</strong></td><td>${h.dept}</td><td class="tabular">${h.active}</td><td class="tabular ${h.late_now ? 'late' : ''}">${h.late_now}</td><td class="tabular">${h.no_due}</td><td class="tabular">${h.done}</td><td class="tabular">${h.on_time}</td><td class="tabular">${h.late}</td><td class="tabular"><strong>${h.rate}</strong></td><td class="tabular">${h.avg_h}</td><td class="tabular">${h.delegated}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+      }
+      function render() {
+        document.querySelectorAll('.tab-btn').forEach((b) => { const on = b.dataset.tab === activeTab; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+        document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.nav === activeTab));
+        const map = { jobs: renderJobs, board: renderBoard, templates: renderTemplates, report: renderReport, handlers: renderHandlers };
+        tabContent.innerHTML = wrapState(map[activeTab]());
+      }
+      function openOverlay(kind, title, body, foot) {
+        overlayRoot.innerHTML = `<div class="overlay ${kind === 'modal' ? 'center' : ''}" role="dialog" aria-modal="true" aria-label="${title}" data-backdrop-close="1">
+          <div class="${kind}"><div class="ov-head"><h3>${title}</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div>
+          <div class="ov-body">${body}</div><div class="ov-foot">${foot}</div></div></div>`;
+      }
+      function showJob(id) {
+        const j = JOBS.find((x) => x.id === Number(id)) || JOBS[0];
+        openOverlay('drawer', `${j.code} · ${j.title}`,
+          `${j.overdue ? `<div class="banner danger">Phiếu đang quá hạn bước (người xử lý: <strong>${j.assignee}</strong>).</div>` : `<div class="banner info">Phiếu đang chờ xử lý tại bước hiện tại.</div>`}
+          <div class="steps"><div class="step done">1. Tiếp nhận</div><div class="step curr">2. Kiểm tra chứng từ</div><div class="step">3. Lãnh đạo duyệt</div><div class="step">4. Hoàn tất</div></div>
+          <section class="card"><h4>Thông tin phiếu</h4><dl class="kv">
+            <dt>Quy trình</dt><dd>${j.tpl}</dd><dt>Bước hiện tại</dt><dd>${j.step}</dd>
+            <dt>Người xử lý</dt><dd>${j.assignee}</dd><dt>Người tạo</dt><dd>${j.creator} · ${j.created}</dd>
+            <dt>Hạn bước</dt><dd class="tabular ${j.overdue ? 'late' : ''}">${j.due}</dd><dt>Trạng thái</dt><dd>${pill(j.status, j.tone)}</dd>
+          </dl></section>
+          <section class="card"><h4>Việc cần làm ở bước này</h4>
+            <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" checked /> Đối chiếu bảng kê chứng từ (mẫu)</label>
+            <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" /> Kiểm tra chữ ký phụ trách phòng (mẫu)</label>
+          </section>`,
+          `<button type="button" class="btn secondary" data-open="print">In phiếu</button>
+           <button type="button" class="btn secondary" data-close="1" data-toast="Đã trả về bước trước (mẫu)">Trả về</button>
+           <button type="button" class="btn danger" data-close="1" data-toast="Đã đánh dấu thất bại (mẫu)">Thất bại</button>
+           <button type="button" class="btn ok" data-close="1" data-toast="Đã chuyển sang bước kế tiếp (mẫu)">Chuyển bước</button>`
+        );
+      }
+      function showTpl(id) {
+        const t = TEMPLATES.find((x) => x.id === Number(id)) || TEMPLATES[0];
+        openOverlay('drawer', t.name,
+          `<section class="card"><dl class="kv">
+            <dt>Mã phiếu</dt><dd class="mono">${t.code}</dd><dt>Phòng phụ trách</dt><dd>${t.dept}</dd>
+            <dt>Trạng thái</dt><dd>${t.state ? 'Đang dùng' : 'Ngừng sử dụng'}</dd><dt>Số bước · số trường</dt><dd>${t.steps} bước · ${t.fields} trường</dd>
+          </dl></section>
+          <section class="card"><h4>Các bước (mẫu)</h4>
+            <div><strong>1. Tiếp nhận hồ sơ</strong> · <span class="faint">Phòng phụ trách · 1 ngày</span></div>
+            <div style="margin-top:8px"><strong>2. Kiểm tra chứng từ</strong> · <span class="faint">Người xử lý chỉ định · 2 ngày</span></div>
+            <div style="margin-top:8px"><strong>3. Lãnh đạo duyệt</strong> · <span class="faint">Trưởng đơn vị · 2 ngày · kết thúc</span></div>
+          </section>`,
+          `<button type="button" class="btn secondary" data-close="1" data-toast="Mở trình thiết kế quy trình (mẫu)">Thiết kế</button>
+           <button type="button" class="btn secondary" data-close="1" data-toast="Đã nhân bản quy trình (mẫu)">Nhân bản</button>
+           <button type="button" class="btn" data-open="createJob">Tạo phiếu</button>`
+        );
+      }
+      function openNamed(n) {
+        if (n === 'createJob') openOverlay('modal', 'Khởi tạo phiếu quy trình',
+          `<div class="form-grid">
+            <div class="field full"><label>Quy trình *</label><select class="select"><option>Thẩm định thanh toán</option><option>Mua sắm nội bộ</option><option>Kiểm tra nội bộ</option></select></div>
+            <div class="field full"><label>Tiêu đề phiếu *</label><input class="input" placeholder="Nhập tiêu đề phiếu mẫu..." /></div>
+            <div class="field full"><label>Mô tả</label><textarea class="textarea" placeholder="Mô tả nội dung yêu cầu..."></textarea></div>
+          </div>`,
+          `<button type="button" class="btn ghost" data-close="1">Hủy</button><button type="button" class="btn" data-close="1" data-toast="Đã khởi tạo phiếu quy trình (mẫu)">Khởi tạo</button>`
+        );
+        else if (n === 'bulk') openOverlay('modal', 'Chuyển bước hàng loạt',
+          `<div class="field"><label>Người xử lý bước kế (để trống: theo cấu hình)</label><input class="input" placeholder="Chọn cán bộ xử lý (mẫu)" /></div>
+           <div class="field"><label>Ghi chú</label><textarea class="textarea" placeholder="Ghi chú chuyển bước..."></textarea></div>`,
+          `<button type="button" class="btn ghost" data-close="1">Đóng</button><button type="button" class="btn" data-close="1" data-toast="Đã thực hiện chuyển bước hàng loạt (mẫu)">Thực hiện</button>`
+        );
+        else if (n === 'print') openOverlay('modal', 'Phiếu xử lý công việc (Khổ A4 mẫu)',
+          `<div class="a4-preview"><div style="text-align:center;font-weight:700;font-size:15px">PHIẾU XỬ LÝ CÔNG VIỆC (MẪU)</div>
+           <p>Mã phiếu: QT-001 · Quy trình: Thẩm định thanh toán (mẫu)</p>
+           <p>Người xử lý hiện tại: Nguyễn Văn A · Hạn bước: 28/12/2026</p></div>`,
+          `<button type="button" class="btn ghost" data-close="1">Đóng</button><button type="button" class="btn" data-toast="Mở in trình duyệt (mẫu)">In phiếu</button>`
+        );
+      }
+      document.addEventListener('click', (e) => {
+        const t = e.target.closest('button, tr[data-open-job], tr[data-open-tpl], [data-backdrop-close]');
+        if (!t) return;
+        if (t.dataset.backdropClose && e.target === t) { overlayRoot.innerHTML = ''; return; }
+        if (t.dataset.close) { overlayRoot.innerHTML = ''; if (t.dataset.toast) showToast(t.dataset.toast); return; }
+        if (t.dataset.tab) { activeTab = t.dataset.tab; render(); return; }
+        if (t.dataset.nav) { activeTab = t.dataset.nav; render(); return; }
+        if (t.dataset.state) { viewState = t.dataset.state; document.querySelectorAll('[data-state]').forEach((b) => b.classList.toggle('active', b.dataset.state === viewState)); render(); return; }
+        if (t.dataset.action === 'retry') { viewState = 'ready'; document.querySelectorAll('[data-state]').forEach((b) => b.classList.toggle('active', b.dataset.state === 'ready')); render(); showToast('Đã tải lại dữ liệu (mẫu)'); return; }
+        if (t.dataset.openJob) { showJob(t.dataset.openJob); return; }
+        if (t.dataset.openTpl) { showTpl(t.dataset.openTpl); return; }
+        if (t.dataset.open) { openNamed(t.dataset.open); return; }
+        if (t.dataset.toast) showToast(t.dataset.toast);
+      });
+      document.getElementById('themeToggle').addEventListener('click', (e) => {
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (dark) { document.documentElement.removeAttribute('data-theme'); e.currentTarget.textContent = 'Chế độ tối'; e.currentTarget.setAttribute('aria-pressed', 'false'); }
+        else { document.documentElement.setAttribute('data-theme', 'dark'); e.currentTarget.textContent = 'Chế độ sáng'; e.currentTarget.setAttribute('aria-pressed', 'true'); }
+      });
+      render();
+    })();
+  </script>
 </body>
 </html>

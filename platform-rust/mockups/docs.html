@@ -2,9 +2,16 @@
 <!--
   Đã đọc màn hình thật để dựng bản vẽ này:
   - web/src/views/DocsView.vue
-  - web/src/views/docs/DocsShell.vue, DocsIncomingTab.vue, DocsOutgoingTab.vue, DocsInternalTab.vue
-  - web/src/views/docs/DocsArchiveTab.vue, DocsRegistersTab.vue, DocsStatsTab.vue, DocsNumbersTab.vue, DocsSetupTab.vue
-  - Lưu ý: Khớp đủ 8 thẻ thật; KHÔNG CDN ngoài; không dữ liệu cá nhân hay văn bản thật.
+  - web/src/views/docs/DocsShell.vue
+  - web/src/views/docs/DocsIncomingTab.vue, DocsIncomingDetail.vue
+  - web/src/views/docs/DocsOutgoingTab.vue, DocsOutgoingDetail.vue
+  - web/src/views/docs/DocsInternalTab.vue, DocsInternalDetail.vue
+  - web/src/views/docs/DocsArchiveTab.vue, DocsArchiveDetail.vue
+  - web/src/views/docs/DocsRegistersTab.vue
+  - web/src/views/docs/DocsStatsTab.vue
+  - web/src/views/docs/DocsNumbersTab.vue
+  - web/src/views/docs/DocsSetupTab.vue
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
 -->
 <html lang="vi">
 <head>
@@ -12,107 +19,1186 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Văn bản – Văn thư — Mockup bql-platform</title>
   <style>
-    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Code",Consolas,monospace;--focus-ring:0 0 0 3px rgba(3,105,161,.22)}
-    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3)}
-    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
-    button:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}.mono{font-family:var(--mono);font-size:12px}.tabular{font-variant-numeric:tabular-nums}
-    .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
-    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
-    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
-    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
-    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
-    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:12px}
-    .input,.select{min-height:44px;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--ink)}
-    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600}
-    .badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.info{background:var(--info-soft);color:var(--info)}.badge.danger{background:var(--danger-soft);color:var(--danger)}
-    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
-    table{width:100%;border-collapse:collapse;min-width:780px}
-    th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
-    th{background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:700}
-    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
-    .err-box{padding:16px;border-radius:var(--r);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
-    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
-    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --brand: #0f172a;
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, .12);
+      --brand-hover: rgba(255, 255, 255, .08);
+      --brand-active: rgba(255, 255, 255, .14);
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, .06);
+      --sh-2: 0 6px 20px rgba(15, 23, 42, .12);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, .22);
+      --backdrop: rgba(15, 23, 42, .45);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --surface-3: #334155;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, .16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, .16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, .16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, .16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, .16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, .3);
+      --backdrop: rgba(2, 6, 23, .68);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: none; box-shadow: var(--focus-ring);
+    }
+    .hidden { display: none !important; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .faint { color: var(--ink-faint); font-size: 12px; }
+    .muted { color: var(--ink-soft); }
+    .late { color: var(--danger); font-weight: 600; }
+    .icon {
+      width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.85;
+      fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+    }
+    .icon.sm { width: 14px; height: 14px; }
+
+    .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink); padding: 16px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+      border-right: 1px solid var(--brand-border);
+    }
+    .brand-box { padding: 0 8px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: 2px; }
+    .nav-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .05em; color: var(--brand-ink-soft); padding: 8px 8px 4px;
+    }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 44px; padding: 8px 12px; border-radius: var(--r-sm);
+      color: var(--brand-ink); font-size: 13.5px; font-weight: 500;
+      background: transparent; border: none; width: 100%; text-align: left; cursor: pointer;
+    }
+    .nav-item:hover { background: var(--brand-hover); }
+    .nav-item.active {
+      background: var(--brand-active); font-weight: 700;
+      border-left: 3px solid var(--accent-soft); padding-left: 9px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .nav-cnt {
+      padding: 1px 7px; border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, .16); font-size: 11px; font-weight: 700;
+    }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 12px 24px; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 10px;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .topbar h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .sub { font-size: 12.5px; color: var(--ink-soft); }
+    .tb-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .wrap { padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 1460px; width: 100%; }
+
+    .d1-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; padding: 8px 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+    }
+    .d1-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .ds-tabs {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 44px; padding: 0 14px; border-radius: var(--r-pill);
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--ink-soft); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 0 14px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+      font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.secondary:hover { background: var(--surface-2); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); border-color: var(--border); }
+    .btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .scopes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 44px; padding: 0 13px; border-radius: var(--r-pill);
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .chip-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .filterbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+    }
+    .input, .select, .textarea {
+      min-height: 44px; padding: 8px 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+    }
+    .textarea { min-height: 82px; width: 100%; resize: vertical; }
+    .input.grow { flex: 1; min-width: 220px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-1);
+    }
+    .card h2, .card h3, .card h4 { margin: 0 0 10px; }
+
+    .split-tree { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 14px; align-items: start; }
+    .tree {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+      padding: 10px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .tree h5 {
+      margin: 10px 6px 2px; font-size: 11px; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--ink-faint);
+    }
+    .tree-btn {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      min-height: 44px; padding: 6px 10px; border: none; border-radius: var(--r-sm);
+      background: transparent; color: var(--ink); cursor: pointer; text-align: left; font-size: 13px;
+    }
+    .tree-btn:hover { background: var(--surface-2); }
+    .tree-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+    .tbl-wrap {
+      overflow-x: auto; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r-lg);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 780px; }
+    thead th {
+      text-align: left; padding: 11px 12px; font-size: 12px; font-weight: 700;
+      color: var(--ink-soft); background: var(--surface-2);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.clickable:hover { background: var(--surface-2); }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .pill.danger { background: var(--danger-soft); color: var(--danger); }
+    .pill.info { background: var(--info-soft); color: var(--info); }
+    .pill.neutral { background: var(--surface-3); color: var(--ink-soft); }
+    .chip-row { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 14px 16px;
+    }
+    .kpi .lbl { font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+    .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .val.ok { color: var(--ok); }
+    .kpi .val.info { color: var(--info); }
+    .kpi .val.danger { color: var(--danger); }
+
+    .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .bar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .bar-list li { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr) 38px; gap: 8px; align-items: center; font-size: 12.5px; }
+    .bar-track { height: 10px; background: var(--surface-2); border-radius: var(--r-pill); overflow: hidden; }
+    .bar-fill { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); }
+
+    .state-box {
+      background: var(--surface); border: 1px dashed var(--border-strong);
+      border-radius: var(--r-lg); padding: 40px 20px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .skeleton-line {
+      height: 16px; border-radius: var(--r-sm); background: var(--surface-3);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+    .overlay {
+      position: fixed; inset: 0; background: var(--backdrop); z-index: 60;
+      display: flex; justify-content: flex-end;
+    }
+    .overlay.center { align-items: center; justify-content: center; padding: 16px; }
+    .drawer {
+      width: min(760px, 100%); height: 100%; background: var(--surface);
+      border-left: 1px solid var(--border); display: flex; flex-direction: column;
+      box-shadow: var(--sh-2);
+    }
+    .modal {
+      width: min(680px, 100%); max-height: 90vh; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r-lg);
+      display: flex; flex-direction: column; box-shadow: var(--sh-2);
+    }
+    .ov-head {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .ov-head h3 { margin: 0; font-size: 16px; }
+    .ov-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .ov-foot {
+      padding: 12px 18px; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+    }
+
+    .kv { display: grid; grid-template-columns: 165px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13px; }
+    .kv dt { color: var(--ink-soft); font-weight: 600; }
+    .kv dd { margin: 0; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+
+    .steps { display: flex; flex-wrap: wrap; gap: 8px; }
+    .step {
+      flex: 1; min-width: 110px; padding: 8px 10px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--surface-2); font-size: 12px;
+    }
+    .step.done { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+    .step.curr { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+    .tpl-row {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 10px; padding: 12px; border-radius: var(--r); background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 90;
+      background: var(--ink); color: var(--bg); padding: 11px 16px;
+      border-radius: var(--r); font-size: 13px; font-weight: 600; box-shadow: var(--sh-2);
+    }
+    .a4-preview {
+      background: #fff; color: #000; border: 1px solid #cbd5e1; padding: 22px;
+      font-family: "Times New Roman", serif; font-size: 13px; line-height: 1.5;
+    }
+    .a4-preview table { min-width: 0; border-collapse: collapse; margin-top: 10px; }
+    .a4-preview th, .a4-preview td { border: 1px solid #000; padding: 6px; color: #000; background: #fff; }
+    .progress-bar { width: 100%; height: 6px; background: var(--surface-3); border-radius: var(--r-pill); overflow: hidden; margin-top: 4px; }
+    .progress-bar > span { display: block; height: 100%; background: var(--accent); }
+
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 10px; }
+      .brand-box, .nav-label { display: none; }
+      .nav-item { width: auto; }
+      .split-tree { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .charts-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .kv { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Văn thư</div></div>
-    <button type="button" class="nav-item active" data-tab="incoming">Văn bản đến</button>
-    <button type="button" class="nav-item" data-tab="outgoing">Văn bản đi</button>
-    <button type="button" class="nav-item" data-tab="internal">Văn bản nội bộ</button>
-    <button type="button" class="nav-item" data-tab="archive">Kho lưu trữ</button>
-    <button type="button" class="nav-item" data-tab="registers">Sổ văn bản</button>
-    <button type="button" class="nav-item" data-tab="stats">Thống kê</button>
-    <button type="button" class="nav-item" data-tab="numbers">Cấp số</button>
-    <button type="button" class="nav-item" data-tab="setup">Thiết lập</button>
-    <a class="nav-item" href="index.html">Mục lục Mockup</a>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <div><h1>Văn bản – Văn thư</h1><div class="sub">Quản lý vòng đời văn bản theo thể thức Nghị định 30/2020/NĐ-CP</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn secondary" data-msg="Mở /docs/import (mô phỏng)">Nhập Excel</button>
-        <button type="button" class="btn secondary" data-msg="Cấu hình ký hiệu (mô phỏng)">Cấu hình ký hiệu</button>
-        <button type="button" class="btn" data-msg="Mở hộp + Vào sổ VB đến (mô phỏng)">+ Vào sổ VB đến</button>
-        <button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng Văn bản – Văn thư">
+      <div class="brand-box">
+        <div class="brand-title">bql-platform · Văn thư</div>
+        <div class="brand-sub">Chuẩn thể thức Nghị định 30/2020 (mẫu)</div>
       </div>
-    </header>
-    <main class="wrap">
-      <div class="d1-bar">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="faint" style="font-weight:700">Trạng thái:</span>
-          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
-          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
-          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
-          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
+      <div class="nav-label">Sổ &amp; nghiệp vụ</div>
+      <button type="button" class="nav-item active" data-nav="incoming">
+        <span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Văn bản đến</span>
+        <span class="nav-cnt tabular">5</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="outgoing">
+        <span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><path d="M12 21V9m0 0-4 4m4-4 4 4M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/></svg>Văn bản đi</span>
+        <span class="nav-cnt tabular">5</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="internal">
+        <span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Văn bản nội bộ</span>
+        <span class="nav-cnt tabular">5</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="archive">
+        <span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M3 7l2-3h14l2 3M10 12h4"/></svg>Kho lưu trữ</span>
+        <span class="nav-cnt tabular">5</span>
+      </button>
+      <div class="nav-label">Quản lý &amp; tra cứu</div>
+      <button type="button" class="nav-item" data-nav="registers">
+        <span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2V5Z"/><path d="M8 7h6M8 11h6M8 15h4"/></svg>Sổ văn bản</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="stats">
+        <span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Thống kê</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="numbers">
+        <span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>Cấp số</span>
+        <span class="nav-cnt tabular">5</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="setup">
+        <span class="nav-left"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Thiết lập</span>
+      </button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1>Văn bản – Văn thư</h1>
+          <div class="sub">Quản lý văn bản đến, đi, nội bộ, kho lưu trữ và sổ văn bản chuẩn NĐ 30 (dữ liệu mẫu)</div>
         </div>
-        <span class="faint">Khớp DocsView.vue · 8 thẻ đầy đủ · Đã dựng lại 28/12</span>
-      </div>
+        <div class="tb-actions">
+          <button type="button" class="btn secondary" id="btnImport">
+            <svg class="icon sm" viewBox="0 0 24 24"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 20h16"/></svg>
+            Nhập Excel
+          </button>
+          <button type="button" class="btn ghost" id="btnSettings" aria-label="Cấu hình ký hiệu" title="Cấu hình ký hiệu">
+            <svg class="icon sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1-2 3.5-.1-.1a1.6 1.6 0 0 0-2 .2l-.1.1H8.4l-.1-.1a1.6 1.6 0 0 0-2-.2l-.1.1-2-3.5.1-.1a1.6 1.6 0 0 0 .3-1.8V9a1.6 1.6 0 0 0-.3-1.8L4.2 7l2-3.5.1.1a1.6 1.6 0 0 0 2-.2L8.4 3h7.2l.1.1a1.6 1.6 0 0 0 2 .2l.1-.1 2 3.5-.1.1a1.6 1.6 0 0 0-.3 1.8Z"/></svg>
+            Cấu hình ký hiệu
+          </button>
+          <button type="button" class="btn ghost" id="themeToggle" aria-pressed="false">Chế độ tối</button>
+        </div>
+      </header>
 
-      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:45%"></div><div class="skel" style="width:100%"></div></div>
-      <div id="d1-empty" class="empty-box hidden"><strong>Chưa có văn bản nào</strong><button type="button" class="btn secondary" id="btnReset" style="margin-top:10px">Tải lại</button></div>
-      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được sổ văn bản.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
+      <div class="wrap">
+        <div class="d1-bar" aria-label="Điều khiển trạng thái bản vẽ D1">
+          <div class="d1-group">
+            <span class="faint"><strong>Trạng thái xem thử (D1):</strong></span>
+            <button type="button" class="btn ghost active" data-state="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-state="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-state="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-state="error">Lỗi</button>
+          </div>
+          <span class="faint">Bản vẽ tĩnh tự chứa · Dữ liệu giả không PII</span>
+        </div>
 
-      <div id="d1-ready">
-        <section data-panel="incoming" class="card">
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn secondary active">Chờ tôi chỉ đạo/xử lý</button><button type="button" class="btn secondary">Tôi được giao</button><button type="button" class="btn secondary">Chuyển để biết</button><button type="button" class="btn secondary">Tất cả được xem</button><button type="button" class="btn secondary" data-msg="Xuất CSV (mô phỏng)">CSV</button></div>
-          <div class="table-wrap"><table><thead><tr><th>Số đến</th><th>Số ký hiệu</th><th>Cơ quan ban hành (mẫu)</th><th>Trích yếu (mẫu)</th><th>Độ khẩn</th><th>Trạng thái</th></tr></thead>
-            <tbody><tr><td class="mono">214</td><td class="mono">125/CV-M</td><td>Cơ quan mẫu A</td><td>Công văn mời họp phối hợp mẫu</td><td><span class="badge info">Thường</span></td><td><span class="badge warn">Chờ chỉ đạo</span></td></tr></tbody>
-          </table></div>
-        </section>
-        <section data-panel="outgoing" class="card hidden"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:16px">Văn bản đi</h2><button type="button" class="btn" data-msg="Soạn văn bản đi (mô phỏng)">+ Soạn văn bản đi</button></div><div class="faint">Luồng 5 bước: Dự thảo → Ký nháy → Ký duyệt → Cấp số → Phát hành. Hỗ trợ Trình ký điện tử nội bộ và Gửi qua thư điện tử (chỉ văn bản Thường).</div></section>
-        <section data-panel="internal" class="card hidden"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:16px">Văn bản nội bộ</h2><div style="display:flex;gap:8px"><button type="button" class="btn secondary" data-msg="Quản lý Sổ văn bản nội bộ (mô phỏng)">Sổ văn bản</button><button type="button" class="btn" data-msg="Soạn VB nội bộ (mô phỏng)">+ Soạn VB nội bộ</button></div></div><div class="faint">Hỗ trợ Xác nhận đã đọc và Tình hình đọc → Nhắc chưa đọc.</div></section>
-        <section data-panel="archive" class="card hidden"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:16px">Kho lưu trữ</h2><button type="button" class="btn" data-msg="Lập hồ sơ mới (mô phỏng)">+ Lập hồ sơ mới</button></div><div class="faint">Gồm Hồ sơ (in mục lục A4 ngang, đóng/nộp lưu) và Phiếu mượn.</div></section>
-        <section data-panel="registers" class="card hidden"><h2 style="margin:0;font-size:16px">Sổ văn bản</h2><div class="faint">4 sổ: Sổ đăng ký văn bản đến · Sổ đăng ký văn bản đi · Sổ văn bản nội bộ · Sổ theo dõi giải quyết (Xuất CSV, Tải Word, In sổ).</div></section>
-        <section data-panel="stats" class="card hidden"><h2 style="margin:0;font-size:16px">Thống kê</h2><div class="faint">Lọc Tháng này / Quý này / Năm nay; hỗ trợ Xem thống kê và In.</div></section>
-        <section data-panel="numbers" class="card hidden"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:16px">Cấp số (giữ số)</h2><button type="button" class="btn" data-msg="Xin giữ số (mô phỏng)">+ Xin giữ số</button></div><div class="faint">Duyệt giữ số, kiểm trùng và nút Tạo văn bản gắn sẵn số đã cấp.</div></section>
-        <section data-panel="setup" class="card hidden"><h2 style="margin:0;font-size:16px">Thiết lập</h2><div class="faint">5 mục con: Nhãn văn bản · Trường bổ sung · Danh bạ cơ quan · Mẫu in Word · Nhật ký gửi thư.</div></section>
+        <nav class="ds-tabs" role="tablist" aria-label="Các thẻ phân hệ Văn bản – Văn thư">
+          <button type="button" role="tab" class="tab-btn active" data-tab="incoming" aria-selected="true">Văn bản đến</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="outgoing" aria-selected="false">Văn bản đi</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="internal" aria-selected="false">Văn bản nội bộ</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="archive" aria-selected="false">Kho lưu trữ</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="registers" aria-selected="false">Sổ văn bản</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="stats" aria-selected="false">Thống kê</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="numbers" aria-selected="false">Cấp số</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="setup" aria-selected="false">Thiết lập</button>
+        </nav>
+
+        <div id="stateContainer">
+          <div id="tabContent"></div>
+        </div>
       </div>
     </main>
   </div>
-</div>
-<div id="toast" class="toast hidden" role="status"></div>
-<script>
-  (function(){
-    var tEl=document.getElementById('toast');
-    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
-    document.querySelectorAll('.nav-item[data-tab]').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.nav-item[data-tab]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); document.querySelectorAll('[data-panel]').forEach(function(p){ p.classList.toggle('hidden',p.dataset.panel!==b.dataset.tab); }); }; });
-    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ var st=b.dataset.d1; document.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active',x.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }; });
-    document.getElementById('btnRetry').onclick=document.getElementById('btnReset').onclick=function(){ document.querySelector('[data-d1="ready"]').click(); toast('Đã tải lại'); };
-    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(){ toast(b.dataset.msg); }; });
-    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
-  })();
-</script>
+
+  <!-- Drawer / Modal mount -->
+  <div id="overlayRoot"></div>
+  <div id="toastRoot" class="hidden toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const INCOMING_ROWS = [
+        { id: 1, number: '101/2026', received_date: '26/12/2026', symbol: '412/STC-QLNS (mẫu)', doc_date: '24/12/2026', issuer: 'Sở Tài chính (mẫu)', summary: 'V/v hướng dẫn tổng hợp báo cáo quyết toán cuối năm (mẫu)', type_name: 'Công văn', main: 'Phòng Kế hoạch', main_user: 'Nguyễn Văn A', due_date: '31/12/2026', overdue: false, urgency: 'Khẩn', secrecy: 'Thường', status: 'Chờ bút phê', tone: 'warn', files: 2 },
+        { id: 2, number: '102/2026', received_date: '25/12/2026', symbol: '88/UBND-VX (mẫu)', doc_date: '23/12/2026', issuer: 'Cơ quan cấp trên A (mẫu)', summary: 'Kế hoạch kiểm tra công tác hành chính quý I năm sau (mẫu)', type_name: 'Kế hoạch', main: 'Phòng HC-TH', main_user: 'Trần Thị B', due_date: '20/12/2026', overdue: true, urgency: 'Thường', secrecy: 'Thường', status: 'Đang xử lý', tone: 'info', files: 1 },
+        { id: 3, number: '103/2026', received_date: '24/12/2026', symbol: '15/GM-HĐ (mẫu)', doc_date: '22/12/2026', issuer: 'Ban chuyên môn B (mẫu)', summary: 'Giấy mời dự họp rà soát tiến độ gói đầu tư công (mẫu)', type_name: 'Giấy mời', main: 'Ban Giám đốc', main_user: 'Lê Minh C', due_date: '27/12/2026', overdue: false, urgency: 'Hỏa tốc', secrecy: 'Thường', status: 'Chờ trình', tone: 'warn', files: 1 },
+        { id: 4, number: '104/2026', received_date: '22/12/2026', symbol: '09/TB-VP (mẫu)', doc_date: '20/12/2026', issuer: 'Văn phòng C (mẫu)', summary: 'Thông báo lịch trực nghỉ lễ đầu năm mới (mẫu)', type_name: 'Thông báo', main: 'Phòng HC-TH', main_user: 'Phạm Thị D', due_date: '29/12/2026', overdue: false, urgency: 'Thường', secrecy: 'Thường', status: 'Hoàn thành', tone: 'ok', files: 1 },
+        { id: 5, number: '105/2026', received_date: '21/12/2026', symbol: '63/QĐ-M (mẫu)', doc_date: '19/12/2026', issuer: 'Cơ quan D (mẫu)', summary: 'Văn bản mật mô phỏng — chỉ hiển thị người có quyền (mẫu)', type_name: 'Quyết định', main: 'Lãnh đạo đơn vị', main_user: 'Đỗ Văn E', due_date: '28/12/2026', overdue: false, urgency: 'Khẩn', secrecy: 'Mật', status: 'Đang xử lý', tone: 'danger', files: 0 }
+      ];
+
+      const OUTGOING_ROWS = [
+        { id: 11, symbol: '245/BC-BQL (mẫu)', issued_date: '26/12/2026', type_name: 'Báo cáo', summary: 'Báo cáo kết quả thực hiện nhiệm vụ tháng 12 (mẫu)', dept_name: 'Phòng HC-TH', drafter: 'Nguyễn Văn A', signer_name: 'Lê Minh C', status: 'Đã phát hành', tone: 'ok' },
+        { id: 12, symbol: 'Chưa cấp số', issued_date: '—', type_name: 'Tờ trình', summary: 'Tờ trình đề nghị phê duyệt kế hoạch mua sắm thiết bị văn phòng (mẫu)', dept_name: 'Phòng Kế hoạch', drafter: 'Trần Thị B', signer_name: 'KT. Đỗ Văn E', status: 'Chờ ký duyệt', tone: 'warn' },
+        { id: 13, symbol: 'Chưa cấp số', issued_date: '—', type_name: 'Công văn', summary: 'V/v trả lời văn bản số 412/STC-QLNS (mẫu)', dept_name: 'Phòng Kế toán', drafter: 'Phạm Thị D', signer_name: 'Lê Minh C', status: 'Chờ ký nháy', tone: 'info' },
+        { id: 14, symbol: '246/CV-BQL (mẫu)', issued_date: '—', type_name: 'Công văn', summary: 'Đề nghị phối hợp rà soát danh mục hồ sơ lưu trữ (mẫu)', dept_name: 'Phòng HC-TH', drafter: 'Nguyễn Văn A', signer_name: 'TL. Trần Thị B', status: 'Chờ phát hành', tone: 'info' },
+        { id: 15, symbol: 'Chưa cấp số', issued_date: '—', type_name: 'Thông báo', summary: 'Thông báo kết luận cuộc họp giao ban tuần 52 (mẫu)', dept_name: 'Phòng Kỹ thuật', drafter: 'Đỗ Văn E', signer_name: 'Lê Minh C', status: 'Bị trả lại', tone: 'danger' }
+      ];
+
+      const INTERNAL_ROWS = [
+        { id: 21, symbol: '42/TB-NB (mẫu)', issued_date: '26/12/2026', book_name: 'Sổ TB nội bộ', type_name: 'Thông báo', summary: 'Thông báo lịch kiểm kê tài sản cố định cuối năm (mẫu)', dept_name: 'Phòng HC-TH', read: 18, total: 24, pending: true, confirm: true, status: 'Đã ban hành', tone: 'ok' },
+        { id: 22, symbol: '41/QĐ-NB (mẫu)', issued_date: '23/12/2026', book_name: 'Sổ QĐ nội bộ', type_name: 'Quyết định', summary: 'Ban hành quy chế sử dụng phòng họp và xe công (mẫu)', dept_name: 'Ban Giám đốc', read: 24, total: 24, pending: false, confirm: false, status: 'Đã ban hành', tone: 'ok' },
+        { id: 23, symbol: 'Chưa cấp số', issued_date: '—', book_name: 'Sổ TB nội bộ', type_name: 'Thông báo', summary: 'Dự thảo hướng dẫn nộp hồ sơ lưu trữ năm 2026 (mẫu)', dept_name: 'Phòng HC-TH', read: 0, total: 0, pending: false, confirm: false, status: 'Chờ ban hành', tone: 'warn' },
+        { id: 24, symbol: '12/KH-NB (mẫu)', issued_date: '20/12/2026', book_name: 'Sổ KH nội bộ', type_name: 'Kế hoạch', summary: 'Kế hoạch tổ chức tập huấn nghiệp vụ văn thư (mẫu)', dept_name: 'Phòng HC-TH', read: 15, total: 20, pending: true, confirm: false, status: 'Đã ban hành', tone: 'ok' },
+        { id: 25, symbol: 'Chưa cấp số', issued_date: '—', book_name: 'Sổ QĐ nội bộ', type_name: 'Quyết định', summary: 'Điều chỉnh phân công phụ trách theo dõi văn bản (mẫu)', dept_name: 'Phòng Kế hoạch', read: 0, total: 0, pending: false, confirm: false, status: 'Dự thảo', tone: 'neutral' }
+      ];
+
+      const ARCHIVE_ROWS = [
+        { id: 31, code: 'HS-2026-001', title: 'Hồ sơ chỉ đạo điều hành quý IV/2026 (mẫu)', year: 2026, dept: 'Phòng HC-TH', owner: 'Nguyễn Văn A', retention: 'Vĩnh viễn', item_count: 18, place: 'Kho A · Kệ 1 · Hộp 03', status: 'Đang lập', tone: 'info', loan: null },
+        { id: 32, code: 'HS-2026-002', title: 'Hồ sơ báo cáo tổng kết công tác năm (mẫu)', year: 2026, dept: 'Phòng Kế hoạch', owner: 'Trần Thị B', retention: '20 năm', item_count: 12, place: 'Kho A · Kệ 2 · Hộp 01', status: 'Đã đóng', tone: 'warn', loan: null },
+        { id: 33, code: 'HS-2025-014', title: 'Hồ sơ quy chế nội bộ năm 2025 (mẫu)', year: 2025, dept: 'Phòng HC-TH', owner: 'Phạm Thị D', retention: 'Vĩnh viễn', item_count: 25, place: 'Kho B · Kệ 1 · Hộp 08', status: 'Đã nộp lưu', tone: 'ok', loan: 'Đang cho mượn' },
+        { id: 34, code: 'HS-2025-022', title: 'Hồ sơ hội nghị giao ban tháng 11/2025 (mẫu)', year: 2025, dept: 'Phòng Kỹ thuật', owner: 'Đỗ Văn E', retention: '10 năm', item_count: 9, place: 'Kho B · Kệ 3 · Hộp 02', status: 'Đã nộp lưu', tone: 'ok', loan: 'Quá hạn trả' },
+        { id: 35, code: 'HS-2026-005', title: 'Hồ sơ theo dõi công văn đến trọng tâm (mẫu)', year: 2026, dept: 'Phòng Kế toán', owner: 'Lê Minh C', retention: '10 năm', item_count: 14, place: 'Chưa nộp kho', status: 'Đang lập', tone: 'info', loan: null }
+      ];
+
+      const LOAN_ROWS = [
+        { code: 'PM-01', archive: 'HS-2025-014', borrower: 'Trần Thị B', borrowed_at: '20/12/2026', due_date: '30/12/2026', purpose: 'Đối chiếu quy chế (mẫu)', status: 'Đang mượn', tone: 'info' },
+        { code: 'PM-02', archive: 'HS-2025-022', borrower: 'Đỗ Văn E', borrowed_at: '05/12/2026', due_date: '15/12/2026', purpose: 'Tra cứu biên bản (mẫu)', status: 'Quá hạn trả', tone: 'danger' },
+        { code: 'PM-03', archive: 'HS-2025-008', borrower: 'Nguyễn Văn A', borrowed_at: '01/12/2026', due_date: '10/12/2026', purpose: 'Sao lục hồ sơ (mẫu)', status: 'Đã trả', tone: 'ok' },
+        { code: 'PM-04', archive: 'HS-2024-019', borrower: 'Phạm Thị D', borrowed_at: '18/11/2026', due_date: '25/11/2026', purpose: 'Phục vụ kiểm tra (mẫu)', status: 'Đã trả', tone: 'ok' },
+        { code: 'PM-05', archive: 'HS-2026-002', borrower: 'Lê Minh C', borrowed_at: '24/12/2026', due_date: '02/01/2027', purpose: 'Tổng hợp báo cáo (mẫu)', status: 'Đang mượn', tone: 'info' }
+      ];
+
+      const NUMBER_ROWS = [
+        { id: 41, series: 'Dãy số chung văn bản đi', summary: 'Công văn đề nghị phối hợp công tác tháng 1 (mẫu)', dept: 'Phòng HC-TH', req_by: 'Nguyễn Văn A', symbol: '247/CV-BQL (gợi ý)', status: 'Chờ duyệt', tone: 'warn', decide: true },
+        { id: 42, series: 'Sổ TB nội bộ', summary: 'Thông báo họp tổng kết cuối năm (mẫu)', dept: 'Phòng Kế hoạch', req_by: 'Trần Thị B', symbol: '43/TB-NB (gợi ý)', status: 'Chờ duyệt', tone: 'warn', decide: true },
+        { id: 43, series: 'Dãy số chung văn bản đi', summary: 'Tờ trình phê duyệt lịch bảo trì thiết bị (mẫu)', dept: 'Phòng Kỹ thuật', req_by: 'Đỗ Văn E', symbol: '244/TTr-BQL (mẫu)', status: 'Đã duyệt', tone: 'ok', use: true },
+        { id: 44, series: 'Dãy số văn bản mật', summary: '(Văn bản mật)', dept: 'Ban Giám đốc', req_by: 'Lê Minh C', symbol: '12/M-BQL (mẫu)', status: 'Đã duyệt', tone: 'ok', use: false },
+        { id: 45, series: 'Dãy số riêng Báo cáo', summary: 'Báo cáo rà soát tiến độ quý IV (mẫu)', dept: 'Phòng Kế toán', req_by: 'Phạm Thị D', symbol: '—', status: 'Từ chối', tone: 'danger', use: false }
+      ];
+
+      const CONTACTS_ROWS = [
+        { name: 'Sở Tài chính (mẫu)', email: 'vanthu-stc@example.test', phone: '0900000101', group: 'Cơ quan cấp trên', address: 'Số 1 Đường Mẫu', note: 'Nhận bản điện tử', active: 'Đang dùng' },
+        { name: 'Văn phòng A (mẫu)', email: 'vp-a@example.test', phone: '0900000102', group: 'Phối hợp', address: 'Số 2 Đường Mẫu', note: '—', active: 'Đang dùng' },
+        { name: 'Phòng chuyên môn B (mẫu)', email: 'pcm-b@example.test', phone: '0900000103', group: 'Đơn vị ngang cấp', address: 'Số 3 Đường Mẫu', note: '—', active: 'Đang dùng' },
+        { name: 'Đơn vị tư vấn C (mẫu)', email: 'tuvan-c@example.test', phone: '0900000104', group: 'Đối tác', address: 'Số 4 Đường Mẫu', note: 'Gửi qua liên kết', active: 'Đang dùng' },
+        { name: 'Trung tâm D (mẫu)', email: 'tt-d@example.test', phone: '0900000105', group: 'Khác', address: 'Số 5 Đường Mẫu', note: 'Ngừng liên hệ', active: 'Ngừng dùng' }
+      ];
+
+      const SEND_LOG_ROWS = [
+        { sent_at: '26/12/2026 09:15', symbol: '245/BC-BQL (mẫu)', email: 'vanthu-stc@example.test', sent_by: 'Nguyễn Văn A', expires: '09/01/2027', downloads: 2, state: 'Đã tải' },
+        { sent_at: '25/12/2026 14:30', symbol: '242/CV-BQL (mẫu)', email: 'vp-a@example.test', sent_by: 'Trần Thị B', expires: '08/01/2027', downloads: 0, state: 'Đã gửi' },
+        { sent_at: '24/12/2026 10:05', symbol: '240/TB-BQL (mẫu)', email: 'pcm-b@example.test', sent_by: 'Phạm Thị D', expires: '07/01/2027', downloads: 1, state: 'Đã tải' },
+        { sent_at: '22/12/2026 16:40', symbol: '238/GM-BQL (mẫu)', email: 'tuvan-c@example.test', sent_by: 'Nguyễn Văn A', expires: '23/12/2026', downloads: 0, state: 'Hết hạn' },
+        { sent_at: '20/12/2026 08:50', symbol: '235/CV-BQL (mẫu)', email: 'tt-d@example.test', sent_by: 'Đỗ Văn E', expires: '03/01/2027', downloads: 0, state: 'Đã xếp hàng gửi' }
+      ];
+
+      const EMPTY_TEXT = {
+        incoming: { title: 'Không có văn bản đến nào', desc: 'Chưa có văn bản đến phù hợp bộ lọc hoặc phạm vi đang chọn.' },
+        outgoing: { title: 'Chưa có văn bản đi nào', desc: 'Hãy soạn dự thảo văn bản đi hoặc đổi bộ lọc tìm kiếm.' },
+        internal: { title: 'Chưa có văn bản nội bộ nào', desc: 'Không có văn bản nội bộ trong sổ hoặc phạm vi đã chọn.' },
+        archive: { title: 'Chưa có hồ sơ lưu trữ nào', desc: 'Hãy lập hồ sơ mới hoặc chọn nhóm năm khác trên cây lọc.' },
+        registers: { title: 'Không có bản ghi trong khoảng ngày', desc: 'Thử mở rộng khoảng thời gian từ ngày / đến ngày để xem sổ.' },
+        stats: { title: 'Không có dữ liệu trong kỳ', desc: 'Chưa ghi nhận văn bản đến hoặc văn bản đi trong khoảng ngày này.' },
+        numbers: { title: 'Chưa có yêu cầu giữ số nào', desc: 'Chưa có yêu cầu xin giữ số ở phạm vi đang chọn.' },
+        setup: { title: 'Chưa có dữ liệu thiết lập', desc: 'Hãy thêm nhãn, trường bổ sung hoặc cơ quan nhận mới.' }
+      };
+
+      let activeTab = 'incoming';
+      let viewState = 'ready';
+      let activeScope = { incoming: 'all', outgoing: 'mine', internal: 'received', numbers: 'pending' };
+      let archiveView = 'files';
+      let registerBook = 'incoming';
+      let setupSub = 'tags';
+
+      const tabContent = document.getElementById('tabContent');
+      const overlayRoot = document.getElementById('overlayRoot');
+      const toastRoot = document.getElementById('toastRoot');
+
+      function showToast(msg) {
+        toastRoot.textContent = msg;
+        toastRoot.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastRoot.classList.add('hidden'), 2600);
+      }
+
+      function pill(text, tone) {
+        return `<span class="pill ${tone || 'neutral'}">${text}</span>`;
+      }
+
+      function renderStateWrapper(innerHtml) {
+        if (viewState === 'loading') {
+          return `<div class="card" aria-busy="true" aria-label="Đang tải dữ liệu">
+            <div class="skeleton-line" style="width: 32%; margin-bottom: 14px"></div>
+            <div class="skeleton-line" style="width: 100%; margin-bottom: 10px"></div>
+            <div class="skeleton-line" style="width: 96%; margin-bottom: 10px"></div>
+            <div class="skeleton-line" style="width: 92%; margin-bottom: 10px"></div>
+            <div class="skeleton-line" style="width: 85%"></div>
+          </div>`;
+        }
+        if (viewState === 'empty') {
+          const e = EMPTY_TEXT[activeTab];
+          return `<div class="state-box">
+            <svg class="icon" style="width: 32px; height: 32px; color: var(--ink-faint)" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
+            <strong>${e.title}</strong>
+            <div class="faint">${e.desc}</div>
+          </div>`;
+        }
+        if (viewState === 'error') {
+          return `<div class="state-box" role="alert">
+            <svg class="icon" style="width: 32px; height: 32px; color: var(--danger)" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+            <strong>Không tải được dữ liệu Văn bản – Văn thư (mô phỏng lỗi)</strong>
+            <div class="faint">Kết nối máy chủ tạm gián đoạn. Vui lòng thử lại.</div>
+            <button type="button" class="btn secondary" data-action="retry">Tải lại</button>
+          </div>`;
+        }
+        return innerHtml;
+      }
+
+      function renderIncoming() {
+        const scopes = [
+          ['todo', 'Chờ tôi chỉ đạo/xử lý (2)'],
+          ['mine', 'Tôi được giao (1)'],
+          ['info', 'Chuyển để biết (1)'],
+          ['all', 'Tất cả được xem (5)']
+        ];
+        return `
+          <div class="scopes">
+            ${scopes.map(([k, l]) => `<button type="button" class="chip-btn ${activeScope.incoming === k ? 'active' : ''}" data-scope="incoming:${k}">${l}</button>`).join('')}
+            <button type="button" class="btn" style="margin-left:auto" data-open="inCreate">+ Vào sổ VB đến</button>
+          </div>
+          <div class="filterbar">
+            <input class="input grow" placeholder="Tìm trích yếu, số ký hiệu, cơ quan, số đến..." aria-label="Tìm văn bản đến" />
+            <select class="select" aria-label="Năm sổ"><option>Năm sổ</option><option>2026</option><option>2025</option></select>
+            <select class="select" aria-label="Loại văn bản"><option>Loại văn bản</option><option>Công văn</option><option>Quyết định</option><option>Kế hoạch</option></select>
+            <select class="select" aria-label="Trạng thái"><option>Trạng thái</option><option>Chờ bút phê</option><option>Đang xử lý</option><option>Hoàn thành</option></select>
+            <select class="select" aria-label="Độ khẩn"><option>Độ khẩn</option><option>Thường</option><option>Khẩn</option><option>Hỏa tốc</option></select>
+            <button type="button" class="btn ghost" data-toast="Đã xuất tệp Excel danh sách văn bản đến (mẫu)">Excel</button>
+          </div>
+          <div class="faint" style="text-align:right">5 văn bản (mẫu)</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr>
+                <th>Số đến</th><th>Ngày đến</th><th>Số ký hiệu – ngày VB</th><th>Cơ quan ban hành</th>
+                <th>Trích yếu</th><th>Chủ trì xử lý</th><th>Hạn xử lý</th><th>Trạng thái</th>
+              </tr></thead>
+              <tbody>
+                ${INCOMING_ROWS.map((r) => `
+                  <tr class="clickable" data-open-in="${r.id}">
+                    <td class="mono">${r.number}</td>
+                    <td class="tabular">${r.received_date}</td>
+                    <td><div>${r.symbol}</div><div class="faint tabular">${r.doc_date}</div></td>
+                    <td>${r.issuer}</td>
+                    <td>
+                      ${r.secrecy !== 'Thường' ? pill(r.secrecy, 'danger') + ' ' : ''}<strong>${r.summary}</strong>
+                      ${r.urgency !== 'Thường' ? `<span class="chip-row">${pill(r.urgency, 'warn')}</span>` : ''}
+                      <div class="faint">${r.type_name}${r.files ? ` · ${r.files} tệp` : ''}</div>
+                    </td>
+                    <td><div>${r.main}</div><div class="faint">${r.main_user}</div></td>
+                    <td><span class="tabular ${r.overdue ? 'late' : ''}">${r.due_date}</span>${r.overdue ? '<br>' + pill('Quá hạn', 'danger') : ''}</td>
+                    <td>${pill(r.status, r.tone)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderOutgoing() {
+        const scopes = [
+          ['todo', 'Chờ tôi xử lý (2)'],
+          ['mine', 'Tôi soạn (2)'],
+          ['issue', 'Chờ cấp số, phát hành (1)'],
+          ['received', 'Gửi đến tôi (1)'],
+          ['all', 'Tất cả (5)']
+        ];
+        return `
+          <div class="scopes">
+            ${scopes.map(([k, l]) => `<button type="button" class="chip-btn ${activeScope.outgoing === k ? 'active' : ''}" data-scope="outgoing:${k}">${l}</button>`).join('')}
+            <button type="button" class="btn secondary" style="margin-left:auto" data-tab-jump="numbers">Xin số</button>
+            <button type="button" class="btn" data-open="outCreate">+ Soạn văn bản đi</button>
+          </div>
+          <div class="filterbar">
+            <input class="input grow" placeholder="Tìm số ký hiệu, trích yếu..." aria-label="Tìm văn bản đi" />
+            <select class="select" aria-label="Năm"><option>Năm</option><option>2026</option><option>2025</option></select>
+            <select class="select" aria-label="Loại văn bản"><option>Loại văn bản</option><option>Công văn</option><option>Tờ trình</option><option>Báo cáo</option></select>
+            <select class="select" aria-label="Phòng soạn"><option>Phòng soạn</option><option>Phòng HC-TH</option><option>Phòng Kế hoạch</option></select>
+            <select class="select" aria-label="Trạng thái"><option>Trạng thái</option><option>Chờ ký nháy</option><option>Chờ ký duyệt</option><option>Đã phát hành</option></select>
+            <button type="button" class="btn ghost" data-toast="Đã xuất Excel văn bản đi (mẫu)">Excel</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr>
+                <th>Số ký hiệu</th><th>Ngày ban hành</th><th>Loại</th><th>Trích yếu</th>
+                <th>Phòng soạn</th><th>Người ký</th><th>Trạng thái</th>
+              </tr></thead>
+              <tbody>
+                ${OUTGOING_ROWS.map((r) => `
+                  <tr class="clickable" data-open-out="${r.id}">
+                    <td class="mono">${r.symbol}</td>
+                    <td class="tabular">${r.issued_date}</td>
+                    <td>${r.type_name}</td>
+                    <td><strong>${r.summary}</strong><div class="faint">Soạn: ${r.drafter}</div></td>
+                    <td>${r.dept_name}</td>
+                    <td>${r.signer_name}</td>
+                    <td>${pill(r.status, r.tone)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderInternal() {
+        const scopes = [
+          ['received', 'Gửi đến tôi'],
+          ['unread', 'Chưa đọc'],
+          ['mine', 'Tôi soạn'],
+          ['issue', 'Chờ ban hành'],
+          ['all', 'Tất cả']
+        ];
+        return `
+          <div class="scopes">
+            ${scopes.map(([k, l]) => `<button type="button" class="chip-btn ${activeScope.internal === k ? 'active' : ''}" data-scope="internal:${k}">${l}</button>`).join('')}
+            <button type="button" class="btn secondary" style="margin-left:auto" data-toast="Mở quản lý Sổ văn bản nội bộ (mẫu)">Sổ văn bản</button>
+            <button type="button" class="btn" data-open="outCreate">+ Soạn VB nội bộ</button>
+          </div>
+          <div class="split-tree">
+            <nav class="tree" aria-label="Lọc theo sổ, loại, năm">
+              <button type="button" class="tree-btn active"><span>Tất cả</span><span class="faint tabular">5</span></button>
+              <h5>Theo sổ</h5>
+              <button type="button" class="tree-btn"><span>Sổ TB nội bộ</span><span class="faint tabular">2</span></button>
+              <button type="button" class="tree-btn"><span>Sổ QĐ nội bộ</span><span class="faint tabular">2</span></button>
+              <button type="button" class="tree-btn"><span>Sổ KH nội bộ</span><span class="faint tabular">1</span></button>
+              <h5>Theo năm</h5>
+              <button type="button" class="tree-btn"><span>Năm 2026</span><span class="faint tabular">5</span></button>
+            </nav>
+            <div style="display:flex; flex-direction:column; gap:12px; min-width:0">
+              <div class="filterbar">
+                <input class="input grow" placeholder="Tìm số ký hiệu, trích yếu..." aria-label="Tìm văn bản nội bộ" />
+                <select class="select" aria-label="Trạng thái"><option>Trạng thái</option><option>Dự thảo</option><option>Chờ ban hành</option><option>Đã ban hành</option></select>
+                <button type="button" class="btn ghost" data-toast="Đã xuất Excel văn bản nội bộ (mẫu)">Excel</button>
+              </div>
+              <div class="tbl-wrap">
+                <table>
+                  <thead><tr>
+                    <th>Số ký hiệu</th><th>Ngày ban hành</th><th>Sổ – loại</th><th>Trích yếu</th>
+                    <th>Đơn vị soạn</th><th>Đã đọc</th><th>Trạng thái</th>
+                  </tr></thead>
+                  <tbody>
+                    ${INTERNAL_ROWS.map((r) => `
+                      <tr class="clickable" data-open-int="${r.id}">
+                        <td class="mono">${r.symbol}</td>
+                        <td class="tabular">${r.issued_date}</td>
+                        <td><div>${r.book_name}</div><div class="faint">${r.type_name}</div></td>
+                        <td><strong>${r.summary}</strong>${r.pending ? `<span class="chip-row">${pill(r.confirm ? 'Chưa xác nhận' : 'Chưa đọc', 'danger')}</span>` : ''}</td>
+                        <td>${r.dept_name}</td>
+                        <td class="tabular">${r.total ? `${r.read}/${r.total}<div class="progress-bar"><span style="width:${Math.round((r.read / r.total) * 100)}%"></span></div>` : '—'}</td>
+                        <td>${pill(r.status, r.tone)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderArchive() {
+        if (archiveView === 'loans') {
+          return `
+            <div class="scopes">
+              <button type="button" class="chip-btn" data-arc-view="files">Hồ sơ</button>
+              <button type="button" class="chip-btn active" data-arc-view="loans">Phiếu mượn</button>
+            </div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Mã phiếu</th><th>Mã hồ sơ</th><th>Người mượn</th><th>Ngày mượn</th><th>Hạn trả</th><th>Mục đích</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                  ${LOAN_ROWS.map((l) => `<tr>
+                    <td class="mono">${l.code}</td><td class="mono">${l.archive}</td><td>${l.borrower}</td>
+                    <td class="tabular">${l.borrowed_at}</td><td class="tabular">${l.due_date}</td><td>${l.purpose}</td><td>${pill(l.status, l.tone)}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+        return `
+          <div class="scopes">
+            <button type="button" class="chip-btn active" data-arc-view="files">Hồ sơ</button>
+            <button type="button" class="chip-btn" data-arc-view="loans">Phiếu mượn</button>
+            <button type="button" class="btn secondary" style="margin-left:auto" data-toast="Đã xuất danh mục hồ sơ lưu trữ (mẫu)">Xuất danh mục</button>
+            <button type="button" class="btn" data-open="archivePrint">+ Lập hồ sơ mới / Xem mẫu in</button>
+          </div>
+          <div class="split-tree">
+            <nav class="tree" aria-label="Lọc theo nhóm hồ sơ">
+              <button type="button" class="tree-btn active"><span>Tất cả</span><span class="faint tabular">5</span></button>
+              <button type="button" class="tree-btn"><span>Hồ sơ tôi lập</span><span class="faint tabular">1</span></button>
+              <h5>Năm 2026</h5>
+              <button type="button" class="tree-btn"><span>Cả năm</span><span class="faint tabular">3</span></button>
+              <button type="button" class="tree-btn"><span>Đang lập</span><span class="faint tabular">2</span></button>
+              <button type="button" class="tree-btn"><span>Đã đóng</span><span class="faint tabular">1</span></button>
+              <h5>Mượn – trả</h5>
+              <button type="button" class="tree-btn"><span>Đang cho mượn</span><span class="faint tabular">1</span></button>
+              <button type="button" class="tree-btn"><span>Quá hạn trả</span><span class="faint tabular">1</span></button>
+            </nav>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr>
+                  <th>Mã hồ sơ</th><th>Tiêu đề</th><th>Năm</th><th>Đơn vị – người lập</th>
+                  <th>Bảo quản</th><th>Số VB</th><th>Vị trí lưu</th><th>Trạng thái</th>
+                </tr></thead>
+                <tbody>
+                  ${ARCHIVE_ROWS.map((r) => `
+                    <tr class="clickable" data-open="archivePrint">
+                      <td class="mono">${r.code}</td>
+                      <td><strong>${r.title}</strong></td>
+                      <td class="tabular">${r.year}</td>
+                      <td><div>${r.dept}</div><div class="faint">${r.owner}</div></td>
+                      <td>${r.retention}</td>
+                      <td class="tabular">${r.item_count}</td>
+                      <td>${r.place}</td>
+                      <td>${pill(r.status, r.tone)}${r.loan ? ' ' + pill(r.loan, r.loan === 'Quá hạn trả' ? 'danger' : 'warn') : ''}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderRegisters() {
+        const books = [
+          ['incoming', 'Sổ đăng ký văn bản đến'],
+          ['outgoing', 'Sổ đăng ký văn bản đi'],
+          ['internal', 'Sổ văn bản nội bộ'],
+          ['tracking', 'Sổ theo dõi giải quyết']
+        ];
+        const rows = registerBook === 'outgoing'
+          ? OUTGOING_ROWS.map((r) => `<tr><td class="mono">${r.symbol}</td><td class="tabular">${r.issued_date}</td><td>${r.type_name}: ${r.summary}</td><td>${r.signer_name}</td><td>Nơi nhận mẫu</td><td>${r.dept_name}</td><td>—</td></tr>`).join('')
+          : INCOMING_ROWS.map((r) => `<tr><td class="tabular">${r.received_date}</td><td class="mono">${r.number}</td><td>${r.issuer}</td><td class="mono">${r.symbol}</td><td class="tabular">${r.doc_date}</td><td>${r.type_name}: ${r.summary}</td><td>${r.main}</td><td class="tabular">${r.received_date}</td><td>—</td></tr>`).join('');
+        const head = registerBook === 'outgoing'
+          ? '<tr><th>Số, ký hiệu</th><th>Ngày tháng</th><th>Tên loại và trích yếu</th><th>Người ký</th><th>Nơi nhận</th><th>Đơn vị nhận bản lưu</th><th>Ghi chú</th></tr>'
+          : '<tr><th>Ngày đến</th><th>Số đến</th><th>Tác giả</th><th>Số, ký hiệu</th><th>Ngày văn bản</th><th>Tên loại và trích yếu</th><th>Đơn vị hoặc người nhận</th><th>Ngày chuyển</th><th>Ghi chú</th></tr>';
+        return `
+          <div class="filterbar">
+            <select class="select" id="bookSelect" aria-label="Chọn sổ văn bản">
+              ${books.map(([k, l]) => `<option value="${k}" ${registerBook === k ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+            <input class="input" type="date" value="2026-01-01" aria-label="Từ ngày" />
+            <input class="input" type="date" value="2026-12-26" aria-label="Đến ngày" />
+            <button type="button" class="btn" data-toast="Đã tải lại sổ văn bản (mẫu)">Xem sổ</button>
+            <button type="button" class="btn secondary" data-toast="Đã xuất Excel sổ văn bản (mẫu)">Xuất Excel</button>
+            <button type="button" class="btn secondary" data-toast="Đã tải tệp Word sổ văn bản (mẫu)">Tải Word</button>
+            <button type="button" class="btn secondary" data-open="archivePrint">In sổ</button>
+          </div>
+          <div class="tbl-wrap"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+        `;
+      }
+
+      function renderStats() {
+        const bars = (title, items) => {
+          const max = Math.max(...items.map((x) => x[1]), 1);
+          return `<section class="card"><h3>${title}</h3><ul class="bar-list">
+            ${items.map(([lbl, cnt]) => `<li><span>${lbl}</span><span class="bar-track"><span class="bar-fill" style="width:${Math.round((cnt / max) * 100)}%"></span></span><strong class="tabular">${cnt}</strong></li>`).join('')}
+          </ul></section>`;
+        };
+        return `
+          <div class="filterbar">
+            <input class="input" type="date" value="2026-01-01" aria-label="Từ ngày" />
+            <input class="input" type="date" value="2026-12-26" aria-label="Đến ngày" />
+            <button type="button" class="btn" data-toast="Đã cập nhật số liệu thống kê (mẫu)">Xem thống kê</button>
+            <button type="button" class="btn ghost" data-toast="Lọc Tháng này (mẫu)">Tháng này</button>
+            <button type="button" class="btn ghost" data-toast="Lọc Quý này (mẫu)">Quý này</button>
+            <button type="button" class="btn ghost" data-toast="Lọc Năm nay (mẫu)">Năm nay</button>
+            <button type="button" class="btn ghost" style="margin-left:auto" data-toast="Mở bản in thống kê (mẫu)">In</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="lbl">VB đến trong kỳ (mẫu)</div><div class="val">128</div></div>
+            <div class="kpi"><div class="lbl">VB đi đã phát hành (mẫu)</div><div class="val ok">94</div></div>
+            <div class="kpi"><div class="lbl">VB đến hoàn thành (mẫu)</div><div class="val info">110</div></div>
+            <div class="kpi"><div class="lbl">VB đến quá hạn (mẫu)</div><div class="val danger">3</div></div>
+          </div>
+          <div class="charts-grid">
+            ${bars('Văn bản đến theo loại (mẫu)', [['Công văn', 52], ['Quyết định', 24], ['Thông báo', 20], ['Giấy mời', 18], ['Kế hoạch', 14]])}
+            ${bars('Văn bản đi theo phòng soạn (mẫu)', [['Phòng HC-TH', 38], ['Phòng Kế hoạch', 26], ['Phòng Kế toán', 18], ['Phòng Kỹ thuật', 12]])}
+          </div>
+          <section class="card">
+            <h3>Văn bản đến quá hạn xử lý (mẫu)</h3>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Số đến</th><th>Cơ quan gửi</th><th>Trích yếu</th><th>Chủ trì</th><th>Hạn</th><th>Quá hạn</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">102/2026</td><td>Cơ quan cấp trên A (mẫu)</td><td>Kế hoạch kiểm tra công tác hành chính quý I (mẫu)</td><td>Phòng HC-TH</td><td class="tabular">20/12/2026</td><td class="late tabular">6 ngày</td></tr>
+                  <tr><td class="mono">094/2026</td><td>Văn phòng C (mẫu)</td><td>Đề nghị rà soát hồ sơ lưu trữ cuối năm (mẫu)</td><td>Phòng Kế hoạch</td><td class="tabular">21/12/2026</td><td class="late tabular">5 ngày</td></tr>
+                  <tr><td class="mono">089/2026</td><td>Ban chuyên môn B (mẫu)</td><td>Góp ý dự thảo kế hoạch phối hợp năm sau (mẫu)</td><td>Phòng Kỹ thuật</td><td class="tabular">23/12/2026</td><td class="late tabular">3 ngày</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderNumbers() {
+        const scopes = [['pending', 'Chờ duyệt (2)'], ['mine', 'Tôi yêu cầu (1)'], ['all', 'Tất cả (5)']];
+        return `
+          <div class="scopes">
+            ${scopes.map(([k, l]) => `<button type="button" class="chip-btn ${activeScope.numbers === k ? 'active' : ''}" data-scope="numbers:${k}">${l}</button>`).join('')}
+            <button type="button" class="btn" style="margin-left:auto" data-open="numReq">+ Xin giữ số</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Sổ / dãy số</th><th>Trích yếu</th><th>Đơn vị</th><th>Người yêu cầu</th><th>Số ký hiệu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody>
+                ${NUMBER_ROWS.map((r) => `<tr>
+                  <td>${r.series}</td>
+                  <td><strong>${r.summary}</strong></td>
+                  <td>${r.dept}</td>
+                  <td>${r.req_by}</td>
+                  <td class="mono">${r.symbol}</td>
+                  <td>${pill(r.status, r.tone)}</td>
+                  <td>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap">
+                      ${r.decide ? `<button type="button" class="btn" data-toast="Đã duyệt cấp số ${r.symbol} (mẫu)">Duyệt</button><button type="button" class="btn danger" data-toast="Đã từ chối giữ số (mẫu)">Từ chối</button>` : ''}
+                      ${r.use ? `<button type="button" class="btn secondary" data-open="outCreate">Tạo văn bản</button>` : ''}
+                      ${!r.decide && !r.use ? `<span class="faint">—</span>` : ''}
+                    </div>
+                  </td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderSetup() {
+        const subs = [
+          ['tags', 'Nhãn văn bản'],
+          ['fields', 'Trường bổ sung'],
+          ['contacts', 'Danh bạ cơ quan'],
+          ['templates', 'Mẫu in Word'],
+          ['sends', 'Nhật ký gửi thư']
+        ];
+        let body = '';
+        if (setupSub === 'tags') {
+          const tags = [['Trọng tâm', 'danger', 1, 14], ['Cần theo dõi', 'warn', 2, 9], ['Phối hợp liên phòng', 'info', 3, 6], ['Lưu tham khảo', 'neutral', 4, 11], ['Đã hoàn tất rà soát', 'ok', 5, 19]];
+          body = `<div class="card">
+            <div class="filterbar" style="margin-bottom:12px">
+              <input class="input grow" placeholder="Tên nhãn..." aria-label="Tên nhãn" />
+              <select class="select" aria-label="Màu nhãn"><option>Xanh dương</option><option>Xanh lá</option><option>Cam</option><option>Đỏ</option></select>
+              <button type="button" class="btn" data-toast="Đã thêm nhãn văn bản (mẫu)">Thêm nhãn</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px">
+              ${tags.map(([n, t, o, c]) => `<div class="tpl-row"><div>${pill(n, t)} <span class="faint">thứ tự ${o} · ${c} văn bản đang gắn (mẫu)</span></div><div style="display:flex; gap:8px"><button type="button" class="btn ghost" data-toast="Sửa nhãn ${n} (mẫu)">Sửa</button><button type="button" class="btn ghost" data-toast="Xóa nhãn ${n} (mẫu)">Xóa</button></div></div>`).join('')}
+            </div>
+          </div>`;
+        } else if (setupSub === 'contacts') {
+          body = `<div class="tbl-wrap"><table>
+            <thead><tr><th>Cơ quan</th><th>Email</th><th>Điện thoại</th><th>Nhóm</th><th>Địa chỉ</th><th>Ghi chú</th><th>Trạng thái</th></tr></thead>
+            <tbody>${CONTACTS_ROWS.map((c) => `<tr><td><strong>${c.name}</strong></td><td class="mono">${c.email}</td><td class="tabular">${c.phone}</td><td>${c.group}</td><td>${c.address}</td><td>${c.note}</td><td>${pill(c.active, c.active === 'Đang dùng' ? 'ok' : 'neutral')}</td></tr>`).join('')}</tbody>
+          </table></div>`;
+        } else if (setupSub === 'sends') {
+          body = `<div class="tbl-wrap"><table>
+            <thead><tr><th>Thời điểm</th><th>Số ký hiệu</th><th>Nơi nhận</th><th>Người gửi</th><th>Hạn liên kết</th><th>Lượt tải</th><th>Trạng thái</th></tr></thead>
+            <tbody>${SEND_LOG_ROWS.map((s) => `<tr><td class="tabular">${s.sent_at}</td><td class="mono">${s.symbol}</td><td class="mono">${s.email}</td><td>${s.sent_by}</td><td class="tabular">${s.expires}</td><td class="tabular">${s.downloads}</td><td>${pill(s.state, s.state === 'Đã tải' ? 'ok' : s.state === 'Hết hạn' ? 'danger' : 'info')}</td></tr>`).join('')}</tbody>
+          </table></div>`;
+        } else if (setupSub === 'templates') {
+          const tpls = [
+            ['Phiếu xử lý văn bản đến', 'Văn bản đến', 'đang dùng mẫu mặc định'],
+            ['Phiếu trình ký văn bản đi', 'Văn bản đi', 'đang dùng mẫu riêng “phieu-trinh-mau.docx”'],
+            ['Sổ đăng ký văn bản đến', 'Sổ văn bản', 'đang dùng mẫu mặc định'],
+            ['Sổ đăng ký văn bản đi', 'Sổ văn bản', 'đang dùng mẫu mặc định'],
+            ['Mục lục hồ sơ lưu trữ', 'Kho lưu trữ', 'đang dùng mẫu mặc định']
+          ];
+          body = `<div class="card" style="display:flex; flex-direction:column; gap:10px">
+            <div class="faint">Mẫu in Word của văn thư. Tải mẫu về, sửa bằng Word rồi tải lên lại; chỗ cần điền ghi theo tên biến.</div>
+            ${tpls.map(([n, sc, st]) => `<div class="tpl-row"><div><strong>${n}</strong><div class="faint">${sc} · ${st}</div></div><div style="display:flex; gap:8px; flex-wrap:wrap"><button type="button" class="btn ghost" data-toast="Tải mẫu mặc định (mẫu)">Mẫu mặc định</button><button type="button" class="btn secondary" data-toast="Tải lên mẫu riêng .docx (mẫu)">Tải lên mẫu riêng</button></div></div>`).join('')}
+          </div>`;
+        } else {
+          const fields = [['Lĩnh vực chuyên môn', 'Chọn danh mục', 'VB đến', 'Có'], ['Mã dự án liên quan', 'Văn bản ngắn', 'VB đi', 'Không'], ['Số tờ bản giấy', 'Số', 'VB đến', 'Không'], ['Căn cứ pháp lý', 'Nhiều dòng', 'VB đi', 'Không'], ['Hạn rà soát lại', 'Ngày', 'VB nội bộ', 'Không']];
+          body = `<div class="tbl-wrap"><table>
+            <thead><tr><th>Tên trường bổ sung</th><th>Kiểu dữ liệu</th><th>Áp dụng cho</th><th>Bắt buộc</th></tr></thead>
+            <tbody>${fields.map((f) => `<tr><td><strong>${f[0]}</strong></td><td>${f[1]}</td><td>${f[2]}</td><td>${f[3]}</td></tr>`).join('')}</tbody>
+          </table></div>`;
+        }
+        return `
+          <div class="scopes">${subs.map(([k, l]) => `<button type="button" class="chip-btn ${setupSub === k ? 'active' : ''}" data-setup-sub="${k}">${l}</button>`).join('')}</div>
+          ${body}
+        `;
+      }
+
+      function render() {
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const on = b.dataset.tab === activeTab;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        document.querySelectorAll('.nav-item').forEach((b) => {
+          b.classList.toggle('active', b.dataset.nav === activeTab);
+        });
+        let html = '';
+        if (activeTab === 'incoming') html = renderIncoming();
+        else if (activeTab === 'outgoing') html = renderOutgoing();
+        else if (activeTab === 'internal') html = renderInternal();
+        else if (activeTab === 'archive') html = renderArchive();
+        else if (activeTab === 'registers') html = renderRegisters();
+        else if (activeTab === 'stats') html = renderStats();
+        else if (activeTab === 'numbers') html = renderNumbers();
+        else html = renderSetup();
+        tabContent.innerHTML = renderStateWrapper(html);
+        const bookSel = document.getElementById('bookSelect');
+        if (bookSel) {
+          bookSel.addEventListener('change', (e) => { registerBook = e.target.value; render(); });
+        }
+      }
+
+      function openDrawer(title, bodyHtml, footerHtml) {
+        overlayRoot.innerHTML = `<div class="overlay" role="dialog" aria-modal="true" aria-label="${title}" data-backdrop-close="1">
+          <div class="drawer">
+            <div class="ov-head"><h3>${title}</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div>
+            <div class="ov-body">${bodyHtml}</div>
+            <div class="ov-foot">${footerHtml}</div>
+          </div>
+        </div>`;
+      }
+
+      function openModal(title, bodyHtml, footerHtml) {
+        overlayRoot.innerHTML = `<div class="overlay center" role="dialog" aria-modal="true" aria-label="${title}" data-backdrop-close="1">
+          <div class="modal">
+            <div class="ov-head"><h3>${title}</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div>
+            <div class="ov-body">${bodyHtml}</div>
+            <div class="ov-foot">${footerHtml}</div>
+          </div>
+        </div>`;
+      }
+
+      function closeOverlay() { overlayRoot.innerHTML = ''; }
+
+      function showIncomingDetail(id) {
+        const r = INCOMING_ROWS.find((x) => x.id === Number(id)) || INCOMING_ROWS[0];
+        openDrawer(
+          `Văn bản đến số ${r.number}`,
+          `<div class="steps">
+            <div class="step done">1. Vào sổ</div>
+            <div class="step done">2. Trình lãnh đạo</div>
+            <div class="step curr">3. Bút phê &amp; phân công</div>
+            <div class="step">4. Xử lý</div>
+            <div class="step">5. Hoàn thành</div>
+          </div>
+          <section class="card"><h4>Thông tin văn bản</h4>
+            <dl class="kv">
+              <dt>Trích yếu</dt><dd><strong>${r.summary}</strong></dd>
+              <dt>Số ký hiệu</dt><dd class="mono">${r.symbol}</dd>
+              <dt>Cơ quan ban hành</dt><dd>${r.issuer}</dd>
+              <dt>Ngày văn bản / Ngày đến</dt><dd class="tabular">${r.doc_date} / ${r.received_date}</dd>
+              <dt>Chủ trì xử lý</dt><dd>${r.main} · ${r.main_user}</dd>
+              <dt>Hạn xử lý</dt><dd class="tabular ${r.overdue ? 'late' : ''}">${r.due_date}</dd>
+              <dt>Trạng thái</dt><dd>${pill(r.status, r.tone)}</dd>
+            </dl>
+          </section>
+          <section class="card"><h4>Cho bút phê &amp; phân công (mô phỏng)</h4>
+            <div class="field"><label>Ý kiến chỉ đạo (bút phê) *</label><textarea class="textarea" placeholder="Nhập ý kiến chỉ đạo mẫu..."></textarea></div>
+          </section>`,
+          `<button type="button" class="btn secondary" data-toast="Mở bản in phiếu xử lý (mẫu)">In phiếu</button>
+           <button type="button" class="btn secondary" data-toast="Tải phiếu Word (mẫu)">Phiếu Word</button>
+           <button type="button" class="btn" data-close="1" data-toast="Đã lưu bút phê (mẫu)">Lưu bút phê</button>`
+        );
+      }
+
+      function showOutgoingDetail(id) {
+        const r = OUTGOING_ROWS.find((x) => x.id === Number(id)) || OUTGOING_ROWS[0];
+        openDrawer(
+          `Văn bản đi — ${r.symbol}`,
+          `<div class="steps">
+            <div class="step done">1. Dự thảo</div>
+            <div class="step done">2. Ký nháy</div>
+            <div class="step curr">3. Ký duyệt</div>
+            <div class="step">4. Cấp số</div>
+            <div class="step">5. Phát hành</div>
+          </div>
+          <section class="card"><h4>Thông tin dự thảo / văn bản</h4>
+            <dl class="kv">
+              <dt>Trích yếu</dt><dd><strong>${r.summary}</strong></dd>
+              <dt>Loại văn bản</dt><dd>${r.type_name}</dd>
+              <dt>Phòng soạn</dt><dd>${r.dept_name} (${r.drafter})</dd>
+              <dt>Người ký</dt><dd>${r.signer_name}</dd>
+              <dt>Ngày ban hành</dt><dd class="tabular">${r.issued_date}</dd>
+              <dt>Trạng thái</dt><dd>${pill(r.status, r.tone)}</dd>
+            </dl>
+          </section>
+          <section class="card"><h4>Gửi văn bản qua liên kết ký / thư điện tử (mẫu)</h4>
+            <div class="faint">Khung mô phỏng gửi bản đã ký phát hành tới cơ quan nhận qua liên kết có hạn thời gian. Không chứa tệp hay chữ ký thật.</div>
+          </section>`,
+          `<button type="button" class="btn secondary" data-toast="Sao chép liên kết (mẫu)">Sao chép liên kết</button>
+           <button type="button" class="btn secondary" data-toast="Tải bản Word (mẫu)">Word</button>
+           <button type="button" class="btn danger" data-close="1" data-toast="Đã trả lại người soạn (mẫu)">Trả lại</button>
+           <button type="button" class="btn" data-close="1" data-toast="Đã xác nhận bước xử lý (mẫu)">Ký duyệt</button>`
+        );
+      }
+
+      function showInternalDetail(id) {
+        const r = INTERNAL_ROWS.find((x) => x.id === Number(id)) || INTERNAL_ROWS[0];
+        openDrawer(
+          `Văn bản nội bộ — ${r.symbol}`,
+          `<section class="card"><h4>${r.summary}</h4>
+            <dl class="kv">
+              <dt>Sổ – loại</dt><dd>${r.book_name} · ${r.type_name}</dd>
+              <dt>Đơn vị soạn</dt><dd>${r.dept_name}</dd>
+              <dt>Ngày ban hành</dt><dd class="tabular">${r.issued_date}</dd>
+              <dt>Tình hình đọc</dt><dd class="tabular">${r.total ? `${r.read}/${r.total} người` : 'Chưa phát hành'}</dd>
+              <dt>Trạng thái</dt><dd>${pill(r.status, r.tone)}</dd>
+            </dl>
+          </section>`,
+          `<button type="button" class="btn secondary" data-toast="Đã gửi nhắc chưa đọc (mẫu)">Nhắc chưa đọc</button>
+           <button type="button" class="btn" data-close="1" data-toast="Đã xác nhận đã đọc (mẫu)">Xác nhận đã đọc</button>`
+        );
+      }
+
+      function openByName(name) {
+        if (name === 'inCreate') {
+          openModal('Vào sổ văn bản đến',
+            `<div class="form-grid">
+              <div class="field"><label>Ngày đến</label><input class="input" type="date" value="2026-12-26" /></div>
+              <div class="field"><label>Số ký hiệu</label><input class="input" placeholder="VD: 412/STC-QLNS" /></div>
+              <div class="field full"><label>Cơ quan ban hành *</label><input class="input" placeholder="Tên cơ quan ban hành (mẫu)" /></div>
+              <div class="field full"><label>Trích yếu *</label><textarea class="textarea" placeholder="Nhập trích yếu nội dung văn bản..."></textarea></div>
+              <div class="field"><label>Loại văn bản</label><select class="select"><option>Công văn</option><option>Quyết định</option><option>Thông báo</option></select></div>
+              <div class="field"><label>Độ khẩn</label><select class="select"><option>Thường</option><option>Khẩn</option><option>Hỏa tốc</option></select></div>
+            </div>`,
+            `<button type="button" class="btn ghost" data-close="1">Hủy</button>
+             <button type="button" class="btn" data-close="1" data-toast="Đã lưu vào sổ văn bản đến (mẫu)">Lưu vào sổ</button>`
+          );
+        } else if (name === 'outCreate') {
+          openModal('Soạn dự thảo văn bản đi',
+            `<div class="form-grid">
+              <div class="field"><label>Loại văn bản</label><select class="select"><option>Công văn</option><option>Tờ trình</option><option>Báo cáo</option><option>Thông báo</option></select></div>
+              <div class="field"><label>Phòng soạn *</label><select class="select"><option>Phòng HC-TH</option><option>Phòng Kế hoạch</option><option>Phòng Kế toán</option></select></div>
+              <div class="field full"><label>Trích yếu *</label><textarea class="textarea" placeholder="Nhập trích yếu dự thảo..."></textarea></div>
+              <div class="field"><label>Người ký *</label><input class="input" value="Lê Minh C (mẫu)" /></div>
+              <div class="field"><label>Số bản</label><input class="input" type="number" value="1" min="1" /></div>
+            </div>`,
+            `<button type="button" class="btn ghost" data-close="1">Hủy</button>
+             <button type="button" class="btn secondary" data-close="1" data-toast="Đã lưu dự thảo (mẫu)">Lưu dự thảo</button>
+             <button type="button" class="btn" data-close="1" data-toast="Đã lưu &amp; trình ký (mẫu)">Lưu &amp; trình ký</button>`
+          );
+        } else if (name === 'numReq') {
+          openModal('Gửi yêu cầu giữ số văn bản',
+            `<div class="form-grid">
+              <div class="field"><label>Loại sổ</label><select class="select"><option>Văn bản đi</option><option>Văn bản nội bộ</option></select></div>
+              <div class="field"><label>Đơn vị *</label><select class="select"><option>Phòng HC-TH</option><option>Phòng Kế hoạch</option></select></div>
+              <div class="field full"><label>Trích yếu dự kiến *</label><textarea class="textarea" placeholder="Nhập trích yếu dự kiến..."></textarea></div>
+              <div class="field"><label>Độ mật</label><select class="select"><option>Thường</option><option>Mật</option></select></div>
+              <div class="field"><label>Ngày dự kiến</label><input class="input" type="date" value="2026-12-28" /></div>
+            </div>
+            <div class="faint">Số gợi ý: <span class="mono">248/CV-BQL (mẫu)</span></div>`,
+            `<button type="button" class="btn ghost" data-close="1">Hủy</button>
+             <button type="button" class="btn" data-close="1" data-toast="Đã gửi yêu cầu giữ số (mẫu)">Gửi yêu cầu</button>`
+          );
+        } else if (name === 'settings') {
+          openModal('Cấu hình ký hiệu &amp; dãy số',
+            `<div class="form-grid">
+              <div class="field"><label>Mã cơ quan</label><input class="input" value="BQL (mẫu)" /></div>
+              <div class="field"><label>Mã phòng ký TL.</label><input class="input" value="HCTH (mẫu)" /></div>
+              <div class="field full"><label>Hạn xử lý mặc định (ngày)</label><input class="input" type="number" value="7" min="1" max="60" /></div>
+            </div>`,
+            `<button type="button" class="btn ghost" data-close="1">Hủy</button>
+             <button type="button" class="btn" data-close="1" data-toast="Đã lưu cấu hình ký hiệu (mẫu)">Lưu cấu hình</button>`
+          );
+        } else if (name === 'archivePrint') {
+          openModal('Mục lục văn bản trong hồ sơ (Khổ A4 mẫu)',
+            `<div class="a4-preview">
+              <div style="text-align:center; font-weight:700; font-size:15px">MỤC LỤC VĂN BẢN, TÀI LIỆU (MẪU)</div>
+              <div style="text-align:center; margin-top:4px">Mã hồ sơ: HS-2026-001 · Hồ sơ chỉ đạo điều hành quý IV/2026 (mẫu)</div>
+              <table>
+                <thead><tr><th>STT</th><th>Số, ký hiệu</th><th>Ngày tháng</th><th>Trích yếu nội dung</th><th>Số tờ</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>412/STC-QLNS (mẫu)</td><td>24/12/2026</td><td>Hướng dẫn quyết toán cuối năm (mẫu)</td><td>4</td></tr>
+                  <tr><td>2</td><td>245/BC-BQL (mẫu)</td><td>26/12/2026</td><td>Báo cáo nhiệm vụ tháng 12 (mẫu)</td><td>6</td></tr>
+                </tbody>
+              </table>
+            </div>`,
+            `<button type="button" class="btn ghost" data-close="1">Đóng</button>
+             <button type="button" class="btn" data-toast="Mở hộp thoại in trình duyệt (mẫu)">In mục lục</button>`
+          );
+        }
+      }
+
+      document.addEventListener('click', (e) => {
+        const t = e.target.closest('button, tr[data-open-in], tr[data-open-out], tr[data-open-int], tr[data-open], [data-backdrop-close]');
+        if (!t) return;
+        if (t.dataset.backdropClose && e.target === t) { closeOverlay(); return; }
+        if (t.dataset.close) { closeOverlay(); if (t.dataset.toast) showToast(t.dataset.toast); return; }
+        if (t.dataset.tab) { activeTab = t.dataset.tab; render(); return; }
+        if (t.dataset.tabJump) { activeTab = t.dataset.tabJump; render(); return; }
+        if (t.dataset.nav) { activeTab = t.dataset.nav; render(); return; }
+        if (t.dataset.state) {
+          viewState = t.dataset.state;
+          document.querySelectorAll('[data-state]').forEach((b) => b.classList.toggle('active', b.dataset.state === viewState));
+          render(); return;
+        }
+        if (t.dataset.action === 'retry') {
+          viewState = 'ready';
+          document.querySelectorAll('[data-state]').forEach((b) => b.classList.toggle('active', b.dataset.state === 'ready'));
+          render(); showToast('Đã tải lại dữ liệu (mẫu)'); return;
+        }
+        if (t.dataset.scope) {
+          const [k, v] = t.dataset.scope.split(':');
+          activeScope[k] = v; render(); return;
+        }
+        if (t.dataset.arcView) { archiveView = t.dataset.arcView; render(); return; }
+        if (t.dataset.setupSub) { setupSub = t.dataset.setupSub; render(); return; }
+        if (t.dataset.openIn) { showIncomingDetail(t.dataset.openIn); return; }
+        if (t.dataset.openOut) { showOutgoingDetail(t.dataset.openOut); return; }
+        if (t.dataset.openInt) { showInternalDetail(t.dataset.openInt); return; }
+        if (t.dataset.open) { openByName(t.dataset.open); return; }
+        if (t.dataset.toast) { showToast(t.dataset.toast); }
+      });
+
+      document.getElementById('btnSettings').addEventListener('click', () => openByName('settings'));
+      document.getElementById('btnImport').addEventListener('click', () => showToast('Mở màn Nhập Excel văn bản (mẫu)'));
+      document.getElementById('themeToggle').addEventListener('click', (e) => {
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (dark) {
+          document.documentElement.removeAttribute('data-theme');
+          e.currentTarget.textContent = 'Chế độ tối';
+          e.currentTarget.setAttribute('aria-pressed', 'false');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          e.currentTarget.textContent = 'Chế độ sáng';
+          e.currentTarget.setAttribute('aria-pressed', 'true');
+        }
+      });
+
+      render();
+    })();
+  </script>
 </body>
 </html>

@@ -2,8 +2,7 @@
 <!--
   Đã đọc màn hình thật để dựng bản vẽ này:
   - web/src/views/RequestsView.vue
-  - web/src/views/requests/RequestDetailView.vue, RequestFormModal.vue, RequestTypesView.vue, RequestReportView.vue
-  - Lưu ý: Khớp 9 thẻ phạm vi và Duyệt hàng loạt; KHÔNG CDN ngoài; không dữ liệu cá nhân thật.
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
 -->
 <html lang="vi">
 <head>
@@ -11,101 +10,209 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Đề xuất – Tờ trình — Mockup bql-platform</title>
   <style>
-    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Code",Consolas,monospace;--focus-ring:0 0 0 3px rgba(3,105,161,.22)}
-    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3)}
-    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
-    button:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}.mono{font-family:var(--mono);font-size:12px}.tabular{font-variant-numeric:tabular-nums}
+    :root {
+      --bg:#f1f5f9; --surface:#fff; --surface-2:#f8fafc; --surface-3:#e2e8f0;
+      --ink:#0f172a; --ink-soft:#475569; --ink-faint:#64748b;
+      --border:#e2e8f0; --border-strong:#cbd5e1;
+      --brand:#0f172a; --brand-ink:#f8fafc; --brand-ink-soft:#94a3b8; --brand-active:rgba(255,255,255,.14);
+      --accent:#0369a1; --accent-ink:#fff; --accent-soft:#e0f2fe;
+      --ok:#047857; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7;
+      --danger:#b91c1c; --danger-soft:#fee2e2; --info:#1d4ed8; --info-soft:#dbeafe;
+      --r-sm:6px; --r:10px; --r-lg:14px; --r-pill:999px; --sh-2:0 6px 20px rgba(15,23,42,.12);
+      --font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace;
+      --focus-ring:0 0 0 3px rgba(3,105,161,.22); --backdrop:rgba(15,23,42,.45);
+    }
+    [data-theme="dark"] {
+      --bg:#0b1120; --surface:#0f172a; --surface-2:#1e293b; --surface-3:#334155;
+      --ink:#f8fafc; --ink-soft:#cbd5e1; --ink-faint:#94a3b8;
+      --border:#334155; --border-strong:#475569; --brand:#020617;
+      --accent:#38bdf8; --accent-ink:#0f172a; --accent-soft:rgba(56,189,248,.16);
+      --ok:#34d399; --ok-soft:rgba(52,211,153,.16); --warn:#fbbf24; --warn-soft:rgba(251,191,36,.16);
+      --danger:#f87171; --danger-soft:rgba(248,113,113,.16); --info:#60a5fa; --info-soft:rgba(96,165,250,.16);
+      --backdrop:rgba(2,6,23,.68);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .hidden{display:none!important} .mono{font-family:var(--mono);font-size:12px} .tabular{font-variant-numeric:tabular-nums} .faint{color:var(--ink-faint);font-size:12px}
     .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
-    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
-    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
-    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto}
+    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12)}
+    .brand-title{font-size:15px;font-weight:700} .brand-sub{font-size:12px;color:var(--brand-ink-soft)}
+    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);background:transparent;border:none;width:100%;text-align:left;cursor:pointer}
+    .nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .main{display:flex;flex-direction:column;min-width:0}
     .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
-    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
-    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.ok{background:var(--ok);color:#fff}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:12px}
-    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600}
-    .badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.danger{background:var(--danger-soft);color:var(--danger)}
-    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
-    table{width:100%;border-collapse:collapse;min-width:740px}
-    th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
-    th{background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:700}
-    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
-    .err-box{padding:16px;border-radius:var(--r);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
-    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
-    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+    .topbar h1{margin:0;font-size:20px;font-weight:700} .sub{font-size:12.5px;color:var(--ink-soft)}
+    .tb-actions,.d1-group,.scopes,.subtabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .wrap{padding:18px 24px 40px;display:flex;flex-direction:column;gap:14px;max-width:1460px;width:100%}
+    .d1-bar,.filterbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
+    .subtabs{border-bottom:1px solid var(--border);padding-bottom:10px}
+    .btn,.tab-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .btn{background:var(--accent);color:var(--accent-ink)} .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}
+    .btn.ghost,.tab-btn{background:var(--surface);color:var(--ink-soft);border-color:var(--border)}
+    .btn.danger{background:var(--danger);color:#fff} .btn.ok{background:var(--ok);color:#fff}
+    .btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .tab-btn{border-radius:var(--r-pill)} .tab-btn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .input,.select,.textarea{min-height:44px;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--ink)}
+    .input.grow{flex:1;min-width:220px} .textarea{min-height:80px;width:100%}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px}
+    .kpi .lbl{font-size:12px;color:var(--ink-soft);font-weight:600} .kpi .val{font-size:24px;font-weight:700;margin-top:4px}
+    .tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg)}
+    table{width:100%;border-collapse:collapse;font-size:13px;min-width:780px}
+    thead th{text-align:left;padding:11px 12px;font-size:12px;font-weight:700;color:var(--ink-soft);background:var(--surface-2);border-bottom:1px solid var(--border);white-space:nowrap}
+    tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+    tbody tr:last-child td{border-bottom:none} tbody tr.clickable{cursor:pointer} tbody tr.clickable:hover{background:var(--surface-2)}
+    .pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:var(--r-pill);font-size:11.5px;font-weight:700;white-space:nowrap}
+    .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+    .pill.danger{background:var(--danger-soft);color:var(--danger)} .pill.info{background:var(--info-soft);color:var(--info)}
+    .pill.neutral{background:var(--surface-3);color:var(--ink-soft)}
+    .steps{display:flex;flex-wrap:wrap;gap:8px}
+    .step{flex:1;min-width:110px;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface-2);font-size:12px}
+    .step.done{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:700}
+    .step.curr{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+    .state-box{background:var(--surface);border:1px dashed var(--border-strong);border-radius:var(--r-lg);padding:40px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+    .skeleton-line{height:16px;border-radius:var(--r-sm);background:var(--surface-3);animation:pulse 1.2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+    .overlay{position:fixed;inset:0;background:var(--backdrop);z-index:60;display:flex;justify-content:flex-end}
+    .overlay.center{align-items:center;justify-content:center;padding:16px}
+    .drawer{width:min(720px,100%);height:100%;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;box-shadow:var(--sh-2)}
+    .modal{width:min(620px,100%);max-height:90vh;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);display:flex;flex-direction:column;box-shadow:var(--sh-2)}
+    .ov-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .ov-body{padding:16px 18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px}
+    .ov-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    .kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px;margin:0} .kv dt{color:var(--ink-soft);font-weight:600} .kv dd{margin:0}
+    .toast{position:fixed;bottom:20px;right:20px;z-index:90;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:var(--r);font-weight:600;box-shadow:var(--sh-2)}
+    @media(max-width:980px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.brand-box{display:none}.nav-item{width:auto}.kpi-grid,.kv{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Đề xuất</div></div>
-    <button type="button" class="nav-item active" data-scope="approve">Cần tôi duyệt (3)</button>
-    <button type="button" class="nav-item" data-scope="overdue">Quá hạn (1)</button>
-    <button type="button" class="nav-item" data-scope="mine">Tôi tạo</button>
-    <button type="button" class="nav-item" data-scope="follow">Tôi theo dõi</button>
-    <button type="button" class="nav-item" data-scope="done">Tôi đã xử lý</button>
-    <button type="button" class="nav-item" data-scope="starred">Đã đánh dấu</button>
-    <button type="button" class="nav-item" data-scope="draft">Nháp</button>
-    <button type="button" class="nav-item" data-scope="dept">Phòng tôi</button>
-    <button type="button" class="nav-item" data-scope="all">Tất cả</button>
-    <button type="button" class="nav-item" data-msg="Mở /requests/types (mô phỏng)">Loại đề xuất</button>
-    <button type="button" class="nav-item" data-msg="Mở /requests/report (mô phỏng)">Thống kê</button>
-    <a class="nav-item" href="index.html">Mục lục Mockup</a>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <div><h1>Đề xuất – Tờ trình</h1><div class="sub">Lập tờ trình theo biểu mẫu điện tử và phê duyệt nhiều cấp</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn secondary" data-msg="Xuất CSV (mô phỏng)">Excel</button>
-        <button type="button" class="btn secondary" data-msg="Xuất .xlsx tách nhóm trạng thái (mô phỏng)">Excel nhóm</button>
-        <button type="button" class="btn ok" data-msg="Duyệt hàng loạt (mô phỏng)">Duyệt hàng loạt</button>
-        <button type="button" class="btn" data-msg="Mở hộp Chọn loại đề xuất (mô phỏng)">Tạo đề xuất</button>
-        <button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button>
-      </div>
-    </header>
-    <main class="wrap">
-      <div class="d1-bar">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="faint" style="font-weight:700">Trạng thái:</span>
-          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
-          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
-          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
-          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand-box"><div class="brand-title">bql-platform · Đề xuất</div><div class="brand-sub">Phê duyệt nhiều cấp (mẫu)</div></div>
+      <button type="button" class="nav-item active" data-view="list">Danh sách đề xuất</button>
+      <button type="button" class="nav-item" data-view="types">Loại đề xuất</button>
+      <button type="button" class="nav-item" data-view="report">Thống kê</button>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><h1>Đề xuất – Tờ trình</h1><div class="sub">Lập tờ trình theo biểu mẫu và phê duyệt nhiều cấp (dữ liệu mẫu)</div></div>
+        <div class="tb-actions">
+          <button type="button" class="btn secondary" data-view="report">Thống kê</button>
+          <button type="button" class="btn secondary" data-view="types">Loại đề xuất</button>
+          <button type="button" class="btn" data-open="create">+ Tạo đề xuất</button>
+          <button type="button" class="btn ghost" id="themeToggle" aria-pressed="false">Chế độ tối</button>
         </div>
-        <span class="faint">Khớp RequestsView.vue · 9 thẻ phạm vi · Đã dựng lại 28/12</span>
-      </div>
-      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:45%"></div><div class="skel" style="width:100%"></div></div>
-      <div id="d1-empty" class="empty-box hidden"><strong>Không có đề xuất nào trong mục này</strong><button type="button" class="btn secondary" id="btnReset" style="margin-top:10px">Tải lại</button></div>
-      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được danh sách đề xuất.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
-      <div id="d1-ready" class="card">
-        <div class="table-wrap"><table><thead><tr><th>Mã</th><th>Tiêu đề (mẫu)</th><th>Người lập</th><th>Ngày gửi</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-          <tbody>
-            <tr><td class="mono">DX-0148</td><td>Mua sắm vật tư văn phòng quý I <span class="badge danger">Khẩn</span></td><td>Trần Thị B</td><td class="tabular">28/12/2026</td><td><span class="badge warn">Chờ duyệt</span></td><td><button type="button" class="btn ok" data-msg="Phê duyệt DX-0148 (mô phỏng)">Phê duyệt</button></td></tr>
-            <tr><td class="mono">DX-0146</td><td>Đề nghị in ấn hồ sơ kỹ thuật</td><td>Nguyễn Văn A</td><td class="tabular">27/12/2026</td><td><span class="badge warn">Chờ duyệt</span></td><td><button type="button" class="btn secondary" data-msg="In PHIẾU ĐỀ XUẤT A4 (mô phỏng)">In</button></td></tr>
-          </tbody>
-        </table></div>
+      </header>
+      <div class="wrap">
+        <div class="d1-bar">
+          <div class="d1-group">
+            <span class="faint"><strong>Trạng thái xem thử (D1):</strong></span>
+            <button type="button" class="btn ghost active" data-state="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-state="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-state="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-state="error">Lỗi</button>
+          </div>
+          <span class="faint">Bản vẽ tĩnh tự chứa · Không CDN ngoài</span>
+        </div>
+        <div id="content"></div>
       </div>
     </main>
   </div>
-</div>
-<div id="toast" class="toast hidden" role="status"></div>
-<script>
-  (function(){
-    var tEl=document.getElementById('toast');
-    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
-    document.querySelectorAll('.nav-item[data-scope]').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.nav-item[data-scope]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); toast('Đang xem: '+b.textContent); }; });
-    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ var st=b.dataset.d1; document.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active',x.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }; });
-    document.getElementById('btnRetry').onclick=document.getElementById('btnReset').onclick=function(){ document.querySelector('[data-d1="ready"]').click(); toast('Đã tải lại'); };
-    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(){ toast(b.dataset.msg); }; });
-    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
-  })();
-</script>
+  <div id="overlayRoot"></div>
+  <div id="toastRoot" class="hidden toast" role="status"></div>
+  <script>
+    (function () {
+      const ROWS = [
+        { id: 1, code: 'DX-2026-081', title: 'Đề nghị cấp văn phòng phẩm quý I (mẫu)', type: 'Mua sắm nhỏ', by: 'Nguyễn Văn A', step: '2/3 · Trưởng phòng HC-TH', waited: 'Chờ 3 giờ', status: 'Đang chờ', tone: 'warn', urgent: false, overdue: false },
+        { id: 2, code: 'DX-2026-082', title: 'Đề nghị tạm ứng kinh phí tổ chức hội nghị (mẫu)', type: 'Thanh toán tạm ứng', by: 'Trần Thị B', step: '3/3 · Lãnh đạo Ban duyệt', waited: 'Chờ 2 ngày', status: 'Đang chờ', tone: 'warn', urgent: true, overdue: true },
+        { id: 3, code: 'DX-2026-083', title: 'Xin phê duyệt sửa chữa điều hòa phòng 202 (mẫu)', type: 'Sửa chữa nội bộ', by: 'Lê Minh C', step: '1/2 · Hành chính tiếp nhận', waited: 'Chờ 40 phút', status: 'Đang chờ', tone: 'info', urgent: false, overdue: false },
+        { id: 4, code: 'DX-2026-079', title: 'Đề nghị cử cán bộ tham gia tập huấn (mẫu)', type: 'Đào tạo – Công tác', by: 'Phạm Thị D', step: 'Hoàn tất 3/3', waited: '', status: 'Đã duyệt', tone: 'ok', urgent: false, overdue: false },
+        { id: 5, code: 'DX-2026-075', title: 'Đề xuất bổ sung thiết bị in màu (mẫu)', type: 'Mua sắm nhỏ', by: 'Đỗ Văn E', step: 'Trả lại ở bước 2/3', waited: '', status: 'Trả lại', tone: 'danger', urgent: false, overdue: false }
+      ];
+      const TYPES = [
+        ['Mua sắm nhỏ', 'Hành chính', '3 bước', 18, 'Đang dùng'],
+        ['Thanh toán tạm ứng', 'Tài chính', '3 bước', 24, 'Đang dùng'],
+        ['Sửa chữa nội bộ', 'Hành chính', '2 bước', 9, 'Đang dùng'],
+        ['Đào tạo – Công tác', 'Nhân sự', '3 bước', 11, 'Đang dùng'],
+        ['Đề xuất sử dụng xe', 'Hành chính', '2 bước', 15, 'Đang dùng']
+      ];
+      const SCOPES = ['Chờ tôi duyệt', 'Tôi tạo', 'Tôi đã duyệt', 'Liên quan', 'Theo dõi', 'Phòng tôi', 'Đánh dấu sao', 'Ủy quyền thay', 'Tất cả'];
+      let view = 'list', viewState = 'ready';
+      const content = document.getElementById('content'), overlayRoot = document.getElementById('overlayRoot'), toastRoot = document.getElementById('toastRoot');
+      const pill = (t, tone) => `<span class="pill ${tone || 'neutral'}">${t}</span>`;
+      function showToast(m) { toastRoot.textContent = m; toastRoot.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => toastRoot.classList.add('hidden'), 2600); }
+      function render() {
+        document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+        if (viewState === 'loading') { content.innerHTML = `<div class="card"><div class="skeleton-line" style="width:32%;margin-bottom:12px"></div><div class="skeleton-line" style="width:100%;margin-bottom:10px"></div><div class="skeleton-line" style="width:92%"></div></div>`; return; }
+        if (viewState === 'empty') {
+          const msg = view === 'types' ? 'Chưa có loại đề xuất nào' : view === 'report' ? 'Chưa có số liệu thống kê trong kỳ' : 'Không có đề xuất nào trong phạm vi đang chọn';
+          content.innerHTML = `<div class="state-box"><strong>${msg}</strong><div class="faint">Thử đổi phạm vi hoặc bấm Tạo đề xuất mới.</div></div>`; return;
+        }
+        if (viewState === 'error') { content.innerHTML = `<div class="state-box" role="alert"><strong>Không tải được dữ liệu Đề xuất (mô phỏng lỗi)</strong><div class="faint">Vui lòng thử lại.</div><button type="button" class="btn secondary" data-action="retry">Tải lại</button></div>`; return; }
+        if (view === 'types') {
+          content.innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Loại đề xuất</th><th>Danh mục</th><th>Luồng duyệt</th><th>Số phiếu (mẫu)</th><th>Trạng thái</th></tr></thead><tbody>${TYPES.map((t) => `<tr><td><strong>${t[0]}</strong></td><td>${t[1]}</td><td>${t[2]}</td><td class="tabular">${t[3]}</td><td>${pill(t[4],'ok')}</td></tr>`).join('')}</tbody></table></div>`; return;
+        }
+        if (view === 'report') {
+          content.innerHTML = `<div class="kpi-grid"><div class="kpi"><div class="lbl">Tổng đề xuất (mẫu)</div><div class="val">77</div></div><div class="kpi"><div class="lbl">Đang chờ duyệt</div><div class="val">12</div></div><div class="kpi"><div class="lbl">Đã duyệt</div><div class="val">58</div></div><div class="kpi"><div class="lbl">Quá hạn bước</div><div class="val">2</div></div></div>`; return;
+        }
+        content.innerHTML = `
+          <div class="subtabs">${SCOPES.map((s,i)=>`<button type="button" class="tab-btn ${i===0?'active':''}" data-sc="${i}">${s}</button>`).join('')}</div>
+          <div class="filterbar" style="margin-top:12px">
+            <input class="input grow" placeholder="Tìm mã, bộ đếm, tiêu đề, nội dung..." />
+            <select class="select"><option>Danh mục</option><option>Hành chính</option><option>Tài chính</option></select>
+            <select class="select"><option>Trạng thái</option><option>Đang chờ</option><option>Đã duyệt</option><option>Trả lại</option></select>
+            <button type="button" class="btn secondary" data-open="bulk">Duyệt hàng loạt</button>
+            <button type="button" class="btn ghost" data-toast="Xuất Excel (mẫu)">Excel</button>
+            <button type="button" class="btn ghost" data-toast="Xuất Excel nhóm (mẫu)">Excel nhóm</button>
+          </div>
+          <div class="tbl-wrap" style="margin-top:12px"><table>
+            <thead><tr><th>Tiêu đề</th><th>Người lập</th><th>Bước duyệt</th><th>Trạng thái</th></tr></thead>
+            <tbody>${ROWS.map((r) => `<tr class="clickable" data-open-req="${r.id}">
+              <td>${r.urgent?pill('Khẩn','danger')+' ':''}<strong>${r.title}</strong><div class="faint"><span class="mono">${r.code}</span> · ${r.type}</div></td>
+              <td>${r.by}</td>
+              <td><div>${r.step}</div>${r.waited?`<div class="faint">${r.waited}</div>`:''}</td>
+              <td>${pill(r.status,r.tone)}${r.overdue?' '+pill('Quá hạn','danger'):''}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+      }
+      function showDetail(id) {
+        const r = ROWS.find((x) => x.id === Number(id)) || ROWS[0];
+        overlayRoot.innerHTML = `<div class="overlay" role="dialog" aria-modal="true" data-bg="1"><div class="drawer"><div class="ov-head"><h3>${r.code} · ${r.title}</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div><div class="ov-body">
+          <div class="steps"><div class="step done">1. Khởi tạo</div><div class="step curr">2. Trưởng phòng duyệt</div><div class="step">3. Lãnh đạo duyệt</div></div>
+          <dl class="kv"><dt>Loại đề xuất</dt><dd>${r.type}</dd><dt>Người lập</dt><dd>${r.by}</dd><dt>Bước hiện tại</dt><dd>${r.step}</dd><dt>Trạng thái</dt><dd>${pill(r.status,r.tone)}</dd></dl>
+        </div><div class="ov-foot">
+          <button type="button" class="btn secondary" data-close="1" data-toast="Chuyển tiếp duyệt thay (mẫu)">Chuyển tiếp duyệt thay</button>
+          <button type="button" class="btn danger" data-close="1" data-toast="Đã trả lại đề xuất (mẫu)">Trả lại</button>
+          <button type="button" class="btn ok" data-close="1" data-toast="Đã phê duyệt đề xuất (mẫu)">Phê duyệt</button>
+        </div></div></div>`;
+      }
+      function showModal(kind) {
+        if (kind === 'bulk') overlayRoot.innerHTML = `<div class="overlay center" role="dialog" aria-modal="true" data-bg="1"><div class="modal"><div class="ov-head"><h3>Duyệt hàng loạt</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div><div class="ov-body"><label class="faint">Ý kiến chung (không bắt buộc)</label><textarea class="textarea" placeholder="Nhập ý kiến phê duyệt..."></textarea></div><div class="ov-foot"><button type="button" class="btn ghost" data-close="1">Đóng</button><button type="button" class="btn" data-close="1" data-toast="Đã xác nhận duyệt hàng loạt (mẫu)">Xác nhận duyệt</button></div></div></div>`;
+        else overlayRoot.innerHTML = `<div class="overlay center" role="dialog" aria-modal="true" data-bg="1"><div class="modal"><div class="ov-head"><h3>Tạo đề xuất mới</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div><div class="ov-body"><label class="faint">Loại đề xuất</label><select class="select">${TYPES.map((t)=>`<option>${t[0]}</option>`).join('')}</select><label class="faint">Tiêu đề *</label><input class="input" placeholder="Nhập tiêu đề đề xuất (mẫu)" /><label class="faint">Nội dung</label><textarea class="textarea" placeholder="Nhập nội dung trình duyệt..."></textarea></div><div class="ov-foot"><button type="button" class="btn ghost" data-close="1">Hủy</button><button type="button" class="btn" data-close="1" data-toast="Đã gửi đề xuất (mẫu)">Gửi đề xuất</button></div></div></div>`;
+      }
+      document.addEventListener('click', (e) => {
+        const t = e.target.closest('button, tr[data-open-req], [data-bg]');
+        if (!t) return;
+        if (t.dataset.bg && e.target === t) { overlayRoot.innerHTML = ''; return; }
+        if (t.dataset.close) { overlayRoot.innerHTML = ''; if (t.dataset.toast) showToast(t.dataset.toast); return; }
+        if (t.dataset.view) { view = t.dataset.view; render(); return; }
+        if (t.dataset.sc !== undefined) { document.querySelectorAll('[data-sc]').forEach((b)=>b.classList.toggle('active', b===t)); return; }
+        if (t.dataset.state) { viewState = t.dataset.state; document.querySelectorAll('[data-state]').forEach((b)=>b.classList.toggle('active', b.dataset.state===viewState)); render(); return; }
+        if (t.dataset.action === 'retry') { viewState = 'ready'; document.querySelectorAll('[data-state]').forEach((b)=>b.classList.toggle('active', b.dataset.state==='ready')); render(); return; }
+        if (t.dataset.openReq) { showDetail(t.dataset.openReq); return; }
+        if (t.dataset.open) { showModal(t.dataset.open); return; }
+        if (t.dataset.toast) showToast(t.dataset.toast);
+      });
+      document.getElementById('themeToggle').addEventListener('click', (e) => {
+        const d = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (d) { document.documentElement.removeAttribute('data-theme'); e.currentTarget.textContent = 'Chế độ tối'; e.currentTarget.setAttribute('aria-pressed','false'); }
+        else { document.documentElement.setAttribute('data-theme','dark'); e.currentTarget.textContent = 'Chế độ sáng'; e.currentTarget.setAttribute('aria-pressed','true'); }
+      });
+      render();
+    })();
+  </script>
 </body>
 </html>

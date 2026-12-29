@@ -83,3 +83,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/news.html`:
 - Đã dựng lại `platform-rust/mockups/news.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 4 khu vực của `NewsView.vue` (`Bảng tin`, `Kênh nội bộ`, `Kho tri thức`, `Trang đơn vị`), 5 loại bài mẫu (kèm bình chọn trực tiếp), drawer xem bài và modal `Đăng bài mới`.
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.

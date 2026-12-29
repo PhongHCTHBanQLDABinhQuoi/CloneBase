@@ -2,7 +2,7 @@
 <!--
   Đã đọc màn hình thật để dựng bản vẽ này:
   - web/src/views/NewsView.vue
-  - Lưu ý: Khớp đủ các mục thật (Bảng tin, Kênh nội bộ, Kho tri thức, Đơn vị + loại bài: Thông báo, Sự kiện, Bình chọn, Hỏi – đáp, Sáng kiến); KHÔNG CDN ngoài.
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
 -->
 <html lang="vi">
 <head>
@@ -10,88 +10,174 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bảng tin – Tri thức — Mockup bql-platform</title>
   <style>
-    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--r-sm:6px;--r:10px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--focus-ring:0 0 0 3px rgba(3,105,161,.22)}
-    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3)}
-    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
-    button:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}
+    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--surface-3:#e2e8f0;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-lg:14px;--r-pill:999px;--sh-2:0 6px 20px rgba(15,23,42,.12);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--focus-ring:0 0 0 3px rgba(3,105,161,.22);--backdrop:rgba(15,23,42,.45)}
+    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--surface-3:#334155;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--info:#60a5fa;--info-soft:rgba(96,165,250,.16);--backdrop:rgba(2,6,23,.68)}
+    *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
+    button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+    .hidden{display:none!important} .faint{color:var(--ink-faint);font-size:12px}
     .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
-    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
-    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
-    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
-    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:10px}
-    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600;width:fit-content}
-    .badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}
-    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
-    .err-box{padding:16px;border-radius:var(--r);background:#fee2e2;border:1px solid #b91c1c;color:#b91c1c;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
-    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
-    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto}
+    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12)} .brand-title{font-size:15px;font-weight:700} .brand-sub{font-size:12px;color:var(--brand-ink-soft)}
+    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);background:transparent;border:none;width:100%;text-align:left;cursor:pointer}
+    .nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
+    .main{display:flex;flex-direction:column;min-width:0}
+    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+    .topbar h1{margin:0;font-size:20px;font-weight:700} .sub{font-size:12.5px;color:var(--ink-soft)}
+    .tb-actions,.d1-group,.subtabs,.filterbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .wrap{padding:18px 24px 40px;display:flex;flex-direction:column;gap:14px;max-width:1460px;width:100%}
+    .d1-bar,.filterbar{padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);justify-content:space-between}
+    .subtabs{border-bottom:1px solid var(--border);padding-bottom:10px}
+    .btn,.tab-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .btn{background:var(--accent);color:var(--accent-ink)} .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}
+    .btn.ghost,.tab-btn{background:var(--surface);color:var(--ink-soft);border-color:var(--border)} .btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+    .tab-btn{border-radius:var(--r-pill)} .tab-btn.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    .input,.select,.textarea{min-height:44px;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--ink)}
+    .input.grow{flex:1;min-width:220px} .textarea{min-height:90px;width:100%}
+    .feed-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
+    .post{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+    .post.unread{border-left:4px solid var(--accent)}
+    .pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:var(--r-pill);font-size:11.5px;font-weight:700}
+    .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.danger{background:var(--danger-soft);color:var(--danger)} .pill.info{background:var(--info-soft);color:var(--info)} .pill.neutral{background:var(--surface-3);color:var(--ink-soft)}
+    .bar{height:8px;background:var(--surface-3);border-radius:var(--r-pill);overflow:hidden;flex:1} .bar span{display:block;height:100%;background:var(--accent)}
+    .state-box{background:var(--surface);border:1px dashed var(--border-strong);border-radius:var(--r-lg);padding:40px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+    .skeleton-line{height:16px;border-radius:var(--r-sm);background:var(--surface-3);animation:pulse 1.2s ease-in-out infinite} @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+    .overlay{position:fixed;inset:0;background:var(--backdrop);z-index:60;display:flex;justify-content:flex-end}
+    .overlay.center{align-items:center;justify-content:center;padding:16px}
+    .drawer{width:min(680px,100%);height:100%;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;box-shadow:var(--sh-2)}
+    .modal{width:min(600px,100%);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-2)}
+    .ov-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .ov-body{padding:16px 18px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;flex:1} .ov-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+    .toast{position:fixed;bottom:20px;right:20px;z-index:90;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:var(--r);font-weight:600;box-shadow:var(--sh-2)}
+    @media(max-width:980px){.shell,.feed-grid{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.brand-box{display:none}.nav-item{width:auto}}
   </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Bảng tin</div></div>
-    <button type="button" class="nav-item active" data-tab="feed">Bảng tin</button>
-    <button type="button" class="nav-item" data-tab="channels">Kênh nội bộ</button>
-    <button type="button" class="nav-item" data-tab="wiki">Kho tri thức</button>
-    <button type="button" class="nav-item" data-tab="unit">Đơn vị</button>
-    <a class="nav-item" href="index.html">Mục lục Mockup</a>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <div><h1>Bảng tin – Tri thức</h1><div class="sub">Thông báo, sự kiện, bình chọn, hỏi – đáp, sáng kiến và kho tri thức nội bộ</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-msg="Đăng bài mới (mô phỏng)">Đăng bài</button><button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button></div>
-    </header>
-    <main class="wrap">
-      <div class="d1-bar">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="faint" style="font-weight:700">Trạng thái:</span>
-          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
-          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
-          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
-          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand-box"><div class="brand-title">bql-platform · Bảng tin</div><div class="brand-sub">Tin tức &amp; Kho tri thức</div></div>
+      <button type="button" class="nav-item active" data-area="feed">Bảng tin</button>
+      <button type="button" class="nav-item" data-area="channels">Kênh nội bộ</button>
+      <button type="button" class="nav-item" data-area="kb">Kho tri thức</button>
+      <button type="button" class="nav-item" data-area="unit">Trang đơn vị</button>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><h1>Bảng tin – Tri thức</h1><div class="sub">Tin tức điều hành, thông báo, bình chọn, sự kiện, hỏi – đáp, sáng kiến và kho tri thức (mẫu)</div></div>
+        <div class="tb-actions">
+          <button type="button" class="btn secondary" data-toast="Mở hàng chờ duyệt bài (mẫu)">Chờ duyệt (2)</button>
+          <button type="button" class="btn secondary" data-toast="Mở báo cáo bảng tin (mẫu)">Báo cáo</button>
+          <button type="button" class="btn ghost" data-toast="Đã đánh dấu đọc hết (mẫu)">Đọc hết</button>
+          <button type="button" class="btn" data-open="post">+ Đăng bài</button>
+          <button type="button" class="btn ghost" id="themeToggle" aria-pressed="false">Chế độ tối</button>
         </div>
-        <span class="faint">Khớp NewsView.vue · 4 không gian + 5 loại bài · Đã dựng lại 28/12</span>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn secondary active">Tất cả</button><button type="button" class="btn secondary">Thông báo</button><button type="button" class="btn secondary">Sự kiện</button><button type="button" class="btn secondary">Bình chọn</button><button type="button" class="btn secondary">Hỏi – đáp</button><button type="button" class="btn secondary">Sáng kiến</button>
-      </div>
-      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:45%"></div><div class="skel" style="width:100%"></div></div>
-      <div id="d1-empty" class="empty-box hidden"><strong>Chưa có bài viết nào</strong><button type="button" class="btn secondary" id="btnReset" style="margin-top:10px">Tải lại</button></div>
-      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được bảng tin.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
-      <div id="d1-ready">
-        <section data-panel="feed" style="display:flex;flex-direction:column;gap:12px">
-          <article class="card"><span class="badge warn">Thông báo · Ghim</span><strong>Thông báo lịch tập huấn sử dụng hệ thống nội bộ (mẫu)</strong><div class="faint">Đăng bởi: Phòng HCTH · 28/12/2026</div><p style="margin:0">Các phòng bố trí cán bộ tham gia đúng ca theo thông báo phát hành trên hệ thống.</p></article>
-          <article class="card"><span class="badge ok">Hỏi – đáp</span><strong>Cách đổi mật khẩu lần đầu và bật 2FA (mẫu)</strong><div class="faint">Đăng bởi: Nguyễn Văn A · 27/12/2026 · Chưa giải đáp</div></article>
-        </section>
-        <section data-panel="channels" class="card hidden"><h2 style="margin:0;font-size:16px">Kênh nội bộ</h2><div class="faint">Danh sách kênh chuyên đề và quản lý theo dõi.</div></section>
-        <section data-panel="wiki" class="card hidden"><h2 style="margin:0;font-size:16px">Kho tri thức</h2><div class="faint">Cẩm nang hướng dẫn, quy trình nội bộ và câu hỏi thường gặp.</div></section>
-        <section data-panel="unit" class="card hidden"><h2 style="margin:0;font-size:16px">Bài viết theo đơn vị</h2><div class="faint">Tin bài nội bộ theo từng phòng ban.</div></section>
+      </header>
+      <div class="wrap">
+        <div class="d1-bar">
+          <div class="d1-group">
+            <span class="faint"><strong>Trạng thái xem thử (D1):</strong></span>
+            <button type="button" class="btn ghost active" data-state="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-state="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-state="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-state="error">Lỗi</button>
+          </div>
+          <span class="faint">Bản vẽ tĩnh tự chứa · Không CDN ngoài</span>
+        </div>
+        <nav class="subtabs" role="tablist">
+          <button type="button" class="tab-btn active" data-area="feed">Bảng tin</button>
+          <button type="button" class="tab-btn" data-area="channels">Kênh nội bộ</button>
+          <button type="button" class="tab-btn" data-area="kb">Kho tri thức</button>
+          <button type="button" class="tab-btn" data-area="unit">Trang đơn vị</button>
+        </nav>
+        <div id="content"></div>
       </div>
     </main>
   </div>
-</div>
-<div id="toast" class="toast hidden" role="status"></div>
-<script>
-  (function(){
-    var tEl=document.getElementById('toast');
-    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
-    document.querySelectorAll('.nav-item[data-tab]').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.nav-item[data-tab]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); document.querySelectorAll('[data-panel]').forEach(function(p){ p.classList.toggle('hidden',p.dataset.panel!==b.dataset.tab); }); }; });
-    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ var st=b.dataset.d1; document.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active',x.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }; });
-    document.getElementById('btnRetry').onclick=document.getElementById('btnReset').onclick=function(){ document.querySelector('[data-d1="ready"]').click(); toast('Đã tải lại'); };
-    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(){ toast(b.dataset.msg); }; });
-    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
-  })();
-</script>
+  <div id="overlayRoot"></div>
+  <div id="toastRoot" class="hidden toast" role="status"></div>
+  <script>
+    (function () {
+      const POSTS = [
+        { id: 1, title: 'Thông báo lịch kiểm kê tài sản cố định cuối năm 2026 (mẫu)', type: 'Thông báo', pinned: true, important: true, unread: true, author: 'Nguyễn Văn A', time: '2 giờ trước', excerpt: 'Các phòng rà soát danh sách thiết bị đang sử dụng trước ngày kiểm kê chính thức (mẫu).', likes: 12, cmts: 4, views: 38 },
+        { id: 2, title: 'Bình chọn thời gian tổ chức tổng kết cuối năm (mẫu)', type: 'Bình chọn', pinned: false, important: false, unread: false, author: 'Trần Thị B', time: '1 ngày trước', excerpt: 'Mời toàn thể cán bộ chọn phương án thuận tiện nhất.', poll: [['Chiều thứ Sáu', 65], ['Sáng thứ Bảy', 35]], likes: 19, cmts: 7, views: 44 },
+        { id: 3, title: 'Hội nghị giao ban triển khai kế hoạch quý I/2027 (mẫu)', type: 'Sự kiện', pinned: false, important: false, unread: false, author: 'Lê Minh C', time: '2 ngày trước', excerpt: '08:30 ngày 04/01/2027 · Phòng họp tầng 2 · 18 người tham gia.', likes: 8, cmts: 2, views: 29 },
+        { id: 4, title: 'Hướng dẫn gắn nhãn và tra cứu hồ sơ lưu trữ điện tử (mẫu)', type: 'Hỏi – đáp', pinned: false, important: false, unread: false, author: 'Phạm Thị D', time: '3 ngày trước', excerpt: 'Cách chọn nhóm hồ sơ và thời hạn bảo quản theo mẫu mới.', likes: 6, cmts: 5, views: 31 },
+        { id: 5, title: 'Sáng kiến rút ngắn quy trình tổng hợp báo cáo tuần (mẫu)', type: 'Sáng kiến', pinned: false, important: false, unread: false, author: 'Đỗ Văn E', time: '4 ngày trước', excerpt: 'Đề xuất dùng mẫu biểu thống nhất giúp tiết kiệm thời gian rà soát.', likes: 14, cmts: 3, views: 40 }
+      ];
+      const EMPTY = {
+        feed: 'Chưa có bài viết phù hợp',
+        channels: 'Chưa có kênh nội bộ nào',
+        kb: 'Chưa có bài viết trong kho tri thức',
+        unit: 'Chưa có trang thông tin đơn vị nào'
+      };
+      let area = 'feed', viewState = 'ready';
+      const content = document.getElementById('content'), overlayRoot = document.getElementById('overlayRoot'), toastRoot = document.getElementById('toastRoot');
+      const pill = (t, tone) => `<span class="pill ${tone}">${t}</span>`;
+      function showToast(m) { toastRoot.textContent = m; toastRoot.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => toastRoot.classList.add('hidden'), 2600); }
+      function render() {
+        document.querySelectorAll('[data-area]').forEach((b) => b.classList.toggle('active', b.dataset.area === area));
+        if (viewState === 'loading') { content.innerHTML = `<div class="card"><div class="skeleton-line" style="width:32%;margin-bottom:12px"></div><div class="skeleton-line" style="width:100%;margin-bottom:10px"></div><div class="skeleton-line" style="width:90%"></div></div>`; return; }
+        if (viewState === 'empty') { content.innerHTML = `<div class="state-box"><strong>${EMPTY[area]}</strong><div class="faint">Thử đổi bộ lọc hoặc tạo nội dung mới.</div></div>`; return; }
+        if (viewState === 'error') { content.innerHTML = `<div class="state-box" role="alert"><strong>Không tải được dữ liệu Bảng tin (mô phỏng lỗi)</strong><button type="button" class="btn secondary" data-action="retry">Tải lại</button></div>`; return; }
+        if (area === 'channels') {
+          content.innerHTML = `<div class="card"><h3>Kênh nội bộ (5 mẫu)</h3><div style="display:flex;flex-direction:column;gap:10px">${['Điều hành chung','Phòng HC-TH','Phòng Kế hoạch','Phòng Kỹ thuật','Góp ý – Sáng kiến'].map((c,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid var(--border);border-radius:var(--r)"><div><strong>${c}</strong><div class="faint">${12+i*3} thành viên (mẫu)</div></div><button type="button" class="btn secondary" data-area="feed">Mở kênh</button></div>`).join('')}</div></div>`; return;
+        }
+        if (area === 'kb') {
+          content.innerHTML = `<div class="card"><h3>Kho tri thức (5 bài mẫu)</h3><div style="display:flex;flex-direction:column;gap:10px">${['Quy trình văn thư NĐ 30','Hướng dẫn sử dụng phòng họp','Quy chế kiểm kê tài sản','Hướng dẫn ký điện tử nội bộ','Sổ tay cán bộ mới'].map((k)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid var(--border);border-radius:var(--r)"><strong>${k} (mẫu)</strong><span class="pill info">Bài tri thức</span></div>`).join('')}</div></div>`; return;
+        }
+        if (area === 'unit') {
+          content.innerHTML = `<div class="card"><h3>Trang thông tin đơn vị (mẫu)</h3><p class="faint">Giới thiệu cơ cấu tổ chức, nội quy làm việc và đầu mối liên hệ nội bộ.</p></div>`; return;
+        }
+        content.innerHTML = `<div class="feed-grid">
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div class="card" style="background:var(--warn-soft);border-color:var(--warn);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <span>Bạn có <strong>1</strong> thông báo quan trọng chưa xác nhận đã đọc.</span>
+              <button type="button" class="btn secondary" data-open-post="1">Xem ngay</button>
+            </div>
+            ${POSTS.map((p)=>`<article class="post ${p.unread?'unread':''}" data-open-post="${p.id}">
+              <div style="display:flex;gap:6px;flex-wrap:wrap">${p.pinned?pill('Ghim','info'):''}${p.important?pill('Quan trọng','danger'):''}${pill(p.type,'neutral')}</div>
+              <strong style="font-size:15px">${p.title}</strong>
+              <div class="faint">${p.excerpt}</div>
+              ${p.poll ? p.poll.map(([l,pct])=>`<div style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span style="width:120px">${l}</span><div class="bar"><span style="width:${pct}%"></span></div><strong>${pct}%</strong></div>`).join('') : ''}
+              <div class="faint" style="display:flex;justify-content:space-between;flex-wrap:wrap"><span><strong>${p.author}</strong> · ${p.time}</span><span>${p.likes} thích · ${p.cmts} bình luận · ${p.views} xem</span></div>
+            </article>`).join('')}
+          </div>
+          <aside class="card">
+            <h3 style="margin:0 0 10px">Kênh nổi bật (mẫu)</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button type="button" class="btn ghost" style="justify-content:flex-start" data-area="channels">Điều hành chung</button>
+              <button type="button" class="btn ghost" style="justify-content:flex-start" data-area="channels">Phòng HC-TH</button>
+              <button type="button" class="btn ghost" style="justify-content:flex-start" data-area="kb">Kho tri thức</button>
+            </div>
+          </aside>
+        </div>`;
+      }
+      function openPost(id) {
+        const p = POSTS.find((x)=>x.id===Number(id)) || POSTS[0];
+        overlayRoot.innerHTML = `<div class="overlay" role="dialog" aria-modal="true" data-bg="1"><div class="drawer"><div class="ov-head"><h3>${p.type}</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div><div class="ov-body"><h2 style="margin:0">${p.title}</h2><div class="faint">${p.author} · ${p.time}</div><p>${p.excerpt}</p></div><div class="ov-foot"><button type="button" class="btn secondary" data-toast="Đã thích bài viết (mẫu)">Thích</button><button type="button" class="btn" data-close="1" data-toast="Đã xác nhận đã đọc (mẫu)">Xác nhận đã đọc</button></div></div></div>`;
+      }
+      function openCreate() {
+        overlayRoot.innerHTML = `<div class="overlay center" role="dialog" aria-modal="true" data-bg="1"><div class="modal"><div class="ov-head"><h3>Đăng bài mới</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div><div class="ov-body"><label class="faint">Loại bài</label><select class="select"><option>Bài viết / Tin tức</option><option>Thông báo</option><option>Bình chọn</option><option>Sự kiện</option><option>Câu hỏi</option></select><label class="faint">Tiêu đề *</label><input class="input" placeholder="Nhập tiêu đề bài viết (mẫu)" /><label class="faint">Nội dung</label><textarea class="textarea" placeholder="Nhập nội dung..."></textarea></div><div class="ov-foot"><button type="button" class="btn ghost" data-close="1">Hủy</button><button type="button" class="btn" data-close="1" data-toast="Đã gửi đăng bài (mẫu)">Đăng bài</button></div></div></div>`;
+      }
+      document.addEventListener('click', (e) => {
+        const t = e.target.closest('button, article[data-open-post], [data-bg]'); if (!t) return;
+        if (t.dataset.bg && e.target === t) { overlayRoot.innerHTML = ''; return; }
+        if (t.dataset.close) { overlayRoot.innerHTML = ''; if (t.dataset.toast) showToast(t.dataset.toast); return; }
+        if (t.dataset.area) { area = t.dataset.area; render(); return; }
+        if (t.dataset.state) { viewState = t.dataset.state; document.querySelectorAll('[data-state]').forEach((b)=>b.classList.toggle('active', b.dataset.state===viewState)); render(); return; }
+        if (t.dataset.action === 'retry') { viewState = 'ready'; document.querySelectorAll('[data-state]').forEach((b)=>b.classList.toggle('active', b.dataset.state==='ready')); render(); return; }
+        if (t.dataset.openPost) { openPost(t.dataset.openPost); return; }
+        if (t.dataset.open === 'post') { openCreate(); return; }
+        if (t.dataset.toast) showToast(t.dataset.toast);
+      });
+      document.getElementById('themeToggle').addEventListener('click', (e) => {
+        const d = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (d) { document.documentElement.removeAttribute('data-theme'); e.currentTarget.textContent = 'Chế độ tối'; e.currentTarget.setAttribute('aria-pressed','false'); }
+        else { document.documentElement.setAttribute('data-theme','dark'); e.currentTarget.textContent = 'Chế độ sáng'; e.currentTarget.setAttribute('aria-pressed','true'); }
+      });
+      render();
+    })();
+  </script>
 </body>
 </html>

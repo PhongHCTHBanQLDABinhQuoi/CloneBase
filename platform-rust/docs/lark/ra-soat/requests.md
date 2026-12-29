@@ -98,3 +98,8 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/requests.html`:
 - Đã dựng lại `platform-rust/mockups/requests.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 9 phạm vi của `RequestsView.vue` + màn `Loại đề xuất` (5 dòng mẫu) + màn `Thống kê` (4 KPI) + nút `Duyệt hàng loạt`, `Excel`, `Excel nhóm`.
+- Có câu rỗng riêng từng màn; 1 drawer (`Chi tiết đề xuất` với bước duyệt) + 2 modal (`Tạo đề xuất mới`, `Duyệt hàng loạt`).
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.

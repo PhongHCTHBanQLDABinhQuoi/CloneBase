@@ -74,3 +74,7 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/booking.html`:
 - *(Chưa trích được nhãn thẻ tự động — đối chiếu chi tiết trong `BookingActionModal.vue, BookingDetailDrawer.vue, BookingFormModal.vue, BookingListTab.vue, BookingReportTab.vue, BookingResourceFormModal.vue, BookingResourcesTab.vue, bookingShared.js, BookingWeekTab.vue`)*
 - **Độ chênh độ sâu:** giao diện thật hiện gồm **9 tệp** thành phần (tách bảng, biểu mẫu, ngăn chi tiết, báo cáo/in ấn...), trong khi bản vẽ `booking.html` chỉ có **185 dòng** HTML tĩnh.
 - **Khuyến nghị xử lý (chưa sửa trong đợt này):** **Cập nhật vừa**. Nếu giữ lại để trình diễn ngoại tuyến, cần gỡ `@import` Google Fonts.
+
+## 4. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đủ 4 thẻ của `BookingView.vue` (`Lịch tuần`, `Danh sách`, `Tài nguyên`, `Báo cáo sử dụng`), 2 KPI, modal `Đặt lịch tài nguyên`.
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.
