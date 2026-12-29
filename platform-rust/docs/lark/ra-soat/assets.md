@@ -82,3 +82,8 @@ Các thẻ và tiêu đề trích trực tiếp từ `mockups/assets.html`:
 - Đã dựng lại `platform-rust/mockups/assets.html` dựa trên `*View.vue` thật, kèm chú thích HTML liệt kê tệp `.vue` đã đọc.
 - Đã gỡ bỏ hoàn toàn CDN Google Fonts, dùng ngăn phông tự lưu theo `DESIGN.md`.
 - Còn giản lược ở mức bản vẽ: một số modal/biểu mẫu chi tiết lồng sâu và xuất báo cáo động vẫn minh họa bằng nút mô phỏng (toast) thay vì tải dữ liệu thật.
+
+## 5. Làm sâu Đợt 6 (29/12/2026)
+- Dựng đầy đủ cả 8 thẻ của `AssetsView.vue`: `Của tôi` (khối chờ nhận bàn giao + 4 KPI + bảng), `Sổ tài sản` (4 KPI + bảng 5 dòng mẫu + In tem QR), `Biến động`, `Kiểm kê` (tiến độ kiểm kê), `Báo cáo` (5 thẻ con + bảng nhóm), `Nhập Excel/CSV`, `Danh mục` (Loại tài sản / Địa điểm / Nguồn), `Cấu hình` (kèm trường tùy biến).
+- Có câu rỗng riêng từng thẻ; 1 drawer (`Chi tiết tài sản` + SVG QR minh họa `/assets/code/{mã}`) + 4 modal (`Ghi tăng / Sửa tài sản`, `Lập biên bản tài sản`, `Tạo đợt kiểm kê`, `In tem QR`).
+- 0 CDN ngoài, 0 emoji, Sáng/Tối, vùng chạm ≥ 44×44 px. Chưa kiểm thử trực quan trên trình duyệt.

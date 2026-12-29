@@ -2,8 +2,9 @@
 <!--
   Đã đọc màn hình thật để dựng bản vẽ này:
   - web/src/views/AssetsView.vue
-  - web/src/views/assets/AssetListTab.vue, MineTab.vue, MovesTab.vue, AuditsTab.vue, ReportsTab.vue, ImportTab.vue, CatalogTab.vue, SettingsTab.vue
-  - Lưu ý: Phản ánh tuyến tra cứu QR /assets/code/{mã} thật; KHÔNG CDN ngoài; không dữ liệu cá nhân thật.
+  - web/src/views/assets/AssetListTab.vue, MineTab.vue, MovesTab.vue, AuditsTab.vue
+  - web/src/views/assets/ReportsTab.vue, CatalogTab.vue, SettingsTab.vue, AssetDrawer.vue
+  - Lưu ý: Không CDN ngoài; ngăn phông tự lưu; không emoji; không dữ liệu cá nhân thật; mọi số liệu là "(mẫu)".
 -->
 <html lang="vi">
 <head>
@@ -11,108 +12,456 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản lý Tài sản — Mockup bql-platform</title>
   <style>
-    :root{--bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--ink:#0f172a;--ink-soft:#475569;--ink-faint:#64748b;--border:#e2e8f0;--border-strong:#cbd5e1;--brand:#0f172a;--brand-ink:#f8fafc;--brand-ink-soft:#94a3b8;--brand-border:rgba(255,255,255,.12);--brand-hover:rgba(255,255,255,.08);--brand-active:rgba(255,255,255,.14);--accent:#0369a1;--accent-ink:#fff;--accent-soft:#e0f2fe;--ok:#047857;--ok-soft:#d1fae5;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--danger-soft:#fee2e2;--info:#1d4ed8;--info-soft:#dbeafe;--r-sm:6px;--r:10px;--r-pill:999px;--sh-1:0 1px 2px rgba(15,23,42,.06);--font:"Be Vietnam Pro","Segoe UI",system-ui,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Code",Consolas,monospace;--focus-ring:0 0 0 3px rgba(3,105,161,.22)}
-    [data-theme="dark"]{--bg:#0b1120;--surface:#0f172a;--surface-2:#1e293b;--ink:#f8fafc;--ink-soft:#cbd5e1;--ink-faint:#94a3b8;--border:#334155;--border-strong:#475569;--brand:#020617;--accent:#38bdf8;--accent-ink:#0f172a;--accent-soft:rgba(56,189,248,.16);--ok:#34d399;--ok-soft:rgba(52,211,153,.16);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.16);--danger:#f87171;--danger-soft:rgba(248,113,113,.16);--focus-ring:0 0 0 3px rgba(56,189,248,.3)}
-    *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5}
-    button,input,select{font-family:inherit;font-size:inherit;color:inherit}a{color:var(--accent);text-decoration:none}
-    button:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus-ring)}.hidden{display:none!important}.faint{color:var(--ink-faint);font-size:12px}.mono{font-family:var(--mono);font-size:12px}.tabular{font-variant-numeric:tabular-nums}
-    .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-    .sidebar{background:var(--brand);color:var(--brand-ink);padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
-    .brand-box{padding:0 8px 12px;margin-bottom:6px;border-bottom:1px solid var(--brand-border)}.brand-title{font-size:15px;font-weight:700}.brand-sub{font-size:12px;color:var(--brand-ink-soft)}
-    .nav-item{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-sm);color:var(--brand-ink);font-size:13.5px;border:none;background:transparent;width:100%;text-align:left;cursor:pointer}
-    .nav-item:hover{background:var(--brand-hover)}.nav-item.active{background:var(--brand-active);font-weight:700;border-left:3px solid var(--accent-soft);padding-left:9px}
-    .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:20}
-    .topbar h1{margin:0;font-size:20px}.sub{font-size:12.5px;color:var(--ink-soft)}
-    .wrap{padding:20px 24px 36px;display:flex;flex-direction:column;gap:14px;max-width:1440px;width:100%}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px;border-radius:var(--r-sm);border:1px solid transparent;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer}
-    .btn.secondary{background:var(--surface);color:var(--ink);border-color:var(--border-strong)}.btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--border)}.btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-    .d1-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r)}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:12px}
-    .badge{display:inline-flex;padding:2px 8px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600}
-    .badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.info{background:var(--info-soft);color:var(--info)}
-    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
-    table{width:100%;border-collapse:collapse;min-width:740px}
-    th,td{padding:11px 12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
-    th{background:var(--surface-2);color:var(--ink-soft);font-size:12px;font-weight:700}
-    .empty-box{text-align:center;padding:36px 16px;border:1px dashed var(--border-strong);border-radius:var(--r);background:var(--surface)}
-    .err-box{padding:16px;border-radius:var(--r);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .skel{height:14px;border-radius:4px;background:var(--border);margin-bottom:10px}
-    .toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:var(--r-sm);font-size:13px;z-index:90}
-    @media(max-width:960px){.shell{grid-template-columns:1fr}.sidebar{position:static;height:auto;flex-direction:row;overflow-x:auto}.brand-box{display:none}}
-    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --surface-3: #e2e8f0;
+      --ink: #0f172a; --ink-soft: #475569; --ink-faint: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --brand: #0f172a; --brand-ink: #f8fafc; --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255,255,255,.12); --brand-hover: rgba(255,255,255,.08); --brand-active: rgba(255,255,255,.14);
+      --accent: #0369a1; --accent-hover: #075985; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7;
+      --danger: #b91c1c; --danger-soft: #fee2e2; --info: #1d4ed8; --info-soft: #dbeafe;
+      --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15,23,42,.06); --sh-2: 0 6px 20px rgba(15,23,42,.12);
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --focus-ring: 0 0 0 3px rgba(3,105,161,.22); --backdrop: rgba(15,23,42,.45);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #0f172a; --surface-2: #1e293b; --surface-3: #334155;
+      --ink: #f8fafc; --ink-soft: #cbd5e1; --ink-faint: #94a3b8;
+      --border: #334155; --border-strong: #475569; --brand: #020617;
+      --accent: #38bdf8; --accent-hover: #7dd3fc; --accent-ink: #0f172a; --accent-soft: rgba(56,189,248,.16);
+      --ok: #34d399; --ok-soft: rgba(52,211,153,.16); --warn: #fbbf24; --warn-soft: rgba(251,191,36,.16);
+      --danger: #f87171; --danger-soft: rgba(248,113,113,.16); --info: #60a5fa; --info-soft: rgba(96,165,250,.16);
+      --focus-ring: 0 0 0 3px rgba(56,189,248,.3); --backdrop: rgba(2,6,23,.68);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .hidden { display: none !important; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .faint { color: var(--ink-faint); font-size: 12px; }
+    .late { color: var(--danger); font-weight: 700; }
+    .icon { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.85; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .shell { display: grid; grid-template-columns: 236px minmax(0,1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; overflow-y: auto; border-right: 1px solid var(--brand-border); }
+    .brand-box { padding: 0 8px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--brand-border); }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); margin-top: 2px; }
+    .nav-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--brand-ink-soft); padding: 8px 8px 4px; }
+    .nav-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: var(--r-sm); color: var(--brand-ink); font-size: 13.5px; font-weight: 500; background: transparent; border: none; width: 100%; text-align: left; cursor: pointer; }
+    .nav-item.active { background: var(--brand-active); font-weight: 700; border-left: 3px solid var(--accent-soft); padding-left: 9px; }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 20; }
+    .topbar h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .sub { font-size: 12.5px; color: var(--ink-soft); }
+    .tb-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .wrap { padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 1460px; width: 100%; }
+    .d1-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
+    .d1-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .subtabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .tab-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid transparent; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn.ghost { background: transparent; color: var(--ink-soft); border-color: var(--border); }
+    .btn.ok { background: var(--ok); color: #fff; }
+    .btn.warn { background: var(--warn); color: #fff; }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .scopes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 13px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .chip-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .filterbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
+    .input, .select, .textarea { min-height: 44px; padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+    .textarea { min-height: 80px; width: 100%; resize: vertical; }
+    .input.grow { flex: 1; min-width: 220px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--sh-1); }
+    .card h3, .card h4 { margin: 0 0 10px; }
+    .pending-box { background: var(--warn-soft); border: 1px solid var(--warn); border-left: 4px solid var(--warn); border-radius: var(--r-lg); padding: 14px 16px; }
+    .pending-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-top: 8px; margin-top: 8px; border-top: 1px solid rgba(180,83,9,.25); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; }
+    .kpi .lbl { font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+    .kpi .val { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .val.ok { color: var(--ok); }
+    .kpi .val.info { color: var(--info); }
+    .kpi .val.warn { color: var(--warn); }
+    .kpi .val.danger { color: var(--danger); }
+    .tbl-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+    thead th { text-align: left; padding: 11px 12px; font-size: 12px; font-weight: 700; color: var(--ink-soft); background: var(--surface-2); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.clickable:hover { background: var(--surface-2); }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .pill.danger { background: var(--danger-soft); color: var(--danger); }
+    .pill.info { background: var(--info-soft); color: var(--info); }
+    .pill.neutral { background: var(--surface-3); color: var(--ink-soft); }
+    .track { width: 110px; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; margin-top: 4px; }
+    .track span { display: block; height: 100%; background: var(--accent); }
+    .qr-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+    .qr-card { border: 1px dashed var(--border-strong); border-radius: var(--r); padding: 12px; display: flex; gap: 10px; align-items: center; background: var(--surface-2); }
+    .state-box { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--r-lg); padding: 40px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .skeleton-line { height: 16px; border-radius: var(--r-sm); background: var(--surface-3); animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+    .overlay { position: fixed; inset: 0; background: var(--backdrop); z-index: 60; display: flex; justify-content: flex-end; }
+    .overlay.center { align-items: center; justify-content: center; padding: 16px; }
+    .drawer { width: min(760px, 100%); height: 100%; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; box-shadow: var(--sh-2); }
+    .modal { width: min(640px, 100%); max-height: 90vh; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); display: flex; flex-direction: column; box-shadow: var(--sh-2); }
+    .ov-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .ov-head h3 { margin: 0; font-size: 16px; }
+    .ov-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+    .ov-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .kv { display: grid; grid-template-columns: 185px minmax(0,1fr); gap: 8px 12px; margin: 0; font-size: 13px; }
+    .kv dt { color: var(--ink-soft); font-weight: 600; }
+    .kv dd { margin: 0; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+    .toast { position: fixed; bottom: 20px; right: 20px; z-index: 90; background: var(--ink); color: var(--bg); padding: 11px 16px; border-radius: var(--r); font-size: 13px; font-weight: 600; box-shadow: var(--sh-2); }
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 10px; }
+      .brand-box, .nav-label { display: none; }
+      .nav-item { width: auto; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .qr-grid, .form-grid, .kv { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <div class="brand-box"><div class="brand-title">Ban QLDA Bình Quới</div><div class="brand-sub">bql-platform · Tài sản</div></div>
-    <button type="button" class="nav-item active" data-tab="list">Sổ tài sản</button>
-    <button type="button" class="nav-item" data-tab="mine">Của tôi</button>
-    <button type="button" class="nav-item" data-tab="moves">Biến động</button>
-    <button type="button" class="nav-item" data-tab="audits">Kiểm kê</button>
-    <button type="button" class="nav-item" data-tab="reports">Báo cáo</button>
-    <button type="button" class="nav-item" data-tab="import">Nhập Excel/CSV</button>
-    <button type="button" class="nav-item" data-tab="catalog">Danh mục</button>
-    <button type="button" class="nav-item" data-tab="settings">Cấu hình</button>
-    <a class="nav-item" href="index.html">Mục lục Mockup</a>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <div><h1>Quản lý Tài sản</h1><div class="sub">Sổ tài sản công, cấp phát – điều chuyển, kiểm kê và hao mòn</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn secondary" data-msg="Tải lại (mô phỏng)">Tải lại</button>
-        <button type="button" class="btn secondary" data-msg="Lập biên bản (mô phỏng)">Lập biên bản</button>
-        <button type="button" class="btn" data-msg="Ghi tăng tài sản (mô phỏng)">Ghi tăng tài sản</button>
-        <button type="button" class="btn ghost" id="themeBtn">Sáng / Tối</button>
-      </div>
-    </header>
-    <main class="wrap">
-      <div class="d1-bar">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <span class="faint" style="font-weight:700">Trạng thái:</span>
-          <button type="button" class="btn ghost active" data-d1="ready">Đủ dữ liệu</button>
-          <button type="button" class="btn ghost" data-d1="loading">Đang tải</button>
-          <button type="button" class="btn ghost" data-d1="empty">Rỗng</button>
-          <button type="button" class="btn ghost" data-d1="error">Lỗi tải</button>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng Quản lý Tài sản">
+      <div class="brand-box"><div class="brand-title">bql-platform · Tài sản</div><div class="brand-sub">Sổ TSCĐ, CCDC &amp; QR (mẫu)</div></div>
+      <div class="nav-label">Nghiệp vụ</div>
+      <button type="button" class="nav-item" data-nav="mine"><span class="nav-left">Của tôi</span></button>
+      <button type="button" class="nav-item active" data-nav="list"><span class="nav-left">Sổ tài sản</span></button>
+      <button type="button" class="nav-item" data-nav="moves"><span class="nav-left">Biến động</span></button>
+      <button type="button" class="nav-item" data-nav="audits"><span class="nav-left">Kiểm kê</span></button>
+      <div class="nav-label">Quản lý</div>
+      <button type="button" class="nav-item" data-nav="reports"><span class="nav-left">Báo cáo</span></button>
+      <button type="button" class="nav-item" data-nav="import"><span class="nav-left">Nhập Excel/CSV</span></button>
+      <button type="button" class="nav-item" data-nav="catalog"><span class="nav-left">Danh mục</span></button>
+      <button type="button" class="nav-item" data-nav="settings"><span class="nav-left">Cấu hình</span></button>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><h1>Quản lý Tài sản</h1><div class="sub">Sổ tài sản công, cấp phát – điều chuyển, kiểm kê và hao mòn (dữ liệu mẫu)</div></div>
+        <div class="tb-actions">
+          <button type="button" class="btn secondary" data-open="moveForm">Lập biên bản</button>
+          <button type="button" class="btn" data-open="assetForm">+ Ghi tăng tài sản</button>
+          <button type="button" class="btn ghost" id="themeToggle" aria-pressed="false">Chế độ tối</button>
         </div>
-        <span class="faint">Khớp AssetsView.vue · 8 thẻ + tra cứu QR /assets/code/{mã}</span>
-      </div>
-
-      <div id="d1-loading" class="card hidden" aria-busy="true"><div class="skel" style="width:45%"></div><div class="skel" style="width:100%"></div></div>
-      <div id="d1-empty" class="empty-box hidden"><strong>Chưa có tài sản nào</strong><button type="button" class="btn secondary" id="btnReset" style="margin-top:10px">Tải lại</button></div>
-      <div id="d1-error" class="err-box hidden" role="alert"><span><strong>Không tải được sổ tài sản.</strong> Vui lòng thử lại.</span><button type="button" class="btn secondary" id="btnRetry">Tải lại</button></div>
-
-      <div id="d1-ready">
-        <section data-panel="list" class="card">
-          <div class="table-wrap"><table><thead><tr><th>Mã QR</th><th>Tên tài sản (mẫu)</th><th>Phòng sử dụng</th><th>Người giữ</th><th>Tình trạng</th><th>Thao tác</th></tr></thead>
-            <tbody>
-              <tr><td class="mono">TS-2026-001</td><td>Máy tính xách tay mẫu #01</td><td>Phòng Kỹ thuật</td><td>Nguyễn Văn A</td><td><span class="badge ok">Đang sử dụng tốt</span></td><td><button type="button" class="btn secondary" data-msg="Mở ngăn chi tiết tài sản & tem QR (mô phỏng)">Chi tiết</button></td></tr>
-              <tr><td class="mono">TS-2026-014</td><td>Máy in văn phòng mẫu #02</td><td>Phòng HCTH</td><td>Trần Thị B</td><td><span class="badge warn">Cần bảo trì</span></td><td><button type="button" class="btn secondary" data-msg="Mở ngăn chi tiết tài sản (mô phỏng)">Chi tiết</button></td></tr>
-            </tbody>
-          </table></div>
-        </section>
-        <section data-panel="mine" class="card hidden"><h2 style="margin:0;font-size:16px">Tài sản của tôi</h2><div class="faint">Xác nhận biên bản cấp phát, báo hỏng và xem tài sản phòng.</div></section>
-        <section data-panel="moves" class="card hidden"><h2 style="margin:0;font-size:16px">Biến động</h2><div class="faint">Cấp phát, điều chuyển, thu hồi, báo hỏng, thanh lý (in biên bản).</div></section>
-        <section data-panel="audits" class="card hidden"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:16px">Kiểm kê</h2><button type="button" class="btn" data-msg="Tạo đợt kiểm kê (mô phỏng)">Tạo đợt kiểm kê</button></div></section>
-        <section data-panel="reports" class="card hidden"><h2 style="margin:0;font-size:16px">Báo cáo tài sản &amp; hao mòn</h2><div class="faint">Tổng hợp nguyên giá, hao mòn và giá trị còn lại theo kỳ.</div></section>
-        <section data-panel="import" class="card hidden"><h2 style="margin:0;font-size:16px">Nhập Excel/CSV</h2><div class="faint">Tải mẫu, kiểm tra dòng lỗi trước khi ghi tăng hàng loạt.</div></section>
-        <section data-panel="catalog" class="card hidden"><h2 style="margin:0;font-size:16px">Danh mục</h2><div class="faint">Loại tài sản, nguồn vốn, vị trí, tỷ lệ hao mòn khởi tạo.</div></section>
-        <section data-panel="settings" class="card hidden"><h2 style="margin:0;font-size:16px">Cấu hình</h2><div class="faint">Thiết lập quy tắc mã tài sản và trường tùy biến.</div></section>
+      </header>
+      <div class="wrap">
+        <div class="d1-bar">
+          <div class="d1-group">
+            <span class="faint"><strong>Trạng thái xem thử (D1):</strong></span>
+            <button type="button" class="btn ghost active" data-state="ready">Đủ dữ liệu</button>
+            <button type="button" class="btn ghost" data-state="loading">Đang tải</button>
+            <button type="button" class="btn ghost" data-state="empty">Rỗng</button>
+            <button type="button" class="btn ghost" data-state="error">Lỗi</button>
+          </div>
+          <span class="faint">Tuyến QR: <span class="mono">/assets/code/{mã}</span> · Không CDN ngoài</span>
+        </div>
+        <nav class="subtabs" role="tablist">
+          <button type="button" role="tab" class="tab-btn" data-tab="mine">Của tôi</button>
+          <button type="button" role="tab" class="tab-btn active" data-tab="list">Sổ tài sản</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="moves">Biến động</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="audits">Kiểm kê</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="reports">Báo cáo</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="import">Nhập Excel/CSV</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="catalog">Danh mục</button>
+          <button type="button" role="tab" class="tab-btn" data-tab="settings">Cấu hình</button>
+        </nav>
+        <div id="tabContent"></div>
       </div>
     </main>
   </div>
-</div>
-<div id="toast" class="toast hidden" role="status"></div>
-<script>
-  (function(){
-    var tEl=document.getElementById('toast');
-    function toast(m){ tEl.textContent=m; tEl.classList.remove('hidden'); clearTimeout(tEl._t); tEl._t=setTimeout(function(){ tEl.classList.add('hidden'); },2200); }
-    document.querySelectorAll('.nav-item[data-tab]').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.nav-item[data-tab]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); document.querySelectorAll('[data-panel]').forEach(function(p){ p.classList.toggle('hidden',p.dataset.panel!==b.dataset.tab); }); }; });
-    document.querySelectorAll('[data-d1]').forEach(function(b){ b.onclick=function(){ var st=b.dataset.d1; document.querySelectorAll('[data-d1]').forEach(function(x){ x.classList.toggle('active',x.dataset.d1===st); }); ['ready','loading','empty','error'].forEach(function(k){ document.getElementById('d1-'+k).classList.toggle('hidden',k!==st); }); }; });
-    document.getElementById('btnRetry').onclick=document.getElementById('btnReset').onclick=function(){ document.querySelector('[data-d1="ready"]').click(); toast('Đã tải lại'); };
-    document.querySelectorAll('[data-msg]').forEach(function(b){ b.onclick=function(){ toast(b.dataset.msg); }; });
-    document.getElementById('themeBtn').onclick=function(){ var r=document.documentElement; r.setAttribute('data-theme',r.getAttribute('data-theme')==='dark'?'light':'dark'); };
-  })();
-</script>
+  <div id="overlayRoot"></div>
+  <div id="toastRoot" class="hidden toast" role="status"></div>
+  <script>
+    (function () {
+      const ASSETS = [
+        { id: 1, code: 'MT-2026-0001', name: 'Máy tính xách tay văn phòng (mẫu)', cat: 'Máy tính', sn: 'SN-M001', holder: 'Nguyễn Văn A', dept: 'Phòng HC-TH', loc: 'Phòng 201', cost: '18.500.000', rem: '14.800.000', status: 'Đang sử dụng', tone: 'ok', note: '' },
+        { id: 2, code: 'IN-2025-0004', name: 'Máy in laser khổ A3 dùng chung (mẫu)', cat: 'Thiết bị in', sn: 'SN-P004', holder: '—', dept: 'Phòng Kế hoạch', loc: 'Phòng 204', cost: '24.000.000', rem: '16.000.000', status: 'Đang sử dụng', tone: 'ok', note: 'Đến hạn bảo dưỡng' },
+        { id: 3, code: 'TB-2026-0012', name: 'Máy chiếu phòng họp tầng 2 (mẫu)', cat: 'Thiết bị họp', sn: 'SN-C012', holder: 'Trần Thị B', dept: 'Phòng HC-TH', loc: 'Phòng họp A', cost: '15.000.000', rem: '12.000.000', status: 'Đang sửa chữa', tone: 'warn', note: 'Chờ nhận' },
+        { id: 4, code: 'CC-2026-0021', name: 'Bộ bàn ghế làm việc 6 chỗ (mẫu)', cat: 'Công cụ dụng cụ', sn: '', holder: 'Lê Minh C', dept: 'Phòng Kỹ thuật', loc: 'Phòng 301', cost: '9.200.000', rem: '—', status: 'Đang sử dụng', tone: 'ok', note: '' },
+        { id: 5, code: 'XE-2024-0001', name: 'Thiết bị đo đạc hiện trường (mẫu)', cat: 'Máy chuyên dùng', sn: 'SN-D001', holder: 'Đỗ Văn E', dept: 'Phòng Kỹ thuật', loc: 'Kho tầng 1', cost: '45.000.000', rem: '27.000.000', status: 'Đang sử dụng', tone: 'ok', note: '' }
+      ];
+      const MOVES = [
+        { code: 'BB-2026-031', type: 'Cấp phát', assets: 'Máy tính xách tay văn phòng (mẫu)', codes: 'MT-2026-0001', to: 'Nguyễn Văn A · Phòng HC-TH', by: 'Phạm Thị D', date: '24/12/2026', status: 'Chờ nhận', tone: 'warn' },
+        { code: 'BB-2026-030', type: 'Điều chuyển', assets: 'Máy chiếu phòng họp tầng 2 (mẫu)', codes: 'TB-2026-0012', to: 'Phòng họp A', by: 'Nguyễn Văn A', date: '20/12/2026', status: 'Hoàn tất', tone: 'ok' },
+        { code: 'BB-2026-029', type: 'Sửa chữa', assets: 'Máy in laser khổ A3 dùng chung (mẫu)', codes: 'IN-2025-0004', to: 'Đơn vị bảo trì mẫu', by: 'Trần Thị B', date: '15/12/2026', status: 'Đang mở', tone: 'info' },
+        { code: 'BB-2026-028', type: 'Thu hồi', assets: 'Bộ bàn ghế làm việc cũ (mẫu)', codes: 'CC-2023-0009', to: 'Kho tầng 1', by: 'Phạm Thị D', date: '10/12/2026', status: 'Hoàn tất', tone: 'ok' },
+        { code: 'BB-2026-027', type: 'Thanh lý', assets: 'Màn hình máy tính cũ (mẫu)', codes: 'MT-2019-0011', to: 'QĐ 88/QĐ-M (mẫu)', by: 'Lê Minh C', date: '02/12/2026', status: 'Hoàn tất', tone: 'neutral' }
+      ];
+      const AUDITS = [
+        { code: 'KK-2026-02', name: 'Kiểm kê tài sản cuối năm 2026 (mẫu)', date: '26/12/2026', leader: 'Nguyễn Văn A', checked: 42, total: 50, pct: 84, missing: 1, broken: 2, surplus: 0, status: 'Đang kiểm', tone: 'info' },
+        { code: 'KK-2026-01', name: 'Kiểm kê CCDC giữa năm 2026 (mẫu)', date: '30/06/2026', leader: 'Trần Thị B', checked: 38, total: 38, pct: 100, missing: 0, broken: 1, surplus: 1, status: 'Đã chốt', tone: 'ok' },
+        { code: 'KK-2025-02', name: 'Kiểm kê cuối năm 2025 (mẫu)', date: '30/12/2025', leader: 'Lê Minh C', checked: 47, total: 47, pct: 100, missing: 0, broken: 2, surplus: 0, status: 'Đã chốt', tone: 'ok' },
+        { code: 'KK-2025-01', name: 'Rà soát thiết bị phòng họp (mẫu)', date: '15/05/2025', leader: 'Phạm Thị D', checked: 14, total: 14, pct: 100, missing: 0, broken: 0, surplus: 0, status: 'Đã chốt', tone: 'ok' },
+        { code: 'KK-2024-02', name: 'Kiểm kê cuối năm 2024 (mẫu)', date: '28/12/2024', leader: 'Đỗ Văn E', checked: 44, total: 44, pct: 100, missing: 0, broken: 1, surplus: 0, status: 'Đã chốt', tone: 'ok' }
+      ];
+      const EMPTY_TEXT = {
+        mine: ['Bạn chưa được giao tài sản nào', 'Các tài sản và biên bản bàn giao gửi cho bạn sẽ hiện tại đây.'],
+        list: ['Chưa có tài sản khớp bộ lọc', 'Dùng Ghi tăng tài sản hoặc Nhập Excel/CSV để bổ sung sổ tài sản.'],
+        moves: ['Chưa có biên bản nào', 'Chưa ghi nhận biên bản cấp phát, điều chuyển hoặc thu hồi phù hợp.'],
+        audits: ['Chưa có đợt kiểm kê nào', 'Bấm Tạo đợt kiểm kê để lập danh sách kiểm kê từ sổ tài sản.'],
+        reports: ['Chưa có số liệu báo cáo', 'Thử chọn năm khác hoặc bỏ bớt bộ lọc phòng, loại tài sản.'],
+        import: ['Chưa có tệp nhập nào', 'Tải tệp mẫu Excel/CSV rồi chọn tệp để xem trước dữ liệu nhập.'],
+        catalog: ['Chưa có mục danh mục nào', 'Bấm Thêm để bổ sung loại tài sản, địa điểm hoặc nguồn hình thành.'],
+        settings: ['Chưa có trường tùy biến nào', 'Bấm Thêm trường để bổ sung thông tin riêng ngoài 27 trường cố định.']
+      };
+      const qrSvg = (code) => `<svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-label="Mã QR minh họa ${code}"><rect x="2" y="2" width="7" height="7"/><rect x="15" y="2" width="7" height="7"/><rect x="2" y="15" width="7" height="7"/><path d="M12 2v4M12 9h3v3h-3zM16 15h6M16 19h3M21 18v4M12 16v6M4.5 4.5h2v2h-2zM17.5 4.5h2v2h-2zM4.5 17.5h2v2h-2z"/></svg>`;
+      const pill = (t, tone) => `<span class="pill ${tone || 'neutral'}">${t}</span>`;
+      let activeTab = 'list';
+      let viewState = 'ready';
+      const tabContent = document.getElementById('tabContent');
+      const overlayRoot = document.getElementById('overlayRoot');
+      const toastRoot = document.getElementById('toastRoot');
+
+      function showToast(msg) { toastRoot.textContent = msg; toastRoot.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => toastRoot.classList.add('hidden'), 2600); }
+      function wrapState(html) {
+        if (viewState === 'loading') return `<div class="card"><div class="skeleton-line" style="width:32%;margin-bottom:12px"></div><div class="skeleton-line" style="width:100%;margin-bottom:10px"></div><div class="skeleton-line" style="width:94%;margin-bottom:10px"></div><div class="skeleton-line" style="width:88%"></div></div>`;
+        if (viewState === 'empty') return `<div class="state-box"><strong>${EMPTY_TEXT[activeTab][0]}</strong><div class="faint">${EMPTY_TEXT[activeTab][1]}</div></div>`;
+        if (viewState === 'error') return `<div class="state-box" role="alert"><strong>Không tải được dữ liệu Tài sản (mô phỏng lỗi)</strong><div class="faint">Vui lòng thử lại sau.</div><button type="button" class="btn secondary" data-action="retry">Tải lại</button></div>`;
+        return html;
+      }
+      function renderMine() {
+        return `
+          <section class="pending-box">
+            <strong>Chờ bạn xác nhận đã nhận bàn giao (1)</strong>
+            <div class="pending-row">
+              <div><strong>BB-2026-031</strong> · Cấp phát · 24/12/2026 · Người giao: Phạm Thị D<div class="faint">MT-2026-0001 – Máy tính xách tay văn phòng (mẫu)</div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn ok" data-toast="Đã xác nhận nhận bàn giao (mẫu)">Xác nhận đã nhận</button>
+                <button type="button" class="btn secondary" data-toast="Đã từ chối bàn giao (mẫu)">Từ chối</button>
+              </div>
+            </div>
+          </section>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="lbl">Tài sản đang giữ (mẫu)</div><div class="val">3</div></div>
+            <div class="kpi"><div class="lbl">Tổng nguyên giá (mẫu)</div><div class="val info">57.500.000</div></div>
+            <div class="kpi"><div class="lbl">Báo hỏng/mất chờ xác nhận</div><div class="val warn">0</div></div>
+            <div class="kpi"><div class="lbl">Tài sản phòng tôi quản lý</div><div class="val ok">12</div></div>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Mã</th><th>Tài sản</th><th>Địa điểm</th><th>Nhận từ ngày</th><th>Tình trạng</th><th></th></tr></thead>
+            <tbody>${ASSETS.slice(0, 5).map((a) => `<tr class="clickable" data-open-asset="${a.id}">
+              <td class="mono">${a.code}</td><td><strong>${a.name}</strong><div class="faint">${a.cat}</div></td><td>${a.loc}</td><td class="tabular">12/01/2026</td><td>${pill(a.status, a.tone)}</td>
+              <td><button type="button" class="btn warn" data-toast="Mở báo hỏng / mất (mẫu)">Báo hỏng / mất</button></td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+      }
+      function renderList() {
+        return `
+          <div class="kpi-grid">
+            <div class="kpi"><div class="lbl">Số tài sản (theo lọc) (mẫu)</div><div class="val">50</div></div>
+            <div class="kpi"><div class="lbl">Nguyên giá (mẫu)</div><div class="val info">428.500.000</div></div>
+            <div class="kpi"><div class="lbl">Hao mòn lũy kế (mẫu)</div><div class="val warn">112.400.000</div></div>
+            <div class="kpi"><div class="lbl">Giá trị còn lại (31/12/2026)</div><div class="val ok">316.100.000</div></div>
+          </div>
+          <div class="filterbar">
+            <input class="input grow" placeholder="Tìm mã, tên, số seri, quy cách, ghi chú..." aria-label="Tìm tài sản" />
+            <select class="select" aria-label="Tình trạng"><option>Đang trên sổ</option><option>Mọi tình trạng</option><option>Đang sửa chữa</option></select>
+            <select class="select" aria-label="Phân loại"><option>Phân loại</option><option>Tài sản cố định</option><option>Công cụ dụng cụ</option></select>
+            <button type="button" class="btn secondary" data-open="qrPrint">In tem QR</button>
+            <button type="button" class="btn ghost" data-toast="Đã xuất tệp CSV sổ tài sản (mẫu)">CSV</button>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Tài sản</th><th>Người / phòng</th><th>Địa điểm</th><th>Nguyên giá</th><th>Còn lại</th><th>Tình trạng</th></tr></thead>
+            <tbody>${ASSETS.map((a) => `<tr class="clickable" data-open-asset="${a.id}">
+              <td><strong>${a.name}</strong><div class="faint"><span class="mono">${a.code}</span> · ${a.cat}${a.sn ? ` · S/N ${a.sn}` : ''}</div></td>
+              <td><div>${a.holder}</div><div class="faint">${a.dept}</div></td>
+              <td>${a.loc}</td><td class="tabular">${a.cost}</td><td class="tabular">${a.rem}</td>
+              <td>${pill(a.status, a.tone)}${a.note ? ' ' + pill(a.note, 'warn') : ''}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+      }
+      function renderMoves() {
+        return `
+          <div class="filterbar">
+            <input class="input grow" placeholder="Tìm số biên bản, tài sản, lý do, số quyết định..." />
+            <select class="select"><option>Nghiệp vụ</option><option>Cấp phát</option><option>Điều chuyển</option><option>Thu hồi</option><option>Thanh lý</option></select>
+            <button type="button" class="btn ghost" data-toast="Đã xuất CSV biên bản (mẫu)">CSV</button>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Biên bản</th><th>Tài sản</th><th>Đến</th><th>Người lập</th><th>Ngày</th><th>Trạng thái</th></tr></thead>
+            <tbody>${MOVES.map((m) => `<tr>
+              <td><strong>${m.code}</strong><div class="faint">${m.type}</div></td>
+              <td><strong>${m.assets}</strong><div class="faint mono">${m.codes}</div></td>
+              <td>${m.to}</td><td>${m.by}</td><td class="tabular">${m.date}</td><td>${pill(m.status, m.tone)}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+      }
+      function renderAudits() {
+        return `
+          <div style="display:flex;justify-content:flex-end"><button type="button" class="btn" data-open="auditForm">+ Tạo đợt kiểm kê</button></div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Đợt kiểm kê</th><th>Ngày</th><th>Tổ trưởng</th><th>Đã kiểm</th><th>Chênh lệch</th><th>Trạng thái</th></tr></thead>
+            <tbody>${AUDITS.map((u) => `<tr>
+              <td><strong>${u.name}</strong><div class="faint mono">${u.code}</div></td>
+              <td class="tabular">${u.date}</td><td>${u.leader}</td>
+              <td class="tabular">${u.checked}/${u.total}<div class="track"><span style="width:${u.pct}%"></span></div></td>
+              <td><span class="${u.missing ? 'late' : ''}">${u.missing} không có</span> · ${u.broken} hỏng · ${u.surplus} thừa</td>
+              <td>${pill(u.status, u.tone)}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>`;
+      }
+      function renderReports() {
+        return `
+          <div class="scopes">
+            <button type="button" class="chip-btn active">Tổng hợp</button>
+            <button type="button" class="chip-btn">Sổ TSCĐ</button>
+            <button type="button" class="chip-btn">Công cụ dụng cụ</button>
+            <button type="button" class="chip-btn">Tăng giảm</button>
+            <button type="button" class="chip-btn">Chốt hao mòn</button>
+            <button type="button" class="btn ghost" style="margin-left:auto" data-toast="Xuất báo cáo Excel (mẫu)">Excel</button>
+            <button type="button" class="btn ghost" data-toast="In báo cáo A4 ngang (mẫu)">In</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="lbl">Tài sản trên sổ (mẫu)</div><div class="val">50</div></div>
+            <div class="kpi"><div class="lbl">Nguyên giá (mẫu)</div><div class="val info">428.500.000</div></div>
+            <div class="kpi"><div class="lbl">Giá trị còn lại (mẫu)</div><div class="val ok">316.100.000</div></div>
+            <div class="kpi"><div class="lbl">Đến hạn bảo dưỡng</div><div class="val warn">2</div></div>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Nhóm loại tài sản</th><th>Số lượng</th><th>Nguyên giá</th><th>Hao mòn lũy kế</th><th>Còn lại</th></tr></thead>
+            <tbody>
+              <tr><td>Máy tính &amp; thiết bị CNTT</td><td class="tabular">22</td><td class="tabular">210.000.000</td><td class="tabular">58.000.000</td><td class="tabular">152.000.000</td></tr>
+              <tr><td>Thiết bị văn phòng &amp; phòng họp</td><td class="tabular">12</td><td class="tabular">118.500.000</td><td class="tabular">32.400.000</td><td class="tabular">86.100.000</td></tr>
+              <tr><td>Máy chuyên dùng</td><td class="tabular">4</td><td class="tabular">68.000.000</td><td class="tabular">22.000.000</td><td class="tabular">46.000.000</td></tr>
+              <tr><td>Công cụ, dụng cụ</td><td class="tabular">12</td><td class="tabular">32.000.000</td><td class="tabular">—</td><td class="tabular">32.000.000</td></tr>
+            </tbody>
+          </table></div>`;
+      }
+      function renderImport() {
+        return `<div class="card"><h3>Nhập tài sản từ Excel/CSV (mẫu)</h3>
+          <p class="faint">Tải tệp mẫu, điền danh sách tài sản rồi tải lên để đối chiếu trước khi ghi vào sổ.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="btn secondary" data-toast="Tải tệp mẫu CSV (mẫu)">Tải tệp mẫu</button>
+            <button type="button" class="btn" data-toast="Chọn tệp Excel/CSV để kiểm tra (mẫu)">Chọn tệp nhập</button>
+          </div></div>`;
+      }
+      function renderCatalog() {
+        return `
+          <div class="scopes"><button type="button" class="chip-btn active">Loại tài sản</button><button type="button" class="chip-btn">Địa điểm</button><button type="button" class="chip-btn">Nguồn hình thành</button><button type="button" class="btn" style="margin-left:auto" data-toast="Mở thêm danh mục (mẫu)">+ Thêm</button></div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Mã</th><th>Tên</th><th>Phân loại</th><th>%/năm</th><th>Số năm SD</th><th>Bảo dưỡng (tháng)</th><th>Tiền tố mã</th><th>Số TS</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">MT</td><td>Máy tính</td><td>TSCĐ</td><td class="tabular">20</td><td class="tabular">5</td><td class="tabular">12</td><td class="mono">MT</td><td class="tabular">18</td><td>${pill('Đang dùng', 'ok')}</td></tr>
+              <tr><td class="mono">IN</td><td>Thiết bị in</td><td>TSCĐ</td><td class="tabular">20</td><td class="tabular">5</td><td class="tabular">6</td><td class="mono">IN</td><td class="tabular">6</td><td>${pill('Đang dùng', 'ok')}</td></tr>
+              <tr><td class="mono">PH</td><td>Thiết bị họp</td><td>TSCĐ</td><td class="tabular">12.5</td><td class="tabular">8</td><td class="tabular">12</td><td class="mono">TB</td><td class="tabular">8</td><td>${pill('Đang dùng', 'ok')}</td></tr>
+              <tr><td class="mono">CD</td><td>Máy chuyên dùng</td><td>TSCĐ</td><td class="tabular">10</td><td class="tabular">10</td><td class="tabular">12</td><td class="mono">CD</td><td class="tabular">4</td><td>${pill('Đang dùng', 'ok')}</td></tr>
+              <tr><td class="mono">CC</td><td>Công cụ dụng cụ</td><td>CCDC</td><td class="tabular">—</td><td class="tabular">—</td><td class="tabular">—</td><td class="mono">CC</td><td class="tabular">14</td><td>${pill('Đang dùng', 'ok')}</td></tr>
+            </tbody>
+          </table></div>`;
+      }
+      function renderSettings() {
+        return `<div class="card"><h3>Cấu hình tài sản (mẫu)</h3>
+          <dl class="kv">
+            <dt>Mẫu mã tài sản</dt><dd class="mono">{prefix}-{yyyy}-{seq:4}</dd>
+            <dt>Ngưỡng nguyên giá TSCĐ</dt><dd class="tabular">10.000.000 đ</dd>
+            <dt>Nhắc bảo dưỡng trước (ngày)</dt><dd class="tabular">15</dd>
+            <dt>Kho mặc định</dt><dd>Kho tầng 1 (mẫu)</dd>
+            <dt>Địa chỉ trên mã QR</dt><dd class="mono">https://noibo.example.test/assets/code/{mã}</dd>
+          </dl></div>
+          <div class="card"><h3>Trường tùy biến tài sản (3 mẫu)</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><div><strong>Số hợp đồng bảo hiểm</strong> <span class="faint">· Văn bản</span></div><button type="button" class="btn ghost" data-toast="Sửa trường tùy biến (mẫu)">Sửa</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><div><strong>Ngày hết bảo hành</strong> <span class="faint">· Ngày</span></div><button type="button" class="btn ghost" data-toast="Sửa trường tùy biến (mẫu)">Sửa</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><div><strong>Tình trạng ngoại quan</strong> <span class="faint">· Chọn một</span></div><button type="button" class="btn ghost" data-toast="Sửa trường tùy biến (mẫu)">Sửa</button></div>
+            </div></div>`;
+      }
+      function render() {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === activeTab));
+        document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.nav === activeTab));
+        const map = { mine: renderMine, list: renderList, moves: renderMoves, audits: renderAudits, reports: renderReports, import: renderImport, catalog: renderCatalog, settings: renderSettings };
+        tabContent.innerHTML = wrapState(map[activeTab]());
+      }
+      function openOverlay(kind, title, body, foot) {
+        overlayRoot.innerHTML = `<div class="overlay ${kind === 'modal' ? 'center' : ''}" role="dialog" aria-modal="true" aria-label="${title}" data-backdrop-close="1">
+          <div class="${kind}"><div class="ov-head"><h3>${title}</h3><button type="button" class="btn ghost" data-close="1">Đóng</button></div>
+          <div class="ov-body">${body}</div><div class="ov-foot">${foot}</div></div></div>`;
+      }
+      function showAsset(id) {
+        const a = ASSETS.find((x) => x.id === Number(id)) || ASSETS[0];
+        openOverlay('drawer', `${a.code} — ${a.name}`,
+          `<div class="kpi-grid">
+            <div class="kpi"><div class="lbl">Nguyên giá</div><div class="val">${a.cost}</div></div>
+            <div class="kpi"><div class="lbl">Còn lại</div><div class="val ok">${a.rem}</div></div>
+          </div>
+          <section class="card"><dl class="kv">
+            <dt>Phân loại</dt><dd>${a.cat}</dd><dt>Người / phòng</dt><dd>${a.holder} · ${a.dept}</dd>
+            <dt>Địa điểm</dt><dd>${a.loc}</dd><dt>Tình trạng</dt><dd>${pill(a.status, a.tone)}</dd>
+          </dl></section>
+          <section class="card" style="display:flex;gap:14px;align-items:center">${qrSvg(a.code)}
+            <div><div class="mono">/assets/code/${a.code}</div><div class="faint">Mã QR minh họa — quét tem sẽ mở thẳng chi tiết tài sản này.</div></div>
+          </section>`,
+          `<button type="button" class="btn secondary" data-open="qrPrint">In tem</button>
+           <button type="button" class="btn secondary" data-open="moveForm">Lập biên bản</button>
+           <button type="button" class="btn" data-open="assetForm">Sửa</button>`
+        );
+      }
+      function openNamed(n) {
+        if (n === 'assetForm') openOverlay('modal', 'Ghi tăng / Sửa tài sản',
+          `<div class="form-grid">
+            <div class="field full"><label>Tên tài sản *</label><input class="input" placeholder="Tên tài sản (mẫu)" /></div>
+            <div class="field"><label>Loại tài sản</label><select class="select"><option>Máy tính</option><option>Thiết bị in</option><option>Công cụ dụng cụ</option></select></div>
+            <div class="field"><label>Nguyên giá</label><input class="input" placeholder="0" /></div>
+            <div class="field"><label>Phòng sử dụng</label><select class="select"><option>Phòng HC-TH</option><option>Phòng Kế hoạch</option></select></div>
+            <div class="field"><label>Địa điểm</label><input class="input" placeholder="Phòng 201" /></div>
+          </div>`,
+          `<button type="button" class="btn ghost" data-close="1">Hủy</button><button type="button" class="btn" data-close="1" data-toast="Đã lưu tài sản (mẫu)">Lưu tài sản</button>`
+        );
+        else if (n === 'moveForm') openOverlay('modal', 'Lập biên bản tài sản',
+          `<div class="form-grid">
+            <div class="field"><label>Nghiệp vụ</label><select class="select"><option>Cấp phát</option><option>Điều chuyển</option><option>Thu hồi</option><option>Sửa chữa</option></select></div>
+            <div class="field"><label>Ngày biên bản</label><input class="input" type="date" value="2026-12-26" /></div>
+            <div class="field full"><label>Ghi chú / lý do</label><textarea class="textarea" placeholder="Nhập lý do lập biên bản..."></textarea></div>
+          </div>`,
+          `<button type="button" class="btn ghost" data-close="1">Hủy</button><button type="button" class="btn" data-close="1" data-toast="Đã lập biên bản (mẫu)">Lập biên bản</button>`
+        );
+        else if (n === 'auditForm') openOverlay('modal', 'Tạo đợt kiểm kê',
+          `<div class="field"><label>Tên đợt kiểm kê *</label><input class="input" value="Kiểm kê tài sản năm 2026 (mẫu)" /></div>
+           <div class="field"><label>Ngày kiểm kê</label><input class="input" type="date" value="2026-12-26" /></div>`,
+          `<button type="button" class="btn ghost" data-close="1">Hủy</button><button type="button" class="btn" data-close="1" data-toast="Đã tạo đợt kiểm kê (mẫu)">Tạo đợt</button>`
+        );
+        else if (n === 'qrPrint') openOverlay('modal', 'In tem QR tài sản (mẫu)',
+          `<div class="qr-grid">${ASSETS.slice(0, 3).map((a) => `<div class="qr-card">${qrSvg(a.code)}<div><div class="mono"><strong>${a.code}</strong></div><div class="faint">${a.name}</div></div></div>`).join('')}</div>`,
+          `<button type="button" class="btn ghost" data-close="1">Đóng</button><button type="button" class="btn" data-toast="Mở hộp thoại in tem (mẫu)">In tem QR</button>`
+        );
+      }
+      document.addEventListener('click', (e) => {
+        const t = e.target.closest('button, tr[data-open-asset], [data-backdrop-close]');
+        if (!t) return;
+        if (t.dataset.backdropClose && e.target === t) { overlayRoot.innerHTML = ''; return; }
+        if (t.dataset.close) { overlayRoot.innerHTML = ''; if (t.dataset.toast) showToast(t.dataset.toast); return; }
+        if (t.dataset.tab) { activeTab = t.dataset.tab; render(); return; }
+        if (t.dataset.nav) { activeTab = t.dataset.nav; render(); return; }
+        if (t.dataset.state) { viewState = t.dataset.state; document.querySelectorAll('[data-state]').forEach((b) => b.classList.toggle('active', b.dataset.state === viewState)); render(); return; }
+        if (t.dataset.action === 'retry') { viewState = 'ready'; document.querySelectorAll('[data-state]').forEach((b) => b.classList.toggle('active', b.dataset.state === 'ready')); render(); showToast('Đã tải lại dữ liệu (mẫu)'); return; }
+        if (t.dataset.openAsset) { showAsset(t.dataset.openAsset); return; }
+        if (t.dataset.open) { openNamed(t.dataset.open); return; }
+        if (t.dataset.toast) showToast(t.dataset.toast);
+      });
+      document.getElementById('themeToggle').addEventListener('click', (e) => {
+        const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (dark) { document.documentElement.removeAttribute('data-theme'); e.currentTarget.textContent = 'Chế độ tối'; e.currentTarget.setAttribute('aria-pressed', 'false'); }
+        else { document.documentElement.setAttribute('data-theme', 'dark'); e.currentTarget.textContent = 'Chế độ sáng'; e.currentTarget.setAttribute('aria-pressed', 'true'); }
+      });
+      render();
+    })();
+  </script>
 </body>
 </html>
