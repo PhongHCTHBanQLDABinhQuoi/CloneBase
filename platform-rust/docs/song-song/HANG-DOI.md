@@ -4,6 +4,83 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## 🏢 WAVE 10 (HCTH chốt 29/12) — CLONEBASE LÀ "CÁI BÀN", BÁN ĐƯỢC CHO CƠ QUAN KHÁC
+
+> HCTH chốt hướng: *"Base là cái bàn để bán cho công ty và các cơ quan, còn sản phẩm hiện tại
+> bạn thấy chỉ là sản phẩm cấu hình của từng công ty. Phần mềm clone của chúng ta phải là cái
+> bàn đa năng để bán được cho các cơ quan khác."*
+>
+> **Đổi mốc đối chiếu:** KHÔNG lấy 22 app Ban đang dùng làm đích (đó là cấu hình của một
+> khách). Lấy **năng lực của cái bàn** làm đích. Chi tiết: `docs/giao-dien/CAI-BAN-DA-DON-VI.md`.
+
+### ✅ Đã xong 29/12 — gỡ danh tính Ban khỏi mã (đúng dù chọn kiến trúc nào)
+
+| Commit | Việc | Cổng kiểm |
+|---|---|---|
+| `3db880f` | Nơi ký + ký hiệu cơ quan ra thiết lập `org.place` / `org.doc_symbol` | citizen 206/0 |
+| `785843f` | Bỏ tên phòng của Ban khỏi **tên vai trò** mặc định (5 chỗ) | gpmb+ipm 228/0 |
+| `5a819ac` | Bỏ tên phòng khỏi **21 chỗ** còn lại; grep ra 0 | 3 bộ, 0 lỗi |
+| `37892cc` | `LATE_THRESHOLD` đóng cứng → thiết lập `meetings.late_threshold_minutes` | meetings 2 bộ, 0 lỗi |
+| `64af5b2` | **Bộ kiểm** `kiem-danh-tinh-co-quan.mjs` khoá lại thành quả | tự thử: bắt đúng |
+| `a2a15c9` | **Lý do lưu trữ nhiệm vụ** (Base có, ta thiếu) | workflow 150/0 |
+
+Không commit nào đổi hành vi bản đang chạy: mặc định giữ nguyên giá trị cũ, dữ liệu gieo dùng
+`ON CONFLICT DO NOTHING`, migration chỉ `ADD COLUMN`.
+
+**Chạy bộ kiểm trước mỗi lần gộp:**
+```
+node platform-rust/scripts/kiem-danh-tinh-co-quan.mjs
+```
+Mốc hiện tại 45 chỗ / 23 tệp. Dọn bớt thì **hạ mốc trong chính tệp script** (nó tự nhắc).
+
+### ⛔ CHẶN — chờ HCTH chốt kiến trúc đa đơn vị
+
+`grep -rn "tenant|org_id|don_vi_id" --include=*.rs` → **0 kết quả**. Toàn hệ thống dựng cho
+MỘT cơ quan. Đo được cái giá (`docs/giao-dien/SOAT-MOT-CO-QUAN.md`):
+
+| | A. Mỗi cơ quan một bản | B. Chung CSDL + `org_id` | C. Một mã nguồn, mỗi cơ quan một CSDL |
+|---|---|---|---|
+| Câu SQL phải sửa | 0 | **4.848** | 0 |
+| Chỗ `settings` phải sửa | 0 | **246** | 0 |
+| Khoá duy nhất phải sửa | 0 | **38** | 0 |
+| Rò dữ liệu giữa hai cơ quan | Không thể | **Mỗi câu quên `org_id` là một vụ** | Không thể |
+
+**Khuyến nghị cách C.** Không phải vì C đẹp, mà vì B đòi soát đúng 4.848 câu SQL và sót một
+câu là cơ quan này đọc được hồ sơ hộ dân của cơ quan kia — rủi ro không được phép nhận với
+dữ liệu GPMB và PII người dân.
+
+Chốt C thì làm: (1) bộ định tuyến tên miền → CSDL; (2) lệnh tạo cơ quan mới (CSDL trống →
+migration → gieo vai trò/quyền → đặt `org.*` → **nhập địa bàn riêng**); (3) danh sách phân hệ
+bật theo cơ quan — `gpmb`/`citizen`/`ipm` (25 tệp) chỉ Ban QLDA cần; (4) quy trình vá lần lượt.
+Bước 1–2 không đụng nghiệp vụ.
+
+### 📋 Việc tiếp trong lane Nền (không vướng A/B/C)
+
+- [ ] **SLA để GIAO việc**, tách khỏi SLA làm xong. `assign_kinds()` đã có `owner_decides`
+      (= "để người phụ trách bước quyết định" của Base) nhưng **chưa có hạn để phân công**.
+      Cần: cấu hình `assign_sla_hours` trên bước, đặt hạn khi `how == "owner_decides"`, xoá khi
+      đã phân công, đưa vào cron nhắc quá hạn.
+- [ ] **Chế độ bước song song cho Quy trình.** Đề xuất đã có (`requests/flow.rs` STEP_MODES:
+      sequential / parallel / any). Quy trình chưa — `wf_jobs` chỉ giữ MỘT `current_visit_id` +
+      `assignee_id`, nên là **sửa lõi động cơ**, không phải thêm cột. Việc lớn, làm riêng.
+- [ ] Danh mục địa bàn trong `gpmb/config.rs` (`quarters`, `wards`) còn là địa bàn của Ban.
+      **KHÔNG xoá vội**: `Cats::get` rơi về mặc định khi cơ quan chưa lưu danh mục riêng, xoá có
+      thể làm tên khu phố trên bản đang chạy hiện thành mã. Thuộc bước "tạo cơ quan mới".
+- [ ] 45 chỗ còn trong mốc bộ kiểm, nhiều nhất `esign/pdf.rs` 6, `timeoff/plan.rs` 5.
+
+### 🔎 Đã đo bên Base thật (29/12, trình duyệt Chrome của HCTH)
+
+`docs/giao-dien/LOP-CAU-HINH-BASE.md` — 8 nhóm tuỳ chọn cấp quy trình, 6 nhóm cấp giai đoạn.
+
+**Ba lần tưởng thiếu mà hoá ra đã có** — đọc mã TRƯỚC khi lên kế hoạch:
+- Rẽ nhánh: `WfStepEditor.vue` đã có `jumps` (điều kiện → chuyển bước), `assign_rules`,
+  `sla_rules`; `WfCondEditor` còn hỗ trợ **nhiều nhóm điều kiện** — rộng hơn Base.
+- Khối song song: `requests/flow.rs` đã có.
+- Lưu trữ nhiệm vụ: `auto_archive` + endpoint thủ công đã có (chỉ thiếu lý do → đã làm).
+
+Loại trường: CloneBase có 12 loại gồm `table` và `formula` — đủ so với Base, thêm `money` và
+`user` mà Base không tách. Thiếu duy nhất **tra cứu sang Bảng dữ liệu** (lookup).
+
 ## ✅ DỌN 14 LỖI CONTRACT "CÓ SẴN" VỀ 0 (25/12, nhánh `fix/loi-co-san`)
 > **Mốc mới:** `node tests/contract/run.mjs -j 2` — **29 bộ: 4289 đạt / 0 lỗi** (trước: 4273/14). Mốc trở lại
 > "0 hỏng" để lỗi thứ 15 không còn lọt. Mốc Rust GIỮ nguyên (`cargo test` không đổi — không sửa tệp `.rs` nào).
