@@ -330,9 +330,12 @@ TLS) → 400."* Tức là **ở cổng Rust, luật "khi X thì chuyển bước
 chạy được.** Đây là chỗ thiếu thật, và nó không mâu thuẫn với mục 2 ở trên: `auto_jump` nằm **trong
 engine quy trình**, không đi qua `automation`.
 
-### Phát hiện phụ, cần kiểm thêm: **bốn** bản công thức, không phải hai
+### Phát hiện phụ: **bốn** bản công thức, không phải hai
 
-`HAI-DONG-CO-CONG-THUC.md` kết luận có **hai** động cơ công thức (`payroll`, `tables`) và không gộp
+> Đã kiểm xong, xem [BON-DONG-CO-CONG-THUC.md](BON-DONG-CO-CONG-THUC.md). Ca "`avg` với 0 tham số"
+> nêu dưới đây **không xảy ra được**: cả hai tệp chặn `avg()` ngay khi phân tích.
+
+`BON-DONG-CO-CONG-THUC.md` kết luận có **hai** động cơ công thức (`payroll`, `tables`) và không gộp
 được. Đọc thêm hai tệp nữa thì thấy:
 
 | Nơi | Bộ hàm | Dòng |
@@ -340,12 +343,12 @@ engine quy trình**, không đi qua `automation`.
 | `payroll/formula.rs` | **19 hàm**, có `THUE_TNCN`, tên tiếng Việt song song | (đo ở `DOI-CHIEU-PAYROLL.md`) |
 | `requests/fields.rs` | **10 hàm**: `if`, `count`, `round`, `min`, `max`, `sum`, `avg`, `abs`, `ceil`, `floor` | [`:288`](../../crates/platform-web/src/requests/fields.rs#L288) bảng số tham số, `:381` phần tính |
 | `workflow/kit.rs` | **cùng 10 hàm đó, bản sao thứ hai** | [`:115`](../../crates/platform-web/src/workflow/kit.rs#L115) `fn_arity`, `:374` phần tính |
-| `tables` | — | (đo ở `HAI-DONG-CO-CONG-THUC.md`) |
+| `tables` | — | (đo ở `BON-DONG-CO-CONG-THUC.md`) |
 
 `requests` và `workflow` **trùng khít bộ hàm** — hai bản sao của cùng một động cơ, không phải hai động
 cơ khác nhau. **Chưa kiểm** hai bản có khớp từng ca biên (làm tròn số âm, `avg` khi rỗng — `requests`
 dùng `len().max(1)`, `workflow/kit.rs` dùng `len()` ⇒ **chia 0 khi không có tham số**: khác nhau thật
-sự ở một ca). Đây là ghi nhận, **không** phải kết luận thay cho `HAI-DONG-CO-CONG-THUC.md`.
+sự ở một ca). Đây là ghi nhận, **không** phải kết luận thay cho `BON-DONG-CO-CONG-THUC.md`.
 
 ---
 
@@ -400,8 +403,7 @@ ra nó.
 - [ ] **Quyết định có mở API ghi cho `requests`/`workflow` hay không.** Đây là câu hỏi cho HCTH, không
       phải việc kỹ thuật: mở thì nối được hệ thống cấp trên, nhưng mở một cổng ghi vào quy trình nội
       bộ là **mở rộng bề mặt tấn công** — cần bàn cùng ràng buộc `CLAUDE.md` mục 1 và 2 trước.
-- [ ] Kiểm **hai bản sao công thức** `requests/fields.rs` ↔ `workflow/kit.rs` có khớp từng ca biên
-      không (đã thấy một chỗ khác: `avg` với 0 tham số). Nếu khớp thì gộp; nếu không, ghi rõ vì sao
-      không gộp, như `HAI-DONG-CO-CONG-THUC.md` đã làm cho `payroll` ↔ `tables`.
+- [x] Đã kiểm hai bản sao công thức `requests/fields.rs` ↔ `workflow/kit.rs`, đã vá chỗ lệch Node.
+      Việc gộp chờ HCTH quyết: [BON-DONG-CO-CONG-THUC.md](BON-DONG-CO-CONG-THUC.md) mục 6.
 - [ ] **Chưa đo:** cú pháp bảng nhiều dòng trong mẫu in `.docx` của `requests`/`workflow` so với
       `${custom.<mã>.<chỉ số cột>}` của Base (khác biệt #12 đang ghi là *chưa rõ*, không phải *thiếu*).

@@ -96,7 +96,7 @@ Các tệp này đo **API công khai**, không đo sản phẩm. API mỏng **kh
 | Tệp | Kết luận |
 |---|---|
 | [DOI-CHIEU-LIEN-APP.md](DOI-CHIEU-LIEN-APP.md) | 17 cặp webhook của Base. Độ phủ **4/17 → 9/17** sau khi thêm hai hành động tạo (phiên `noi-phan-he`, cổng kiểm 88/0) |
-| [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) | Hai động cơ công thức, **không gộp được**: mỗi cái khớp chính xác với bản Node của nó. ⚠️ **Bẫy làm tròn số âm: `−2,5` → `−2` ở `tables`, `−3` ở `payroll`** |
+| [BON-DONG-CO-CONG-THUC.md](BON-DONG-CO-CONG-THUC.md) | **Bốn** bản công thức ở Rust (ba gốc Node): gộp được `requests` + `workflow`, không gộp `tables`/`payroll`. ⚠️ **Bẫy làm tròn số âm: `−2,5` → `−2` ở `tables`, `−3` ở `payroll`** |
 
 ---
 

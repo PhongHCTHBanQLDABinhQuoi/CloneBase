@@ -411,6 +411,34 @@ ok(r.status === 200, 'xóa nhãn', r.data);
 r = await admin.del(`/requests/types/${typeId}`);
 ok(r.status === 400, 'không xóa loại còn đề xuất đang xử lý', r.data);
 
+// Số học công thức ở ca biên: Node là chuẩn
+{
+  const CT = [
+    ['f1', 'round(0-2.5)', {}, -2, 'ROUND số âm: phần nửa làm tròn lên như Node'],
+    ['f2', 'so', { format: 'money' }, -1234, 'định dạng tiền làm tròn số âm như Node'],
+    ['f3', 'round(so / 10000, 2)', {}, -0.12, 'ROUND có chữ số lẻ với số âm'],
+    ['f4', 'min(1 / 0, 5)', {}, null, 'MIN gặp chia cho 0 thì để trống'],
+    ['f5', 'max(1 / 0, 5)', {}, null, 'MAX gặp chia cho 0 thì để trống'],
+    ['f6', '1 ^ (1 / 0)', {}, null, 'lũy thừa với số mũ không xác định thì để trống'],
+  ];
+  const ctFields = CT.map(([key, formula, extra]) => ({ key, label: key, type: 'formula', formula, ...extra }));
+  let r = await admin.post('/requests/types', {
+    name: 'Kiểm số học công thức', is_active: true,
+    fields: [{ key: 'so', label: 'Số', type: 'number' }, ...ctFields],
+    steps: [{ key: 'b1', name: 'Duyệt', approver_type: 'user', user_id: uid.kt }],
+  });
+  ok(r.status === 200 && r.data.id, 'tạo loại đề xuất kiểm số học', r.data);
+  r = await staff.post('/requests', { type_id: r.data.id, title: 'Số học', data: { so: -1234.5 } });
+  ok(r.status === 200 && r.data.id, 'lưu nháp đề xuất kiểm số học', r.data);
+  r = await staff.get(`/requests/${r.data.id}`);
+  for (const [key, , , want, name] of CT) ok(r.data.data && r.data.data[key] === want, `đề xuất: ${name}`, r.data.data);
+  r = await admin.post('/requests/types', {
+    name: 'Kiểm hàm rỗng', fields: [{ key: 'f', label: 'F', type: 'formula', formula: 'avg()' }],
+    steps: [{ key: 'b1', name: 'Duyệt', approver_type: 'user', user_id: uid.kt }],
+  });
+  ok(r.status === 400 && /tham số/.test(r.data.error), 'đề xuất: AVG() không tham số bị từ chối khi thiết kế', r.data);
+}
+
 console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
 for (const f of fails) console.log(' - LỖI:', f);
 process.exit(E.report(pass, fail));

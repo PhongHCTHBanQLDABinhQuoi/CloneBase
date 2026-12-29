@@ -47,7 +47,7 @@ Và hai động cơ dùng chung nữa, **không** mang tiền tố `core_` nên 
 | 3 | *"Chưa có trường tùy chỉnh ở văn bản, quy trình, đề xuất"* | Cả ba đều có: `req_types.fields`, `field_types()` 20 loại, `doc_custom_fields` | [SUA-DANH-SACH-VIEC.md](SUA-DANH-SACH-VIEC.md) |
 | 4 | *"CloneBase đi trước Base khá xa"* (Office) | Base có trình ký, SLA, thùng rác, cây thư mục, theo dõi bản cứng | [DOI-CHIEU-SAN-PHAM-OFFICE.md](DOI-CHIEU-SAN-PHAM-OFFICE.md) |
 | 5 | *"Hai hệ lương khác nhau"* (HRM) | Base có động cơ công thức + hệ quyết định nhân sự | [KET-LUAN-BASE-LA-CAI-KHUON.md](KET-LUAN-BASE-LA-CAI-KHUON.md) |
-| 6 | *"`tables_formula.rs` là mã chết"* (suýt viết) | Đang chạy, gọi qua bí danh `as F` / `as FM` | [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) |
+| 6 | *"`tables_formula.rs` là mã chết"* (suýt viết) | Đang chạy, gọi qua bí danh `as F` / `as FM` | [BON-DONG-CO-CONG-THUC.md](BON-DONG-CO-CONG-THUC.md) |
 
 ### 2.2 ĐÚNG VỀ SỰ VIỆC, SAI VỀ KHỐI LƯỢNG — hạ tầng có rồi, chỉ chưa nối
 
@@ -72,7 +72,7 @@ mà là *nối*.
 | 15 | **Đơn ứng tuyển công khai** (E-hiring) | Không route `public`/`apply`/`portal` nào; `rc_candidates.source DEFAULT 'manual'` |
 | 16 | **Talent pool** | `rc_candidates.campaign_id` **NOT NULL** — hồ sơ buộc thuộc một đợt |
 | 17 | **Tính lương cắt chặng** | `pr_periods` một khoảng/kỳ |
-| 18 | **Bù chéo bộ hàm hai động cơ công thức** | `tables` thiếu 9 hàm, `payroll` thiếu 5 — đã liệt kê đủ ở [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) |
+| 18 | **Bù chéo bộ hàm hai động cơ công thức** | `tables` thiếu 9 hàm, `payroll` thiếu 5 — đã liệt kê đủ ở [BON-DONG-CO-CONG-THUC.md](BON-DONG-CO-CONG-THUC.md) |
 
 ---
 
@@ -85,7 +85,7 @@ Trước khi rà, danh sách của tôi có 6 mục, trong đó **hai mục lớ
    Cả hai động cơ Rust là **bản port khớp chính xác với Node**; sự khác nhau giữa hai bộ hàm là
    **thừa kế từ Node**. Thêm hàm vào Rust mà Node không có là tự phá cổng đối chiếu. Đây là
    **đề xuất sản phẩm, không phải việc dọn dẹp** — xem
-   [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) mục 2b.
+   [BON-DONG-CO-CONG-THUC.md](BON-DONG-CO-CONG-THUC.md) mục 6.
 2. **Trạng thái kênh mở/đóng** (mục 12) — một cột.
 3. **SLA từng vòng tuyển dụng** (mục 13) — một cột.
 4. **Nối `payroll` và `recruit` vào `docx_template.rs`** (mục 7, 8) — hạ tầng có, 6 phân hệ đã dùng.

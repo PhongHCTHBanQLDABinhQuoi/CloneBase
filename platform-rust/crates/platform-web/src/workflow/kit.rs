@@ -58,7 +58,7 @@ pub fn vi_number(v: &Value) -> Option<f64> {
 /// Số tiền: bỏ đơn vị, phần thập phân 1–2 chữ số và dấu ngăn nghìn.
 pub fn money(v: &Value) -> Option<f64> {
     if let Some(n) = v.as_f64() {
-        return Some(n.round());
+        return Some(js_round(n));
     }
     let mut s: String = text_of(v).to_lowercase().replace("đồng", "").replace("vnd", "").replace('đ', "");
     s.retain(|c| !c.is_whitespace());
@@ -92,6 +92,21 @@ pub fn fmt_num(n: f64, decimals: usize) -> String {
         out.insert(0, '-');
     }
     out
+}
+
+// ── Số học khớp JavaScript (`fieldkit.js` là chuẩn) ──────────────────────────
+/// `Math.round`: phần nửa làm tròn về phía +∞ (`f64::round` làm tròn ra xa số 0).
+fn js_round(x: f64) -> f64 {
+    let f = x.floor();
+    if x - f >= 0.5 { f + 1.0 } else { f }
+}
+/// `Math.min` / `Math.max`: có một `NaN` thì ra `NaN` (`f64::min` bỏ qua `NaN`).
+fn js_fold(v: &[f64], start: f64, pick: fn(f64, f64) -> f64) -> f64 {
+    v.iter().fold(start, |a, &b| if a.is_nan() || b.is_nan() { f64::NAN } else { pick(a, b) })
+}
+/// `a ** b`: số mũ `NaN`, hoặc `(±1) ** ±∞`, ra `NaN` (`powf` ra 1).
+fn js_pow(a: f64, b: f64) -> f64 {
+    if b.is_nan() || (b.is_infinite() && a.abs() == 1.0) { f64::NAN } else { a.powf(b) }
 }
 
 // ── Công thức: + - * / % ^, so sánh, ROUND MIN MAX ABS SUM COUNT CEIL FLOOR IF AVG ──
@@ -345,7 +360,12 @@ impl Env<'_> {
                 None => t.values().sum(),
             };
         }
-        v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse().ok())).filter(|x: &f64| x.is_finite()).unwrap_or(0.0)
+        let n = match &v {
+            Value::Bool(b) => Some(f64::from(u8::from(*b))),
+            Value::String(s) => s.trim().parse().ok(),
+            v => v.as_f64(),
+        };
+        n.filter(|x: &f64| x.is_finite()).unwrap_or(0.0)
     }
     fn eval(&self, n: &Node) -> f64 {
         match n {
@@ -361,7 +381,7 @@ impl Env<'_> {
                     "*" => a * b,
                     "/" => if b == 0.0 { f64::NAN } else { a / b },
                     "%" => if b == 0.0 { f64::NAN } else { a % b },
-                    "^" => a.powf(b),
+                    "^" => js_pow(a, b),
                     ">" => t(a > b),
                     ">=" => t(a >= b),
                     "<" => t(a < b),
@@ -386,10 +406,10 @@ impl Env<'_> {
                 match name.as_str() {
                     "round" => {
                         let m = 10f64.powi(v.get(1).copied().unwrap_or(0.0).round().clamp(0.0, 10.0) as i32);
-                        (v[0] * m).round() / m
+                        js_round(v[0] * m) / m
                     }
-                    "min" => v.iter().copied().fold(f64::INFINITY, f64::min),
-                    "max" => v.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+                    "min" => js_fold(&v, f64::INFINITY, f64::min),
+                    "max" => js_fold(&v, f64::NEG_INFINITY, f64::max),
                     "abs" => v[0].abs(),
                     "sum" => v.iter().sum(),
                     "avg" => v.iter().sum::<f64>() / v.len() as f64,
@@ -402,7 +422,7 @@ impl Env<'_> {
     }
     fn value(&self, n: &Node) -> Option<f64> {
         let v = self.eval(n);
-        v.is_finite().then(|| (v * 1e6).round() / 1e6)
+        v.is_finite().then(|| js_round(v * 1e6) / 1e6)
     }
 }
 fn env<'a>(fields: &'a [Value], data: &'a Map<String, Value>) -> Env<'a> {
@@ -418,11 +438,11 @@ pub fn compute_formulas(fields: &[Value], data: &mut Map<String, Value>) {
             let v = parse_formula(st(f, "formula")).ok().and_then(|t| env(fields, data).value(&t));
             let out = match v {
                 None => Value::Null,
-                Some(x) if st(f, "format") == "money" => num(x.round()),
+                Some(x) if st(f, "format") == "money" => num(js_round(x)),
                 Some(x) => match f.get("decimals").and_then(Value::as_i64) {
                     Some(d) => {
                         let m = 10f64.powi(d as i32);
-                        num((x * m).round() / m)
+                        num(js_round(x * m) / m)
                     }
                     None => num(x),
                 },
@@ -869,7 +889,7 @@ pub fn table_totals(f: &Value, rows: &Value) -> HashMap<String, f64> {
         .map(|c| {
             let k = st(c, "key");
             let sum: f64 = rows.as_array().into_iter().flatten().filter_map(|r| r.get(k).and_then(Value::as_f64)).sum();
-            (k.to_string(), (sum * 1e6).round() / 1e6)
+            (k.to_string(), js_round(sum * 1e6) / 1e6)
         })
         .collect()
 }
@@ -1097,5 +1117,55 @@ mod tests {
         assert_eq!(money(&json!("1.234.567,00 đồng")), Some(1_234_567.0));
         assert_eq!(fmt_num(1234567.5, 2), "1.234.567,5");
         assert_eq!(date_of("31/02/2026"), None);
+    }
+    /// Kết quả đo từ `fieldkit.js` (Node là chuẩn) trên cùng đầu vào.
+    fn run(formula: &str, x: Value, extra: Value) -> Value {
+        let mut f = json!({"key":"r","type":"formula","formula":formula});
+        for (k, v) in extra.as_object().into_iter().flatten() {
+            f[k.as_str()] = v.clone();
+        }
+        let fields = vec![json!({"key":"x","type":"number"}), f];
+        let mut d = json!({"x": x}).as_object().cloned().unwrap();
+        compute_formulas(&fields, &mut d);
+        d["r"].clone()
+    }
+    /// Gọi hàm không tham số bị chặn ngay khi phân tích, nên `avg` không bao giờ chia cho 0.
+    #[test]
+    fn empty_call_is_rejected() {
+        for e in ["avg()", "sum()", "min()", "max()", "abs()", "round()"] {
+            assert!(parse_formula(e).is_err(), "{e}");
+        }
+    }
+    #[test]
+    fn rounds_half_up_like_node() {
+        assert_eq!(run("round(0-2.5)", json!(0), json!({})), json!(-2));
+        assert_eq!(run("round(x, 2)", json!(-0.125), json!({})), json!(-0.12));
+        assert_eq!(run("round(x)", json!(2.5), json!({})), json!(3));
+        assert_eq!(run("x", json!(-2.5), json!({"format":"money"})), json!(-2));
+        assert_eq!(run("x", json!(-15), json!({"decimals":-1})), json!(-10));
+        assert_eq!(run("x", json!(-0.0000025), json!({})), json!(-0.000002));
+        // `Math.round(0.49999999999999994)` = 0, còn `floor(x + 0.5)` ra 1.
+        assert_eq!(js_round(0.49999999999999994), 0.0);
+    }
+    #[test]
+    fn not_a_number_propagates_like_node() {
+        for e in ["min(1/0, 5)", "max(1/0, 5)", "min(5, 1/0)", "1 ^ (1/0)", "1 ^ (0/0)"] {
+            assert_eq!(run(e, json!(0), json!({})), Value::Null, "{e}");
+        }
+        assert_eq!(run("min(3, 5) + max(3, 5) + 2 ^ 3", json!(0), json!({})), json!(16));
+    }
+    #[test]
+    fn coerces_values_like_node() {
+        assert_eq!(run("x + 1", json!(true), json!({})), json!(2));
+        assert_eq!(run("x + 1", json!(" 12 "), json!({})), json!(13));
+        assert_eq!(run("x + 1", json!("abc"), json!({})), json!(1));
+    }
+    /// Điều kiện công thức tham chiếu ô đánh dấu: rẽ bước phải giống Node.
+    #[test]
+    fn checkbox_in_condition_expr() {
+        let fields = vec![json!({"key":"gap","type":"checkbox"})];
+        let data = json!({"gap": true}).as_object().cloned().unwrap();
+        let tree = json!({"groups":[{"items":[{"kind":"expr","expr":"gap","op":"=","value":1}]}]});
+        assert!(eval_cond_tree(&tree, &fields, &data, &[]));
     }
 }
