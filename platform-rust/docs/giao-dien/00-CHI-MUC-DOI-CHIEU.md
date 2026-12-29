@@ -1,0 +1,103 @@
+# Chỉ mục đối chiếu Base / Lark ↔ CloneBase
+
+> Cập nhật 29/12/2026. **Đọc tệp này trước** khi mở bất cứ tài liệu đối chiếu nào.
+> Đã đo **14/45 phân hệ Base** + **Lark**. Mỗi dòng dưới đây dẫn thẳng tới tài liệu và nói kết luận
+> một câu.
+
+---
+
+## 1. Đọc theo thứ tự này nếu mới vào
+
+| Thứ tự | Tệp | Vì sao đọc |
+|---|---|---|
+| 1 | [KET-LUAN-BASE-LA-CAI-KHUON.md](KET-LUAN-BASE-LA-CAI-KHUON.md) | **Kết luận trùm**: Base là *cái khuôn* để khách tự dựng; CloneBase là nghiệp vụ dựng sẵn cho một ngành |
+| 2 | [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) | **Danh sách việc đáng tin duy nhất** — đã rà từng mục bằng mã, sau khi 6 mục cũ hoá ra sai |
+| 3 | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) | Bốn phân hệ **không mua được của Lark lẫn Base** — chỗ CloneBase không thể thay thế |
+
+---
+
+## 2. Từng phân hệ
+
+### Nhóm "khớp Base sát, ta còn đi xa hơn ở phần luật"
+
+| Phân hệ | Tệp | Một câu |
+|---|---|---|
+| **Tin nội bộ** ↔ `news` | [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md) | **Khớp sát nhất trong 14 phân hệ**, gần như một-một. Ta thêm cơ sở tri thức có phiên bản + bắt xác nhận đã đọc. **Sửa mục thiếu số 1 của tôi: tầng bình luận đã xong cả dữ liệu lẫn giao diện, 26 màn** |
+| **Lương** ↔ `payroll` | [DOI-CHIEU-PAYROLL.md](DOI-CHIEU-PAYROLL.md) | **Ví dụ tốt nhất trong cả kho cho "cái bàn đa năng"**: khuôn (mẫu + cột tự đặt + công thức + nguồn) **với phần luật lắp sẵn** (hệ số, bậc, phụ cấp, thâm niên vượt khung, `THUE_TNCN`). **Sửa kết luận sai của tôi về động cơ công thức** |
+| **Mục tiêu** ↔ `goals` | [DOI-CHIEU-GOAL.md](DOI-CHIEU-GOAL.md) | 17 khác biệt thật, 11 mục ta có mà Base không. Base định danh bằng **mã**, ta bằng **id** |
+
+### Nhóm "hai bài toán khác nhau"
+
+| Phân hệ | Tệp | Một câu |
+|---|---|---|
+| **Tuyển dụng** ↔ `recruit` | [DOI-CHIEU-E-HIRING.md](DOI-CHIEU-E-HIRING.md) | **Không phải hai bản của một thứ**: Base chạy *phễu doanh nghiệp* (talent pool là trung tâm), ta chạy *thủ tục thi tuyển công chức* (hội đồng, điểm ưu tiên, quyết định công nhận). Bằng chứng: `rc_candidates.campaign_id NOT NULL` |
+| **Chấm công** ↔ `attendance`+`timeoff` | [DOI-CHIEU-CHAM-CONG.md](DOI-CHIEU-CHAM-CONG.md) | Ba phân hệ Base → hai của ta. Base bán *khuôn để khách tự dựng chính sách*; ta **đổ sẵn đúng luật** (BLLĐ 2019 Đ.113–115, Luật BHXH, phép năm 12 ngày + 1 ngày mỗi 5 năm thâm niên) |
+| **Công việc** ↔ `tasks` | [DOI-CHIEU-WEWORK.md](DOI-CHIEU-WEWORK.md) | **Phân hệ nặng nhất của Base, 93 bài** — và là nơi *cái khuôn* lộ rõ nhất: khách tự dựng môi trường, cây việc 10 cấp, 13 kiểu trường có công thức, chục công tắc phân quyền, 10 dashboard |
+| **Văn bản** ↔ `docs` | [DOI-CHIEU-SAN-PHAM-OFFICE.md](DOI-CHIEU-SAN-PHAM-OFFICE.md) | Bản sửa sau khi đọc 32 bài. Base **có** trình ký, SLA, thùng rác, cây thư mục, **theo dõi bản cứng** — thứ ta không có |
+
+### Nhóm "đo API, hở rất ít — đọc kèm cảnh báo"
+
+Các tệp này đo **API công khai**, không đo sản phẩm. API mỏng **không** có nghĩa sản phẩm mỏng.
+
+| Tệp | Kết luận |
+|---|---|
+| [DOI-CHIEU-API-WORKFLOW.md](DOI-CHIEU-API-WORKFLOW.md) | API Workflow |
+| [DOI-CHIEU-API-ACCOUNT.md](DOI-CHIEU-API-ACCOUNT.md) | API Account |
+| [DOI-CHIEU-API-REQUEST.md](DOI-CHIEU-API-REQUEST.md) | 9 endpoint. Chỗ thiếu thật: **đề xuất "direct"** (nộp khi chưa cấu hình loại nào) |
+| [DOI-CHIEU-API-TABLE.md](DOI-CHIEU-API-TABLE.md) | 3 endpoint. Base Table **mỏng thật** — xác nhận từ cả hai nguồn (7 bài hướng dẫn) |
+| ⚠️ [DOI-CHIEU-API-OFFICE.md](DOI-CHIEU-API-OFFICE.md) | **KẾT LUẬN ĐÃ RÚT LẠI** — xem `DOI-CHIEU-SAN-PHAM-OFFICE.md` |
+| ⚠️ [DOI-CHIEU-API-HRM.md](DOI-CHIEU-API-HRM.md) | **KẾT LUẬN ĐÃ RÚT LẠI** — Base có động cơ công thức 300 hàm + hệ quyết định nhân sự |
+
+### Nối giữa các phân hệ
+
+| Tệp | Kết luận |
+|---|---|
+| [DOI-CHIEU-LIEN-APP.md](DOI-CHIEU-LIEN-APP.md) | 17 cặp webhook của Base. Độ phủ **4/17 → 9/17** sau khi thêm hai hành động tạo (phiên `noi-phan-he`, cổng kiểm 88/0) |
+| [HAI-DONG-CO-CONG-THUC.md](HAI-DONG-CO-CONG-THUC.md) | Hai động cơ công thức, **không gộp được**: mỗi cái khớp chính xác với bản Node của nó. ⚠️ **Bẫy làm tròn số âm: `−2,5` → `−2` ở `tables`, `−3` ở `payroll`** |
+
+---
+
+## 3. Năm quy tắc đo — rút từ **sáu lần sai thật** trong một ngày
+
+1. Đo **API** để biết hợp đồng dữ liệu.
+2. Đọc **tài liệu hướng dẫn** trước khi kết luận về **sản phẩm** — API mỏng ≠ sản phẩm mỏng.
+   *(Base Office hở 2 endpoint nhưng có 32 bài và đủ trình ký, SLA, thùng rác.)*
+3. Đọc **khai báo mã CloneBase** trước khi viết **bất cứ câu nào** về CloneBase — kể cả câu khen.
+   **Không bao giờ kết luận từ số kết quả `grep`.**
+4. Tìm **công cụ dựng**, không chỉ tìm trường dữ liệu.
+5. Trang tài liệu dựng dần theo lúc cuộn — **một lần đọc trang không phải là đã đọc trang**.
+   *(Phiên Goal suýt bỏ sót `okr.team`; phiên Wework lần đầu chỉ thấy 28/33 endpoint.)*
+
+**Quy tắc 3 có một dạng riêng, là nguyên nhân của cả sáu lần sai:** trước khi viết *"phân hệ P thiếu
+năng lực N"*, phải hỏi **"N có phải năng lực lõi khoá theo thực thể không?"** CloneBase đặt năng lực
+dùng chung ở tầng lõi (`core_comments` phủ 31 loại thực thể, `core_files`, `docx_template` dùng bởi
+6 phân hệ, `assets_xlsx`…). Tìm theo tên từng phân hệ thì bao giờ cũng ra "không có".
+
+### Sáu lần sai, để nhớ
+
+| # | Tôi viết | Thực tế |
+|---|---|---|
+| 1 | *"CloneBase đi trước Base khá xa"* (Office) | Base có trình ký, SLA, thùng rác, theo dõi bản cứng |
+| 2 | *"Hai hệ lương khác nhau"* (HRM) | Base có động cơ công thức + hệ quyết định nhân sự |
+| 3 | *"Chưa có trường tùy chỉnh ở văn bản/quy trình/đề xuất"* | Cả ba đều có |
+| 4 | *"Chỗ hở duy nhất: động cơ công thức"* | `payroll/formula.rs` 810 dòng, AST thật |
+| 5 | *"Tầng bài đăng + bình luận vắng ở mọi phân hệ"* — **việc số 1 trình HCTH** | Xong cả dữ liệu lẫn giao diện, **26 màn**, từ migration `0003` |
+| 6 | *"Bù chéo bộ hàm là việc rẻ nhất"* | Mỗi động cơ khớp chính xác Node; thêm hàm vào Rust là phá cổng đối chiếu |
+
+**Không lần nào do đo thiếu Base.** Cả sáu đều do chưa biết rõ chính CloneBase.
+
+---
+
+## 4. Còn lại
+
+**Base: 31/45 phân hệ chưa đo.** Nhưng chúng chia hai loại, và chỉ một loại là "chỗ thiếu":
+
+- **Loại 1 — ta cũng có phân hệ đó** (~8 còn lại): Asset (39 bài), Message (26), Sign (24),
+  Booking (21), Review (19), Drive, Meeting, Onboard.
+- **Loại 2 — ta không có phân hệ nào tương ứng** (~23): Schedule (71), Service (47), Finance (32),
+  Expense (29), Overtime (25), Xspace (19), PIT, VSS, BankFeeds, Square, Reward, Knowledge, Case,
+  Process… **Đây không phải chỗ thiếu**, mà là phân hệ ta chưa làm. Đo chúng trả lời câu
+  *"nên bán thêm gì"*, không phải *"ta còn thiếu gì"*.
+
+**Lark:** đã đo bản đồ ứng dụng con + hai phân hệ sâu (Approval, Attendance).
+Phần chưa đo ghi rõ ở [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §9.
