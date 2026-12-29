@@ -375,7 +375,7 @@ pub async fn periods_list(Extension(db): Db, AuthUser(u): AuthUser, Query(q): Q)
     }
     let sql = format!(
         "SELECT p.id, p.name, p.month, p.year, p.status, p.note, p.template_id, t.name AS template_name, COALESCE(p.kind, 'monthly') AS kind, \
-         p.created_at, p.submitted_at, p.approved_at, p.sent_at, u.full_name AS created_by_name, \
+         p.created_at, p.submitted_at, p.approved_at, p.sent_at, p.due_at, u.full_name AS created_by_name, \
          (SELECT COUNT(*) FROM pr_rows r WHERE r.period_id = p.id AND r.deleted_at IS NULL) AS row_count, \
          (SELECT COUNT(*) FROM pr_rows r WHERE r.period_id = p.id AND r.deleted_at IS NULL AND r.errors IS NOT NULL) AS error_count, \
          (SELECT COUNT(*) FROM pr_rows r WHERE r.period_id = p.id AND r.deleted_at IS NULL AND r.warnings IS NOT NULL) AS missing_count \
@@ -475,7 +475,7 @@ pub async fn period_get(Extension(db): Db, AuthUser(u): AuthUser, Path(id): Path
     let period = json!({
         "id": p["id"], "name": p["name"], "month": p["month"], "year": p["year"], "status": p["status"], "note": p["note"], "template_id": p["template_id"], "template_name": p["template_name"],
         "kind": kind_of(&p), "created_at": p["created_at"], "created_by_name": n("created_by").await, "submitted_at": p["submitted_at"], "submitted_by_name": n("submitted_by").await,
-        "approved_at": p["approved_at"], "approved_by_name": n("approved_by").await, "approve_note": p["approve_note"], "sent_at": p["sent_at"], "sent_by_name": n("sent_by").await,
+        "due_at": p["due_at"], "approved_at": p["approved_at"], "approved_by_name": n("approved_by").await, "approve_note": p["approve_note"], "sent_at": p["sent_at"], "sent_by_name": n("sent_by").await,
     });
     let (m, a) = (can_manage(&u), can_approve(&u));
     let can = json!({
@@ -842,7 +842,18 @@ pub async fn period_submit(Extension(db): Db, AuthUser(u): AuthUser, h: HeaderMa
     if nb > 0 {
         return Err(bad(format!("Còn {nb} dòng có ô tính lỗi (VD chia cho 0). Hãy sửa trước khi trình duyệt.")));
     }
-    set_status(&db.0, id, "status = 'pending', submitted_by = ?, submitted_at = ?", vec![P::I(u.id), P::S(now_str())]).await?;
+    // Hạn xử lý cho người duyệt. Cài ở `payroll.approve_sla_hours` (số giờ LÀM VIỆC);
+    // không đặt ⇒ không có hạn, giữ nguyên nếp cũ. Dùng chung cách tính với Đề xuất.
+    let gio = super::svc::setting(&db.0, "payroll.approve_sla_hours")
+        .await
+        .and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok())))
+        .filter(|h| h.is_finite() && *h > 0.0);
+    let t = now_str();
+    let due = match gio {
+        Some(h) => crate::requests::add_working_hours(&db.0, &t, h).await,
+        None => None,
+    };
+    set_status(&db.0, id, "status = 'pending', submitted_by = ?, submitted_at = ?, due_at = ?, sla_reminded_at = NULL", vec![P::I(u.id), P::S(t), pn(&due)]).await?;
     log(&db.0, id, u.id, "submit", "trình duyệt bảng lương").await;
     audit(&db.0, u.id, "payroll.period.submit", "pr_period", Some(id), &format!("Trình duyệt bảng lương: {}", vs(&p, "name")), None).await;
     let to = users_exact(&db.0, PERM_APPROVE).await;
@@ -857,7 +868,7 @@ pub async fn period_withdraw(Extension(db): Db, AuthUser(u): AuthUser, h: Header
     if vs(&p, "status") != "pending" {
         return Err(bad("Chỉ rút lại được bảng lương đang chờ duyệt"));
     }
-    set_status(&db.0, id, "status = 'draft'", vec![]).await?;
+    set_status(&db.0, id, "status = 'draft', due_at = NULL, sla_reminded_at = NULL", vec![]).await?;
     log(&db.0, id, u.id, "withdraw", "rút lại để chỉnh sửa").await;
     audit(&db.0, u.id, "payroll.period.withdraw", "pr_period", Some(id), &format!("Rút lại bảng lương: {}", vs(&p, "name")), None).await;
     ok(json!({ "ok": true }))
@@ -888,7 +899,7 @@ pub async fn period_return(Extension(db): Db, AuthUser(u): AuthUser, h: HeaderMa
         return Err(bad("Bảng lương không ở trạng thái chờ duyệt"));
     }
     let reason = v_str(&body_of(&body), "reason", "Lý do trả lại", true, 2000)?.unwrap_or_default();
-    set_status(&db.0, id, "status = 'draft'", vec![]).await?;
+    set_status(&db.0, id, "status = 'draft', due_at = NULL, sla_reminded_at = NULL", vec![]).await?;
     log(&db.0, id, u.id, "return", &format!("trả lại bảng lương: {reason}")).await;
     audit(&db.0, u.id, "payroll.period.return", "pr_period", Some(id), &format!("Trả lại bảng lương: {}", vs(&p, "name")), None).await;
     let mut to = users_exact(&db.0, PERM_MANAGE).await;
@@ -923,7 +934,7 @@ pub async fn period_reopen(Extension(db): Db, AuthUser(u): AuthUser, h: HeaderMa
         return Err(bad("Chỉ mở lại bảng lương đã duyệt hoặc đã gửi phiếu"));
     }
     let reason = v_str(&body_of(&body), "reason", "Lý do mở lại", true, 2000)?.unwrap_or_default();
-    set_status(&db.0, id, "status = 'draft'", vec![]).await?;
+    set_status(&db.0, id, "status = 'draft', due_at = NULL, sla_reminded_at = NULL", vec![]).await?;
     log(&db.0, id, u.id, "reopen", &format!("mở lại bảng lương ({}). Lý do: {reason}", status_label(&st).to_lowercase())).await;
     audit(&db.0, u.id, "payroll.period.reopen", "pr_period", Some(id), &format!("Mở lại bảng lương: {}", vs(&p, "name")), Some(json!({ "from": st, "reason": reason }))).await;
     let mut to = users_exact(&db.0, PERM_APPROVE).await;

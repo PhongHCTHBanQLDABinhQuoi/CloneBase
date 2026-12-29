@@ -66,6 +66,7 @@
           <div>{{ row.created_by_name || '—' }}</div>
           <div class="faint tabular">Lập {{ fmtDateTime(row.created_at) }}</div>
           <div v-if="row.submitted_at" class="faint tabular">Trình {{ fmtDateTime(row.submitted_at) }}</div>
+          <div v-if="row.due_at && !row.approved_at" class="faint tabular">Hạn duyệt {{ fmtDateTime(row.due_at) }}</div>
           <div v-if="row.approved_at" class="faint tabular">Duyệt {{ fmtDateTime(row.approved_at) }}</div>
           <div v-if="row.sent_at" class="faint tabular">Gửi phiếu {{ fmtDateTime(row.sent_at) }}</div>
         </template>

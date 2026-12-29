@@ -70,6 +70,11 @@
               <span class="meta-v">{{ p.submitted_by_name || '—' }}</span>
               <span class="faint tabular">{{ fmtDateTime(p.submitted_at) }}</span>
             </div>
+            <div v-if="p.due_at" class="meta-item">
+              <span class="meta-k">Hạn duyệt</span>
+              <span class="meta-v tabular">{{ fmtDateTime(p.due_at) }}</span>
+              <StatusChip v-if="treHan" tone="review">{{ p.approved_at ? 'Duyệt trễ hạn' : 'Quá hạn duyệt' }}</StatusChip>
+            </div>
             <div v-if="p.approved_at" class="meta-item">
               <span class="meta-k">Duyệt</span>
               <span class="meta-v">{{ p.approved_by_name || '—' }}</span>
@@ -584,6 +589,15 @@ const groupSpans = computed(() => {
   return out;
 });
 const STEPS = ['draft', 'pending', 'approved', 'sent'];
+// Trễ hạn: đã duyệt nhưng duyệt sau hạn, hoặc còn chờ duyệt mà đã qua hạn.
+// So sánh chuỗi khi đã có mốc duyệt — cùng dạng "YYYY-MM-DD HH:MM:SS" nên so chuỗi là đúng
+// thứ tự, và KHÔNG đổi múi giờ (giống `isLate` bên phân hệ Đề xuất).
+const treHan = computed(() => {
+  const h = p.value.due_at;
+  if (!h) return false;
+  if (p.value.approved_at) return p.value.approved_at > h;
+  return new Date(h.replace(' ', 'T')).getTime() < Date.now();
+});
 const stepIndex = computed(() => STEPS.indexOf(p.value.status));
 const errorRowCount = computed(() => (d.value?.rows || []).filter((r) => hasKeys(r.errors)).length);
 const missingRowCount = computed(() => (d.value?.rows || []).filter((r) => hasKeys(r.warnings)).length);

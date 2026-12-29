@@ -37,6 +37,7 @@
 //! Sau đó: 0701_goi7_du_an_dat_dai.sql (gói 7: nhắc hạn giải phóng mặt bằng).
 //! Sau đó: 0702_goi3_mail_files.sql (gói 3: tệp đính kèm cho hàng đợi thư).
 //! Sau đó: 0703_goi3_recruit_approval.sql (gói 3: phê duyệt kết quả tuyển dụng).
+//! Sau đó: 0704_goi9_payroll_sla.sql (gói 9: hạn xử lý cho người duyệt bảng lương).
 //! Gói 2 (phê duyệt – quy trình): 0121, 0122, 0123, 0124.
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.

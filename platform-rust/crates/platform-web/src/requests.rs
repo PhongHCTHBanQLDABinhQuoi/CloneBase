@@ -39,6 +39,9 @@ mod http_list;
 mod http_req;
 mod http_types;
 mod util;
+/// Dùng lại cho phân hệ khác (Tiền lương): cộng giờ LÀM VIỆC, trừ ngày lễ / nửa ngày /
+/// ngày làm bù. Chỉ mở đúng hàm này, không mở cả `util`, để hạn cả hệ thống tính một kiểu.
+pub(crate) use util::add_working_hours;
 #[cfg(test)]
 pub(crate) mod util_test_hooks {
     pub(crate) use super::util::{delegates_for, principals_for};
