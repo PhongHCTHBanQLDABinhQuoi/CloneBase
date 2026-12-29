@@ -1009,6 +1009,46 @@ pub async fn forward(db: &mut Db, u: &User, job: &Value, o: Step) -> R<()> {
         return Err(missing_err(miss, &format!("chuyển sang bước “{}”", st(&next, "name"))));
     }
     require_checklist(db, job, cur.as_ref()).await?;
+    // `parallel` = CHỜ ĐỦ mọi người mới đi tiếp; `any` = ai xong trước thì phiếu đi luôn.
+    //
+    // Cho tới commit trước, HAI CHẾ ĐỘ CHẠY GIỐNG HỆT NHAU — đều là `any`: `fan_out` mở N lượt
+    // nhưng `forward` không hề hỏi còn ai chưa xong. Đoạn này mới làm `parallel` đúng nghĩa.
+    //
+    // Chỉ chặn khi người bấm LÀ một trong những người đang giữ. Quản lý quy trình không giữ lượt
+    // nào mà bấm chuyển thì vẫn đi — đó là quyền vượt của họ, `can_handle` ở đầu hàm đã gác.
+    if cur.as_ref().is_some_and(|c| st(&c["config"], "mode") == "parallel") {
+        let cua_minh = db
+            .ids("SELECT id FROM wf_visits WHERE job_id = ? AND ended_at IS NULL AND assignee_id = ?", &p![jid, u.id])
+            .await?;
+        let con_lai = db
+            .ids(
+                "SELECT id FROM wf_visits WHERE job_id = ? AND ended_at IS NULL AND assignee_id IS NOT NULL AND assignee_id <> ?",
+                &p![jid, u.id],
+            )
+            .await?;
+        if !cua_minh.is_empty() {
+            if let Some(&tiep) = con_lai.first() {
+                let ob = on_behalf_of(db, u, job);
+                let note = o.note.as_deref().filter(|x| !x.is_empty());
+                if o.data.is_some() {
+                    save_data(db, u, &tpl, jid, &mut data).await?;
+                }
+                db.exec(
+                    "UPDATE wf_visits SET ended_at = ?, result = 'forward', note = ?, ended_by = ?, ended_on_behalf_of = ? \
+                     WHERE job_id = ? AND assignee_id = ? AND ended_at IS NULL",
+                    &p![now_str(), note, u.id, ob, jid, u.id],
+                )
+                .await?;
+                // Phiếu ở NGUYÊN bước, trỏ sang một người còn đang giữ để nằm đúng việc của họ.
+                let ke = db.row("SELECT assignee_id FROM wf_visits WHERE id = ?", &p![tiep]).await?.and_then(|r| n(&r, "assignee_id"));
+                db.exec("UPDATE wf_jobs SET current_visit_id = ?, assignee_id = ?, updated_at = ? WHERE id = ?", &p![tiep, ke, now_str(), jid]).await?;
+                let cname = cur.as_ref().map(|c| s(c, "name")).unwrap_or_default();
+                let con = con_lai.len();
+                hist(db, jid, Some(u.id), "forward", &format!("xong phần của mình ở bước “{cname}”, còn {con} người chưa xong"), ob).await?;
+                return Ok(());
+            }
+        }
+    }
     let creator = n(job, "created_by").unwrap_or(0);
     let auto = resolve_assignee(db, &next, &tpl, creator, &data, Some(jid)).await?.0;
     let assignee = o.assignee_id.or(auto).ok_or_else(|| bad(format!("Cần chọn người xử lý bước “{}”", st(&next, "name"))))?;

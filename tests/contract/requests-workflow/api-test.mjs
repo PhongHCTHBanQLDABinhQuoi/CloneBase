@@ -558,16 +558,16 @@ if (oldTpl) {
 // không sót lượt nào để phiếu còn nằm trong việc của người đã xong.
 {
   const tplSS = {
-    name: 'Quy trình bước song song', code: 'TNSS', department_id: deptHCTH, is_active: true,
+    name: 'Quy trình bước any', code: 'TNANY', department_id: deptHCTH, is_active: true,
     steps: [
       { step_key: 'p1', name: 'Soạn', assignee_type: 'creator' },
-      { step_key: 'p2', name: 'Cả phòng xem', assignee_type: 'department', assignee_dept_id: deptHCTH, config: { mode: 'parallel' } },
+      { step_key: 'p2', name: 'Cả phòng xem', assignee_type: 'department', assignee_dept_id: deptHCTH, config: { mode: 'any' } },
       { step_key: 'p3', name: 'Xong', assignee_type: 'creator', is_final: 1 },
     ],
     fields: [],
   };
   let r = await admin.post('/workflow/templates', tplSS);
-  ok(r.status === 200, 'tạo được mẫu có bước song song', r.status);
+  ok(r.status === 200, 'tạo được mẫu có bước `any`', r.status);
   const tid = r.data && r.data.id;
   ok(!!tid, 'lấy được id của mẫu quy trình (hỏng thì mọi phép thử dưới đều bị bỏ qua)', r.data);
   if (tid) {
@@ -577,19 +577,59 @@ if (oldTpl) {
     if (jid) {
       // Bước 1 là `creator` nên người tạo chuyển tiếp được sang bước song song.
       r = await staff.post(`/workflow/jobs/${jid}/forward`, {});
-      ok(r.status === 200, 'chuyển sang bước song song', r.status);
+      ok(r.status === 200, 'chuyển sang bước `any`', r.status);
       r = await admin.get(`/workflow/jobs?template_id=${tid}&scope=all`);
       const row = (Array.isArray(r.data) ? r.data : []).find((x) => x.id === jid);
       const holders = row && row.holders ? String(row.holders).split('|').filter(Boolean) : [];
-      ok(holders.length > 1, 'bước song song mở NHIỀU lượt cùng lúc', `holders=${holders.length}`);
+      ok(holders.length > 1, 'bước `any` mở NHIỀU lượt cùng lúc', `holders=${holders.length}`);
       ok(row && holders.includes(String(row.assignee_id)), 'phiếu vẫn trỏ vào một trong những người đang giữ', row && row.assignee_id);
       // Chuyển tiếp lần nữa: mọi lượt phải đóng hết.
       r = await admin.post(`/workflow/jobs/${jid}/forward`, {});
-      ok(r.status === 200, 'chuyển rời bước song song', r.status);
+      ok(r.status === 200, 'quản lý chuyển rời bước `any`', r.status);
       r = await admin.get(`/workflow/jobs?template_id=${tid}&scope=all`);
       const row2 = (Array.isArray(r.data) ? r.data : []).find((x) => x.id === jid);
       const h2 = row2 && row2.holders ? String(row2.holders).split('|').filter(Boolean) : [];
-      ok(h2.length <= 1, 'rời bước song song thì đóng HẾT lượt cũ', `holders=${h2.length}`);
+      ok(h2.length <= 1, 'rời bước thì đóng HẾT lượt cũ', `holders=${h2.length}`);
+    }
+  }
+}
+
+// ---- BƯỚC `parallel`: PHẢI CHỜ ĐỦ MỌI NGƯỜI ----
+// `mgr` là trưởng phòng HCTH (`lib/env.cjs:118`) nên `assignee_type: 'department'` chọn đúng
+// `mgr` làm người giữ đầu — phép thử tất định, không phụ thuộc may rủi.
+{
+  const tplP = {
+    name: 'Quy trình chờ đủ', code: 'TNPAR', department_id: deptHCTH, is_active: true,
+    steps: [
+      { step_key: 'q1', name: 'Soạn', assignee_type: 'creator' },
+      { step_key: 'q2', name: 'Cả phòng duyệt', assignee_type: 'department', assignee_dept_id: deptHCTH, config: { mode: 'parallel' } },
+      { step_key: 'q3', name: 'Xong', assignee_type: 'creator', is_final: 1 },
+    ],
+    fields: [],
+  };
+  let r = await admin.post('/workflow/templates', tplP);
+  const tid = r.data && r.data.id;
+  ok(r.status === 200 && tid, 'tạo được mẫu có bước `parallel`', r.data);
+  if (tid) {
+    r = await staff.post('/workflow/jobs', { template_id: tid, title: 'Phiếu chờ đủ', data: {} });
+    const jid = r.data && r.data.id;
+    ok(r.status === 200 && jid, 'tạo được phiếu chờ đủ', r.data);
+    if (jid) {
+      r = await staff.post(`/workflow/jobs/${jid}/forward`, {});
+      ok(r.status === 200, 'vào bước `parallel`', r.data);
+      r = await admin.get(`/workflow/jobs?template_id=${tid}&scope=all`);
+      let row = (Array.isArray(r.data) ? r.data : []).find((x) => x.id === jid);
+      const truoc = row && row.holders ? String(row.holders).split('|').filter(Boolean).length : 0;
+      ok(truoc > 1, 'bước `parallel` mở nhiều lượt', `holders=${truoc}`);
+      const buocTruoc = row && row.current_step_id;
+      // `mgr` LÀ người giữ → bấm chuyển thì chỉ xong phần của mình, phiếu Ở NGUYÊN bước.
+      r = await mgr.post(`/workflow/jobs/${jid}/forward`, {});
+      ok(r.status === 200, 'người giữ bấm chuyển ở bước `parallel`', r.data);
+      r = await admin.get(`/workflow/jobs?template_id=${tid}&scope=all`);
+      row = (Array.isArray(r.data) ? r.data : []).find((x) => x.id === jid);
+      const sau = row && row.holders ? String(row.holders).split('|').filter(Boolean).length : 0;
+      ok(row && row.current_step_id === buocTruoc, '`parallel` CHỜ ĐỦ: phiếu ở nguyên bước', `${buocTruoc} -> ${row && row.current_step_id}`);
+      ok(sau === truoc - 1, 'xong một người thì bớt đúng một lượt', `${truoc} -> ${sau}`);
     }
   }
 }

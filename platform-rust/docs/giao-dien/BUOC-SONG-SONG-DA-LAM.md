@@ -28,6 +28,27 @@ mới, không cần migration**.
 người đầu danh sách chính là người `default_assignee` vẫn chọn — phiếu trỏ vào đúng người
 như trước khi có thay đổi này.
 
+## Tôi đã nói quá ở commit `91af60a` — và tự bắt được
+
+Commit đó ghi "xong bước 3–6" cho **bước song song**. Nhưng `fan_out` nhận cả `parallel` lẫn
+`any`, trong khi `forward` **không hề hỏi còn ai chưa xong**. Nên một người bấm chuyển là
+phiếu đi tiếp — tức **hai chế độ chạy y hệt nhau, đều là `any`**. `parallel` ("chờ đủ mọi
+người") chưa hề có.
+
+Đúng kiểu nói quá tôi đã phải sửa hai lần hôm nay ở `DOI-CHIEU-API-OFFICE.md` và
+`DOI-CHIEU-API-HRM.md`. Lần này tự bắt được trước khi HCTH dùng tới.
+
+**Đã vá**: `forward` nay chặn khi người bấm **là** một trong những người đang giữ và còn
+người khác chưa xong — đóng lượt của riêng họ, trỏ phiếu sang người còn giữ, ghi nhật ký
+"còn N người chưa xong", **giữ nguyên bước**.
+
+Quản lý quy trình **không** giữ lượt nào mà bấm chuyển thì vẫn đi — đó là quyền vượt của họ,
+`can_handle` ở đầu hàm đã gác.
+
+Và phép thử cũ của tôi, hoá ra, kiểm đúng `any` chứ không phải `parallel`. Đã đổi tên nó cho
+thật (`mode: 'any'`) và viết **khối mới** cho `parallel`, dùng `mgr` — trưởng phòng HCTH
+(`lib/env.cjs:118`) nên chắc chắn là người giữ đầu, phép thử tất định.
+
 ## Hai câu hỏi ngữ nghĩa — đã quyết, và vì sao tự quyết
 
 Tài liệu thiết kế để ngỏ hai câu, ghi là "cần HCTH quyết khi tới nơi". Trước khi gõ phím tôi
