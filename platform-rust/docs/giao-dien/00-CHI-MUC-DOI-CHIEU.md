@@ -1,7 +1,7 @@
 # Chỉ mục đối chiếu Base / Lark ↔ CloneBase
 
 > Cập nhật 29/12/2026. **Đọc tệp này trước** khi mở bất cứ tài liệu đối chiếu nào.
-> Đã đo **15/45 phân hệ Base** + **Lark**. Mỗi dòng dưới đây dẫn thẳng tới tài liệu và nói kết luận
+> Đã đo **17/45 phân hệ Base** + **Lark**. Mỗi dòng dưới đây dẫn thẳng tới tài liệu và nói kết luận
 > một câu.
 
 ---
@@ -41,6 +41,7 @@
 | **Tuyển dụng** ↔ `recruit` | [DOI-CHIEU-E-HIRING.md](DOI-CHIEU-E-HIRING.md) | **Không phải hai bản của một thứ**: Base chạy *phễu doanh nghiệp* (talent pool là trung tâm), ta chạy *thủ tục thi tuyển công chức* (hội đồng, điểm ưu tiên, quyết định công nhận). Bằng chứng: `rc_candidates.campaign_id NOT NULL` |
 | **Chấm công** ↔ `attendance`+`timeoff` | [DOI-CHIEU-CHAM-CONG.md](DOI-CHIEU-CHAM-CONG.md) | Ba phân hệ Base → hai của ta. Base bán *khuôn để khách tự dựng chính sách*; ta **đổ sẵn đúng luật** (BLLĐ 2019 Đ.113–115, Luật BHXH, phép năm 12 ngày + 1 ngày mỗi 5 năm thâm niên) |
 | **Công việc** ↔ `tasks` | [DOI-CHIEU-WEWORK.md](DOI-CHIEU-WEWORK.md) | **Phân hệ nặng nhất của Base, 93 bài** — và là nơi *cái khuôn* lộ rõ nhất: khách tự dựng môi trường, cây việc 10 cấp, 13 kiểu trường có công thức, chục công tắc phân quyền, 10 dashboard |
+| **Tài liệu + Hội nhập** ↔ `drive`, `onboarding` | [DOI-CHIEU-DRIVE-ONBOARD.md](DOI-CHIEU-DRIVE-ONBOARD.md) | Base Drive **chỉ có 6 bài** — mỏng thật, cả hai nguồn đều nói thế; ta có 10 bảng. Onboard: ta có thêm **thôi việc** và **thử việc có nhắc hạn**, thiếu mẫu email và trường tùy chỉnh theo quy trình |
 | **Văn bản** ↔ `docs` | [DOI-CHIEU-SAN-PHAM-OFFICE.md](DOI-CHIEU-SAN-PHAM-OFFICE.md) | Bản sửa sau khi đọc 32 bài. Base **có** trình ký, SLA, thùng rác, cây thư mục, **theo dõi bản cứng** — thứ ta không có |
 
 ### Nhóm "đo API, hở rất ít — đọc kèm cảnh báo"
