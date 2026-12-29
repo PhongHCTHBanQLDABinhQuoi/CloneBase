@@ -122,8 +122,9 @@ thật, trước/sau) → gộp nếu đạt gate → lấy việc kế tiếp. 
 2. Đụng **ranh giới bảo mật** ngoài phạm vi lane (PII / secret / auth).
 3. Hành động **không đảo ngược hoặc ngoài phạm vi**: xoá dữ liệu thật, đổi cấu hình hệ thống, gửi
    thư/thông báo ra ngoài, triển khai production ngoài `git push`, chạy tài chính.
-4. Phát hiện **chỗ yếu bảo mật chưa vá**: ghi chú để người quyết công bố hay không — kho này công
-   khai, nên **đừng mô tả lỗ hổng chưa vá trong commit public**; vá xong mới công bố kèm bản vá.
+4. Phát hiện **chỗ yếu bảo mật chưa vá**: **KHÔNG** mô tả trong kho (kho này công khai), kể cả trong
+   thông điệp commit. HCTH quyết 29/12/2026: ghi ra `D:\code banqlda\ghi-chu-bao-mat-ngoai-kho\`
+   (ngoài mọi kho Git), công cụ dò/quét cũng để ở đó. Vá xong mới mô tả trong kho, **kèm bản vá**.
 
 ---
 
