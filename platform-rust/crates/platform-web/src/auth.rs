@@ -426,12 +426,37 @@ pub async fn login(
         "perms": user.perms,
         "must_change_password": must_change,
     });
-    let public_user = crate::account::public_user(&st.pg, uid).await.ok();
+    let public_user = pub_user_for_ui(&st.pg, uid, user.is_admin).await;
     let nav = crate::nav::nav_for(|p| user.can(p), acc.guest.then_some(acc.allowed.as_slice()));
     let mut out = flat.as_object().cloned().unwrap_or_default();
     out.insert("user".into(), public_user.unwrap_or_else(|| flat.clone()));
     out.insert("nav".into(), json!(nav));
     (jar, Json(serde_json::Value::Object(out))).into_response()
+}
+
+/// `publicUser` của Node + `is_admin`, dành cho khoá `user` của `login` và `me`.
+///
+/// Node (`server/core/routes.js:41`) KHÔNG trả `is_admin` trong `publicUser` — giao diện cũ của Node
+/// suy quyền quản trị từ `perms` chứa `*`. Nhưng giao diện Vue của kho này đọc thẳng
+/// `auth.user?.is_admin` ở hơn mười chỗ, trong đó `web/src/components/layout/nav.js:32` quyết định
+/// CÓ HIỆN nhóm menu quản trị hay không, và `AppShell.vue:187` in nhãn "Quản trị hệ thống".
+///
+/// Trước đợt 4, khoá `user` là bản sao khối phẳng (có `is_admin`) nên giao diện chạy đúng. Khi lane
+/// xlsx/docx đổi khoá đó sang `publicUser` thật, và lane training thêm `flatUser()`
+/// (`web/src/stores/auth.js:11`) MỞ khoá đó ra làm người dùng hiện tại, thì `is_admin` biến mất ⇒
+/// menu quản trị, thẻ Sao lưu và thẻ Người dùng tắt hết với chính tài khoản quản trị. Không bộ kiểm
+/// hợp đồng nào bắt được vì không bộ nào đọc `is_admin` từ `me.user`; hai lane cũng không thấy nhau
+/// vì mỗi bên chỉ sửa một nửa.
+///
+/// Nên khoá `user` = `publicUser` + đúng một trường thừa `is_admin`. Trường thừa là an toàn: không bộ
+/// kiểm nào đòi phản hồi KHÔNG có trường lạ, và `is_admin` vốn đã nằm sẵn ở gốc phản hồi Rust nên
+/// không lộ thêm gì. Đọc `publicUser` hỏng thì trả `None` để bên gọi lùi về khối phẳng.
+async fn pub_user_for_ui(db: &sqlx::SqlitePool, uid: i64, is_admin: bool) -> Option<Value> {
+    let mut v = crate::account::public_user(db, uid).await.ok()?;
+    if let Some(m) = v.as_object_mut() {
+        m.insert("is_admin".into(), json!(is_admin));
+    }
+    Some(v)
 }
 
 /// Lồng khối phẳng vào khoá `user`. Node (`server/core/routes.js`) trả `{ user: publicUser(...), nav }`;
@@ -590,7 +615,7 @@ pub async fn me(State(st): State<AppState>, user: Option<axum::Extension<User>>)
     // của chính mình đều nhận `undefined` (bộ kiểm `requests-workflow` tạo quy trình với
     // `department_id` rỗng ⇒ trưởng phòng không còn là quản lý quy trình). Vì vậy khoá `user` dùng
     // `publicUser` THẬT, không phải bản sao khối phẳng.
-    let public_user = crate::account::public_user(&st.pg, user.id).await.ok();
+    let public_user = pub_user_for_ui(&st.pg, user.id, user.is_admin).await;
     let profile = json!({
         "id": user.id,
         "username": user.username,

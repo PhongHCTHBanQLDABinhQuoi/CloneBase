@@ -307,3 +307,59 @@ cặp Node+Rust riêng cổng, CSDL riêng, 11 loại đầu vào, đo **cả tr
    nguyên nhân gốc **số 3** (khối `user`), không phải số 4 — ca `api-test.mjs:213` gửi `[otherLabel]`
    mà `otherLabel` trước đó là `undefined` nên `JSON.stringify([undefined])` ra `[null]`. Bản vá
    nhãn vẫn là một lệch có thật, nhưng **gỡ nó ra thì cổng vẫn 150/0**.
+
+## Bẫy liên-lane: hai bản vá đúng, ghép lại thành hỏng (29/12, khi gộp lane xlsx/docx)
+
+Hai lane sửa hai nửa của cùng một đường dữ liệu, mỗi bên đo riêng đều xanh, ghép vào nhau thì vỡ
+giao diện quản trị. Không bộ kiểm hợp đồng nào bắt được.
+
+| Nửa | Lane | Việc |
+|---|---|---|
+| Máy chủ | xlsx/docx (`gate/xlsx-docx`) | Khoá `user` của `/api/auth/me` + `/api/auth/login` đổi từ **bản sao khối phẳng** (15 trường, **có `is_admin`**) sang **`publicUser` thật** của Node (35 trường, **không có `is_admin`**) |
+| Giao diện | training (`gate/training`) | Thêm `flatUser()` (`web/src/stores/auth.js:11`) **mở khoá `user` ra** làm người dùng hiện tại |
+
+Ghép lại: `auth.user.is_admin` thành `undefined`. Hậu quả với **chính tài khoản quản trị**:
+`nav.js:32` không hiện nhóm menu quản trị, `AppShell.vue:187` in "Cán bộ" thay vì "Quản trị hệ
+thống", `BackupsTab.vue:69` / `UsersTab.vue:122` / `UserDrawer.vue:67` khoá thẻ, `UserFormModal.vue:85`
+chặn gán vai trò `admin`, `AttachmentsPanel.vue:135` và `CommentsPanel.vue:176` mất quyền xoá.
+
+**Vì sao cổng xanh:** `publicUser` của Node (`server/core/routes.js:41`) thật sự không có `is_admin`
+— giao diện cũ của Node suy quyền quản trị từ `perms` chứa `*`. Nên bản của lane xlsx/docx **khớp
+Node đúng hơn bản cũ**, và mọi bộ kiểm đều xanh: không bộ nào đọc `is_admin` từ `me.user`. Lỗi chỉ
+hiện ở giao diện Vue của chính kho này, thứ cổng hợp đồng không đo.
+
+**Vá:** `auth.rs::pub_user_for_ui` — `publicUser` + đúng một trường thừa `is_admin`. Trường thừa an
+toàn: không bộ kiểm nào đòi phản hồi không có trường lạ, và `is_admin` vốn đã nằm ở gốc phản hồi.
+
+**Bài học cho người gộp:** hai nhánh **không đụng độ tệp** vẫn có thể đụng độ **hợp đồng**. Khi một
+lane đổi *hình dạng* phản hồi và một lane khác đổi *cách đọc* phản hồi đó, gate xanh của cả hai
+không nói lên gì. Phải tự truy: ai đọc khoá này, và sau khi gộp họ còn đọc được không.
+
+### Phép đo mới: `do-khoa-user.ps1` — đóng đúng điểm mù này
+
+Bộ kiểm hợp đồng không thấy được khoá `user`, nên bản vá trên cũng không thể chứng minh bằng cách
+chạy lại bộ kiểm. Vì vậy có thêm `platform-rust/scripts/do-khoa-user.ps1` +
+`do-khoa-user.mjs`: dựng Node và cổng Rust trên **cùng một CSDL tạm**, đăng nhập **cùng một tài
+khoản, cùng một mật khẩu**, rồi liệt kê đường khoá Node có mà Rust thiếu (và ngược lại), cho cả
+`login` lẫn `me`, cộng một danh sách cứng các trường **giao diện Vue đọc thẳng**.
+
+Đo ngày 29/12 sau khi gộp và vá (`-NodePort 8493 -RustPort 8494`):
+
+| Chỗ | Node | Rust | Thiếu bên Rust | Thừa bên Rust |
+|---|---|---|---|---|
+| `login` → khoá `user` | 35 | 36 | **0** | `is_admin` |
+| `me` → khoá `user` | 35 | 36 | **0** | `is_admin` |
+| `login` → gốc phản hồi | 36 | 44 | **0** | 8 trường phẳng (cố ý, cho giao diện Vue) |
+| `me` → gốc phản hồi | 36 | 52 | **0** | 16 trường phẳng (cố ý) |
+| trường giao diện cần | — | — | **0/6** | — |
+
+**Điều này bác một câu tôi vừa viết ở đoạn trên.** Tôi đã ghi "`publicUser` của Node có
+`must_setup_2fa`, bản Rust không" — suy từ một lần `grep` thô trên hàm `public_user`, không phải từ
+phép đo. Phép đo nói **0 đường khoá thiếu**, tức bản Rust có đủ, `must_setup_2fa` bao gồm. Câu đó
+sai và đã gỡ. Chú thích trong `web/src/stores/auth.js:41` ("cổng Rust chưa trả cờ `must_setup_2fa`")
+cũng đã cũ — giao diện vẫn hỏi `/api/me/security` nên không hỏng, nhưng vòng hỏi thêm đó nay thừa.
+
+**Về con số "36 đường khoá thiếu" của đợt 4:** nay là **0** cho `login` và `me`. Không phải nhờ đếm
+lại mà nhờ khoá `user` dùng `publicUser` thật. **Bước 2 của 2FA (`/api/auth/login/2fa`) VẪN CHƯA
+đo** — `grep -rln "login/2fa" tests/contract/` vẫn ra 0 tệp, và `do-khoa-user.mjs` cũng chưa chạm
+bước đó. Đó là điểm mù còn lại, không được kể vào con số 0 ở trên.
