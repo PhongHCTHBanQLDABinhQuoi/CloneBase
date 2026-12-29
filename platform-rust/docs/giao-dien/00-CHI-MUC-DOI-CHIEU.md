@@ -6,6 +6,12 @@
 
 ---
 
+## Khảo sát phần Base ta KHÔNG có đối ứng
+
+[KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md](KHAO-SAT-19-PHAN-HE-KHONG-CO-DOI-UNG.md) — 19 phân hệ, 338 bài. **Không phải tài liệu đối chiếu**: hai bên không có gì để so, nên câu hỏi là *"cơ quan có cần không"*. **8 phân hệ (227 bài) cơ quan thật sự có việc dùng**, 11 phân hệ (111 bài) là nghiệp vụ doanh nghiệp thuần. Trong đó: chính `kpi_data.json` của ta (biểu mẫu `1B_LX` lái xe, `1B_BV` bảo vệ) **bác bỏ** dự đoán rằng cơ quan không cần phân ca. Và **thứ chặn việc bán ra ngoài không nằm trong 338 bài này** — nó nằm ở chỗ nền: kho **chưa có bảng đơn vị hay cột `tenant_id` nào**, và cả Base lẫn Lark **đều không bán mô hình admin tổng phân cấp** mà HCTH đã chốt.
+
+---
+
 ## 1. Đọc theo thứ tự này nếu mới vào
 
 | Thứ tự | Tệp | Vì sao đọc |
