@@ -11,7 +11,7 @@ pub(super) fn wanted(q: &HashMap<String, String>) -> bool {
     matches!(q.get("format").map(String::as_str), Some("csv") | Some("xlsx"))
 }
 
-fn cell(s: String) -> String {
+pub(crate) fn cell(s: String) -> String {
     let number = s.strip_prefix('-').unwrap_or(&s);
     let is_number = !number.is_empty() && number.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ',');
     let s = if s.starts_with(['=', '+', '-', '@', '\t', '\r']) && !is_number { format!("'{s}") } else { s };
@@ -57,7 +57,8 @@ pub(super) fn send(filename: &str, cols: &[(&str, &str)], rows: &[Value]) -> Res
 
 /// Mã hóa tên tệp cho `filename*=UTF-8''…` (như `encodeURIComponent` của Node).
 /// `encodeURIComponent` cho tên tệp trong `Content-Disposition` (RFC 5987).
-pub(super) fn enc(s: &str) -> String {
+/// `pub(crate)`: gói 3 tái dùng qua `docs::enc_filename` cho thư điện tử kèm tệp.
+pub(crate) fn enc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')') {

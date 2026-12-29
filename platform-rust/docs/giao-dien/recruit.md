@@ -47,6 +47,8 @@ Hệ quả cần xử lý trên giao diện: quản trị hệ thống `*` (khô
 
 ## 2. Bảng chức năng (theo giao diện cũ)
 
+> Chấm lại 28/12/2026 13:43 (phiên w3): các dòng bảng dưới giữ nguyên "Có"; phần bổ sung đã bấm thử ở 375px, xem §4.
+
 > **Chấm lại 28/12/2026 10:40** (gói 3): thêm chấm ẩn danh, chốt điểm vòng, tự khởi tạo hội nhập bằng máy chủ Rust. Các mục này không có trên giao diện cũ nên không tính thành dòng trong bảng; trạng thái từng mục ở §4.
 
 Đường dẫn dưới đây đều có tiền tố `/api/recruit`. `{id}` = mã đợt hoặc kế hoạch/đề nghị tùy tuyến, `{cid}` = mã ứng viên, `{rid}` = mã vòng, `{sid}` = mã lịch. Mọi lệnh ghi cần header `X-Requested-With` (`guard_csrf`; `@/api/client` đã gắn sẵn).
@@ -175,7 +177,7 @@ Nguồn: `platform-rust/docs/song-song/doi-chieu-base-D-nentang.md` (mục `recr
 |---|---|---|---|
 | Chấm ẩn danh theo mã ứng viên (che họ tên với người chấm cho tới khi khóa vòng) | Lark (đặc tả + mockup) | Vừa | **Xong: khi đang ẩn danh, người chấm cũng không mở được tệp hồ sơ** (28/12/2026 10:40). Trước đó: Máy chủ hiện chỉ che điểm và phiếu của người khác (`round_result_for`), vẫn trả `full_name` cho hội đồng. Cần đổi ở máy chủ trước, giao diện không tự che được |
 | Khóa vòng bởi chủ tịch/thư ký rồi mới công bố bảng xếp hạng vòng | Lark (đặc tả đề xuất bảng khóa vòng và tuyến khóa) | Vừa | **Xong: chốt rồi không mở lại** (28/12/2026 10:40). Trước đó: Chưa có tuyến khóa vòng; mốc công bố hiện là trạng thái đợt `finalized`. Tuyến `/pipeline`, `/rounds/{rid}/score`, `/rounds/{rid}/lock` trong đặc tả Lark **không tồn tại** — đừng gọi |
-| Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" trong bảng theo vòng | Lark (mockup) | Thấp | **Chưa làm** (28/12/2026 10:40). Trước đó: Hiện kết quả do người quản lý xác định, lãnh đạo chỉ quyết định trường hợp đồng điểm |
+| Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" trong bảng theo vòng | Lark (mockup) | Thấp | **Xong** (28/12/2026 13:43): tùy chọn trong Cấu hình, mặc định tắt; chỉ người đứng đầu phê duyệt (quyền `*` không duyệt thay), chưa duyệt thì chưa thông báo được; người duyệt thấy họ tên, vị trí, điểm của người được đề xuất. Trước đó: **Chưa làm** (28/12/2026 10:40). Trước đó: Hiện kết quả do người quản lý xác định, lãnh đạo chỉ quyết định trường hợp đồng điểm |
 | Trình soạn mẫu thư tự động theo sự kiện (tự gửi khi đổi vòng, nhắc lịch…) | Base E-Hiring | Thấp | **Chưa làm: tự gửi thư cho ứng viên theo sự kiện cần HCTH quyết** (28/12/2026 10:40). Trước đó: Hệ thống có 3 mẫu thư gửi thủ công; đủ cho quy mô cơ quan |
 | Kho ứng viên tiềm năng dùng lại giữa các đợt | Base E-Hiring | Thấp | **Chưa làm: trái hướng lưu giữ tối thiểu dữ liệu, chờ HCTH quyết** (28/12/2026 10:40). Trước đó: Trái hướng lưu giữ tối thiểu dữ liệu cá nhân (ẩn danh sau thời hạn lưu) |
 | Trang tuyển dụng công khai, nhận hồ sơ trực tuyến, đăng tin lên trang việc làm | Base E-Hiring | Thấp | **Chưa làm: bỏ qua có chủ đích** (28/12/2026 10:40). Trước đó: Cơ quan nhận Phiếu đăng ký dự tuyển trực tiếp; bỏ qua có chủ đích |

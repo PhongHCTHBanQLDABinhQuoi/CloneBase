@@ -27,6 +27,20 @@
 
       <SubNav :model-value="section" :tabs="sections" aria-label="Phần của đợt tuyển dụng" @update:model-value="goSection" />
 
+      <section v-if="section === 'info' && c.approval?.pending" class="rc-sec" aria-label="Chờ phê duyệt">
+        <div class="rc-round">
+          <div class="rc-round-head"><div class="rc-round-name">Đề xuất trúng tuyển – chờ giám đốc phê duyệt</div></div>
+          <div v-if="c.approval.can_approve" class="rc-list">
+            <div v-for="x in c.approval.proposed" :key="x.id" class="rc-item">
+              <div class="rc-item-main" style="padding: 8px 0">
+                <span class="rc-item-title">{{ x.full_name }}</span>
+                <span class="faint" style="display: block">{{ x.position_name || '—' }}<template v-if="x.total_score !== null && x.total_score !== undefined"> · {{ x.total_score }} điểm</template></span>
+              </div>
+            </div>
+            <div v-if="!c.approval.proposed.length" class="rc-muted-note">Không có người đủ điều kiện trúng tuyển.</div>
+          </div>
+        </div>
+      </section>
       <template v-if="section === 'info'">
       <div class="rc-kv-list">
         <div class="rc-kv"><span class="rc-kv-k">Năm</span><span class="rc-kv-v tabular">{{ c.year }}</span></div>
@@ -409,7 +423,9 @@ const primary = computed(() => {
     case 'draft': return acc.config ? { key: 'open', label: 'Mở nhận hồ sơ', icon: 'check' } : null;
     case 'open': return acc.config ? { key: 'in_progress', label: 'Chuyển sang xét chọn', icon: 'chevronRight' } : null;
     case 'in_progress': return acc.manageCandidates ? { key: 'finalize', label: 'Xác định kết quả', icon: 'flag' } : null;
-    case 'finalized': return acc.manageCandidates ? { key: 'announce', label: 'Thông báo kết quả', icon: 'send' } : null;
+    case 'finalized':
+      if (c.value?.approval?.pending) return c.value.approval.can_approve ? { key: 'approve', label: 'Phê duyệt kết quả', icon: 'check' } : null;
+      return acc.manageCandidates ? { key: 'announce', label: 'Thông báo kết quả', icon: 'send' } : null;
     case 'announced': return acc.config ? { key: 'closed', label: 'Kết thúc đợt', icon: 'check' } : null;
     default: return null;
   }
@@ -567,6 +583,9 @@ async function handle(key) {
       ok: (d) => `Đã xác định kết quả: ${(d?.summary || []).map((s) => `${s.position} ${s.passed}/${s.quota}${s.ties ? `, ${s.ties} đồng điểm` : ''}`).join('; ') || 'không có vị trí'}`,
       fail: 'Chưa xác định được kết quả'
     });
+  } else if (key === 'approve') {
+    const yes = await rc.confirm({ title: 'Phê duyệt kết quả trúng tuyển?', message: 'Sau khi phê duyệt, người quản lý tuyển dụng mới thông báo được kết quả. Xác định lại kết quả sẽ phải phê duyệt lại.', label: 'Phê duyệt' });
+    if (yes) await run(key, { url: `/api/recruit/campaigns/${camp.id}/approve-result`, ok: 'Đã phê duyệt kết quả', fail: 'Chưa phê duyệt được' });
   } else if (key === 'announce') {
     announceError.value = '';
     announceForm.result_decision_no = camp.result_decision_no || '';

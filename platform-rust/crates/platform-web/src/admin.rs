@@ -889,12 +889,19 @@ async fn user_status(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     if !active && is_admin_account(&st.pg, id).await && !is_sysadmin(&u) {
         return Err(forb("Chỉ quản trị hệ thống được khóa tài khoản quản trị"));
     }
+    // Đang làm thủ tục nghỉ việc mà còn việc mở thì nhắc bàn giao trước; `force` để khóa khẩn cấp.
+    let force = body.as_ref().is_some_and(|Json(b)| b["force"] == json!(true));
+    let pending = if active { 0 } else { crate::hrm::offboard_pending(&st.pg, id).await.map_err(dberr)? };
+    if pending > 0 && !force {
+        let msg = format!("Người này đang làm thủ tục nghỉ việc và còn {pending} việc chưa bàn giao");
+        return Err((StatusCode::CONFLICT, Json(json!({ "error": msg, "details": { "code": "HANDOVER_PENDING", "open": pending } }))).into_response());
+    }
     sqlx::query("UPDATE users SET status = ?, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?").bind(status).bind(now_ts()).bind(id).execute(&st.pg).await.map_err(dberr)?;
     if !active {
         sqlx::query("DELETE FROM sessions WHERE user_id = ?").bind(id).execute(&st.pg).await.map_err(dberr)?;
     }
     let un = t.get("username").and_then(|v| v.as_str()).unwrap_or("");
-    audit(&st.pg, u.id, if active { "user.enable" } else { "user.disable" }, "user", Some(id), &format!("{} tài khoản {un}", if active { "Mở khóa" } else { "Vô hiệu hóa" }), None).await;
+    audit(&st.pg, u.id, if active { "user.enable" } else { "user.disable" }, "user", Some(id), &format!("{} tài khoản {un}{}", if active { "Mở khóa" } else { "Vô hiệu hóa" }, if pending > 0 { format!(" (khi còn {pending} việc chưa bàn giao)") } else { String::new() }), None).await;
     ok(json!({ "ok": true }))
 }
 
@@ -1542,6 +1549,8 @@ async fn users_bulk(State(st): State<AppState>, AuthUser(u): AuthUser, h: Header
                     Err("không thể tự khóa tài khoản của chính mình".into())
                 } else if admin_acc && !is_sysadmin(&u) {
                     Err("chỉ quản trị hệ thống được khóa tài khoản quản trị".into())
+                } else if crate::hrm::offboard_pending(db, id).await.map_err(dberr)? > 0 {
+                    Err("đang làm thủ tục nghỉ việc, còn việc chưa bàn giao (khóa riêng từng tài khoản nếu khẩn cấp)".into())
                 } else {
                     tx_run(&mut tx, "UPDATE users SET status = 'disabled', failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?", &[P::S(ts), P::I(id)]).await?;
                     tx_run(&mut tx, "DELETE FROM sessions WHERE user_id = ?", &[P::I(id)]).await?;

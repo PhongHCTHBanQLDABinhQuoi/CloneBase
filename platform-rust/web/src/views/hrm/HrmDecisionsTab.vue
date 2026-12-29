@@ -80,6 +80,7 @@
       @close="pending = null"
       @confirm="confirm"
     />
+    <HrmSendModal :target="mailTarget" @close="mailTarget = null" />
     <BaseModal :open="!!submitting" title="Trình duyệt quyết định" @close="submitting = null">
       <div class="field-group">
         <label>Người duyệt (khác người trình và người được quyết định)</label>
@@ -113,6 +114,7 @@ import { api } from '@/api/client';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
+import HrmSendModal from './HrmSendModal.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import FilterBar from '@/components/ui/FilterBar.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
@@ -227,8 +229,10 @@ async function doSubmit() {
   const ok = await run(() => hrmApi.submitDecision(id, approver), 'Đã trình duyệt.');
   if (ok) { submitting.value = null; detail.value = null; load(); emit('changed'); }
 }
-async function sendMail() {
-  await run(() => hrmApi.sendDecision(detail.value.id), 'Đã gửi thông báo.');
+const mailTarget = ref(null);
+function sendMail() {
+  const id = detail.value.id;
+  mailTarget.value = { what: 'quyết định', send: (attach) => hrmApi.sendDecision(id, attach) };
 }
 function debounced() { clearTimeout(timer); timer = setTimeout(load, 300); }
 async function openDetail(id) {

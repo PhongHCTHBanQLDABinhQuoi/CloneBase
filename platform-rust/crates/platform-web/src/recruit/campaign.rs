@@ -3,7 +3,8 @@
 use super::plan::{check_department, emit, hrm_positions};
 use super::*;
 use crate::auth::AuthUser;
-use crate::meetings::{csv_response, guard_csrf, ok, Out};
+use crate::meetings::{guard_csrf, Out};
+use crate::node_compat::{csv_response, ok};
 use crate::tables_svc::{ids_p, placeholders, unaccent};
 use crate::AppState;
 use axum::body::Body;
@@ -30,7 +31,7 @@ async fn campaign_by(svc: &RecruitService, u: &User, id: i64) -> R<(Value, Acces
     }
     Ok((c, a))
 }
-async fn load_campaign(svc: &RecruitService, u: &User, id: &str) -> R<(Value, Access)> {
+pub(super) async fn load_campaign(svc: &RecruitService, u: &User, id: &str) -> R<(Value, Access)> {
     campaign_by(svc, u, pid(id)?).await
 }
 async fn candidate_by(svc: &RecruitService, u: &User, id: i64) -> R<(Value, Value, Access)> {
@@ -229,6 +230,9 @@ pub(super) async fn get_campaign(Extension(svc): Svc, AuthUser(u): AuthUser, Pat
     out["finalized_by_name"] = json!(svc.name_of(vo(&c, "finalized_by")).await);
     out["announced_by_name"] = json!(svc.name_of(vo(&c, "announced_by")).await);
     out["positions"] = json!(svc.positions_of(id).await);
+    if let Some(a) = super::approval::state(&svc, &u, &c).await {
+        out["approval"] = a;
+    }
     out["council"] = json!(council);
     out["rounds"] = json!(rounds);
     out["final_round_id"] = json!(final_id);
@@ -326,6 +330,9 @@ pub(super) async fn set_status(State(st): State<AppState>, Extension(svc): Svc, 
     }
     tx_update(&mut tx, "rc_campaigns", id, &upd).await?;
     commit(tx).await?;
+    if cur == "finalized" && to == "in_progress" {
+        super::approval::clear(&svc, id).await?;
+    }
     let extra = if reason.is_empty() { String::new() } else { format!(" ({reason})") };
     svc.hist(Some(id), None, u.id, "status", &format!("chuyển trạng thái: {}{extra}", lookup(CAMPAIGN_STATUS, &to))).await;
     svc.audit(u.id, "recruit.campaign.status", "rc_campaign", Some(id), &format!("Đợt {}: {}", vs(&c, "title"), lookup(CAMPAIGN_STATUS, &to))).await;
@@ -1565,6 +1572,7 @@ pub(super) async fn finalize(State(st): State<AppState>, Extension(svc): Svc, Au
     }
     let summary = svc.finalize(&c, u.id).await?;
     let cid = vi(&c, "id");
+    super::approval::clear(&svc, cid).await?;
     svc.audit(u.id, "recruit.finalize", "rc_campaign", Some(cid), &format!("Xác định kết quả đợt {}", vs(&c, "title"))).await;
     emit(&st, "recruit.campaign.updated", "rc_campaign", cid, u.id);
     ok(json!({ "summary": summary }))
@@ -1612,6 +1620,7 @@ pub(super) async fn decide(State(st): State<AppState>, Extension(svc): Svc, Auth
     let d = validate(&b, &[("result", T::OneOf(&["passed", "not_passed"]), true, "Kết quả"), ("note", T::Str(1000), true, "Căn cứ quyết định")], false)?;
     let (id, res) = (vi(&x, "id"), d.s("result").unwrap_or_default());
     update(&svc.db, "rc_candidates", id, &[("result", s(res.clone())), ("result_note", s(format!("Người đứng đầu quyết định: {}", d.s("note").unwrap_or_default()))), ("updated_at", t())]).await?;
+    super::approval::clear(&svc, vi(&c, "id")).await?;
     svc.hist(vo(&c, "id"), Some(id), u.id, "decide", &format!("quyết định {} (đồng điểm)", lookup(RESULT, &res).to_lowercase())).await;
     svc.audit(u.id, "recruit.decide", "rc_candidate", Some(id), &format!("Quyết định kết quả ứng viên đồng điểm #{id}: {}", lookup(RESULT, &res))).await;
     emit(&st, "recruit.candidate.updated", "rc_candidate", id, u.id);
@@ -1629,6 +1638,7 @@ pub(super) async fn announce(State(st): State<AppState>, Extension(svc): Svc, Au
     if ties > 0 {
         return Err(bad(format!("Còn {ties} ứng viên đồng điểm chưa được người đứng đầu quyết định")));
     }
+    super::approval::require(&svc, cid).await?;
     let d = validate(&body_or_empty(body), &[("send_email", T::Bool, false, ""), ("result_decision_no", T::Str(100), false, "Số quyết định công nhận kết quả")], false)?;
     let send = d.i("send_email") == Some(1);
     if send && !svc.mail_configured().await {

@@ -78,6 +78,7 @@ function createMail({ db, config, settings, scheduler, getModules = () => [] }) 
     const info = await transport.sendMail({
       from: c.from_name ? { name: c.from_name, address: addr } : addr,
       to: msg.to, subject: msg.subject, text: msg.text || '', html: msg.html || undefined,
+      attachments: msg.attachments,
     });
     if (fileMode && info && info.message) {
       fs.mkdirSync(outDir, { recursive: true });
@@ -134,7 +135,11 @@ function createMail({ db, config, settings, scheduler, getModules = () => [] }) 
             continue;
           }
           try {
-            await deliver(t, c, { to: m.to_addr, subject: m.subject, text: m.body_text, html: m.body_html });
+            const attachments = db.all('SELECT name, content FROM email_attachments WHERE mail_id = ? ORDER BY id', m.id)
+              .map((a) => ({ filename: a.name, content: Buffer.from(a.content) }));
+            await deliver(t, c, { to: m.to_addr, subject: m.subject, text: m.body_text, html: m.body_html, attachments });
+            // Không giữ thêm một bản hồ sơ trong CSDL sau khi đã gửi.
+            db.run('DELETE FROM email_attachments WHERE mail_id = ?', m.id);
             db.run(`UPDATE email_queue SET status = 'sent', sent_at = ?, attempts = attempts + 1, last_error = NULL WHERE id = ?`, now(), m.id);
             if (m.kind === 'password_reset') scrub(m.id);
             sent++;
@@ -175,6 +180,7 @@ function createMail({ db, config, settings, scheduler, getModules = () => [] }) 
   function purge() {
     db.run(`DELETE FROM email_queue WHERE status = 'sent' AND sent_at < ?`, now(new Date(Date.now() - 30 * 86400000)));
     db.run(`DELETE FROM email_queue WHERE status = 'failed' AND created_at < ?`, now(new Date(Date.now() - 90 * 86400000)));
+    db.run('DELETE FROM email_attachments WHERE mail_id NOT IN (SELECT id FROM email_queue)');
   }
 
   // ---------------------------------------------------------------- Mẫu thư

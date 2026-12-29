@@ -18,6 +18,7 @@ pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 pub(crate) mod db;
 pub mod archive;
 pub(crate) mod csv; // lớp `as_xlsx` dùng chung cho các phân hệ chỉ xuất CSV
+pub(crate) use csv::{cell as csv_cell, enc as enc_filename};
 mod docx;
 mod import;
 mod meta;

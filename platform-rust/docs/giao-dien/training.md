@@ -10,6 +10,8 @@
 
 ## 2. Bảng chức năng (theo giao diện cũ)
 
+> Chấm lại 28/12/2026 13:43 (phiên w3): các dòng bảng dưới giữ nguyên "Có"; phần bổ sung đã bấm thử ở 375px, xem §4.
+
 > **Chấm lại 28/12/2026 10:40** (gói 3): thêm PDF chứng nhận và lưu vào hồ sơ, Excel bằng Rust, lộ trình bắt buộc theo vị trí, báo cáo xác nhận theo phòng, nhập câu hỏi từ Excel, đánh giá khóa học, chứng nhận trên trang cá nhân. Các mục này không có trên giao diện cũ nên không tính thành dòng trong bảng; trạng thái từng mục ở §4.
 
 | # | Nhóm / màn hình | Chức năng (người dùng làm được gì) | API (METHOD đường-dẫn) | `/ui` | Ghi chú cho người dựng |
@@ -156,7 +158,7 @@ Base.vn **không có ứng dụng Đào tạo riêng**; phần gần nhất là 
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|
-| Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Chuẩn Node (đối chiếu ghi "Proxy-Node") | Cao | **Một phần: tải và lưu vào hồ sơ được; chưa gửi kèm thư (hàng đợi thư không có tệp đính kèm)** (28/12/2026 10:40). Trước đó: Rust chưa dựng PDF; hiện phải in tay từng người. Cơ quan cần bản điện tử để lưu hồ sơ và đính vào hồ sơ viên chức. |
+| Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Chuẩn Node (đối chiếu ghi "Proxy-Node") | Cao | **Xong** (28/12/2026 13:43): tải, lưu vào hồ sơ, gửi thư kèm PDF tới thư của chính học viên. Thử bằng chế độ ghi thư ra tệp, chưa gửi qua máy chủ thư thật. Trước đó: **Một phần: tải và lưu vào hồ sơ được; chưa gửi kèm thư (hàng đợi thư không có tệp đính kèm)** (28/12/2026 10:40). Trước đó: Rust chưa dựng PDF; hiện phải in tay từng người. Cơ quan cần bản điện tử để lưu hồ sơ và đính vào hồ sơ viên chức. |
 | Xuất Excel **bằng Rust** (hiện mọi `format=xlsx` đều chuyển tiếp sang Node) | Chuẩn Node | Vừa | **Xong** (28/12/2026 10:40). Trước đó: Khi tắt Node thì ba nút xuất Excel (kế hoạch, học viên, báo cáo) sẽ hỏng; CSV vẫn chạy. |
 | **Lộ trình học bắt buộc theo vị trí việc làm** — tự gán bộ khóa cho người mới khi hội nhập xong | Lark (chuỗi Tuyển dụng → Hội nhập → Đào tạo, đặc tả mục 3) | Vừa | **Xong: ghi danh khi quy trình hội nhập hoàn thành** (28/12/2026 10:40). Trước đó: Máy chủ đã phát sự kiện `training.completed` và `onboarding` có sự kiện việc hoàn tất; còn thiếu phần nối hai đầu và bảng cấu hình "vị trí ↔ bộ khóa bắt buộc". |
 | **Huy hiệu/chứng nhận hiển thị trên hồ sơ cá nhân** (Certificate Badge) | Lark (mục trải nghiệm Training) | Thấp | **Xong** (28/12/2026 10:40). Trước đó: Thuần giao diện: lấy từ `GET /api/training/my` rồi gắn vào trang hồ sơ. |

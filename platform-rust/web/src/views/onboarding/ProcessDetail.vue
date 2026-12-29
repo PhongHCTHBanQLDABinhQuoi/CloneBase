@@ -57,13 +57,22 @@
           <div v-if="p.note" class="ob-pre">{{ p.note }}</div>
         </section>
 
-        <h3 class="ob-h3">Đầu mục ({{ items.length }})</h3>
+        <div class="ob-itemshead">
+          <h3 class="ob-h3">Đầu mục ({{ items.length }})</h3>
+          <label class="ob-groupby">Nhóm theo
+            <select v-model="groupBy">
+              <option v-if="p.kind === 'onboard'" value="milestone">Mốc ngày</option>
+              <option value="dept">Phòng phối hợp</option>
+              <option value="">Không nhóm</option>
+            </select>
+          </label>
+        </div>
         <StateView :state="items.length ? 'ready' : 'empty'" icon="list" title="Chưa có đầu mục">
           <ol class="ob-items">
             <template v-for="(it, idx) in ordered" :key="it.id">
-            <li v-if="milestone(it) && (!idx || milestone(it) !== milestone(ordered[idx - 1]))" class="ob-mile">
-              <b>{{ milestone(it) }}</b>
-              <span class="faint tabular">{{ mileDone(milestone(it)) }}</span>
+            <li v-if="groupOf(it) && (!idx || groupOf(it) !== groupOf(ordered[idx - 1]))" class="ob-mile">
+              <b>{{ groupOf(it) }}</b>
+              <span class="faint tabular">{{ groupDone(groupOf(it)) }}</span>
             </li>
             <li :class="['ob-card', { 'ob-self': SELF_KINDS.includes(it.item_kind) }]">
               <div class="ob-head">
@@ -176,6 +185,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useDirectoryStore } from '@/stores/directory';
 import AttachmentsPanel from '@/components/shared/AttachmentsPanel.vue';
 import CommentsPanel from '@/components/shared/CommentsPanel.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
@@ -209,6 +219,8 @@ const can = computed(() => p.value?.can || {});
 const items = computed(() => p.value?.items || []);
 const progress = computed(() => p.value?.progress || {});
 const auth = useAuthStore();
+const directory = useDirectoryStore();
+directory.load();
 // Mốc hội nhập theo số ngày lịch kể từ ngày bắt đầu (ngày bắt đầu = ngày 1).
 function milestone(it) {
   if (p.value?.kind !== 'onboard' || !it.due_date || !p.value.start_date) return '';
@@ -219,9 +231,20 @@ function milestone(it) {
   if (day <= 30) return 'Mốc T+30 · tháng đầu';
   return 'Sau 30 ngày';
 }
-const ordered = computed(() => (p.value?.kind === 'onboard' ? [...items.value].sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))) : items.value));
-function mileDone(m) {
-  const list = items.value.filter((it) => milestone(it) === m);
+const groupBy = ref('milestone');
+// Quy trình nghỉ việc/chuyển công tác không có mốc ngày: mặc định không nhóm.
+watch(() => p.value?.kind, (k) => { if (k) groupBy.value = k === 'onboard' ? 'milestone' : ''; }, { immediate: true });
+function groupOf(it) {
+  if (groupBy.value === 'dept') return it.owner_id ? directory.dept(directory.user(it.owner_id)?.department_id)?.name || 'Chưa thuộc phòng' : 'Chưa xác định người phụ trách';
+  return groupBy.value === 'milestone' ? milestone(it) : '';
+}
+const ordered = computed(() => {
+  const list = [...items.value];
+  if (groupBy.value === 'dept') return list.sort((a, b) => groupOf(a).localeCompare(groupOf(b), 'vi'));
+  return p.value?.kind === 'onboard' ? list.sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))) : list;
+});
+function groupDone(g) {
+  const list = items.value.filter((it) => groupOf(it) === g);
   return `${list.filter((it) => ['done', 'skipped'].includes(it.status)).length}/${list.length} đầu mục đã xong`;
 }
 const progressBarColor = computed(() => {
@@ -355,6 +378,8 @@ watch(() => props.processId, () => {
 .ob-kv dd { margin: 0; font-weight: 600; }
 .ob-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ob-h3 { font-size: 14.5px; margin: 18px 0 10px; }
+.ob-itemshead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ob-groupby { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .ob-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .ob-struck { text-decoration: line-through; color: var(--ink-faint); }
 .ob-meta, .ob-docs { display: flex; gap: 6px 16px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--ink-soft); }

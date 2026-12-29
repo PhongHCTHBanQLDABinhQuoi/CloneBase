@@ -12,13 +12,14 @@
 //! (`recruit.retention`) và các hook summary/search/portal/handover vẫn do Node chạy trên cùng CSDL.
 
 pub(crate) mod overview; // w6: tìm kiếm + tổng quan
+mod approval;             // gói 3: giám đốc phê duyệt kết quả tuyển dụng
 mod campaign;
 mod plan;
 
 use async_trait::async_trait;
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Extension, Router};
 use platform_core::entity::EntityAccess;
@@ -252,10 +253,10 @@ impl Data {
     }
 }
 
-pub(crate) fn validate(body: &Value, schema: &[Field], partial: bool) -> R<Data> {
+fn parse_fields(body: &Value, schema: &[Field], partial: bool) -> Result<Data, String> {
     let mut out = Vec::new();
     for &field in schema {
-        out.extend(validate_message(body, field, partial).map_err(bad)?);
+        out.extend(validate_message(body, field, partial)?);
     }
     Ok(Data(out))
 }
@@ -335,6 +336,14 @@ pub(crate) fn validate_message(body: &Value, (key, ty, required, label): Field, 
         }
     };
     Ok(Some((key, p)))
+}
+
+/// Lỗi 400 kèm `details` theo từng trường (cùng dạng `validate` của Node).
+pub(crate) fn validate(body: &Value, schema: &[Field], partial: bool) -> R<Data> {
+    parse_fields(body, schema, partial).map_err(|first| {
+        let details: serde_json::Map<String, Value> = schema.iter().filter_map(|f| parse_fields(body, std::slice::from_ref(f), partial).err().map(|m| (f.0.to_string(), json!(m)))).collect();
+        (StatusCode::BAD_REQUEST, axum::Json(json!({ "error": first, "details": details }))).into_response()
+    })
 }
 
 // ── SQL: tham số, ghi trong giao dịch ─────────────────────────────────────────────────────────
@@ -453,6 +462,9 @@ impl RecruitService {
 /// Cột chốt vòng / chấm ẩn danh chưa dùng thì không xuất hiện trong phản hồi (giữ hình dạng cũ).
 pub(crate) fn without_unused(mut v: Value) -> Value {
     if let Some(o) = v.as_object_mut() {
+        // Thông tin phê duyệt trả riêng trong khối `approval` (chỉ khi bật tính năng).
+        o.remove("approved_at");
+        o.remove("approved_by");
         for k in ["locked_at", "locked_by", "anonymous_scoring"] {
             if o.get(k).is_some_and(|x| x.is_null() || x.as_i64() == Some(0)) {
                 o.remove(k);
@@ -1003,6 +1015,8 @@ pub fn routes_with(svc: RecruitService) -> Router<crate::AppState> {
         .route("/api/recruit/campaigns/{id}/finalize", post(c::finalize))
         .route("/api/recruit/campaigns/{id}/result", get(c::result))
         .route("/api/recruit/campaigns/{id}/announce", post(c::announce))
+        .route("/api/recruit/campaigns/{id}/approve-result", post(approval::approve))
+        .route("/api/recruit/approval", get(approval::get_setting).put(approval::put_setting))
         .route("/api/recruit/candidates/{cid}", get(c::get_candidate).put(c::update_candidate).delete(c::delete_candidate))
         .route("/api/recruit/candidates/{cid}/move", post(c::move_candidate))
         .route("/api/recruit/candidates/{cid}/reject", post(c::reject_candidate))

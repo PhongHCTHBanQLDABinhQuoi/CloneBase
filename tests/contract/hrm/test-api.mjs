@@ -48,7 +48,7 @@ async function login(username) {
   const cookie = (r.headers.getSetCookie ? r.headers.getSetCookie() : []).map((x) => x.split(';')[0]).join('; ');
   if (!r.ok || !cookie) throw new Error(`Đăng nhập ${username} lỗi: ${r.status} ${JSON.stringify(body)}`);
   const c = client(cookie);
-  if (body.user && body.user.must_change_password && used !== E.env.TEST_PW) {
+  if ((body.user || body).must_change_password && used !== E.env.TEST_PW) {
     const x = await c.post('/auth/change-password', { old_password: used, new_password: E.env.TEST_PW });
     if (x.status !== 200) throw new Error(`Đổi mật khẩu ${username} lỗi: ${JSON.stringify(x.data)}`);
   }

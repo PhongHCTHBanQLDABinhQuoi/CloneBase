@@ -143,6 +143,21 @@ const CATS: &[Cat] = &[
         ]),
 ];
 
+/// Số việc còn mở chưa chuyển của người **đang có quy trình nghỉ việc**; 0 nếu không có quy trình đó.
+/// Dùng để chặn khóa tài khoản trước khi bàn giao. Chỉ trả số lượng.
+pub(crate) async fn offboard_pending(db: &sqlx::SqlitePool, uid: i64) -> Result<i64, sqlx::Error> {
+    let leaving: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ob_processes WHERE employee_id = ? AND kind = 'offboard' AND status = 'active' AND deleted_at IS NULL")
+        .bind(uid).fetch_one(db).await?;
+    if leaving == 0 {
+        return Ok(0);
+    }
+    let mut total = 0;
+    for c in CATS {
+        total += sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(c.count.to_string())).bind(uid).bind(0_i64).fetch_one(db).await?;
+    }
+    Ok(total)
+}
+
 /// Quyền trên từng đối tượng sẽ gỡ khi `revoke.memberships`. `?1` = người bàn giao.
 const MEMBERSHIPS: &[(&str, &str, &str)] = &[
     ("Thành viên dự án công việc", "SELECT COUNT(*) FROM task_project_members WHERE user_id = ?1", "DELETE FROM task_project_members WHERE user_id = ?1"),
@@ -396,6 +411,17 @@ mod tests {
             sqlx::query(sql).execute(&db).await.unwrap();
         }
         HrmService::new(db)
+    }
+
+    #[tokio::test]
+    async fn dem_viec_mo_chi_khi_dang_nghi_viec_va_thu_kem_tep() {
+        let svc = setup().await;
+        assert_eq!(offboard_pending(&svc.db, 2).await.unwrap(), 0, "không có quy trình nghỉ việc thì không chặn");
+        sqlx::query("INSERT INTO ob_processes (id, kind, template_name, employee_id, start_date, status) VALUES (1, 'offboard', 'Nghỉ việc', 2, '2026-12-01', 'active')").execute(&svc.db).await.unwrap();
+        assert!(offboard_pending(&svc.db, 2).await.unwrap() > 0);
+        svc.queue_mail("a@example.invalid", 2, "hrm.document", "Thử", "Nội dung", &[("hd.pdf".into(), b"%PDF".to_vec())]).await.unwrap();
+        let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM email_attachments a JOIN email_queue q ON q.id = a.mail_id").fetch_one(&svc.db).await.unwrap();
+        assert_eq!(n, 1);
     }
 
     #[tokio::test]

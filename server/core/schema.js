@@ -239,4 +239,13 @@ CREATE TABLE IF NOT EXISTS handover_logs (
   created_at TEXT NOT NULL);
 `,
   },
+  {
+    // Tệp đính kèm của hàng đợi thư (cổng Rust xếp thư, tiến trình Node gửi).
+    id: '005_mail_attachments',
+    sql: `
+CREATE TABLE IF NOT EXISTS email_attachments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, mail_id INTEGER NOT NULL, name TEXT NOT NULL, content BLOB NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_email_attachments_mail ON email_attachments(mail_id);
+`,
+  },
 ];
