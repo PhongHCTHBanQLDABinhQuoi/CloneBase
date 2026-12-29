@@ -137,10 +137,14 @@ dùng chung ở tầng lõi (`core_comments` phủ 31 loại thực thể, `core
 
 - **Loại 1 — ta cũng có phân hệ đó** (~8 còn lại): Asset (39 bài), Message (26), Sign (24),
   Booking (21), Review (19), Drive, Meeting, Onboard.
-- **Loại 2 — ta không có phân hệ nào tương ứng** (~23): Schedule (71), Service (47), Finance (32),
-  Expense (29), Overtime (25), Xspace (19), PIT, VSS, BankFeeds, Square, Reward, Knowledge, Case,
+- **Loại 2 — ta không có phân hệ nào tương ứng** (~21): Service (47), Finance (32),
+  Expense (29), Xspace (19), PIT, VSS, BankFeeds, Square, Reward, Knowledge, Case,
   Process… **Đây không phải chỗ thiếu**, mà là phân hệ ta chưa làm. Đo chúng trả lời câu
   *"nên bán thêm gì"*, không phải *"ta còn thiếu gì"*.
+  > ⚠️ **Schedule (72 bài) và Overtime (25 bài) đã rời khỏi danh sách này.** Cả hai từng bị xếp
+  > nhầm vào Loại 2; đo xong thì ta **có** đối ứng — phân ca ở `att_shifts`/`att_schedules`, tăng ca
+  > ở `att_overtime`. Xem [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) và
+  > [DOI-CHIEU-OVERTIME-HOURLY.md](DOI-CHIEU-OVERTIME-HOURLY.md).
 
 **Lark:** đã đo bản đồ ứng dụng con + hai phân hệ sâu (Approval, Attendance).
 Phần chưa đo ghi rõ ở [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §9.
