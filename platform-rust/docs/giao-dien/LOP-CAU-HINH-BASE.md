@@ -136,7 +136,7 @@ Nếu không đọc mã trước, tôi đã bỏ vài ngày dựng lại một �
 
 Hai mục nữa thuộc diện cân nhắc, không nhất thiết làm:
 
-- **Tra cứu sang Bảng dữ liệu** (Base: "Lookup – Base table"). CloneBase chưa có.
+- ~~Tra cứu sang Bảng dữ liệu~~ — **ĐÃ CÓ**: loại trường `table_ref`. Xem đính chính cuối tệp.
 - **Bảo mật cấp trường** (ẩn/khóa từng trường theo người). CloneBase chưa có.
 - **Thời hạn theo lịch làm việc riêng từng nhân viên** — phụ thuộc app `schedule` chưa dựng.
 
@@ -145,9 +145,16 @@ Hai mục nữa thuộc diện cân nhắc, không nhất thiết làm:
 | | Có |
 |---|---|
 | Base (theo tài liệu chính thức) | số nguyên, số thập phân, văn bản, ngày giờ, lựa chọn, tệp, **bảng** (cột có kiểu riêng, cột tính Tổng), **công thức** (`$bảng.cột.sum`, toán tử + − × ÷, hàm Excel cơ bản), tra cứu Base Table |
-| CloneBase | `text` `textarea` `number` **`money`** `date` `datetime` `select` `checkbox` `user` `file` **`table`** **`formula`** |
+| CloneBase (đếm lại 29/12 từ `workflow/fields.rs:12`) | **20 loại**: `text` `textarea` `richtext` `int` `float` `number` `currency` `money` `date` `datetime` `select` `select_multi` `checkbox` `user` `users` `file` `title` **`table`** **`formula`** **`table_ref`** |
 
-CloneBase có **`money`** và **`user`** là kiểu riêng — Base không tách ra. Thiếu duy nhất là tra cứu sang Bảng dữ liệu.
+**ĐÍNH CHÍNH 29/12 (lần thứ năm).** Bản đầu tôi ghi CloneBase có 12 loại và "thiếu duy nhất
+tra cứu sang Bảng dữ liệu". Sai cả hai vế. Đếm bằng grep chuỗi trong một phần tệp nên hụt;
+đọc thẳng `field_types()` thì ra **20 loại**, và **`table_ref` — "Từ bảng dữ liệu" — chính là
+lookup**, đã cài đặt thật: 19 chỗ trong Rust, 9 trong giao diện, có `table_id`, nhãn, kiểm tra,
+so sánh (`requests/fields.rs:1015, 1144, 1517, 1599`).
+
+**Lớp loại trường KHÔNG thiếu gì so với Base.** CloneBase còn tách riêng `money`, `currency`,
+`users`, `richtext`, `title` mà Base không tách.
 ## Còn phải đo
 
 Trang này mới là cấu hình **cấp quy trình**. Chưa đo: cấu hình **cấp giai đoạn** (mỗi giai đoạn

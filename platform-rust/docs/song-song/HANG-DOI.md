@@ -88,7 +88,12 @@ Bước 1–2 không đụng nghiệp vụ.
 - Lưu trữ nhiệm vụ: `auto_archive` + endpoint thủ công đã có (chỉ thiếu lý do → đã làm).
 
 Loại trường: CloneBase có 12 loại gồm `table` và `formula` — đủ so với Base, thêm `money` và
-`user` mà Base không tách. Thiếu duy nhất **tra cứu sang Bảng dữ liệu** (lookup).
+`user` mà Base không tách.
+
+**ĐÍNH CHÍNH (lần thứ năm trong ngày):** đếm lại từ `workflow/fields.rs:12` thì CloneBase có
+**20 loại trường**, không phải 12 — và **`table_ref` chính là lookup sang Bảng dữ liệu**, đã cài
+đặt thật (19 chỗ Rust, 9 chỗ giao diện). **Lớp loại trường không thiếu gì so với Base.**
+Con số 12 của tôi là đếm chuỗi bằng grep trong một phần tệp, không phải đọc `field_types()`.
 
 ## ✅ DỌN 14 LỖI CONTRACT "CÓ SẴN" VỀ 0 (25/12, nhánh `fix/loi-co-san`)
 > **Mốc mới:** `node tests/contract/run.mjs -j 2` — **29 bộ: 4289 đạt / 0 lỗi** (trước: 4273/14). Mốc trở lại
