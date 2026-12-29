@@ -680,16 +680,24 @@ Thanh điều hướng còn tệ hơn: bấm mở nhóm *Attendance* thì nhóm 
 
 ## 9. CHƯA ĐO — nói thật phạm vi
 
+> **CẬP NHẬT 29/12/2026:** ba nhóm đứng đầu bảng này — `corehr`, `apaas`, `performance` — **đã đo**.
+> Kết quả **sửa mục 6.2** của chính tài liệu này: `corehr` không thuần dựng sẵn mà **có lớp trường tùy
+> chỉnh** (`custom_field` 716 lần, `custom_api_name` 238, `custom_orgs` CRUD đủ), nhưng **`formula` 0 lần**.
+> Và cả ba nhóm cùng cho một kết luận: **API của Lark phơi DỮ LIỆU của khuôn, không phơi việc DỰNG
+> khuôn** — không một endpoint nào tạo object, trường hay mẫu. Xem
+> [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §1.
+
+
 | Chưa đo | Vì sao quan trọng |
 |---|---|
-| **corehr — 269 endpoint** | Nhóm lớn nhất của Lark, đối ứng `hrm`. **Chưa mở một trường nào.** Đây là khoảng trống lớn nhất của tài liệu này |
+| ~~**corehr — 269 endpoint**~~ **ĐÃ ĐO 29/12** | Nhóm lớn nhất của Lark, đối ứng `hrm`. **Chưa mở một trường nào.** Đây là khoảng trống lớn nhất của tài liệu này |
 | **hire — 179 endpoint** | Đối ứng `recruit` |
 | **im — 74 endpoint** | Đối ứng `chat` |
 | **vc — 113 endpoint**, **mail — 107** | `meetings`, và CloneBase không có hộp thư |
 | **task — 80 endpoint** | Đối ứng `tasks` |
 | **drive — 64**, **docx — 19**, **sheets — 27**, **wiki — 16** | Đối ứng `drive` / `docs` |
-| **apaas — 49 endpoint** | Chỉ đếm, chưa đọc trường. Mà đây là **bằng chứng khuôn nặng nhất** ở mục 6 — cần đo kỹ nếu muốn kết luận chắc hơn |
-| **performance — 21** | Đối ứng `kpi`, phân hệ HCTH quan tâm nhất sau `DOI-CHIEU-KPI` |
+| ~~**apaas — 49 endpoint**~~ **ĐÃ ĐO 29/12** | Chỉ đếm, chưa đọc trường. Mà đây là **bằng chứng khuôn nặng nhất** ở mục 6 — cần đo kỹ nếu muốn kết luận chắc hơn |
+| ~~**performance — 21**~~ **ĐÃ ĐO 29/12** | Đối ứng `kpi`, phân hệ HCTH quan tâm nhất sau `DOI-CHIEU-KPI` |
 | **Số hàm công thức của Lark Base** | Base.vn có **300 hàm** (đã đo). Lark Base chắc chắn cũng có bộ lớn nhưng **API chỉ hở `formula_expression` là chuỗi** — phải đọc tài liệu người dùng, chưa làm |
 | **Giao diện Approval Admin, Base editor, Admin Console** | **Không có tài khoản Lark.** Mọi kết luận về "dựng ở hậu đài" trong tài liệu này là **đọc từ tài liệu**, không phải nhìn thấy |
 | **`timeoff` của CloneBase ↔ Leave Management của Lark** | Mục 3.3 dòng 13 để treo vì chưa đo `timeoff` |

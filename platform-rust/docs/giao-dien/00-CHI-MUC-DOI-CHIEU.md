@@ -161,3 +161,23 @@ Phần chưa đo ghi rõ ở [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §9.
 | Hành động `workflow` của `automation` chỉ chạy ở Node, cổng Rust chặn bằng `unsupported()` | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md) | **Đã vá 29/12/2026** — [VA-LECH-AUTOMATION-WORKFLOW.md](VA-LECH-AUTOMATION-WORKFLOW.md); cổng automation **107 đạt / 0 lỗi** (nền 88 + 19 phép thử mới) |
 | webhook HTTPS ở bản Rust trả 400 (`reqwest` của gateway chưa bật TLS) | cùng phiên trên | **Chưa vá** — việc hạ tầng |
 | Bộ đếm `unpaid` của KPI chỉ nhận số liệu nhập tay, không có đường từ `attendance` | [DOI-CHIEU-SCHEDULE.md](DOI-CHIEU-SCHEDULE.md) | **Chưa vá** — cần HCTH quyết trước (xem [PHAN-TICH-PHASE-TIEP-THEO.md](PHAN-TICH-PHASE-TIEP-THEO.md) §5) |
+
+---
+
+## ⭐ MỐC ĐO DUY NHẤT TỪ 29/12/2026
+
+**[BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md)** — bảng đối chiếu cuối Base × Lark × CloneBase,
+và hướng đi ba trụ rút ra từ nó. Nó **thay thế mọi bảng "còn thiếu bao nhiêu %"** trước đó.
+Các tài liệu `DOI-CHIEU-*` ở trên vẫn giữ giá trị **như bằng chứng**, không phải như đích đến.
+
+Ba điều tài liệu đó chốt:
+
+1. **Trục đúng không phải "ai nhiều tính năng hơn"** mà là *chỗ nào dựng sẵn, chỗ nào làm khuôn*.
+   Base làm khuôn xuyên suốt; Lark **chia đôi** (dựng sẵn ở nghiệp vụ giống nhau mọi khách, làm
+   khuôn ở chỗ hình dạng dữ liệu khác nhau); CloneBase đang dựng sẵn gần như xuyên suốt.
+2. **Không sản phẩm nào trên thị trường bán đúng mô hình HCTH mô tả** (admin tổng phân cấp trên
+   nhiều cơ quan). Lark cho cách B trong một tenant, cách C bằng nhiều tenant, **không cho cả hai**.
+   Đó vừa là rào chắn lớn nhất, vừa là thứ không ai sao chép được.
+3. **Khuôn đúng ta ĐÃ CÓ, mới nhân ra 2/29 phân hệ** (`default_config()` + `deep_merge` ở `kpi`,
+   `citizen`). Việc còn lại không phải phát minh, mà là nhân khuôn đó ra — và với **cách C** đã
+   chốt thì cấu hình theo từng cơ quan **tự khắc có**.

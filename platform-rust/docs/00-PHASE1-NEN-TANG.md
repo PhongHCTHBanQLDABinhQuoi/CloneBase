@@ -1,5 +1,10 @@
 # Phase 1 — Nền tảng viết lại bằng Rust (bql-platform)
 
+> **ĐỌC KÈM (29/12/2026):** tệp này nói về **nền kỹ thuật** của việc viết lại bằng Rust — vẫn đúng nguyên.
+> Nhưng **thứ tự ưu tiên của cả dự án** nay theo
+> [`giao-dien/BANG-DOI-CHIEU-CUOI.md`](giao-dien/BANG-DOI-CHIEU-CUOI.md): **Phase A chân bàn (nền đa cơ quan,
+> cách C) → Phase B nhân khuôn → Phase C bù độ sâu tính năng**. Hàng việc: [`song-song/HANG-DOI.md`](song-song/HANG-DOI.md).
+
 > Bản thiết kế nền tảng cho việc viết lại hệ thống **qtdh-bqlda-binhquoi** (CloneBase,
 > bản dựng lại 29 module của Base.vn trên Node/Express + SQLite) sang nền tảng **Rust**
 > theo chiến lược **strangler-fig** (bóp nghẹt dần). Quyết định hướng: HCTH đã chốt **viết

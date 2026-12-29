@@ -97,36 +97,96 @@ nhà cung cấp quà), Square (Point/Gold), BankFeeds, Referral, Run, Xspace, VS
 
 ---
 
-## 4. Phase đề nghị
+## 4. Phase — VIẾT LẠI 29/12/2026 theo [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md)
 
-**Phase A — Nền đa đơn vị** *(đề nghị làm trước, và làm một mình)*
-Bảng đơn vị · cột đơn vị trên các bảng dữ liệu · lọc theo đơn vị ở hai lớp kiểm quyền ·
-gỡ `kpi_data.json` khỏi `include_str!`.
-*Vì sao trước:* nó chặn mọi thứ khác, và **càng để lâu càng đắt** — mỗi bảng mới thêm vào là một
-bảng nữa phải sửa sau. Phải làm một mình vì chạm `migrate.rs` và tầng lõi (lane Nền).
+> **Bản cũ của mục này SAI hai chỗ, giữ lại ghi chú để không lặp:**
+>
+> 1. Phase A cũ ghi *"bảng đơn vị · **cột đơn vị trên các bảng dữ liệu** · lọc theo đơn vị ở hai
+>    lớp kiểm quyền"*. Đó là **cách B**, trong khi [QUYET-DINH-DA-DON-VI.md](QUYET-DINH-DA-DON-VI.md)
+>    đã **chốt cách C** — mỗi cơ quan **một CSDL riêng**, nên **không thêm cột `org_id` vào bảng nào
+>    cả**. Làm theo bản cũ là sửa 391 bảng cho một mô hình đã bị loại.
+> 2. Phase A cũ ghi *"gỡ `kpi_data.json` khỏi `include_str!`"*. Cũng sai hướng: **mặc định trong mã
+>    + ghi đè qua `settings` chính là khuôn đúng** (§3 của bảng cuối), và với cách C thì mỗi cơ quan
+>    có bảng `settings` riêng nên cấu hình theo cơ quan **tự khắc có**. Việc thật không phải gỡ
+>    `include_str!`, mà là **nhân khuôn ấy ra các phân hệ còn lại**.
 
-**Phase B — Thu hoạch tầng 1**
-Các việc "nối và đổi cha" ở mục 3. Rẻ, nhiều, và chia được cho nhiều phiên song song vì mỗi việc
-chạm ít tệp. Làm sau Phase A để không phải sửa hai lần.
+Ba trụ, theo đúng thứ tự phụ thuộc:
 
-**Phase C — Dựng tầng 2 theo việc thật của Ban**
-Thứ tự đề nghị: ~~hành động `workflow` cho `automation`~~ (**xong 29/12/2026**) → **Expense (sổ tiền) → lương theo giờ → Test đổi cha**.
-Xếp theo tần suất Ban dùng, không theo số bài Base.
+### Phase A — CHÂN BÀN (nền đa cơ quan, cách C)
+
+Làm **một mình**, vì chạm tầng lõi và `migrate.rs` (lane Nền). Thứ tự trong
+[QUYET-DINH-DA-DON-VI.md](QUYET-DINH-DA-DON-VI.md), có bổ sung hai điều học từ Lark:
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| A1 | **Sổ đăng ký ứng dụng** — mỗi phân hệ một mã, một tên, nhóm quyền của nó | Không đụng dữ liệu, không đổi hành vi. **Làm được ngay** |
+| A2 | **Quyền dùng ứng dụng theo cơ quan** | **Tách đôi ngay từ đầu**: *ai được dùng* và *đọc được dữ liệu nào* là **hai bảng khác nhau** — Lark tách và nói rõ vì sao. Và phải có **cả danh sách cho phép lẫn danh sách chặn, chặn thắng cho phép** |
+| A3 | **`parent_role_id` + phạm vi quản lý** cho API vai trò | Y2. API vai trò **đã có**, chỉ thiếu hai trường. Mẫu đã được Lark chứng minh (vai trò con ⊆ vai trò cha) |
+| A4 | **Mặt phẳng điều khiển** — CSDL danh bạ cơ quan + admin tổng + trang tạo cơ quan | Đây là chỗ **đi xa hơn cả Base lẫn Lark** (§2.2 bảng cuối) |
+| A5 | **Bộ định tuyến theo tên miền** — tên miền nào → CSDL nào | |
+| A6 | **Quy trình tạo cơ quan mới** — gieo vai trò, quyền, danh mục địa bàn | Chỗ `gpmb/config.rs` đang để treo chính là đây |
+
+**Vì sao trước mọi thứ:** không có A thì **không bán được cho cơ quan thứ hai**, bất kể dày bao
+nhiêu tính năng. Và A1 không đổi hành vi nên không phải chờ ai.
+
+### Phase B — NHÂN KHUÔN
+
+| # | Việc | Ghi chú |
+|---|---|---|
+| B1 | Nâng `default_config()` + `deep_merge` lên **tầng lõi dùng chung** | Hiện `deep_merge` là hàm **riêng tư** của `kpi/annual.rs:55`, `citizen` tự gộp riêng — **hai lần cài độc lập** |
+| B2 | Nhân khuôn ra các phân hệ có cấu hình theo cơ quan | Danh mục địa bàn, cơ cấu phòng ban, tên chức danh — §2.3 bảng cuối |
+| B3 | **Phân quyền mức dòng và mức cột cho `tables`** | Chặn việc một bảng dùng chung nhiều phòng; cũng là tiền đề cho đa cơ quan |
+| B4 | Các việc "nối và đổi cha" ở mục 3 | Rẻ, nhiều, chia được cho nhiều phiên song song |
+
+Làm sau A để không phải sửa hai lần.
+
+### Phase C — BÙ ĐỘ SÂU
+
+~~hành động `workflow` cho `automation`~~ (**xong 29/12/2026**, `ac46f23`) →
+**Expense (sổ tiền) → lương theo giờ → Test đổi cha** → phần còn lại của
+[PHASE-10-KE-HOACH.md](PHASE-10-KE-HOACH.md).
+
+**Điều đổi quan trọng nhất:** Phase C **xuống cuối**. Nó làm sản phẩm dày hơn cho khách đã có,
+**không mở thêm được khách mới**. Mọi kế hoạch trước 29/12 đều xếp nó lên đầu.
 
 **Không làm:** tầng 3.
 
 ---
 
-## 5. Thứ HCTH phải quyết, tôi không tự quyết
+## 5. Thứ HCTH phải quyết
 
-1. **Đích là gì?** Phục vụ riêng Ban Bình Quới, hay bán cho cơ quan khác? — **Nếu chỉ phục vụ Ban
-   thì Phase A gần như không cần**, và toàn bộ phân tích này đổi thứ tự.
+### ✅ Câu 1 — ĐÃ CÓ LỜI ĐÁP, không hỏi lại
+
+> *"Đích là gì? Phục vụ riêng Ban Bình Quới, hay bán cho cơ quan khác?"*
+
+HCTH đã trả lời bằng hai lần nói, trước cả khi tôi kịp hỏi:
+
+> *"base là cái bàn để bán cho công ty và các cơ quan… định hướng phần mềm clone của chúng ta
+> phải hoàn thiện để có thể đa dạng chức năng, là cái bàn đa năng để có thể bán được cho các cơ
+> quan khác"*
+
+> *"sẽ chia ra admin tổng cả hệ thống sẽ phân cấp mỗi cơ quan là 1 admin của cơ quan đó, được
+> dùng những ứng dụng nào, admin đó có mọi quyền ở phần dữ liệu của cơ quan họ nhưng không có
+> thấy hay quyền ở cơ quan khác"*
+
+→ **Đích: bán cho cơ quan khác, mô hình admin tổng phân cấp (Y1–Y4).** Phase A **không còn là
+điều kiện**, nó là việc chính. Câu hỏi này **khép lại**.
+
+### Còn lại ba câu, đều nhỏ hơn hẳn và đều thuộc Phase C
+
 2. **`expense` là phân hệ riêng, hay một `req_types` chuyên biệt + sổ tiền?** Theo mã hiện có,
    phương án hai rẻ hơn nhiều.
 3. **`pr_advances` mở rộng thành tạm ứng chung, hay giữ riêng cho lương?** Đụng vòng khấu trừ kỳ
    lương đang chạy đúng.
 4. **Sự kiện của `recruit`, `news`, `onboarding` có đưa vào `automation.rs` không?** Cả ba đều phát
    sự kiện mà động cơ tự động hoá không nhận — nên quyết **một lần cho cả ba**.
+
+### Và một câu của Phase A, cần trả lời trước khi làm A4
+
+**Admin tổng có cần ĐỌC DỮ LIỆU của các cơ quan không, hay chỉ QUẢN LÝ họ?** Tôi **giả định là
+chỉ quản lý** và làm theo hướng đó, vì admin tổng đọc được dữ liệu mọi cơ quan thì chính nó thành
+chỗ rò, ngược với Y4. Nếu HCTH cần báo cáo tổng hợp nhiều cơ quan thì nói trước khi tới A4, vì nó
+đổi thiết kế mặt phẳng điều khiển.
 
 ---
 

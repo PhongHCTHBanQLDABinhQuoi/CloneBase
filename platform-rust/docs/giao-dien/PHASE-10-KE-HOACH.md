@@ -1,5 +1,16 @@
 # Phase 10 — kế hoạch còn lại, sau khi đếm lại bằng máy
 
+> ## ⚠️ ĐÂY LÀ KIỂM KÊ, KHÔNG PHẢI THỨ TỰ LÀM — cập nhật 29/12/2026
+>
+> Bản này xếp **"18 app chưa có" lên đầu**. Theo
+> [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md), toàn bộ nội dung tệp này thuộc **trụ T3 — bù độ sâu**,
+> là việc **sau cùng**: nó làm sản phẩm dày hơn cho khách đã có, **không mở thêm được khách mới**.
+>
+> Thứ tự làm hiện hành ở [PHAN-TICH-PHASE-TIEP-THEO.md](PHAN-TICH-PHASE-TIEP-THEO.md) §4:
+> **Phase A (chân bàn — nền đa cơ quan) → Phase B (nhân khuôn) → Phase C (chính là tệp này)**.
+>
+> Số liệu đếm trong tệp **vẫn đúng và vẫn dùng** — chỉ đừng dùng nó làm thứ tự ưu tiên.
+
 > Viết **29/12/2026**. Thay cho mọi ước lượng trước đó trong phiên này: những ước lượng cũ
 > **thấp hơn thực tế** vì gộp "thiếu một nút" với "thiếu cả một app" vào cùng một dòng.
 > Nguồn số: `DANH-MUC-APP-BASE.md` (45 module Base) và `BASE-LARK-CON-THIEU.md` (đếm 29/12).

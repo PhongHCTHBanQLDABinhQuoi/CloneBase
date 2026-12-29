@@ -33,28 +33,59 @@ node platform-rust/scripts/kiem-danh-tinh-co-quan.mjs
 ```
 Mốc hiện tại 45 chỗ / 23 tệp. Dọn bớt thì **hạ mốc trong chính tệp script** (nó tự nhắc).
 
-### ⛔ CHẶN — chờ HCTH chốt kiến trúc đa đơn vị
+### ✅ HẾT CHẶN — HCTH ĐÃ CHỐT **CÁCH C** (29/12). Đây là hàng việc Phase A.
 
-`grep -rn "tenant|org_id|don_vi_id" --include=*.rs` → **0 kết quả**. Toàn hệ thống dựng cho
-MỘT cơ quan. Đo được cái giá (`docs/giao-dien/SOAT-MOT-CO-QUAN.md`):
+> Quyết định: [`QUYET-DINH-DA-DON-VI.md`](../giao-dien/QUYET-DINH-DA-DON-VI.md).
+> Định hướng: [`BANG-DOI-CHIEU-CUOI.md`](../giao-dien/BANG-DOI-CHIEU-CUOI.md).
+> Thứ tự phase: [`PHAN-TICH-PHASE-TIEP-THEO.md`](../giao-dien/PHAN-TICH-PHASE-TIEP-THEO.md) §4.
 
-| | A. Mỗi cơ quan một bản | B. Chung CSDL + `org_id` | C. Một mã nguồn, mỗi cơ quan một CSDL |
+**Cách C: một mã nguồn, mỗi cơ quan một CSDL riêng** + một **mặt phẳng điều khiển** nhỏ.
+Giá đã đo (`docs/giao-dien/SOAT-MOT-CO-QUAN.md`): cách B đòi sửa **4.848 câu SQL**, 246 chỗ
+`settings`, 38 khoá duy nhất — sót một câu là cơ quan này đọc được hồ sơ hộ dân của cơ quan kia.
+Cách C: **0 câu phải sửa**, và Y4 *không thể vi phạm* vì dữ liệu cơ quan khác không nằm trong
+CSDL đang mở.
+
+> ⛔ **KHÔNG thêm cột `tenant_id`/`org_id` vào bất kỳ bảng nào.** Đó là cách B, đã bị loại.
+> Hiện toàn kho: **391 bảng, 0 cột `org_id`** — giữ nguyên con số 0 đó.
+
+| # | Việc | Chạm gì | Trạng thái |
 |---|---|---|---|
-| Câu SQL phải sửa | 0 | **4.848** | 0 |
-| Chỗ `settings` phải sửa | 0 | **246** | 0 |
-| Khoá duy nhất phải sửa | 0 | **38** | 0 |
-| Rò dữ liệu giữa hai cơ quan | Không thể | **Mỗi câu quên `org_id` là một vụ** | Không thể |
+| **A1** | **Sổ đăng ký ứng dụng** — mỗi phân hệ một mã, tên, nhóm quyền của nó | Bảng mới, không đụng dữ liệu, **không đổi hành vi** | **Làm được NGAY, không chờ ai** |
+| **A2** | **Quyền dùng ứng dụng theo cơ quan** | Hai bảng: *ai được dùng* và *đọc được dữ liệu nào* — **tách đôi từ đầu**, kèm **cả danh sách cho phép lẫn chặn, chặn thắng cho phép** (học từ app availability của Lark) | Sau A1 |
+| **A3** | **`parent_role_id` + phạm vi quản lý** cho API vai trò | API vai trò **đã có**; chỉ thêm hai trường. Vai trò con ⊆ vai trò cha | Sau A1 |
+| **A4** | **Mặt phẳng điều khiển** — CSDL danh bạ cơ quan + admin tổng + trang tạo cơ quan | CSDL riêng, **không chạm CSDL nghiệp vụ** | Cần trả lời: admin tổng chỉ QUẢN LÝ hay có ĐỌC dữ liệu? (giả định: chỉ quản lý) |
+| **A5** | **Bộ định tuyến theo tên miền** → CSDL nào | Tầng lõi | Sau A4 |
+| **A6** | **Quy trình tạo cơ quan mới** — CSDL trống → migration → gieo vai trò/quyền → đặt `org.*` → nhập địa bàn riêng | Gồm cả `gpmb/config.rs` đang treo bên dưới | Sau A5 |
 
-**Khuyến nghị cách C.** Không phải vì C đẹp, mà vì B đòi soát đúng 4.848 câu SQL và sót một
-câu là cơ quan này đọc được hồ sơ hộ dân của cơ quan kia — rủi ro không được phép nhận với
-dữ liệu GPMB và PII người dân.
+**Vì sao A đứng trước tất cả:** không có A thì không bán được cho cơ quan thứ hai, bất kể dày bao
+nhiêu tính năng. Phase C (bù độ sâu tính năng) **đã bị hạ xuống cuối** — xem biển chỉ hướng ở đầu
+[`PHASE-10-KE-HOACH.md`](../giao-dien/PHASE-10-KE-HOACH.md).
 
-Chốt C thì làm: (1) bộ định tuyến tên miền → CSDL; (2) lệnh tạo cơ quan mới (CSDL trống →
-migration → gieo vai trò/quyền → đặt `org.*` → **nhập địa bàn riêng**); (3) danh sách phân hệ
-bật theo cơ quan — `gpmb`/`citizen`/`ipm` (25 tệp) chỉ Ban QLDA cần; (4) quy trình vá lần lượt.
-Bước 1–2 không đụng nghiệp vụ.
+### 📐 Phase B — NHÂN KHUÔN (sau A)
 
-### 📋 Việc tiếp trong lane Nền (không vướng A/B/C)
+Phát hiện quyết định hướng đi, đo bằng mã 29/12: **khuôn đúng ta đã có, mới nhân ra 2/29 phân hệ.**
+
+| Đo | Kết quả |
+|---|---|
+| Phân hệ có `default_config()` | **2** — `citizen/consts.rs`, `kpi/annual.rs` |
+| Tệp dùng `deep_merge` | **1** — `kpi/annual.rs:55`, hàm **riêng tư**, không chia sẻ |
+| Thiết lập `org.*` | 13 khoá, dùng **77 chỗ** |
+
+- [ ] **B1. Nâng `default_config()` + `deep_merge` lên tầng lõi dùng chung.** Hai phân hệ đang cài
+      **độc lập nhau**. Với cách C, mỗi cơ quan có `settings` riêng ⇒ cấu hình theo cơ quan **tự
+      khắc có**, không phải làm thêm.
+- [ ] **B2. Nhân khuôn ra phân hệ có cấu hình theo cơ quan** — danh mục địa bàn, cơ cấu phòng ban,
+      tên chức danh. Chỗ cơ quan A và B **chắc chắn khác nhau** thì **phải là khuôn**.
+- [ ] **B3. Phân quyền mức dòng và mức cột cho `tables`.** Chặn việc một bảng dùng chung nhiều
+      phòng. Lark Bitable có cả hai; `apaas` coi `record_permissions` là **nguyên hàm nền tảng**.
+
+> ✅ **ĐÍNH CHÍNH 29/12:** `citizen/consts.rs` **KHÔNG đóng cứng** như `CAI-BAN-DA-DON-VI.md` ghi.
+> `citizen/mod.rs:736` gộp mặc định + `settings['citizen.config']` — chuỗi "Bình Quới" ở
+> `consts.rs:156` là **mặc định ghi đè được**. Cơ quan khác chỉ cần ghi `citizen.config`.
+> Cũng **đừng** gỡ `kpi_data.json` khỏi `include_str!`: mặc định-trong-mã + ghi-đè-qua-`settings`
+> **chính là khuôn đúng**; Lark `performance` làm y vậy (`formula_id`, API chỉ đọc).
+
+### 📋 Việc lẻ còn lại trong lane Nền (làm xen được với Phase A)
 
 - [x] ~~**SLA để GIAO việc**~~ — XONG `85bffdc`. Cột `wf_jobs.assign_due_at`, tuỳ chọn bước
       `assign_sla_days`, đặt khi vào bước / xoá khi phân công lại. Đơn vị NGÀY làm việc (Base dùng

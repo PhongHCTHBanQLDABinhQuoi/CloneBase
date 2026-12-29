@@ -55,9 +55,17 @@ svc.setting("org.parent")  // mặc định "Ủy ban nhân dân phường Bình
 
 Cơ quan khác chỉ cần đổi thiết lập `org.name` / `org.parent` / `org.short_name`. Đúng cách làm.
 
-Còn đóng cứng thật, phải sửa: `citizen/consts.rs` (nơi ký "Bình Quới", ký hiệu văn bản
+> **ĐÍNH CHÍNH 29/12/2026 (đợt đo cuối)** — đoạn ngay dưới **GHI SAI**, giữ lại để thấy chỗ sai.
+> `citizen/consts.rs` **KHÔNG đóng cứng**: nó là `default_config()`, được gộp với
+> `settings['citizen.config']` ở `citizen/mod.rs:736` — *"Cấu hình đã gộp mặc định + settings"*.
+> Chuỗi "Bình Quới" ở `consts.rs:156` là **giá trị mặc định ghi đè được**, y như `kpi.ext_config`.
+> Cơ quan khác chỉ cần ghi `citizen.config`, **không phải sửa mã**.
+> Lần thứ **sáu** cùng một kiểu lỗi: `grep` ra chuỗi rồi kết luận, không đọc xem ai gọi nó.
+> Xem [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §3.
+
+~~Còn đóng cứng thật, phải sửa: `citizen/consts.rs` (nơi ký "Bình Quới", ký hiệu văn bản
 `BQLDA-HCTH`, nhãn *"Thuộc thẩm quyền giải quyết của Giám đốc Ban QLDA"*), và 8 chỗ gọi
-thẳng vai trò `gpmb_officer` / `citizen_officer` / `ipm_manager`.
+thẳng vai trò `gpmb_officer` / `citizen_officer` / `ipm_manager`.~~ (vai trò gọi thẳng: **7** chỗ, đếm lại 29/12)
 
 ### Phân hệ riêng của Ban, cơ quan khác không cần
 
