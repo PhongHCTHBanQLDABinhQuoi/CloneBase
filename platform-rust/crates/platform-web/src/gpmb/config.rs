@@ -13,18 +13,18 @@ pub(crate) struct CatDef {
 
 pub(crate) const CATS: &[CatDef] = &[
     CatDef { key: "steps", label: "Các bước tiến trình hồ sơ", step_list: true,
-        basis: "Khung quy trình công tác bồi thường 21 bước của Phòng BT&PTQĐ (Base Workflow, dự án BQ-TĐ); trình tự theo Luật Đất đai 2024 và Nghị định 88/2024/NĐ-CP. “Mốc báo cáo” dùng để tổng hợp tiến độ GPMB. Phòng BT&PTQĐ rà soát." },
+        basis: "Khung quy trình công tác bồi thường 21 bước của bộ phận bồi thường (Base Workflow, dự án BQ-TĐ); trình tự theo Luật Đất đai 2024 và Nghị định 88/2024/NĐ-CP. “Mốc báo cáo” dùng để tổng hợp tiến độ GPMB. bộ phận bồi thường rà soát." },
     CatDef { key: "land_types", label: "Loại đất", step_list: false,
-        basis: "Luật Đất đai 2024 (phân loại đất). Danh sách theo quy trình bồi thường đang dùng — Phòng BT&PTQĐ rà soát." },
+        basis: "Luật Đất đai 2024 (phân loại đất). Danh sách theo quy trình bồi thường đang dùng — bộ phận bồi thường rà soát." },
     CatDef { key: "legal_statuses", label: "Tình trạng pháp lý", step_list: false,
-        basis: "Luật Đất đai 2024 (điều kiện được bồi thường về đất). Phòng BT&PTQĐ, Tổ Pháp chế rà soát." },
+        basis: "Luật Đất đai 2024 (điều kiện được bồi thường về đất). bộ phận bồi thường, Tổ Pháp chế rà soát." },
     CatDef { key: "asset_types", label: "Tài sản trên đất", step_list: false, basis: "Theo quy trình bồi thường đang dùng (kiểm đếm tài sản)." },
     CatDef { key: "owner_roles", label: "Vai trò người sử dụng đất", step_list: false, basis: "Thông tin chủ sử dụng trên hồ sơ bồi thường." },
     CatDef { key: "tdc_forms", label: "Hình thức tái định cư", step_list: false,
         basis: "Luật Đất đai 2024, Nghị định 88/2024/NĐ-CP và quy định của Thành phố về bố trí tái định cư." },
     CatDef { key: "tdc_statuses", label: "Trạng thái tái định cư", step_list: false, basis: "Theo quy trình bồi thường đang dùng." },
     CatDef { key: "handover_statuses", label: "Trạng thái bàn giao mặt bằng", step_list: false, basis: "Theo quy trình bồi thường đang dùng." },
-    CatDef { key: "issue_types", label: "Loại vướng mắc", step_list: false, basis: "Phân loại để tổng hợp báo cáo vướng mắc — Phòng BT&PTQĐ bổ sung." },
+    CatDef { key: "issue_types", label: "Loại vướng mắc", step_list: false, basis: "Phân loại để tổng hợp báo cáo vướng mắc — bộ phận bồi thường bổ sung." },
     CatDef { key: "quarters", label: "Khu phố", step_list: false, basis: "Địa bàn phường Bình Quới (theo quy trình bồi thường dự án BQ-TĐ). Cập nhật khi thay đổi địa giới." },
     CatDef { key: "wards", label: "Phường", step_list: false, basis: "Địa bàn các dự án (dự án Metro 2 có phường Thạnh Mỹ Tây)." },
 ];

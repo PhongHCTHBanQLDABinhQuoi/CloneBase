@@ -385,8 +385,8 @@ impl GpmbService {
     pub async fn seed(&self) -> Result<(), sqlx::Error> {
         for (code, name) in [
             (PERM_VIEW, "Xem hồ sơ bồi thường, GPMB và báo cáo tiến độ (không kèm CCCD, điện thoại, số tiền)"),
-            (PERM_MANAGE, "Cán bộ bồi thường (Phòng BT&PTQĐ, các Tổ): thêm, cập nhật hồ sơ trong phạm vi Tổ phụ trách; xem CCCD, điện thoại người dân; nhập Excel"),
-            (PERM_FINANCE, "Số liệu tài chính bồi thường: giá trị phương án, chi trả (Phòng KH-TC, Ban Giám đốc)"),
+            (PERM_MANAGE, "Cán bộ bồi thường (bộ phận bồi thường): thêm, cập nhật hồ sơ trong phạm vi Tổ phụ trách; xem CCCD, điện thoại người dân; nhập Excel"),
+            (PERM_FINANCE, "Số liệu tài chính bồi thường: giá trị phương án, chi trả (bộ phận kế hoạch – tài chính, Ban Giám đốc)"),
         ] {
             sqlx::query("INSERT OR IGNORE INTO permissions (code, module, name) VALUES (?, 'gpmb', ?)").bind(code).bind(name).execute(&self.db).await?;
         }

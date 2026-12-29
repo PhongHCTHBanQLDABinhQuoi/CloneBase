@@ -33,16 +33,16 @@ pub(crate) const MONEY_KEYS: &[&str] = &[
 
 /// (khóa, nhãn, căn cứ, có giai đoạn?)
 pub(crate) const CATALOGS: &[(&str, &str, &str, bool)] = &[
-    ("groups", "Nhóm dự án", "Luật Đầu tư công số 58/2024/QH15 (phân loại dự án quan trọng quốc gia, nhóm A, B, C theo tính chất và tổng mức đầu tư). Ngưỡng tổng mức từng nhóm cần Phòng KH-TC xác nhận theo văn bản hiện hành.", false),
-    ("work_types", "Loại công trình", "Luật Xây dựng và Nghị định 175/2024/NĐ-CP (phân loại công trình theo công năng sử dụng). Cần Phòng QLCTXD xác nhận.", false),
-    ("work_levels", "Cấp công trình", "Quy định về phân cấp công trình xây dựng của Bộ Xây dựng (cấp đặc biệt, I, II, III, IV). Cần Phòng QLCTXD xác nhận văn bản hiện hành.", false),
+    ("groups", "Nhóm dự án", "Luật Đầu tư công số 58/2024/QH15 (phân loại dự án quan trọng quốc gia, nhóm A, B, C theo tính chất và tổng mức đầu tư). Ngưỡng tổng mức từng nhóm cần bộ phận kế hoạch – tài chính xác nhận theo văn bản hiện hành.", false),
+    ("work_types", "Loại công trình", "Luật Xây dựng và Nghị định 175/2024/NĐ-CP (phân loại công trình theo công năng sử dụng). Cần bộ phận quản lý dự án xác nhận.", false),
+    ("work_levels", "Cấp công trình", "Quy định về phân cấp công trình xây dựng của Bộ Xây dựng (cấp đặc biệt, I, II, III, IV). Cần bộ phận quản lý dự án xác nhận văn bản hiện hành.", false),
     ("decision_levels", "Cấp quyết định đầu tư", "Luật Đầu tư công 2024 (thẩm quyền quyết định chủ trương, quyết định đầu tư) và phân cấp của Thành phố cho chính quyền phường. Cần HCTH xác nhận.", false),
-    ("funding_sources", "Nguồn vốn", "Luật Đầu tư công 2024, Luật Ngân sách nhà nước (cơ cấu nguồn vốn đầu tư công). Cần Phòng KH-TC xác nhận cách phân nguồn dùng trong báo cáo.", false),
+    ("funding_sources", "Nguồn vốn", "Luật Đầu tư công 2024, Luật Ngân sách nhà nước (cơ cấu nguồn vốn đầu tư công). Cần bộ phận kế hoạch – tài chính xác nhận cách phân nguồn dùng trong báo cáo.", false),
     ("package_fields", "Lĩnh vực gói thầu", "Luật Đấu thầu số 22/2023/QH15.", false),
-    ("selection_methods", "Hình thức lựa chọn nhà thầu", "Luật Đấu thầu số 22/2023/QH15 (Chương II, các hình thức lựa chọn nhà thầu) và nghị định hướng dẫn hiện hành. Cần Phòng KH-TC xác nhận.", false),
+    ("selection_methods", "Hình thức lựa chọn nhà thầu", "Luật Đấu thầu số 22/2023/QH15 (Chương II, các hình thức lựa chọn nhà thầu) và nghị định hướng dẫn hiện hành. Cần bộ phận kế hoạch – tài chính xác nhận.", false),
     ("procurement_modes", "Phương thức lựa chọn nhà thầu", "Luật Đấu thầu số 22/2023/QH15.", false),
     ("contract_types", "Loại hợp đồng", "Luật Đấu thầu số 22/2023/QH15 (các loại hợp đồng) và quy định về hợp đồng xây dựng hiện hành.", false),
-    ("legal_steps", "Thủ tục pháp lý mẫu theo giai đoạn", "Luật Đầu tư công 2024, Luật Xây dựng, Nghị định 175/2024/NĐ-CP, Luật Đấu thầu 2023, Luật Đất đai 2024, pháp luật về bảo vệ môi trường, phòng cháy chữa cháy. Danh mục tham khảo — Phòng QLCTXD rà soát, bổ sung theo từng loại dự án.", true),
+    ("legal_steps", "Thủ tục pháp lý mẫu theo giai đoạn", "Luật Đầu tư công 2024, Luật Xây dựng, Nghị định 175/2024/NĐ-CP, Luật Đấu thầu 2023, Luật Đất đai 2024, pháp luật về bảo vệ môi trường, phòng cháy chữa cháy. Danh mục tham khảo — bộ phận quản lý dự án rà soát, bổ sung theo từng loại dự án.", true),
 ];
 
 const GROUPS: Table = &[("QTQG", "Dự án quan trọng quốc gia"), ("A", "Nhóm A"), ("B", "Nhóm B"), ("C", "Nhóm C")];
@@ -85,7 +85,7 @@ const LEGAL_STEPS: &[(&str, &str, &str, &str)] = &[
     ("prepare", "QDDT", "Quyết định phê duyệt dự án đầu tư", "Luật Đầu tư công 2024, Luật Xây dựng"),
     ("execute", "TBTHD", "Thông báo thu hồi đất, kiểm đếm", "Luật Đất đai 2024"),
     ("execute", "PABT", "Phê duyệt phương án bồi thường, hỗ trợ, tái định cư; quyết định thu hồi đất", "Luật Đất đai 2024, NĐ 88/2024/NĐ-CP"),
-    ("execute", "BGMB", "Bàn giao mặt bằng sạch cho thi công", "Phối hợp Phòng BT&PTQĐ"),
+    ("execute", "BGMB", "Bàn giao mặt bằng sạch cho thi công", "Phối hợp bộ phận bồi thường"),
     ("execute", "TKXD", "Thẩm định, phê duyệt thiết kế xây dựng triển khai sau thiết kế cơ sở và dự toán", "Luật Xây dựng, NĐ 175/2024/NĐ-CP"),
     ("execute", "GPXD", "Giấy phép xây dựng (hoặc thuộc diện miễn giấy phép)", "Luật Xây dựng"),
     ("execute", "KHLCNT2", "Kế hoạch lựa chọn nhà thầu giai đoạn thực hiện dự án", "Luật Đấu thầu 2023"),
@@ -133,8 +133,8 @@ pub(crate) fn options_default() -> Value {
 }
 pub(crate) fn options_basis() -> Value {
     json!({
-        "guarantee_remind_days": "Theo dõi bảo lãnh thực hiện hợp đồng, bảo lãnh tạm ứng (Luật Đấu thầu 2023; quy định hợp đồng xây dựng). Số ngày nhắc do Phòng KH-TC quyết định.",
-        "disburse_targets": "Chỉ tiêu giải ngân theo chỉ đạo của Chính phủ, UBND Thành phố trong từng năm — cần Phòng KH-TC cập nhật hằng năm.",
+        "guarantee_remind_days": "Theo dõi bảo lãnh thực hiện hợp đồng, bảo lãnh tạm ứng (Luật Đấu thầu 2023; quy định hợp đồng xây dựng). Số ngày nhắc do bộ phận kế hoạch – tài chính quyết định.",
+        "disburse_targets": "Chỉ tiêu giải ngân theo chỉ đạo của Chính phủ, UBND Thành phố trong từng năm — cần bộ phận kế hoạch – tài chính cập nhật hằng năm.",
         "disburse_tolerance": "Biên độ cho phép trước khi gắn cảnh báo chậm giải ngân.",
         "milestone_remind_days": "Số ngày nhắc cán bộ phụ trách trước hạn mốc tiến độ.",
     })

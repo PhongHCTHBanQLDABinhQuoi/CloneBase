@@ -5,8 +5,8 @@
 //! `users`, `departments`, `settings`, `files`, `task_projects`, `gpmb_cases/gpmb_case_steps/gpmb_payments` (chỉ đếm).
 //!
 //! KIỂM QUYỀN 2 LỚP (dữ liệu thương mại: hợp đồng, nhà thầu, giải ngân, kế hoạch vốn):
-//!  - per-request: `ipm.view` xem danh mục/hồ sơ pháp lý/tiến độ (KHÔNG kèm số tiền); `ipm.manage` (Phòng QLCTXD) ghi
-//!    dự án/hồ sơ/gói thầu/hợp đồng và thấy giá trị; `ipm.finance` (Phòng KH-TC) vốn, giải ngân, bảo lãnh.
+//!  - per-request: `ipm.view` xem danh mục/hồ sơ pháp lý/tiến độ (KHÔNG kèm số tiền); `ipm.manage` (bộ phận quản lý dự án) ghi
+//!    dự án/hồ sơ/gói thầu/hợp đồng và thấy giá trị; `ipm.finance` (bộ phận kế hoạch – tài chính) vốn, giải ngân, bảo lãnh.
 //!    Quyền GHI và quyền thấy SỐ TIỀN kiểm ĐÚNG mã quyền được cấp — quản trị `*` KHÔNG tự có (khác Node, vốn cho
 //!    admin ghi). Quản trị chỉ còn ĐỌC danh mục không kèm số tiền (hợp đồng kiểm thử gốc yêu cầu).
 //!  - per-object: thực thể `ipm_project`, `ipm_legal`, `ipm_contract`, `ipm_package` đăng ký vào `EntityRegistry`;
@@ -837,8 +837,8 @@ impl IpmService {
     pub async fn seed(&self) -> Result<(), sqlx::Error> {
         for (code, name) in [
             (PERM_VIEW, "Xem danh mục dự án đầu tư, hồ sơ pháp lý, tiến độ (không kèm số liệu tài chính)"),
-            (PERM_MANAGE, "Quản lý dự án đầu tư (Phòng QLCTXD): dự án, quyết định, hồ sơ pháp lý, gói thầu, hợp đồng, nghiệm thu, tiến độ; xem giá trị dự án, hợp đồng"),
-            (PERM_FINANCE, "Tài chính dự án (Phòng KH-TC): kế hoạch vốn, giải ngân, tạm ứng, thanh toán, bảo lãnh; xem toàn bộ số liệu tài chính"),
+            (PERM_MANAGE, "Quản lý dự án đầu tư (bộ phận quản lý dự án): dự án, quyết định, hồ sơ pháp lý, gói thầu, hợp đồng, nghiệm thu, tiến độ; xem giá trị dự án, hợp đồng"),
+            (PERM_FINANCE, "Tài chính dự án (bộ phận kế hoạch – tài chính): kế hoạch vốn, giải ngân, tạm ứng, thanh toán, bảo lãnh; xem toàn bộ số liệu tài chính"),
         ] {
             sqlx::query("INSERT OR IGNORE INTO permissions (code, module, name) VALUES (?, 'ipm', ?)").bind(code).bind(name).execute(&self.db).await?;
         }

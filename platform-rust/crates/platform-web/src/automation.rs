@@ -1359,7 +1359,7 @@ async fn templates(AuthUser(u): AuthUser, Extension(s): Svc) -> Out {
     let cond = |items: Value| json!({"match": "all", "groups": [{"match": "any", "items": items}]});
     js(json!([
         {"key": "request_purchase_task", "title": "Đề xuất Mua sắm được duyệt thì giao việc cho Phòng Kế hoạch – Tài chính",
-         "description": "Khi một đề xuất loại \"Mua sắm\" được duyệt xong, tự tạo công việc cho trưởng Phòng KH-TC thực hiện mua sắm, hạn 5 ngày làm việc.",
+         "description": "Khi một đề xuất loại \"Mua sắm\" được duyệt xong, tự tạo công việc cho trưởng bộ phận kế hoạch – tài chính thực hiện mua sắm, hạn 5 ngày làm việc.",
          "rule": {"name": "Giao việc mua sắm sau khi đề xuất được duyệt", "event": "request.approved",
             "conditions": cond(json!([{"source": "payload", "field": "type_name", "op": "contains", "value": "Mua sắm"}, {"source": "object", "field": "type_name", "op": "contains", "value": "Mua sắm"}])),
             "actions": [{"type": "create_task", "config": {"title": "Thực hiện mua sắm theo đề xuất {{code}}: {{title}}",
