@@ -170,13 +170,22 @@ async fn build_vars(db: &SqlitePool, u: &User, p: &Value, people: &[Value], kind
     let reps: Vec<String> = people.iter().filter(|x| truthy(x, "is_representative")).map(|x| s(x, "full_name")).collect();
 
     // số, ký hiệu văn bản
-    let doc_symbol = { let ds = s(&c, "doc_symbol"); if ds.is_empty() { "BQLDA".to_string() } else { ds } };
+    // Ký hiệu cơ quan: cấu hình Tiếp công dân → thiết lập `org.doc_symbol` → mặc định của Ban.
+    // Cơ quan khác chỉ cần đặt `org.doc_symbol`, không phải sửa mã.
+    let doc_symbol = {
+        let ds = s(&c, "doc_symbol");
+        if ds.is_empty() { setting(db, "org.doc_symbol", "BQLDA").await } else { ds }
+    };
     let so_van_ban = if opts.doc_no.is_empty() {
         format!("     /{}-{}", if kind == "accept" || kind == "reject" { "TB" } else { "PC" }, doc_symbol)
     } else {
         opts.doc_no.clone()
     };
-    let place = { let pl = s(&c, "place"); if pl.is_empty() { "Bình Quới".to_string() } else { pl } };
+    // Nơi ký văn bản: cấu hình Tiếp công dân → thiết lập `org.place` → mặc định của Ban.
+    let place = {
+        let pl = s(&c, "place");
+        if pl.is_empty() { setting(db, "org.place", "Bình Quới").await } else { pl }
+    };
     let (ngay, thang, nam) = if d.len() >= 10 { (d[8..10].to_string(), d[5..7].to_string(), d[0..4].to_string()) } else { (String::new(), String::new(), String::new()) };
 
     // số, ngày văn bản chuyển đơn đến
