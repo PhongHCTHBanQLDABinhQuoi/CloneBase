@@ -5,6 +5,9 @@ CloneBase từ `automation.rs` (1.704 dòng + 5 module con). Mỗi dòng dẫn n
 
 Đây là phần tôi nói **"chưa đo một chữ nào"** sáng nay.
 
+> **Cập nhật 29/12/2026 (chiều):** đã VÁ đúng hai hành động thiếu — `create_workflow_job` và
+> `create_request`. Độ phủ **4/17 → 9/17**. Chi tiết ở §"Đã vá" bên dưới.
+
 ## Hai cách làm khác nhau — và khác vì buộc phải khác
 
 **Base:** các app là **sản phẩm riêng, tên miền riêng** (`workflow.{{domain}}`,
@@ -51,20 +54,48 @@ phải hành động automation. **Không tạo được đề xuất.**
 | Wework→Wework | ✅ | `task.done` → `create_task` |
 | Workflow→Wework | ✅ | `workflow.done` → `create_task` |
 | Meeting→Wework | ✅ | `meeting.created` → `create_task` |
-| **Request→Workflow** | ❌ | không có hành động tạo phiếu quy trình |
-| **Wework→Workflow** | ❌ | nt |
-| **Workflow→Request** | ❌ | không có hành động tạo đề xuất |
-| **Wework→Request** | ❌ | nt |
-| **Request→Request** | ❌ | nt |
+| **Request→Workflow** | ✅ | `request.approved` → `create_workflow_job` |
+| **Wework→Workflow** | ✅ | `task.done` → `create_workflow_job` |
+| **Workflow→Request** | ✅ | `workflow.done` → `create_request` |
+| **Wework→Request** | ✅ | `task.done` → `create_request` |
+| **Request→Request** | ✅ | `request.approved` → `create_request` |
 | Request→HRM (hợp đồng lao động) | ❌ | không có hành động ghi vào HRM |
 | Request→HRM (phát triển sự nghiệp) | ❌ | nt |
 | Wework→Onboard | ❌ | không có đích Onboard |
 | E-hiring→Onboard / Request / Wework / Workflow | ❌ | `recruit` CÓ module nhưng **không phát sự kiện automation nào** — không có `recruit.*` trong danh sách sự kiện |
 | Work+→Goal (checkin tự động) | ❌ | không có hành động checkin mục tiêu |
 
-**4 trên 17.** Thêm đúng **hai hành động** — tạo phiếu quy trình, tạo đề xuất — thì phủ
-thêm 5 cặp nữa, thành 9/17. Đây là việc nhỏ so với giá trị: nó biến automation từ "giao
-việc" thành "nối các phân hệ".
+**9 trên 17** (trước khi vá: 4/17). Tám cặp còn thiếu đều vì **thiếu ĐÍCH**, không phải
+thiếu hành động tạo: HRM (hợp đồng, phát triển sự nghiệp), Onboard, checkin Goal, và
+`recruit` chưa phát sự kiện automation nào.
+
+## Đã vá: hai hành động TẠO (29/12/2026)
+
+`ACTIONS` (`automation.rs:107`) nay **8 hành động**: thêm `create_workflow_job`
+("Tạo phiếu quy trình") và `create_request` ("Tạo đề xuất").
+
+| | `create_workflow_job` | `create_request` |
+|---|---|---|
+| Cấu hình | `template_id`, `title`, `description`, `values[]`, `assignee`, `followers[]`, `urgent` | `type_id`, `title`, `values[]`, `followers[]`, `urgent`, `send` |
+| Thay biến | tiêu đề, nội dung, từng giá trị trong `values` (`{{truong}}`, `{{obj.truong}}`, `\|name`, `\|date`) | tiêu đề, từng giá trị trong `values` |
+| Đường kiểm quyền | `workflow::create_job_for_automation` → `engine::can_create` (per-object), rồi ĐÚNG `engine::create` của tuyến người dùng | `requests::flow::create_for_automation` → `can_use_type` (per-object), rồi lưu nháp + `flow::submit` như `http_req::create` |
+| Lúc LƯU luật | kiểm quy trình còn hoạt động + người lưu luật tự tạo được phiếu theo quy trình đó | kiểm loại đề xuất còn hoạt động + người lưu luật thuộc phạm vi của loại |
+| Kiểm `values` | mã trường phải có trong biểu mẫu; kiểu `formula/title/file/files/users/table` bị từ chối (cần dữ liệu có cấu trúc) | như bên cạnh |
+| Chạy dưới danh nghĩa | NGƯỜI LƯU LUẬT (`run_as`), y như các hành động cũ | nt |
+
+Hai điểm cố ý giữ nguyên nếp cũ của `automation`:
+
+- **Không phát sự kiện ra ngoài** từ hành động: qua cầu nối sang Node sẽ mất chuỗi luật đang
+  chạy ⇒ mất chống vòng lặp (`MAX_DEPTH`). Giống `create_task` hôm nay.
+- `send: false` thì chỉ **lưu nháp** đề xuất; mặc định là **gửi luôn** vào vòng duyệt. Gửi lỗi
+  (vd. không xác định được người duyệt) thì bản nháp bị bỏ, không để lại nháp mồ côi.
+
+Kiểm: `tests/contract/automation/test-noi-app.js` (bộ `automation` 88 đạt / 0 lỗi qua cổng
+Rust); `workflow` 165/0; `requests` 120/0. Bản Node chưa có hai hành động này nên tệp kiểm tự
+bỏ qua khi `/automation/meta` không khai báo chúng.
+
+**Còn treo:** giao diện `web/` chưa có ô chọn quy trình / loại đề xuất cho hai hành động mới
+(API đã nhận; `/automation/meta` chưa trả sẵn danh sách để UI dựng ô chọn).
 
 ## Chỗ CloneBase ĐI TRƯỚC Base
 
@@ -90,7 +121,8 @@ cú pháp biến của CloneBase với ba nhóm này. Để lần sau, **không 
 
 ## Việc tiếp
 
-- [ ] Hai hành động `create_workflow_job` và `create_request` — phủ thêm 5 cặp
+- [x] Hai hành động `create_workflow_job` và `create_request` — phủ thêm 5 cặp (xong 29/12/2026)
+- [ ] Giao diện `web/` cho hai hành động mới (ô chọn quy trình / loại đề xuất + ô ánh xạ trường)
 - [ ] Cho `recruit` phát sự kiện automation
 - [ ] Đối chiếu cú pháp thay biến với ba nhóm trường của Base
 - [ ] Request, Office, HRM, Table API

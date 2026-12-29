@@ -1,8 +1,17 @@
 {
   "title": "Liên kết tự động",
-  "modules": ["automation"],
+  "modules": [
+    "automation"
+  ],
   "steps": [
-    { "file": "../tables-automation/test-automation.js" },
-    { "file": "test-manual.js" }
+    {
+      "file": "../tables-automation/test-automation.js"
+    },
+    {
+      "file": "test-manual.js"
+    },
+    {
+      "file": "test-noi-app.js"
+    }
   ]
 }

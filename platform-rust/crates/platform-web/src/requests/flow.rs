@@ -965,6 +965,80 @@ pub(crate) async fn submit(db: &SqlitePool, user: &User, r: &Value, ob: &mut Out
     Ok(after)
 }
 
+/// Tham số tạo đề xuất cho động cơ luật tự động.
+pub(crate) struct AutoReq<'a> {
+    pub type_id: i64,
+    pub title: &'a str,
+    /// Dữ liệu biểu mẫu đã thay biến (khóa = mã trường của loại đề xuất).
+    pub data: &'a Value,
+    pub followers: Vec<i64>,
+    pub urgent: bool,
+    /// Gửi luôn (tạo vòng duyệt) hay chỉ lưu nháp.
+    pub send: bool,
+    /// Tên luật, để ghi nhật ký.
+    pub rule: &'a str,
+}
+/// Tạo đề xuất theo yêu cầu của động cơ luật tự động (`automation`), dưới danh nghĩa NGƯỜI LƯU LUẬT.
+/// Đi ĐÚNG đường của tuyến người dùng (`http_req::create`): kiểm per-object `can_use_type` →
+/// `fields::validate_data` theo trường của loại → lưu nháp → `submit` (nếu `send`).
+/// Gửi lỗi (vd. không xác định được người duyệt) thì BỎ bản nháp vừa tạo, không để lại nháp mồ côi.
+/// Trả (id, mã, trạng thái).
+pub(crate) async fn create_for_automation(db: &SqlitePool, user: &User, o: AutoReq<'_>, ob: &mut Outbox) -> R<(i64, String, String)> {
+    let t = get_type(db, o.type_id).await.filter(|t| truthy(&t["is_active"])).ok_or_else(|| bad("Loại đề xuất không tồn tại hoặc đã ngừng sử dụng"))?;
+    if !can_use_type(db, user, &t).await {
+        return Err(forbid(format!(
+            "Người lưu luật không thuộc phạm vi được sử dụng loại đề xuất “{}” ({})",
+            vs(&t, "name"),
+            scope_text(db, &t).await
+        )));
+    }
+    let _g = WRITE_LOCK.lock().await;
+    let ob_len = ob.len();
+    let flds = jarr(&t, "fields");
+    let data = fields::validate_data(db, &flds, o.data, DataOpts { draft: !o.send, check: Some((user.id, None)), ..Default::default() }).await?;
+    let choices = norm_choices(db, &t, &Value::Null, user.id, false).await?;
+    let now = now_ts();
+    let id = insert(
+        db,
+        "INSERT INTO req_requests (type_id, type_name, fields, title, data, approver_choices, sla_overrides, urgent, requester_id, \
+         department_id, status, round, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, '{}', ?, ?, ?, 'draft', 0, ?, ?, ?)",
+        &[
+            P::I(vi(&t, "id")), ps(vs(&t, "name")), ps(Value::Array(flds.clone()).to_string()), ps(o.title.to_string()),
+            ps(Value::Object(data.clone()).to_string()), ps(choices.to_string()), P::I(i64::from(o.urgent)), P::I(user.id),
+            pint(user_dept(db, user.id).await), P::I(user.id), ps(now.clone()), ps(now),
+        ],
+    )
+    .await?;
+    let mut followers = uniq_ints(&t["default_followers"]);
+    followers.extend(o.followers.iter().copied());
+    set_followers(db, id, &followers, user.id).await?;
+    attach_field_files(db, user.id, &flds, id, &data).await?;
+    hist(db, id, Some(user.id), "create", &format!("luật tự động “{}” lập đề xuất “{}”", o.rule, vs(&t, "name")), None).await;
+    let mut r = get_req(db, id).await.ok_or_else(|| nf("không tìm thấy đề xuất"))?;
+    if o.send {
+        match submit(db, user, &r, ob).await {
+            Ok(after) => r = after,
+            Err(e) => {
+                exec(db, "UPDATE files SET entity = NULL, entity_id = NULL WHERE entity = 'request' AND entity_id = ?", &[P::I(id)]).await?;
+                exec(db, "UPDATE req_requests SET deleted_at = ? WHERE id = ?", &[ps(now_ts()), P::I(id)]).await?;
+                ob.truncate(ob_len);
+                return Err(e);
+            }
+        }
+    }
+    audit(
+        db,
+        user,
+        if o.send { "request.submit" } else { "request.create" },
+        "request",
+        Some(id),
+        &format!("Luật tự động “{}” {} đề xuất: {} {}", o.rule, if o.send { "gửi" } else { "lưu nháp" }, vs(&r, "code"), o.title),
+        None,
+    )
+    .await;
+    Ok((id, vs(&r, "code"), vs(&r, "status")))
+}
+
 struct Actor {
     row: Value,
     step: Value,

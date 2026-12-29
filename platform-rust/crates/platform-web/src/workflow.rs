@@ -203,6 +203,96 @@ pub(crate) async fn title_if_visible(pool: &SqlitePool, u: &User, id: i64) -> Op
     Some(format!("{} {}", s(&j, "code"), s(&j, "title")).trim().to_string())
 }
 
+/// Người này có tự tạo được phiếu theo quy trình `tpl_id` không (per-object `engine::can_create`).
+/// Dùng khi LƯU luật tự động: không cho lưu luật tạo phiếu ở quy trình mình không được tạo.
+pub(crate) async fn can_create_job_for_automation(pool: &SqlitePool, u: &User, tpl_id: i64) -> bool {
+    let Ok(mut db) = open(pool, u.id, false).await else { return false };
+    let Ok(Some(t)) = db.tpl(tpl_id).await else { return false };
+    engine::can_create(&mut db, u, &t).await.unwrap_or(false)
+}
+
+/// Tham số tạo phiếu cho động cơ luật tự động.
+pub(crate) struct AutoJob<'a> {
+    pub template_id: i64,
+    pub title: &'a str,
+    pub description: Option<&'a str>,
+    pub urgent: bool,
+    pub assignee_id: Option<i64>,
+    pub followers: Vec<i64>,
+    /// Dữ liệu biểu mẫu đã thay biến (khóa = mã trường của quy trình).
+    pub data: &'a Value,
+    /// Tên luật, để ghi nhật ký.
+    pub rule: &'a str,
+}
+/// Tạo phiếu quy trình theo yêu cầu của động cơ luật tự động (`automation`), dưới danh nghĩa
+/// NGƯỜI LƯU LUẬT. Đi ĐÚNG đường của tuyến người dùng (`jobs::create`): kiểm per-object
+/// `engine::can_create` → kiểm trường bảo mật → `engine::prepare_data` → `engine::create`.
+/// Trả (id, mã phiếu).
+///
+/// Giao dịch riêng (automation không chạy trong giao dịch của `Wf`), nên KHÔNG kiểm CSRF ở đây:
+/// tuyến `/api/automation/*` đã kiểm trước khi gọi. Sự kiện `workflow.created` KHÔNG phát ra ngoài —
+/// động cơ luật tự giữ chuỗi chạy để chống vòng lặp (xem `automation::do_action`).
+pub(crate) async fn create_job_for_automation(pool: &SqlitePool, u: &User, o: AutoJob<'_>) -> R<(i64, String)> {
+    let mut db = open(pool, u.id, true).await?;
+    let t = db
+        .tpl(o.template_id)
+        .await?
+        .filter(|t| kit::truthy(t.get("is_active")))
+        .ok_or_else(|| bad("Quy trình không tồn tại hoặc đã ngừng sử dụng"))?;
+    if !engine::can_create(&mut db, u, &t).await? {
+        return Err(deny("Người lưu luật không thuộc phòng được tạo phiếu theo quy trình này"));
+    }
+    let steps = db.steps_of(n(&t, "id").unwrap_or(0)).await?;
+    let start = s(engine::start_step(&t, &steps).ok_or_else(|| bad("Quy trình chưa có bước nào"))?, "step_key");
+    engine::check_secure_input(&mut db, u, &t, None, o.data).await?;
+    let only = |f: &Value| {
+        let k = kit::st(f, "stage_key");
+        k.is_empty() || (k == start && kit::st(f, "io") == "input")
+    };
+    let data = engine::prepare_data(&mut db, u, &t, None, o.data, fields::Scope { only: &only, draft: &|_| false, partial: false }).await?;
+    let id = engine::create(
+        &mut db,
+        u,
+        &t,
+        engine::NewJob {
+            title: o.title,
+            description: o.description,
+            data,
+            urgent: o.urgent,
+            followers: o.followers,
+            assignee_id: o.assignee_id,
+            start_step_id: None,
+            owner_id: None,
+            silent: false,
+        },
+    )
+    .await?;
+    let j = db.job_req(id).await?;
+    let no = s(&j, "counter_no");
+    let summary = format!(
+        "Luật tự động “{}” tạo phiếu {}{}: {}",
+        o.rule,
+        s(&j, "code"),
+        if no.is_empty() { String::new() } else { format!(" (số {no})") },
+        s(&j, "title")
+    );
+    db.audit(u, "workflow_job.create", "workflow_job", id, &summary).await?;
+    // Thư theo mẫu quy trình nằm CÙNG giao dịch, y như `Wf::commit`: hoàn tác thì không có thư.
+    for (name, p) in db.events.clone() {
+        let event = match name.as_str() {
+            "workflow.created" | "workflow.stage" => "enter",
+            "workflow.done" => "done",
+            "workflow.failed" => "failed",
+            _ => continue,
+        };
+        if let Some(jid) = n(&p, "id") {
+            mail::send(&mut db, jid, event, n(&p, "step_id"), n(&p, "assignee_id")).await?;
+        }
+    }
+    db.tx.commit().await.map_err(db_err)?;
+    Ok((id, s(&j, "code")))
+}
+
 /// Ngữ cảnh module lấy thẳng từ `AppState` (gateway không cần gắn thêm lớp `Extension`).
 pub(crate) struct Wf {
     st: AppState,

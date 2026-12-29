@@ -13,7 +13,8 @@
 //!
 //! PHẠM VI: quản lý luật (CRUD, bật/tắt, nhân bản, khóa ký), nhật ký thực thi, mẫu luật, dữ liệu mẫu, chạy thử
 //! (đánh giá điều kiện + xem trước hành động), chạy thật/chạy lại với hành động `notify`.
-//! Chạy thật/chạy lại tại Rust: `notify`, `create_task`, `create_record`, `chat`, `webhook` (http).
+//! Chạy thật/chạy lại tại Rust: `notify`, `create_task`, `create_workflow_job`, `create_request`,
+//! `create_record`, `chat`, `webhook` (http).
 //! Bộ nghe sự kiện vẫn ở Node (Rust phát sang qua `events.rs`) — KHÔNG nghe ở Rust để tránh chạy đôi.
 //! NỢ: `workflow` (cần `workflow.rs` mở hàm chuyển bước dùng chung) và webhook HTTPS (reqwest chưa bật TLS) → 400.
 
@@ -108,6 +109,8 @@ const ACTIONS: &[(&str, &str)] = &[
     ("create_task", "Tạo công việc"),
     ("notify", "Gửi thông báo trong hệ thống"),
     ("workflow", "Chuyển bước, đánh dấu thất bại phiếu quy trình"),
+    ("create_workflow_job", "Tạo phiếu quy trình"),
+    ("create_request", "Tạo đề xuất"),
     ("create_record", "Tạo bản ghi bảng dữ liệu"),
     ("chat", "Gửi tin vào kênh Tin nhắn"),
     ("webhook", "Gọi webhook ngoài (ký HMAC-SHA256)"),
@@ -652,6 +655,19 @@ impl AutomationService {
         cut(&out, max)
     }
 
+    /// Dữ liệu biểu mẫu cho hành động tạo phiếu quy trình / tạo đề xuất: `[{key, value}]` → `{key: giá trị}`,
+    /// giá trị đã thay biến. Bỏ giá trị rỗng (để module đích áp mặc định / báo thiếu trường bắt buộc).
+    async fn render_values(&self, items: &[Value], scope: &Scope) -> Map<String, Value> {
+        let mut out = Map::new();
+        for it in items {
+            let k = vs(it, "key");
+            if k.is_empty() { continue; }
+            let v = self.render(it.get("value").and_then(|x| x.as_str()).unwrap_or(""), scope, 20000).await;
+            if !v.is_empty() { out.insert(k, json!(v)); }
+        }
+        out
+    }
+
     // ── Đối tượng đọc lại (có kiểm quyền xem của người chạy luật) ─────────────────────────────
     pub async fn load_object(&self, event: &str, payload: &Map<String, Value>, user: &User) -> ObjInfo {
         let def = object_for(event);
@@ -749,7 +765,7 @@ impl AutomationService {
     fn unsupported(a: &Value) -> Option<String> {
         let t = a.get("type").and_then(|x| x.as_str()).unwrap_or("");
         match t {
-            "notify" | "create_task" | "create_record" | "chat" => None,
+            "notify" | "create_task" | "create_record" | "chat" | "create_workflow_job" | "create_request" => None,
             // reqwest của gateway chưa bật TLS
             "webhook" if a["config"]["url"].as_str().map_or(false, |u| u.to_ascii_lowercase().starts_with("http://")) => None,
             "webhook" => Some("webhook HTTPS chưa hỗ trợ ở bản Rust".into()),
@@ -802,6 +818,49 @@ impl AutomationService {
                 self.notify_send(&[assignee], "task.assigned", &format!("Bạn được giao việc: {title}"), None, Some(&format!("/tasks/{id}")), Some("task"), Some(id), Some(user.id)).await;
                 let hạn = due.map(|d| format!(", hạn {}", fmt_date(&d))).unwrap_or_default();
                 Ok((format!("Đã tạo công việc #{id} giao {}{hạn}", self.user_name(assignee).await), Some(json!({"type": "task", "id": id, "link": format!("/tasks/{id}")}))))
+            }
+            "create_workflow_job" => {
+                if !self.has_table("wf_jobs").await { return Err("Module Quy trình chưa sẵn sàng".into()); }
+                let title = self.render(&gs("title"), scope, 500).await.trim().to_string();
+                if title.is_empty() { return Err("Tiêu đề phiếu quy trình trống sau khi thay biến".into()); }
+                let desc = self.render(&gs("description"), scope, 20000).await;
+                // Người xử lý bước đầu: để trống thì quy trình tự giao theo quy tắc của bước.
+                let assignee = self.resolve_users(&[cfg.get("assignee").cloned().unwrap_or(Value::Null)], scope).await.first().copied();
+                let followers: Vec<i64> = self.resolve_users(&list("followers"), scope).await.into_iter().filter(|x| Some(*x) != assignee).collect();
+                let data = Value::Object(self.render_values(&list("values"), scope).await);
+                let o = crate::workflow::AutoJob {
+                    template_id: to_int(cfg.get("template_id")).unwrap_or(0),
+                    title: &title,
+                    description: Some(desc.as_str()).filter(|d| !d.is_empty()),
+                    urgent: cfg.get("urgent") == Some(&json!(true)),
+                    assignee_id: assignee,
+                    followers,
+                    data: &data,
+                    rule: &scope.rule_name,
+                };
+                let (id, code) = match crate::workflow::create_job_for_automation(&self.db, user, o).await { Ok(x) => x, Err(r) => return Err(resp_msg(r).await) };
+                Ok((format!("Đã tạo phiếu quy trình {code}"), Some(json!({"type": "workflow_job", "id": id, "code": code, "link": format!("/workflow/jobs/{id}")}))))
+            }
+            "create_request" => {
+                if !self.has_table("req_requests").await { return Err("Module Đề xuất chưa sẵn sàng".into()); }
+                let title = self.render(&gs("title"), scope, 500).await.trim().to_string();
+                if title.is_empty() { return Err("Tiêu đề đề xuất trống sau khi thay biến".into()); }
+                let data = Value::Object(self.render_values(&list("values"), scope).await);
+                let send = cfg.get("send") != Some(&json!(false));
+                let o = crate::requests::flow::AutoReq {
+                    type_id: to_int(cfg.get("type_id")).unwrap_or(0),
+                    title: &title,
+                    data: &data,
+                    followers: self.resolve_users(&list("followers"), scope).await,
+                    urgent: cfg.get("urgent") == Some(&json!(true)),
+                    send,
+                    rule: &scope.rule_name,
+                };
+                // Sự kiện của đề xuất mới KHÔNG phát sang Node từ đây: mất chuỗi luật ⇒ mất chống vòng lặp.
+                let mut ob = Vec::new();
+                let (id, code, status) = match crate::requests::flow::create_for_automation(&self.db, user, o, &mut ob).await { Ok(x) => x, Err(r) => return Err(resp_msg(r).await) };
+                let what = if send { format!("Đã tạo và gửi đề xuất {code}") } else { format!("Đã lưu nháp đề xuất #{id}") };
+                Ok((what, Some(json!({"type": "request", "id": id, "code": code, "status": status, "link": format!("/requests/{id}")}))))
             }
             "create_record" => {
                 use crate::tables_svc as T;
@@ -983,6 +1042,17 @@ impl AutomationService {
                     p["recipients"] = json!(names);
                 }
                 "workflow" => { let j = self.render(c.get("job").and_then(|x| x.as_str()).unwrap_or("{{id}}"), &scope, 30).await; p["title"] = json!(format!("Phiếu #{j}: {}", gs("op"))); }
+                "create_workflow_job" | "create_request" => {
+                    p["title"] = json!(self.render(&gs("title"), &scope, 500).await);
+                    let vin = c.get("values").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+                    p["values"] = Value::Object(self.render_values(&vin, &scope).await);
+                    if t == "create_workflow_job" {
+                        let who = self.resolve_users(&[c.get("assignee").cloned().unwrap_or(Value::Null)], &scope).await;
+                        p["assignee"] = json!(match who.first() { Some(w) => self.user_name(*w).await, None => "(theo quy tắc của bước)".to_string() });
+                    } else {
+                        p["send"] = json!(c.get("send") != Some(&json!(false)));
+                    }
+                }
                 "create_record" => {
                     let mut vals = vec![];
                     for v in c.get("values").and_then(|x| x.as_array()).cloned().unwrap_or_default() { vals.push(self.render(v.get("value").and_then(|x| x.as_str()).unwrap_or(""), &scope, 500).await); }
@@ -1070,7 +1140,32 @@ impl AutomationService {
 fn no_braces(s: &str) -> bool {
     !s.contains('{') && !s.contains('}')
 }
+/// Kiểu trường KHÔNG nhận giá trị dạng văn bản từ luật (cần dữ liệu có cấu trúc: id, mảng, tệp).
+const NO_TEXT_FIELD: [&str; 6] = ["formula", "title", "file", "files", "users", "table"];
+
 impl AutomationService {
+    /// Người lưu luật có tự tạo được phiếu theo quy trình này không (kiểm per-object của Quy trình).
+    async fn can_create_job(&self, user: &User, tpl_id: i64) -> bool {
+        crate::workflow::can_create_job_for_automation(&self.db, user, tpl_id).await
+    }
+    /// `values: [{key, value}]` → danh sách đã kiểm: mã trường phải có trong biểu mẫu của quy trình /
+    /// loại đề xuất, và là kiểu nhận được giá trị dạng văn bản.
+    fn norm_values(c: &Value, flds: &[Value], whr: &str) -> R<Vec<Value>> {
+        let mut out: Vec<Value> = vec![];
+        for v in c.get("values").and_then(|x| x.as_array()).cloned().unwrap_or_default().iter().take(100) {
+            let k = bstr(v.get("key"), 80).trim().to_string();
+            if k.is_empty() { return bad(&format!("{whr}: cần chọn trường của biểu mẫu")); }
+            let Some(f) = flds.iter().find(|x| vs(x, "key") == k) else { return bad(&format!("{whr}: biểu mẫu không có trường “{k}”")) };
+            let ty = vs(f, "type");
+            if NO_TEXT_FIELD.contains(&ty.as_str()) {
+                return bad(&format!("{whr}: trường “{}” không nhận được giá trị từ luật (kiểu {ty})", if vs(f, "label").is_empty() { k } else { vs(f, "label") }));
+            }
+            if out.iter().any(|x| vs(x, "key") == k) { return bad(&format!("{whr}: trường “{k}” bị khai hai lần")); }
+            let val = bstr(v.get("value"), 2000);
+            if !val.trim().is_empty() { out.push(json!({"key": k, "value": val})); }
+        }
+        Ok(out)
+    }
     async fn norm_recipient(&self, x: &Value, whr: &str) -> R<Value> {
         let kind = x.get("kind").and_then(|k| k.as_str()).unwrap_or("");
         if !RECIPIENT_KINDS.contains(&kind) { return bad(&format!("{whr}: loại người nhận không hợp lệ")); }
@@ -1159,6 +1254,44 @@ impl AutomationService {
                     let link = cs("link", 300).trim().to_string();
                     if !link.is_empty() && !link.starts_with('/') && !link.starts_with("{{") { return bad(&format!("{whr}: đường dẫn phải là đường dẫn trong hệ thống, bắt đầu bằng \"/\"")); }
                     json!({"recipients": recipients, "title": title, "body": cs("body", 1000), "link": link})
+                }
+                "create_workflow_job" => {
+                    if !self.has_table("wf_jobs").await { return bad(&format!("{whr}: module Quy trình chưa cài đặt")); }
+                    let tid = to_int(c.get("template_id")).unwrap_or(0);
+                    let Some(tpl) = (if tid > 0 { one(&self.db, "SELECT * FROM wf_templates WHERE id = ? AND deleted_at IS NULL", &[P::I(tid)]).await } else { None })
+                    else { return bad(&format!("{whr}: cần chọn quy trình")) };
+                    if vi(&tpl, "is_active") == 0 { return bad(&format!("{whr}: quy trình “{}” đã ngừng sử dụng", vs(&tpl, "name"))); }
+                    // Quyền tạo phiếu là per-object của Quy trình (không có quyền per-request riêng):
+                    // người lưu luật phải tự tạo được phiếu theo quy trình này.
+                    if !self.can_create_job(user, tid).await { return forb(&format!("{whr}: bạn không thuộc phòng được tạo phiếu theo quy trình “{}”", vs(&tpl, "name"))); }
+                    let title = cs("title", 500).trim().to_string();
+                    if title.is_empty() { return bad(&format!("{whr}: cần nhập tiêu đề phiếu quy trình")); }
+                    let flds = parse_json(tpl.get("fields").and_then(|x| x.as_str()), json!([])).as_array().cloned().unwrap_or_default();
+                    let values = Self::norm_values(&c, &flds, &whr)?;
+                    let asg = match c.get("assignee").filter(|x| x.get("kind").map_or(false, |k| !k.is_null())) { Some(x) => self.norm_recipient(x, &format!("{whr} (người xử lý bước đầu)")).await?, None => Value::Null };
+                    let mut followers = vec![];
+                    for f in c.get("followers").and_then(|x| x.as_array()).cloned().unwrap_or_default().iter().take(20) { followers.push(self.norm_recipient(f, &format!("{whr} (người theo dõi)")).await?); }
+                    json!({"template_id": tid, "title": title, "description": cs("description", 20000), "values": values,
+                        "assignee": asg, "followers": followers, "urgent": c.get("urgent") == Some(&json!(true))})
+                }
+                "create_request" => {
+                    if !self.has_table("req_requests").await { return bad(&format!("{whr}: module Đề xuất chưa cài đặt")); }
+                    let tid = to_int(c.get("type_id")).unwrap_or(0);
+                    let Some(ty) = (if tid > 0 { one(&self.db, "SELECT * FROM req_types WHERE id = ? AND deleted_at IS NULL", &[P::I(tid)]).await } else { None })
+                    else { return bad(&format!("{whr}: cần chọn loại đề xuất")) };
+                    if vi(&ty, "is_active") == 0 { return bad(&format!("{whr}: loại đề xuất “{}” đã ngừng sử dụng", vs(&ty, "name"))); }
+                    // Quyền lập đề xuất là per-object của Đề xuất: người lưu luật phải thuộc phạm vi của loại.
+                    if !crate::requests::flow::can_use_type(&self.db, user, &ty).await {
+                        return forb(&format!("{whr}: bạn không thuộc phạm vi được sử dụng loại đề xuất “{}”", vs(&ty, "name")));
+                    }
+                    let title = cs("title", 500).trim().to_string();
+                    if title.is_empty() { return bad(&format!("{whr}: cần nhập tiêu đề đề xuất")); }
+                    let flds = parse_json(ty.get("fields").and_then(|x| x.as_str()), json!([])).as_array().cloned().unwrap_or_default();
+                    let values = Self::norm_values(&c, &flds, &whr)?;
+                    let mut followers = vec![];
+                    for f in c.get("followers").and_then(|x| x.as_array()).cloned().unwrap_or_default().iter().take(20) { followers.push(self.norm_recipient(f, &format!("{whr} (người theo dõi)")).await?); }
+                    json!({"type_id": tid, "title": title, "values": values, "followers": followers,
+                        "urgent": c.get("urgent") == Some(&json!(true)), "send": c.get("send") != Some(&json!(false))})
                 }
                 "workflow" => {
                     if !self.has_table("wf_jobs").await { return bad(&format!("{whr}: module Quy trình chưa cài đặt")); }
@@ -1695,6 +1828,25 @@ mod tests {
         assert!(AutomationService::unsupported(&json!({"type": "chat"})).is_none());
         assert!(AutomationService::unsupported(&json!({"type": "workflow"})).is_some());
         assert!(AutomationService::unsupported(&json!({"type": "webhook", "config": {"url": "https://a.test"}})).is_some());
+        // Hai hành động TẠO: chạy thật được ở bản Rust.
+        assert!(AutomationService::unsupported(&json!({"type": "create_workflow_job"})).is_none());
+        assert!(AutomationService::unsupported(&json!({"type": "create_request"})).is_none());
+        assert_eq!(action_label("create_workflow_job"), "Tạo phiếu quy trình");
+        assert_eq!(action_label("create_request"), "Tạo đề xuất");
+    }
+    #[test]
+    fn values_checked_against_form() {
+        let flds = json!([{"key": "so_tien", "type": "money", "label": "Số tiền"}, {"key": "tong", "type": "formula", "label": "Tổng"}]);
+        let flds = flds.as_array().unwrap();
+        let okv = AutomationService::norm_values(&json!({"values": [{"key": "so_tien", "value": "{{title}}"}]}), flds, "Hành động 1").unwrap();
+        assert_eq!(okv.len(), 1);
+        assert_eq!(okv[0]["key"], json!("so_tien"));
+        // Trường lạ, trường công thức, trường khai hai lần: báo lỗi tiếng Việt.
+        assert!(AutomationService::norm_values(&json!({"values": [{"key": "khong_co", "value": "x"}]}), flds, "Hành động 1").is_err());
+        assert!(AutomationService::norm_values(&json!({"values": [{"key": "tong", "value": "x"}]}), flds, "Hành động 1").is_err());
+        assert!(AutomationService::norm_values(&json!({"values": [{"key": "so_tien", "value": "1"}, {"key": "so_tien", "value": "2"}]}), flds, "Hành động 1").is_err());
+        // Không khai trường nào cũng hợp lệ (để module đích áp mặc định).
+        assert!(AutomationService::norm_values(&json!({}), flds, "Hành động 1").unwrap().is_empty());
     }
     #[test]
     fn date_format() {
