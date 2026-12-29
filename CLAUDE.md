@@ -14,7 +14,11 @@ trả lời **tiếng Việt**. Dự án: **CloneBase** — viết lại toàn b
 2. Kiểm quyền **2 lớp** ở backend (per-request + per-object); **admin KHÔNG vượt quyền** thực thể đã
    đăng ký; tệp đang trình ký khóa xóa kể cả admin.
 3. **git pull/rebase trước khi sửa; commit + push sau.** Không sao chép mã/thương hiệu; không dữ liệu giả.
-4. **Antigravity** (gửi dữ liệu về Google): chỉ làm docs/mockup non-PII; **không** chạm auth/rbac,
+4. **Ghi chú mô tả chỗ yếu CHƯA VÁ giữ NGOÀI kho** (HCTH quyết 29/12/2026) — kho này **công khai**.
+   Nơi để: `D:\code banqlda\ghi-chu-bao-mat-ngoai-kho\` (ngoài mọi kho Git). Chỗ yếu **đã vá** mới
+   được mô tả trong kho, **kèm bản vá**, không sớm hơn — kể cả trong thông điệp commit. Công cụ dò/quét
+   cũng để ở đó. Không đưa thư mục đó lên Google/NotebookLM.
+5. **Antigravity** (gửi dữ liệu về Google): chỉ làm docs/mockup non-PII; **không** chạm auth/rbac,
    module dân/gpmb/hrm/lương, PII, token/secret, `.env`, `data/`.
 
 ## CHẾ ĐỘ TỰ VẬN HÀNH (quan trọng — không phụ thuộc một phiên nào)
