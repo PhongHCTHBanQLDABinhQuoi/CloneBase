@@ -634,6 +634,35 @@ if (oldTpl) {
   }
 }
 
+// Số học công thức ở ca biên: Node là chuẩn
+{
+  const CT = [
+    ['f1', 'round(0-2.5)', {}, -2, 'ROUND số âm: phần nửa làm tròn lên như Node'],
+    ['f2', 'so', { format: 'money' }, -1234, 'định dạng tiền làm tròn số âm như Node'],
+    ['f3', 'round(so / 10000, 2)', {}, -0.12, 'ROUND có chữ số lẻ với số âm'],
+    ['f4', 'min(1 / 0, 5)', {}, null, 'MIN gặp chia cho 0 thì để trống'],
+    ['f5', 'max(1 / 0, 5)', {}, null, 'MAX gặp chia cho 0 thì để trống'],
+    ['f6', '1 ^ (1 / 0)', {}, null, 'lũy thừa với số mũ không xác định thì để trống'],
+  ];
+  const ctFields = CT.map(([key, formula, extra]) => ({ key, label: key, type: 'formula', formula, ...extra }));
+  let r = await admin.post('/workflow/templates', {
+    name: 'Kiểm số học công thức', code: 'TNSO', department_id: deptHCTH, is_active: true,
+    fields: [{ key: 'so', label: 'Số', type: 'number' }, { key: 'gap', label: 'Gấp', type: 'checkbox' }, ...ctFields],
+    steps: [
+      { step_key: 'n1', name: 'Soạn', assignee_type: 'creator' },
+      { step_key: 'n2', name: 'Duyệt', assignee_type: 'user', assignee_user_id: uid.mgr,
+        config: { assign_rules: [{ cond: { groups: [{ items: [{ kind: 'expr', expr: 'gap', op: '=', value: '1' }] }] }, assignee_type: 'user', assignee_user_id: uid.kt }] } },
+      { step_key: 'n3', name: 'Xong', assignee_type: 'creator', is_final: 1 },
+    ],
+  });
+  ok(r.status === 200 && r.data.id, 'tạo quy trình kiểm số học', r.data);
+  r = await staff.post('/workflow/jobs', { template_id: r.data.id, title: 'Số học', data: { so: -1234.5, gap: true } });
+  ok(r.status === 200 && r.data.id, 'tạo phiếu kiểm số học', r.data);
+  r = await staff.get(`/workflow/jobs/${r.data.id}`);
+  for (const [key, , , want, name] of CT) ok(r.data.data && r.data.data[key] === want, `quy trình: ${name}`, r.data.data);
+  ok(r.data.next_step && r.data.next_step.default_assignee_id === uid.kt, 'điều kiện công thức đọc ô đánh dấu như Node', r.data.next_step);
+}
+
 console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
 for (const f of fails) console.log(' - LỖI:', f);
 process.exit(E.report(pass, fail));

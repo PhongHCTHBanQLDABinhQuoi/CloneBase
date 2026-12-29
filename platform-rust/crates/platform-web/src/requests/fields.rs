@@ -96,7 +96,7 @@ pub(crate) fn parse_vi_number(v: &Value) -> Option<f64> {
 }
 fn parse_money(v: &Value) -> Option<f64> {
     if let Some(n) = v.as_f64() {
-        return Some(n.round());
+        return Some(js_round(n));
     }
     let mut s = strip_units(v.as_str()?);
     // Bỏ phần lẻ 1–2 chữ số ở cuối.
@@ -132,6 +132,21 @@ pub(crate) fn fmt_num(n: f64, decimals: usize) -> String {
 }
 fn fmt_money(v: &Value) -> String {
     format!("{} đồng", fmt_num(v.as_f64().unwrap_or(0.0), 3))
+}
+
+// ── Số học khớp JavaScript (`fieldkit.js` là chuẩn) ──────────────────────────
+/// `Math.round`: phần nửa làm tròn về phía +∞ (`f64::round` làm tròn ra xa số 0).
+fn js_round(x: f64) -> f64 {
+    let f = x.floor();
+    if x - f >= 0.5 { f + 1.0 } else { f }
+}
+/// `Math.min` / `Math.max`: có một `NaN` thì ra `NaN` (`f64::min` bỏ qua `NaN`).
+fn js_fold(v: &[f64], start: f64, pick: fn(f64, f64) -> f64) -> f64 {
+    v.iter().fold(start, |a, &b| if a.is_nan() || b.is_nan() { f64::NAN } else { pick(a, b) })
+}
+/// `a ** b`: số mũ `NaN`, hoặc `(±1) ** ±∞`, ra `NaN` (`powf` ra 1).
+fn js_pow(a: f64, b: f64) -> f64 {
+    if b.is_nan() || (b.is_infinite() && a.abs() == 1.0) { f64::NAN } else { a.powf(b) }
 }
 
 // ── công thức ────────────────────────────────────────────────────────────────
@@ -368,7 +383,7 @@ fn eval(n: &Node, fields: &[Value], data: &Map<String, Value>) -> f64 {
                         a % b
                     }
                 }
-                "^" => a.powf(b),
+                "^" => js_pow(a, b),
                 ">" => f(a > b),
                 ">=" => f(a >= b),
                 "<" => f(a < b),
@@ -393,10 +408,10 @@ fn eval(n: &Node, fields: &[Value], data: &Map<String, Value>) -> f64 {
             match name.as_str() {
                 "round" => {
                     let m = 10f64.powi(v.get(1).map_or(0, |d| (d.round() as i32).clamp(0, 10)));
-                    (v[0] * m).round() / m
+                    js_round(v[0] * m) / m
                 }
-                "min" => v.iter().copied().fold(f64::INFINITY, f64::min),
-                "max" => v.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+                "min" => js_fold(&v, f64::INFINITY, f64::min),
+                "max" => js_fold(&v, f64::NEG_INFINITY, f64::max),
                 "abs" => v[0].abs(),
                 "sum" => v.iter().sum(),
                 "avg" => v.iter().sum::<f64>() / v.len().max(1) as f64,
@@ -423,7 +438,7 @@ pub(crate) fn table_totals(f: &Value, rows: Option<&Value>) -> HashMap<String, f
         }
         let k = vs(c, "key");
         let t: f64 = rows.and_then(Value::as_array).map_or(0.0, |a| a.iter().map(|r| as_num(r.get(&k))).sum());
-        out.insert(k, (t * 1e6).round() / 1e6);
+        out.insert(k, js_round(t * 1e6) / 1e6);
     }
     out
 }
@@ -440,7 +455,7 @@ fn lookup(fields: &[Value], data: &Map<String, Value>, k: &str, c: Option<&str>)
 }
 fn eval_formula(n: &Node, fields: &[Value], data: &Map<String, Value>) -> Option<f64> {
     let v = eval(n, fields, data);
-    v.is_finite().then(|| (v * 1e6).round() / 1e6)
+    v.is_finite().then(|| js_round(v * 1e6) / 1e6)
 }
 pub(crate) fn compute_formulas(fields: &[Value], data: &mut Map<String, Value>) {
     let list: Vec<&Value> = fields.iter().filter(|f| vs(f, "type") == "formula").collect();
@@ -450,10 +465,10 @@ pub(crate) fn compute_formulas(fields: &[Value], data: &mut Map<String, Value>) 
             let mut v = parse_formula(&vs(f, "formula")).ok().and_then(|t| eval_formula(&t, fields, data));
             if let Some(x) = v {
                 if vs(f, "format") == "money" {
-                    v = Some(x.round());
+                    v = Some(js_round(x));
                 } else if let Some(d) = f["decimals"].as_i64() {
                     let m = 10f64.powi(d as i32);
-                    v = Some((x * m).round() / m);
+                    v = Some(js_round(x * m) / m);
                 }
             }
             let nv = v.map_or(Value::Null, num);
@@ -1088,7 +1103,7 @@ pub(crate) async fn clean_value(db: &SqlitePool, f: &Value, v: &Value, o: &DataO
         }
         "money" => {
             let n = match v.as_f64() {
-                Some(n) => Some(n.round()),
+                Some(n) => Some(js_round(n)),
                 None => as_str(&v).chars().filter(|c| c.is_ascii_digit() || *c == '-').collect::<String>().parse().ok(),
             };
             let n = n.filter(|n| *n >= 0.0).ok_or_else(|| bad(format!("{label} phải là số tiền hợp lệ")))?;
@@ -1625,5 +1640,47 @@ mod tests {
         assert!(!s.contains("script") && !s.contains("onclick") && !s.contains("javascript"), "{s}");
         assert!(s.contains("<b>mua</b>"));
         assert_eq!(sanitize_html("<a href=\"/x\">y</a>"), "<a href=\"/x\" rel=\"noopener noreferrer\" target=\"_blank\">y</a>");
+    }
+    /// Kết quả đo từ `fieldkit.js` (Node là chuẩn) trên cùng đầu vào.
+    fn run(formula: &str, x: Value, extra: Value) -> Value {
+        let mut f = json!({"key":"r","type":"formula","formula":formula});
+        for (k, v) in extra.as_object().into_iter().flatten() {
+            f[k.as_str()] = v.clone();
+        }
+        let fields = vec![json!({"key":"x","type":"number"}), f];
+        let mut d = json!({"x": x}).as_object().cloned().unwrap();
+        compute_formulas(&fields, &mut d);
+        d["r"].clone()
+    }
+    /// Gọi hàm không tham số bị chặn ngay khi phân tích, nên `avg` không bao giờ chia cho 0.
+    #[test]
+    fn empty_call_is_rejected() {
+        for e in ["avg()", "sum()", "min()", "max()", "abs()", "round()"] {
+            assert!(parse_formula(e).is_err(), "{e}");
+        }
+    }
+    #[test]
+    fn rounds_half_up_like_node() {
+        assert_eq!(run("round(0-2.5)", json!(0), json!({})), json!(-2));
+        assert_eq!(run("round(x, 2)", json!(-0.125), json!({})), json!(-0.12));
+        assert_eq!(run("round(x)", json!(2.5), json!({})), json!(3));
+        assert_eq!(run("x", json!(-2.5), json!({"format":"money"})), json!(-2));
+        assert_eq!(run("x", json!(-15), json!({"decimals":-1})), json!(-10));
+        assert_eq!(run("x", json!(-0.0000025), json!({})), json!(-0.000002));
+        // `Math.round(0.49999999999999994)` = 0, còn `floor(x + 0.5)` ra 1.
+        assert_eq!(js_round(0.49999999999999994), 0.0);
+    }
+    #[test]
+    fn not_a_number_propagates_like_node() {
+        for e in ["min(1/0, 5)", "max(1/0, 5)", "min(5, 1/0)", "1 ^ (1/0)", "1 ^ (0/0)"] {
+            assert_eq!(run(e, json!(0), json!({})), Value::Null, "{e}");
+        }
+        assert_eq!(run("min(3, 5) + max(3, 5) + 2 ^ 3", json!(0), json!({})), json!(16));
+    }
+    #[test]
+    fn coerces_values_like_node() {
+        assert_eq!(run("x + 1", json!(true), json!({})), json!(2));
+        assert_eq!(run("x + 1", json!(" 12 "), json!({})), json!(13));
+        assert_eq!(run("x + 1", json!("abc"), json!({})), json!(1));
     }
 }
