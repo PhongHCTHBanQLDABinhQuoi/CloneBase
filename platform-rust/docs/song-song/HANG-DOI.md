@@ -81,6 +81,39 @@ CSDL đang mở.
 nhiêu tính năng. Phase C (bù độ sâu tính năng) **đã bị hạ xuống cuối** — xem biển chỉ hướng ở đầu
 [`PHASE-10-KE-HOACH.md`](../giao-dien/PHASE-10-KE-HOACH.md).
 
+## 🏃 ĐANG CHẠY — 5 tuyến song song, mở 29/12 (ĐỪNG LÀM TRÙNG)
+
+Mỗi tuyến có **worktree riêng và nhánh riêng**, nên không giẫm tệp của nhau. Bản giao việc đầy đủ
+ở `D:\code banqlda\giao-viec-terminal\` (ngoài kho — không đưa lên Git).
+
+| Tuyến | Nhánh | Worktree | Cổng kiểm | Sở hữu tệp | Trạng thái |
+|---|---|---|---|---|---|
+| **A2** quyền dùng ứng dụng theo cơ quan | `nen/a2-quyen-dung-ung-dung` | `wt\a2-quyen-app` | 7601/7602 | `admin.rs`, `admin/platform.rs`, `rbac.rs`, tầng router | 🏃 chạy |
+| **B3** phân quyền dòng + cột cho `tables` | `module/tables-quyen-dong-cot` | `wt\tables-quyen` | 7611/7612 | mọi tệp `tables*` | 🏃 chạy |
+| Động cơ công thức: chốt mấy bản sao + ca biên | `nen/dong-co-cong-thuc` | `wt\cong-thuc` | 7621/7622 | `requests/fields.rs`, `workflow/kit.rs` | 🏃 chạy |
+| Hành động webhook: việc còn lại | `nen/webhook-allowlist-tls` | `wt\webhook-tls` | 7631/7632 | `automation.rs`, `platform-web/Cargo.toml` | 🏃 chạy |
+| Thiết kế: đo nốt Lark + mockup cấu hình | `thiet-ke/lark-con-lai` | `wt\thiet-ke` | — | `docs/`, `mockups/` | ⏸ chờ Antigravity |
+
+> ⚠️ **Nhận một trong năm tuyến trên thì DỪNG** — đã có phiên làm rồi. Lấy việc khác.
+>
+> **Ranh giới tệp là thật.** Mỗi bản giao việc ghi rõ *"ĐỪNG đụng"* những tệp nào. Tuyến nào cần
+> tệp của tuyến khác thì **dừng và ghi lại**, đừng sửa — hai nhánh cùng sửa một tệp là xung đột
+> lúc gộp, và thứ mất đi là công của người khác.
+>
+> 📄 **Nội dung tuyến webhook chỉ nằm ở bản giao việc ngoài kho**, theo lệnh thường trực số 4: kho
+> này công khai, nên việc chưa vá xong thì không mô tả ở đây.
+
+**Khi gộp:** mỗi nhánh `git pull --rebase` trước. Ba nhánh có thể cùng chạm `migrate.rs` (thêm
+`.sql` là phải chạm) — gộp **lần lượt**, đừng gộp song song.
+
+**Dọn worktree sau khi gộp hết** (lấy lại ~26 GB):
+
+```powershell
+git worktree remove "D:\code banqlda\wt\a2-quyen-app"
+```
+
+---
+
 ### 📐 Phase B — NHÂN KHUÔN (sau A)
 
 Phát hiện quyết định hướng đi, đo bằng mã 29/12: **khuôn đúng ta đã có, mới nhân ra 2/29 phân hệ.**
