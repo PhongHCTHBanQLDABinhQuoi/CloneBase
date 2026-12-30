@@ -107,6 +107,25 @@ phải kho chính) rồi mới gộp.
 
 ---
 
+## 🧮 ĐừNG GÕ TAY DANH SÁCH BỘ KIỂM — hỏi cổng
+
+Số bộ kiểm **đổi theo từng tuyến được gộp**. Ngày 30/12 nó đi từ 31 → 32 (`nhan-khuon`) → **33**
+(`dinh-tuyen`). Trong cùng một ngày đã có ba con số khác nhau được nói ra, và cả ba đều từng đúng.
+
+Một lượt quét gõ tay danh sách sẽ **bỏ sót bộ mới mà vẫn báo "tất cả ĐẠT"** — tự tin giả, thứ nguy hiểm hơn
+một bộ báo đỏ. Lấy danh sách từ chính cổng:
+
+```powershell
+node tests\contract\run.mjs --list
+```
+
+Mỗi thư mục có `suite.json` là một bộ; `tests/contract/lib/` không phải bộ.
+
+> Đã kiểm lại lượt quét chiều 30/12: truyền 27 tên, nở ra **32 bộ** — đủ tất cả trừ `dinh-tuyen`,
+> bộ lúc đó chưa tồn tại. Nên lần đó không bỏ sót gì. Nhưng đó là may, không phải do cách làm đúng.
+
+---
+
 ## ⚠️ ĐIỂM MÙ CỦA CỔNG KIỂM — đọc trước khi tin một con số xanh
 
 `tests/contract/run.mjs:190`: bước có cờ `step.local` bị **bỏ qua** khi truyền `--base`. Cổng
