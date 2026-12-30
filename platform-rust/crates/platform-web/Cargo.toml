@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
+# Có thêm binary `dinh-tuyen`; `cargo run -p platform-web` vẫn là gateway.
+default-run = "platform-web"
 
 [dependencies]
 anyhow = "1.0.105"
@@ -24,6 +26,7 @@ time = "0.3.55"
 tokio = { version = "1.54.1", features = ["full"] }
 tokio-util = { version = "0.7", features = ["io"] }
 futures-core = "0.3"
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
 tower-http = { version = "0.6.2", default-features = false, features = ["fs"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
