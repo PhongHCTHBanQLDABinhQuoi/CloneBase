@@ -56,10 +56,26 @@ Nếu xếp theo thứ tự chặn đường (không làm thì cơ quan thứ 2 
 2. **T2 — Nhân khuôn + gỡ dấu vết khách hàng số 1 (bước 12):** tách bộ mẫu quy trình/cấu hình mặc
    định theo loại cơ quan; nhân rộng `default_config()` + `deep_merge` sang các phân hệ cần cấu hình
    riêng thay vì đóng cứng trạng thái/loại.
-3. **Phụ thuộc Node proxy còn sót (bước 5, 7, 8, 10):** `PUT /api/admin/settings`, `POST/DELETE
-   /api/admin/logo`, `GET/PUT/POST /api/admin/mail*`, `GET /api/directory/departments|positions`,
-   `/api/groups` vẫn ghi *"Node proxy"* trong `admin.md` (chấm ngày 25–26/12) — **cần kiểm lại xem
-   từ 26/12 tới nay đã chuyển sang Rust hết chưa** trước khi đóng gói vận hành đơn tiến trình.
+3. **Phụ thuộc Node proxy còn sót — ĐÃ ĐO LẠI ngày 31/12/2026 trên `main`** *(thay cho bản chấm
+   25–26/12 vốn tự ghi "cần kiểm lại"; cách đo: liệt kê mọi `route("/api/...")` trong
+   `crates/platform-web/src/` rồi lọc những đường khai `any(proxy::proxy_handler)`)*:
+
+   | Đường | 25–26/12 ghi | **Đo 31/12** |
+   |---|---|---|
+   | `PUT /api/admin/settings` | Node proxy | **Rust** (đợt ghi 1, `a233494`) |
+   | `GET/PUT /api/admin/mail` | Node proxy | **Rust** (đợt ghi 1) |
+   | `POST /api/admin/mail/test` | Node proxy | **vẫn Node** — khai `any(proxy)` rõ ràng |
+   | `POST/DELETE /api/admin/logo` | Node proxy | **vẫn Node** — *không khai gì*, rơi xuống `{*rest}` |
+   | `GET /api/directory/departments\|positions` | Node proxy | **Rust** (`get` đã khai) |
+   | `/api/groups` | Node proxy | **Rust** |
+
+   Toàn bộ đường `admin`/`directory`/`groups` còn để Node, tính cả bắt-tất: **6 chỗ** —
+   `backups/{name}/restore`, `mail/test`, `webhooks/process`, `webhooks/{id}/test`,
+   `webhooks/deliveries/{id}/resend`, và `{*rest}`.
+
+   > ⚠️ **Hai kiểu "còn ở Node" khác hẳn nhau.** Khai `any(proxy)` là **cố ý** chuyển tiếp.
+   > *Không khai gì* (như `logo`) là rơi xuống bắt-tất — cùng kết quả, nhưng không ai quyết, nên
+   > nó cũng sẽ im lặng đổi hành vi nếu sau này có người khai một đường trùng tiền tố.
 
 ---
 
