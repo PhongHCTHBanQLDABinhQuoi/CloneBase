@@ -149,7 +149,8 @@ fn rate(n: &[i64; 6]) -> Value {
 async fn compute_stats(svc: &MeetingService, u: &User, p: &StatsQ) -> Result<Value, Response> {
     let all = u.can(PERM_VIEW_ALL) || u.can(PERM_STATS);
     if !all && u.managed_dept_ids.is_empty() {
-        return Err(into_resp(forbidden("Thống kê họp dành cho lãnh đạo Ban, Phòng HCTH và trưởng phòng")));
+        let phong = cau_hinh::phong_hc(&svc.db).await;
+        return Err(into_resp(forbidden(&format!("Thống kê họp dành cho lãnh đạo Ban, {phong} và trưởng phòng"))));
     }
     let today = today_str();
     let day = |v: &Option<String>| {

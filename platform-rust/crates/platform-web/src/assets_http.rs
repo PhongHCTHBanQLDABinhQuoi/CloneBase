@@ -354,11 +354,12 @@ pub(crate) async fn audit(svc: &AssetService, uid: i64, action: &str, entity: &s
     svc.emit_change(uid, action, entity, id);
 }
 
-pub(crate) async fn need_manage(u: &platform_core::User) -> Result<(), Response> {
+pub(crate) async fn need_manage(svc: &AssetService, u: &platform_core::User) -> Result<(), Response> {
     if u.can(PERM_MANAGE) {
         Ok(())
     } else {
-        Err(into_resp(forbidden("Chỉ người quản lý tài sản (Phòng HCTH) được thực hiện")))
+        let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
+        Err(into_resp(forbidden(&format!("Chỉ người quản lý tài sản ({phong}) được thực hiện"))))
     }
 }
 
@@ -426,7 +427,7 @@ pub(crate) async fn cats_list(Extension(svc): Svc, AuthUser(_u): AuthUser, Query
 }
 pub(crate) async fn cat_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let mut d = collect(&b, &cat_specs(), false).map_err(verr)?;
     norm_cat(&mut d).map_err(|m| into_resp(bad(m)))?;
     let code = get_text(&d, "code").unwrap_or("").to_string();
@@ -439,7 +440,7 @@ pub(crate) async fn cat_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: He
 }
 pub(crate) async fn cat_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(cid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let c = row_by_id(&svc, "ast_categories", cid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy loại tài sản")))?;
     let mut d = collect(&b, &cat_specs(), true).map_err(verr)?;
     norm_cat(&mut d).map_err(|m| into_resp(bad(m)))?;
@@ -473,7 +474,7 @@ pub(crate) async fn cat_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(
 }
 pub(crate) async fn cat_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(cid): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let c = row_by_id(&svc, "ast_categories", cid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy")))?;
     if count_used(&svc, "category_id", cid).await > 0 {
         return Err(into_resp(bad("Loại này đang có tài sản — chỉ có thể ngừng sử dụng (bỏ chọn \"Đang dùng\")")));
@@ -500,7 +501,7 @@ pub(crate) async fn locs_list(Extension(svc): Svc, AuthUser(_u): AuthUser, Query
 }
 pub(crate) async fn loc_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let d = collect(&b, &loc_specs(), false).map_err(verr)?;
     let id = insert_row(&svc, "ast_locations", d, u.id).await?;
     audit(&svc, u.id, "asset_location.create", "asset_location", Some(id), &format!("Thêm địa điểm {}", s_of(&b, "name")), None).await;
@@ -508,7 +509,7 @@ pub(crate) async fn loc_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: He
 }
 pub(crate) async fn loc_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let l = row_by_id(&svc, "ast_locations", lid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy địa điểm")))?;
     let d = collect(&b, &loc_specs(), true).map_err(verr)?;
     update_row(&svc, "ast_locations", lid, d).await?;
@@ -517,7 +518,7 @@ pub(crate) async fn loc_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(
 }
 pub(crate) async fn loc_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(lid): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let l = row_by_id(&svc, "ast_locations", lid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy")))?;
     if count_used(&svc, "location_id", lid).await > 0 {
         return Err(into_resp(bad("Địa điểm đang có tài sản — chỉ có thể ngừng sử dụng")));
@@ -542,7 +543,7 @@ pub(crate) async fn srcs_list(Extension(svc): Svc, AuthUser(_u): AuthUser, Query
 }
 pub(crate) async fn src_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let d = collect(&b, &src_specs(), false).map_err(verr)?;
     let id = insert_row(&svc, "ast_sources", d, u.id).await?;
     audit(&svc, u.id, "asset_source.create", "asset_source", Some(id), &format!("Thêm nguồn hình thành {}", s_of(&b, "name")), None).await;
@@ -550,7 +551,7 @@ pub(crate) async fn src_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: He
 }
 pub(crate) async fn src_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let s = row_by_id(&svc, "ast_sources", sid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy nguồn hình thành")))?;
     let d = collect(&b, &src_specs(), true).map_err(verr)?;
     update_row(&svc, "ast_sources", sid, d).await?;
@@ -559,7 +560,7 @@ pub(crate) async fn src_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(
 }
 pub(crate) async fn src_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let s = row_by_id(&svc, "ast_sources", sid).await.ok_or_else(|| into_resp(not_found("Không tìm thấy")))?;
     if count_used(&svc, "source_id", sid).await > 0 {
         return Err(into_resp(bad("Nguồn đang được dùng — chỉ có thể ngừng sử dụng")));
@@ -1208,14 +1209,15 @@ pub(crate) fn file_ids_of(b: &Value) -> Vec<i64> {
 
 pub(crate) async fn asset_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let d = collect(&b, &asset_specs(), false).map_err(verr)?;
     let id = create_asset(&svc, &u, to_map(d), file_ids_of(&b), false).await?;
     let a = one_of(&svc, "SELECT a.*, c.kind AS kind0 FROM ast_assets a LEFT JOIN ast_categories c ON c.id = a.category_id WHERE a.id = ?", &[id]).await;
     let cfg = settings_json(&svc).await;
     audit(&svc, u.id, "asset.create", "asset", Some(id), &format!("Ghi tăng tài sản {} – {}", s_of(&a, "code"), s_of(&a, "name")), Some(&json!({ "original_cost": a["original_cost"], "category_id": a["category_id"] }))).await;
     if let Some(hid) = a["holder_id"].as_i64() {
-        notify_asset(&svc, &a, &[hid], "Bạn được ghi nhận là người sử dụng tài sản", Some("Phòng HCTH ghi tăng tài sản và giao bạn sử dụng"), u.id).await;
+        let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
+        notify_asset(&svc, &a, &[hid], "Bạn được ghi nhận là người sử dụng tài sản", Some(&format!("{phong} ghi tăng tài sản và giao bạn sử dụng")), u.id).await;
     }
     let thr = cfg["fixed_threshold"].as_f64().or_else(|| cfg["fixed_threshold"].as_str().and_then(|s| s.parse().ok())).unwrap_or(0.0);
     let cost = a["original_cost"].as_f64().unwrap_or(0.0);
@@ -1229,7 +1231,7 @@ pub(crate) async fn asset_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: 
 
 pub(crate) async fn asset_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let a = load_asset_full(&svc, &u, id).await?;
     let mut data = to_map(collect(&b, &asset_specs(), true).map_err(verr)?);
     for k in ["status", "quantity", "original_cost", "category_id", "name"] {
@@ -1331,7 +1333,7 @@ pub(crate) async fn asset_update(Extension(svc): Svc, AuthUser(u): AuthUser, Pat
 
 pub(crate) async fn asset_status(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let a = load_asset_full(&svc, &u, id).await?;
     let specs = vec![
         F { name: "status", label: "Tình trạng", t: T::E(&["in_use", "unused", "broken", "pending_disposal"]), required: true },
@@ -1362,7 +1364,7 @@ pub(crate) async fn asset_status(Extension(svc): Svc, AuthUser(u): AuthUser, Pat
 
 pub(crate) async fn asset_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let a = load_asset_full(&svc, &u, id).await?;
     if exists(&svc, "SELECT COUNT(*) FROM ast_move_items i JOIN ast_moves m ON m.id = i.move_id WHERE i.asset_id = ? AND m.deleted_at IS NULL", id).await {
         return Err(into_resp(bad("Tài sản đã phát sinh biến động — không xóa được. Dùng nghiệp vụ Thanh lý hoặc Báo mất để ghi giảm.")));
@@ -1608,7 +1610,7 @@ pub(crate) async fn import_template(
     Query(q): Query<HashMap<String, String>>,
 ) -> Response {
     let xlsx = q.get("format").is_some_and(|f| f == "xlsx") || q.get("as").is_some_and(|f| f == "xlsx");
-    if let Err(r) = need_manage(&u).await {
+    if let Err(r) = need_manage(&svc, &u).await {
         return r;
     }
     let cat_code: String = sqlx::query_scalar("SELECT code FROM ast_categories WHERE deleted_at IS NULL AND kind = 'fixed' ORDER BY sort_order LIMIT 1")

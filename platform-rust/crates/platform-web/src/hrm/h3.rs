@@ -480,7 +480,8 @@ pub(super) async fn dep_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: He
         let id = e(svc.apply_dependent(uid, "create", None, &payload).await)?;
         svc.audit(Some(u.id), "hrm.dependent.create", "user", Some(uid), &format!("Thêm 1 người phụ thuộc cho {}", vs(&owner, "full_name")), None).await;
         if uid != u.id {
-            svc.notify(&[uid], "hrm.update", "Phòng HCTH cập nhật thông tin người phụ thuộc của bạn", &desc, &format!("/hrm/{uid}?tab=family"), None, None, Some(u.id)).await;
+            let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
+            svc.notify(&[uid], "hrm.update", &format!("{phong} cập nhật thông tin người phụ thuộc của bạn"), &desc, &format!("/hrm/{uid}?tab=family"), None, None, Some(u.id)).await;
         }
         return ok(json!({ "id": id, "request_id": null }));
     }

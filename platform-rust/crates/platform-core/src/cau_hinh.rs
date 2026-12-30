@@ -21,6 +21,11 @@ pub const MA_PHONG_TL_MAC_DINH: &str = "HCTH";
 /// Tập thể lãnh đạo cơ quan khi chưa đặt `settings['org.leadership']`.
 pub const BAN_LANH_DAO_MAC_DINH: &str = "Ban Giám đốc";
 
+/// Bộ phận hành chính trong thông báo khi cơ quan chưa đặt gì.
+pub const PHONG_HC_MAC_DINH: &str = "Phòng HCTH";
+/// Cách gọi cho cơ quan khác chưa đặt `settings['org.office_name']` (khớp `co_quan_moi`).
+pub const PHONG_HC_CHUNG: &str = "Bộ phận hành chính";
+
 /// Gộp sâu `over` lên `base` — khớp `deepMerge` của `server/modules/kpi/ext.js`.
 ///
 /// - Đối tượng: gộp từng khoá, **chỉ giữ khoá có trong mặc định** (khoá lạ bị bỏ).
@@ -67,6 +72,18 @@ pub async fn ten_ngan_rieng(db: &PgPool) -> Option<String> {
     match chuoi(db, "org.short_name").await {
         Some(s) => Some(s),
         None => da_doi(db, "org.name", TEN_CO_QUAN_MAC_DINH).await,
+    }
+}
+
+/// Tên bộ phận hành chính – nhân sự ghi trong thông báo gửi người dùng.
+/// `org.office_name` → cơ quan khác (đã đổi `org.name`) thì tên chung → chữ cũ.
+pub async fn phong_hc(db: &PgPool) -> String {
+    if let Some(t) = chuoi(db, "org.office_name").await {
+        return t;
+    }
+    match da_doi(db, "org.name", TEN_CO_QUAN_MAC_DINH).await {
+        Some(_) => PHONG_HC_CHUNG.to_string(),
+        None => PHONG_HC_MAC_DINH.to_string(),
     }
 }
 
@@ -121,6 +138,83 @@ mod tests {
         assert_eq!(ten_ngan_rieng(&db).await.as_deref(), Some("Cơ quan Thử"));
         dat("org.short_name", "\"CQT\"").await.unwrap();
         assert_eq!(ten_ngan_rieng(&db).await.as_deref(), Some("CQT"));
+    }
+
+    /// Chỗ cố ý còn chữ "Phòng HCTH": (tệp, đoạn nhận ra dòng, lý do). Mục không còn khớp dòng nào thì báo.
+    const GIU: &[(&str, &str, &str)] = &[
+        ("platform-core/src/cau_hinh.rs", "const PHONG_HC_MAC_DINH", "nơi khai chữ mặc định"),
+        ("platform-core/src/co_quan_moi.rs", "(\"roles\", \"description\"", "luật đổi tên cho cơ quan mới"),
+        ("platform-core/src/co_quan_moi.rs", "(\"permissions\", \"name\"", "luật đổi tên cho cơ quan mới"),
+        // Tên quyền gieo một lần (INSERT OR IGNORE); cơ quan mới được `go_noi_dung_rieng` đổi lại.
+        ("platform-web/src/attendance.rs", "(Phòng HCTH)\"),", "tên quyền, co_quan_moi đổi"),
+        ("platform-web/src/hrm.rs", "(Phòng HCTH)\"),", "tên quyền, co_quan_moi đổi"),
+        ("platform-web/src/kpi.rs", "(Phòng HCTH)\"),", "tên quyền, co_quan_moi đổi"),
+        ("platform-web/src/recruit.rs", "(Phòng HCTH)\"),", "tên quyền, co_quan_moi đổi"),
+        ("platform-web/src/timeoff.rs", "(Phòng HCTH)\"),", "tên quyền, co_quan_moi đổi"),
+        ("platform-web/src/training.rs", "(Phòng HCTH)\"),", "tên quyền, co_quan_moi đổi"),
+        ("platform-web/src/docs/meta.rs", "Trưởng phòng HCTH ký thừa lệnh", "sign_label thay bằng mã phòng đang cấu hình"),
+        // Dữ liệu khởi tạo mà bản Rust KHÔNG gieo khi chạy (hàm chỉ phép thử gọi hoặc chưa ai gọi).
+        // Nối vào lúc khởi động thì phải đổi chữ trước.
+        ("platform-web/src/attendance.rs", "Số công của ca do Phòng HCTH xác nhận.", "seed_data chưa được gọi"),
+        ("platform-web/src/onboarding.rs", "Khai báo thông tin cá nhân cho hồ sơ nhân sự", "seed_templates chưa được gọi"),
+        ("platform-web/src/timeoff.rs", "const NOTE_PN", "seed_types chưa được gọi"),
+        ("platform-web/src/timeoff.rs", "(\"OM\", ", "seed_types chưa được gọi"),
+        ("platform-web/src/timeoff.rs", "(\"CT\", ", "seed_types chưa được gọi"),
+        ("platform-web/src/timeoff.rs", "(\"NB\", ", "seed_types chưa được gọi"),
+    ];
+
+    /// Bắt cả chữ nằm giữa câu. Chỉ tìm "phòng HCTH" (mọi kiểu hoa thường); "HCTH" đứng không có
+    /// chữ "phòng" và số hiệu `…-HCTH` nằm ngoài phạm vi.
+    #[test]
+    fn khong_dong_cung_phong_hcth_giua_cau() {
+        fn quet(p: &std::path::Path, goc: &std::path::Path, dung: &mut [bool], loi: &mut Vec<String>) {
+            if p.is_dir() {
+                for e in std::fs::read_dir(p).unwrap() {
+                    quet(&e.unwrap().path(), goc, dung, loi);
+                }
+                return;
+            }
+            if p.extension().is_none_or(|x| x != "rs") || p.file_name().is_some_and(|n| n == "tests.rs") {
+                return;
+            }
+            let ten = p.strip_prefix(goc).unwrap().to_string_lossy().replace('\\', "/");
+            let s = std::fs::read_to_string(p).unwrap().replace('\r', "");
+            let dong: Vec<&str> = s.lines().collect();
+            for (i, d) in dong.iter().enumerate() {
+                if d.trim() == "#[cfg(test)]" && dong.get(i + 1).is_some_and(|k| k.contains("mod ") && k.contains('{')) {
+                    break;
+                }
+                if d.trim_start().starts_with("//") || !d.to_lowercase().contains("phòng hcth") {
+                    continue;
+                }
+                match GIU.iter().position(|(t, doan, _)| *t == ten && d.contains(doan)) {
+                    Some(k) => dung[k] = true,
+                    None => loi.push(format!("{ten}:{}", i + 1)),
+                }
+            }
+        }
+        let goc = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let (mut dung, mut loi) = (vec![false; GIU.len()], vec![]);
+        for d in ["platform-core/src", "platform-web/src"] {
+            quet(&goc.join(d), &goc, &mut dung, &mut loi);
+        }
+        assert!(loi.is_empty(), "còn đóng cứng tên phòng giữa câu: {loi:#?}");
+        let thua: Vec<_> = GIU.iter().zip(&dung).filter(|(_, d)| !**d).map(|(g, _)| g).collect();
+        assert!(thua.is_empty(), "ngoại lệ không còn khớp dòng nào, bỏ đi: {thua:#?}");
+    }
+
+    #[tokio::test]
+    async fn phong_hc_theo_cau_hinh() {
+        let db = PgPool::connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        let dat = |k: &'static str, v: &'static str| sqlx::query("INSERT OR REPLACE INTO settings VALUES (?, ?)").bind(k).bind(v).execute(&db);
+        assert_eq!(phong_hc(&db).await, "Phòng HCTH");
+        dat("org.name", TEN_CO_QUAN_MAC_DINH).await.unwrap();
+        assert_eq!(phong_hc(&db).await, "Phòng HCTH");
+        dat("org.name", "Cơ quan Thử").await.unwrap();
+        assert_eq!(phong_hc(&db).await, "Bộ phận hành chính");
+        dat("org.office_name", "Văn phòng Sở").await.unwrap();
+        assert_eq!(phong_hc(&db).await, "Văn phòng Sở");
     }
 
     /// Phân hệ đã gỡ đóng cứng: mã sản phẩm không được viết lại tên cơ quan (đợt sau thì thêm vào danh sách).

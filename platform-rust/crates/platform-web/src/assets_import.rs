@@ -151,7 +151,7 @@ const MAX_ROWS: usize = 5000;
 
 pub(crate) async fn import(Extension(svc): Extension<AssetService>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Result<Response, Response> {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let flag = |k: &str| b.get(k).is_some_and(crate::gpmb::truthy);
     let (dry_run, create_locations, skip_errors) = (flag("dry_run"), flag("create_locations"), flag("skip_errors"));
     let xlsx = b.get("xlsx_b64").and_then(Value::as_str).filter(|x| !x.is_empty());

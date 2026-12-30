@@ -91,7 +91,7 @@ async fn fields_list(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {
 
 async fn field_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     let d = field_input(&svc, &b, 0).await?;
     let t = now_str();
     let id = sqlx::query("INSERT INTO ast_custom_fields (label, type, options, required, sort_order, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
@@ -103,7 +103,7 @@ async fn field_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
 
 async fn field_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     need_field(&svc, id).await?;
     let d = field_input(&svc, &b, id).await?;
     sqlx::query("UPDATE ast_custom_fields SET label = ?, type = ?, options = ?, required = ?, sort_order = ?, updated_at = ? WHERE id = ?")
@@ -115,7 +115,7 @@ async fn field_update(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path
 
 async fn field_delete(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     need_field(&svc, id).await?;
     sqlx::query("UPDATE ast_custom_fields SET deleted_at = ? WHERE id = ?").bind(now_str()).bind(id).execute(&svc.db).await.map_err(db_fail)?;
     audit(&svc, u.id, "asset.field.delete", "asset_field", Some(id), "Xóa trường tùy biến tài sản", None).await;
@@ -170,7 +170,7 @@ async fn values_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i
 
 async fn values_put(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     load_asset_full(&svc, &u, id).await?;
     let Some(values) = b["values"].as_object() else { return Err(fail("Thiếu giá trị cần lưu")) };
     let fields = values_of(&svc, id).await?;

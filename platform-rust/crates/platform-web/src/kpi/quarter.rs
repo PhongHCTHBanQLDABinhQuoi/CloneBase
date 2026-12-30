@@ -83,12 +83,13 @@ impl KpiService {
             let list: Vec<Value> = months.iter().map(|m| ms.get(m).cloned().unwrap_or_else(|| json!({"month": m, "score": null, "status": null}))).collect();
             let inputs: Vec<MonthIn> = list.iter().map(|m| MonthIn { month: vi(m, "month"), score: m["score"].as_f64(), demoted: m["demoted"].as_bool().unwrap_or(false),
                 demote_late30: m["demoteLate30"].as_bool().unwrap_or(false), criticisms: vi(m, "criticisms"), discipline: m["discipline"].as_bool().unwrap_or(false) }).collect();
-            let sum = quarter_summary(&inputs, None);
+            let phong = platform_core::cau_hinh::phong_hc(&self.db).await;
+            let sum = quarter_summary(&inputs, None, &phong);
             let mut notes = sum["notes"].as_array().cloned().unwrap_or_default();
             for m in &list {
                 let st = vs(m, "status");
                 if !st.is_empty() && st != "approved" {
-                    notes.push(json!(format!("Tháng {}: phiếu chưa được phê duyệt ({})", vi(m, "month"), status_label(st))));
+                    notes.push(json!(format!("Tháng {}: phiếu chưa được phê duyệt ({})", vi(m, "month"), status_label(st, &phong))));
                 }
             }
             let actual: f64 = list.iter().filter_map(|m| m["actualDays"].as_f64()).sum();
@@ -185,13 +186,15 @@ impl KpiService {
         sqlx::query("UPDATE kpi_periods SET closed_by = ?, closed_at = ?, updated_at = ? WHERE id = ?").bind(u.id).bind(&t).bind(&t).bind(pid).execute(&mut *tx).await.map_err(db_err)?;
         tx.commit().await.map_err(db_err)?;
         let to = match self.director_id().await { Some(d) => vec![d], None => self.perm_users(PERM_APPROVE).await };
-        self.notify(&to, "kpi.quarter", &format!("Trình phê duyệt kết quả đánh giá, xếp loại {name}"), &format!("Phòng HCTH đã tổng hợp {} người (bình quân 03 tháng).", rows.len()),
+        let phong = platform_core::cau_hinh::phong_hc(&self.db).await;
+        self.notify(&to, "kpi.quarter", &format!("Trình phê duyệt kết quả đánh giá, xếp loại {name}"), &format!("{phong} đã tổng hợp {} người (bình quân 03 tháng).", rows.len()),
             &format!("/kpi/quarter?year={year}&quarter={quarter}"), None, u.id).await;
         self.audit(u.id, "kpi.quarter.close", "kpi_period", pid, &format!("Chốt tổng hợp {name} ({} người)", rows.len())).await;
         Ok(json!({"ok": true, "period_id": pid, "count": rows.len()}))
     }
     async fn quarter_approve(&self, u: &User, year: i64, quarter: i64, b: &Value) -> R<Value> {
-        let qp = self.find_period("quarter", year, None, quarter).await?.filter(|p| !is_null(p, "closed_at")).ok_or_else(|| bad("Phòng HCTH chưa chốt tổng hợp quý"))?;
+        let phong = platform_core::cau_hinh::phong_hc(&self.db).await;
+        let qp = self.find_period("quarter", year, None, quarter).await?.filter(|p| !is_null(p, "closed_at")).ok_or_else(|| bad(&format!("{phong} chưa chốt tổng hợp quý")))?;
         if !is_null(&qp, "approved_at") {
             return Err(bad("Kết quả quý đã được phê duyệt"));
         }
@@ -357,6 +360,7 @@ impl KpiService {
 
     // ═══ Việc cần xử lý + trang "của tôi" ═══
     pub(super) async fn inbox(&self, u: &User) -> R<Vec<Value>> {
+        let phong = platform_core::cau_hinh::phong_hc(&self.db).await;
         let mut items = vec![];
         let evs = self.all("SELECT e.*, u.full_name, p.name AS period_name, p.deadline, p.status AS period_status FROM kpi_evaluations e JOIN kpi_periods p ON p.id = e.period_id JOIN users u ON u.id = e.user_id \
                             WHERE e.deleted_at IS NULL AND p.deleted_at IS NULL AND p.status = 'open' AND e.status <> 'approved' ORDER BY p.year DESC, p.month DESC, u.sort_order", &[]).await?;
@@ -375,7 +379,7 @@ impl KpiService {
             let (kind, title, badge, color) = if st == "submitted" && self.dept_reviewer_ids(e).await.contains(&u.id) {
                 ("dept", format!("Nhận xét, đề xuất điểm: {name}"), "Trưởng phòng", "blue")
             } else if st == "dept_reviewed" && u.can(PERM_MANAGE) {
-                ("hr", format!("Rà soát, tổng hợp: {name}"), "Phòng HCTH", "cyan")
+                ("hr", format!("Rà soát, tổng hợp: {name}"), phong.as_str(), "cyan")
             } else if st == "hr_reviewed" && if vi(e, "is_director") != 0 { u.can(PERM_MANAGE) } else { u.can(PERM_APPROVE) && dir.map(|d| d == u.id).unwrap_or(true) } {
                 ("approve", format!("Phê duyệt: {name}"), "Chờ phê duyệt", "violet")
             } else {
@@ -410,7 +414,7 @@ impl KpiService {
         }
         if u.can(PERM_APPROVE) && dir.map(|d| d == u.id).unwrap_or(true) {
             for q in self.all("SELECT * FROM kpi_periods WHERE deleted_at IS NULL AND kind = 'quarter' AND closed_at IS NOT NULL AND approved_at IS NULL", &[]).await? {
-                items.push(json!({"kind": "quarter", "period_id": q["id"], "title": format!("Phê duyệt kết quả xếp loại {}", vs(&q, "name")), "subtitle": "Phòng HCTH đã tổng hợp, trình Giám đốc",
+                items.push(json!({"kind": "quarter", "period_id": q["id"], "title": format!("Phê duyệt kết quả xếp loại {}", vs(&q, "name")), "subtitle": format!("{phong} đã tổng hợp, trình Giám đốc"),
                     "link": format!("/kpi/quarter?year={}&quarter={}", vi(&q, "year"), vi(&q, "quarter")), "badge": "Kết quả quý", "badgeColor": "violet"}));
             }
         }
@@ -699,7 +703,8 @@ impl KpiService {
         let Ok(Some(v)) = self.one("SELECT * FROM kpi_violations WHERE id = ?", &a![id]).await else { return };
         let label = cat_item(vs(&v, "code")).map(|i| i.label.clone()).unwrap_or_else(|| vs(&v, "code").to_string());
         let times = vi(&v, "times");
-        let body = format!("{label}{}{}. Liên hệ Phòng HCTH nếu có ý kiến.", if times > 1 { format!(" ({times} lần)") } else { String::new() },
+        let phong = platform_core::cau_hinh::phong_hc(&self.db).await;
+        let body = format!("{label}{}{}. Liên hệ {phong} nếu có ý kiến.", if times > 1 { format!(" ({times} lần)") } else { String::new() },
             if vi(&v, "excused") != 0 { " — không trừ điểm".to_string() } else { format!(" — trừ {} điểm/lần", fmt_num(vf(&v, "points"))) });
         self.notify(&[vi(&v, "user_id")], "kpi.violation", &format!("{verb} vi phạm ngày {}", fmt_date(vs(&v, "date"))), &body,
             &format!("/kpi/violations?month={}&user_id={}", vs(&v, "date").get(..7).unwrap_or(""), vi(&v, "user_id")), Some(("kpi_violation", id)), actor).await;
@@ -723,6 +728,7 @@ async fn period_export(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<
         let evs = s.all("SELECT e.*, u.full_name, d.name AS department_name FROM kpi_evaluations e JOIN users u ON u.id = e.user_id LEFT JOIN departments d ON d.id = e.department_id \
                          WHERE e.period_id = ? AND e.deleted_at IS NULL ORDER BY COALESCE(d.sort_order, 99), u.sort_order, u.full_name", &a![id]).await?;
         let chu_tich = s.tham_quyen().await.chu_tich;
+        let phong = platform_core::cau_hinh::phong_hc(&s.db).await;
         let mut rows = vec![];
         for e in evs.into_iter().filter(|e| all || vopt(e, "department_id").map(|d| u.managed_dept_ids.contains(&d)).unwrap_or(false)) {
             let q = s.quick_result(&e, &p).await;
@@ -732,7 +738,7 @@ async fn period_export(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<
                 note.push_str(&format!(" Thẩm quyền đánh giá: {chu_tich}"));
             }
             let title = if vs(&e, "title").is_empty() { e["position_name"].clone() } else { e["title"].clone() };
-            rows.push(vec![json!(rows.len() + 1), e["full_name"].clone(), title, e["department_name"].clone(), json!(form_short(vs(&e, "form_code"))), json!(status_label(vs(&e, "status"))),
+            rows.push(vec![json!(rows.len() + 1), e["full_name"].clone(), title, e["department_name"].clone(), json!(form_short(vs(&e, "form_code"))), json!(status_label(vs(&e, "status"), &phong)),
                 q["selfOfficial"].clone(), lb("selfRank"), q["total"].clone(), q["extra"].clone(), q["official"].clone(), lb("rank"), json!(q["demoted"].as_bool().unwrap_or(false)),
                 if q["rank"].is_null() { Value::Null } else { q["tntt"].clone() }, q["actualDays"].clone(), json!(note)]);
         }

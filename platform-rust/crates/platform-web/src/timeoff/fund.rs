@@ -238,7 +238,8 @@ impl Env {
         }
         let label = locked.iter().map(|(m, _, _)| format!("{}/{}", &m[5..7], &m[..4])).collect::<Vec<_>>().join(", ");
         if u.map_or(false, |x| self.can_override_period(x)) {
-            return Ok(Some(format!("Tháng {label} đã chốt bảng công — bạn {action} đơn bằng quyền mở khóa kỳ chốt công; đề nghị Phòng HCTH rà soát lại bảng công tháng này.")));
+            let phong = platform_core::cau_hinh::phong_hc(&self.db).await;
+            return Ok(Some(format!("Tháng {label} đã chốt bảng công — bạn {action} đơn bằng quyền mở khóa kỳ chốt công; đề nghị {phong} rà soát lại bảng công tháng này.")));
         }
         let at = locked[0].2.as_deref().map(|s| format!(" (ngày {})", fmt_d(&s[..s.len().min(10)]))).unwrap_or_default();
         Err(bad(format!("Không thể {action} đơn: bảng công tháng {label} đã được chốt{at}. Đơn có ngày thuộc kỳ đã chốt công chỉ được tạo, sửa, duyệt hoặc hủy bởi người có quyền mở khóa kỳ chốt công (Phòng Hành chính - Tổng hợp).")))
@@ -673,7 +674,7 @@ impl Env {
             return Ok(Some(json!({"grant_id": gid, "days": days, "hours": hours, "expires_on": e.get("expires_on")})));
         }
         let gid = exec(&self.db, "INSERT INTO to_comp_grants (user_id, source_type, source_id, work_date, hours, days, expires_on, note, status, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)", &tb![uid, source_type, source_id, work_date, hours, days, expires.clone(), note.clone(), actor, now_str(), now_str()]).await?;
-        let src = if source_type == "overtime" { format!("Làm thêm giờ #{source_id}") } else if source_type == "manual" { "Phòng HCTH cộng".to_string() } else { source_type.to_string() };
+        let src = if source_type == "overtime" { format!("Làm thêm giờ #{source_id}") } else if source_type == "manual" { format!("{} cộng", platform_core::cau_hinh::phong_hc(&self.db).await) } else { source_type.to_string() };
         self.ledger(&self.db, LedgerEntry { user_id: uid, year: Some(year), fund: "comp", kind: "comp_grant", days, hours: Some(hours), grant_id: Some(gid), actor, note: Some(format!("{src} ngày {}: {}{}{}", fmt_d(work_date), fmt_h(hours), expires.as_ref().map(|e| format!(", hạn dùng đến {}", fmt_d(e))).unwrap_or_default(), note.map(|n| format!(" ({n})")).unwrap_or_default())), ..Default::default() }).await?;
         Ok(Some(json!({"grant_id": gid, "days": days, "hours": hours, "expires_on": expires})))
     }

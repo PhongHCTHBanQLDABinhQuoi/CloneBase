@@ -175,6 +175,7 @@ impl Env {
 
     /// Lập kế hoạch đơn (kiểm tra toàn bộ). `input`: JSON body đã qua kiểm đầu vào.
     pub async fn plan(&self, uid: i64, input: &Value, o: &PlanOpts) -> R<Plan> {
+        let phong = platform_core::cau_hinh::phong_hc(&self.db).await;
         let type_row = match self.get_type(i_of(input, "type_id").unwrap_or(0)).await? {
             Some(t) if i_of(&t, "active") == Some(1) => t,
             _ => return Err(bad("Loại nghỉ / vắng mặt không hợp lệ hoặc đã ngừng sử dụng")),
@@ -256,7 +257,7 @@ impl Env {
                 deadline = Some(self.cal.add_working_days(&return_date, late_days));
             }
             if from < td {
-                warnings.push(format!("Đơn tạo hộ cho thời gian đã qua (từ {}); Phòng HCTH chịu trách nhiệm về căn cứ ghi nhận.", fmt_d(&from)));
+                warnings.push(format!("Đơn tạo hộ cho thời gian đã qua (từ {}); {phong} chịu trách nhiệm về căn cứ ghi nhận.", fmt_d(&from)));
             }
         } else if urgent {
             if i_of(&type_row, "allow_urgent") != Some(1) {
@@ -269,7 +270,7 @@ impl Env {
                     fmt_d(&return_date), fmt_d(&dl)
                 )));
             }
-            warnings.push(format!("Nghỉ đột xuất: phải thông báo ngay cho Phụ trách phòng và Phòng HCTH; hoàn thiện đơn và giấy tờ chứng minh chậm nhất ngày {}.", fmt_d(&dl)));
+            warnings.push(format!("Nghỉ đột xuất: phải thông báo ngay cho Phụ trách phòng và {phong}; hoàn thiện đơn và giấy tờ chứng minh chậm nhất ngày {}.", fmt_d(&dl)));
             deadline = Some(dl);
         } else {
             if from < td {

@@ -42,9 +42,9 @@ pub(super) fn default_config() -> Value {
             "thresholds": {"HTXS": 90, "HTT": 70, "HT": 50}, "exceedMinPct": 30, "lateMaxPctForHT": 20, "defaultStdPoints": 10, "defaultDifficulty": 100}
     })
 }
-fn config_notes() -> Value {
+fn config_notes(phong: &str) -> Value {
     json!({
-        "annual.thresholds": "Khung điểm xếp loại năm áp dụng như khung điểm quý tại QĐ 09/QĐ-BQLDA-HCTH (Điều 8). Cần Phòng HCTH xác nhận khi có hướng dẫn mới.",
+        "annual.thresholds": format!("Khung điểm xếp loại năm áp dụng như khung điểm quý tại QĐ 09/QĐ-BQLDA-HCTH (Điều 8). Cần {phong} xác nhận khi có hướng dẫn mới."),
         "annual.basis": "Điểm năm = bình quân điểm các quý (Hướng dẫn Điều 8: kết quả quý là căn cứ đánh giá năm); chưa có quý thì dùng bình quân các tháng đã phê duyệt.",
         "annual.noHtxsIfQuarterKht": "HD 06-HD/BTCTU mục 7.5: có 01 quý xếp loại Không hoàn thành nhiệm vụ thì không xếp loại Hoàn thành xuất sắc nhiệm vụ cả năm.",
         "annual.disciplineKht": "Nghị định 90/2020/NĐ-CP (sửa đổi, bổ sung bởi Nghị định 48/2023/NĐ-CP): viên chức bị kỷ luật trong năm đánh giá xếp loại Không hoàn thành nhiệm vụ (trừ trường hợp pháp luật có quy định khác).",
@@ -239,7 +239,7 @@ impl KpiService {
             }
             _ => {
                 if !all {
-                    return Err(forbidden("Chỉ lãnh đạo Ban, Phòng HCTH xem được tổng hợp toàn Ban"));
+                    return Err(forbidden(&format!("Chỉ lãnh đạo Ban, {} xem được tổng hợp toàn Ban", platform_core::cau_hinh::phong_hc(&self.db).await)));
                 }
                 (None, "Toàn Ban".to_string())
             }
@@ -599,7 +599,8 @@ impl KpiService {
                 if submit {
                     self.exec("UPDATE kpi_annual SET status = 'self_submitted', self_submitted_at = ?, return_note = NULL WHERE id = ?", &a![t, id]).await?;
                     let to = if vi(&row, "is_director") != 0 { self.perm_users(PERM_MANAGE).await } else { self.leader_ids_of(&row).await };
-                    let nhac = if vi(&row, "is_director") != 0 { format!("Phòng HCTH tổng hợp hồ sơ, ghi nhận kết quả do {} đánh giá.", self.tham_quyen().await.chu_tich) } else { "Đề nghị lãnh đạo trực tiếp nhận xét, đề xuất xếp loại.".into() };
+                    let phong = platform_core::cau_hinh::phong_hc(&self.db).await;
+                    let nhac = if vi(&row, "is_director") != 0 { format!("{phong} tổng hợp hồ sơ, ghi nhận kết quả do {} đánh giá.", self.tham_quyen().await.chu_tich) } else { "Đề nghị lãnh đạo trực tiếp nhận xét, đề xuất xếp loại.".into() };
                     self.notify(&to, "kpi.annual", &format!("{name} đã nộp phiếu tự đánh giá năm {year}"), &nhac, &link, None, u.id).await;
                 }
                 self.ahist(id, u.id, if submit { "submit" } else { "self" }, &if submit { format!("nộp phiếu tự đánh giá năm, tự xếp loại: {}", rank_label(&rank)) } else { "lưu nháp tự đánh giá".into() }).await?;
@@ -621,7 +622,8 @@ impl KpiService {
             }
             "approve" => {
                 if !can("approve") {
-                    let loi = if vi(&row, "is_director") != 0 { format!("Phòng HCTH ghi nhận kết quả của Giám đốc do {} quyết định", self.tham_quyen().await.chu_tich) } else { "Chỉ Giám đốc phê duyệt xếp loại năm".into() };
+                    let phong = platform_core::cau_hinh::phong_hc(&self.db).await;
+                    let loi = if vi(&row, "is_director") != 0 { format!("{phong} ghi nhận kết quả của Giám đốc do {} quyết định", self.tham_quyen().await.chu_tich) } else { "Chỉ Giám đốc phê duyệt xếp loại năm".into() };
                     return Err(forbidden(&loi));
                 }
                 let rank = rank_of("final_rank", "Xếp loại chất lượng năm")?.ok_or_else(|| bad("Xếp loại chất lượng năm là bắt buộc"))?;
@@ -763,7 +765,7 @@ impl KpiService {
     async fn matrix(&self, u: &User, q: &HashMap<String, String>) -> R<Value> {
         let wide = scoped_all(u) || u.can(PERM_APPROVE);
         if !wide && u.managed_dept_ids.is_empty() {
-            return Err(forbidden("Ma trận 9 ô dành cho lãnh đạo Ban, Phòng HCTH và trưởng phòng"));
+            return Err(forbidden(&format!("Ma trận 9 ô dành cho lãnh đạo Ban, {} và trưởng phòng", platform_core::cau_hinh::phong_hc(&self.db).await)));
         }
         let periods = self.matrix_periods().await?;
         let sel = q.get("period").filter(|s| !s.is_empty()).cloned().unwrap_or_else(|| {
@@ -842,7 +844,7 @@ impl KpiService {
             return Err(forbidden("Bạn không có quyền xem lịch sử của người này"));
         }
         if uid == u.id && !scoped_all(u) && u.managed_dept_ids.is_empty() {
-            return Err(forbidden("Ma trận 9 ô dành cho lãnh đạo Ban, Phòng HCTH và trưởng phòng"));
+            return Err(forbidden(&format!("Ma trận 9 ô dành cho lãnh đạo Ban, {} và trưởng phòng", platform_core::cau_hinh::phong_hc(&self.db).await)));
         }
         let cfg = self.config().await["matrix"].clone();
         let mut pots = HashMap::new();
@@ -888,7 +890,7 @@ async fn ext_meta(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
     let pot: Map<String, Value> = POTENTIAL.iter().map(|b| (b.0.to_string(), json!(b.1))).collect();
     let boxes: Map<String, Value> = BOX.iter().map(|b| (b.0.to_string(), json!(b.1))).collect();
     let hints: Map<String, Value> = BOX.iter().map(|b| (b.0.to_string(), json!(b.2))).collect();
-    ok(json!({"config": s.config().await, "defaults": default_config(), "notes": config_notes(), "annualStatus": statuses_json(), "potential": pot, "perf": pot, "boxes": boxes, "boxHints": hints,
+    ok(json!({"config": s.config().await, "defaults": default_config(), "notes": config_notes(&platform_core::cau_hinh::phong_hc(&s.db).await), "annualStatus": statuses_json(), "potential": pot, "perf": pot, "boxes": boxes, "boxHints": hints,
         "perms": {"manage": u.can(PERM_MANAGE), "approve": u.can(PERM_APPROVE), "viewAll": all, "managedDeptIds": u.managed_dept_ids, "matrix": all || !u.managed_dept_ids.is_empty() || u.can(PERM_APPROVE), "admin": u.is_admin}}))
 }
 async fn ext_config(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, b: Body) -> Out {

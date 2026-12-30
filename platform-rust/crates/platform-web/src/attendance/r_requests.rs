@@ -511,7 +511,7 @@ async fn corr_create(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: Hea
             return bd(format!("Mỗi tháng chỉ được tự đề xuất chấm công tối đa {} lần; tháng {}/{} bạn đã có {} đề xuất (chờ duyệt hoặc đã duyệt). Liên hệ người phụ trách chấm công để được chấm công hộ nếu có lý do chính đáng.", fmt_n(lim), &date[5..7], &date[0..4], used));
         }
     }
-    let Some(approver) = s.approver_for(u.id).await else { return bd("Chưa xác định được quản lý trực tiếp để duyệt. Liên hệ Phòng HCTH.") };
+    let Some(approver) = s.approver_for(u.id).await else { return bd(format!("Chưa xác định được quản lý trực tiếp để duyệt. Liên hệ {}.", platform_core::cau_hinh::phong_hc(&s.db).await)) };
     let t = now_ts();
     let dept = s.user_info(u.id).await.and_then(|x| nz(&x, "department_id")).or(u.department_id);
     let id = s.insert("att_corrections", vec![
@@ -891,7 +891,7 @@ async fn ot_create(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, h: Heade
     if !warns.is_empty() && s.setting_bool("ot_limit_block").await {
         return bd(format!("Vượt giới hạn làm thêm giờ, không đăng ký được: {}", warns.join(" ")));
     }
-    let Some(approver) = s.approver_for(pl.uid).await else { return bd("Chưa xác định được quản lý trực tiếp để duyệt. Liên hệ Phòng HCTH.") };
+    let Some(approver) = s.approver_for(pl.uid).await else { return bd(format!("Chưa xác định được quản lý trực tiếp để duyệt. Liên hệ {}.", platform_core::cau_hinh::phong_hc(&s.db).await)) };
     let target = s.user_info(pl.uid).await.unwrap_or(Value::Null);
     let t = now_ts();
     let warn_json = if warns.is_empty() { P::N } else { P::S(json!(warns).to_string()) };
@@ -993,7 +993,8 @@ async fn ot_revoke(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, Path(id)
     let mut o2 = o.clone();
     o2["status"] = json!("cancelled");
     let _ = sync_comp(&s, &o2, u.id).await;
-    s.hist("overtime", id, Some(u.id), "revoke", &format!("Phòng HCTH thu hồi đăng ký đã duyệt: {reason}")).await;
+    let phong = platform_core::cau_hinh::phong_hc(&s.db).await;
+    s.hist("overtime", id, Some(u.id), "revoke", &format!("{phong} thu hồi đăng ký đã duyệt: {reason}")).await;
     s.notify(&[nz(&o, "user_id"), nz(&o, "approver_id")], "attendance.overtime", &format!("Đăng ký làm thêm giờ ngày {} đã bị thu hồi", fmt_d(&date)), &reason, &link_of("overtime", id), u.id).await;
     s.audit(u.id, "attendance.overtime.revoke", "attendance_overtime", Some(id), &format!("Thu hồi làm thêm giờ {} ngày {}: {reason}", vs(&o, "full_name"), fmt_d(&date))).await;
     ok(json!({ "ok": true }))
@@ -1046,7 +1047,8 @@ async fn ot_confirm_actual(Extension(s): Extension<Svc>, AuthUser(u): AuthUser, 
     let id = pid(&id)?;
     let Some(o) = ot_row(&s, id).await else { return nfd("Không tìm thấy đăng ký làm thêm giờ") };
     if vi(&o, "approver_id") != u.id && !Svc::can_manage(&u) {
-        return fb("Chỉ người duyệt đăng ký hoặc Phòng HCTH xác nhận giờ thực tế");
+        let phong = platform_core::cau_hinh::phong_hc(&s.db).await;
+        return fb(&format!("Chỉ người duyệt đăng ký hoặc {phong} xác nhận giờ thực tế"));
     }
     if vs(&o, "status") != "approved" {
         return bd("Chỉ xác nhận cho đăng ký đã duyệt");

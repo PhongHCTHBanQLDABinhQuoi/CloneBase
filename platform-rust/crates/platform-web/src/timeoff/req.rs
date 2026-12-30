@@ -157,6 +157,7 @@ struct Created {
     p: Plan,
 }
 async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax: bool) -> R<Created> {
+    let phong = platform_core::cau_hinh::phong_hc(&env.db).await;
     let tid = i_of(target, "id").unwrap_or(0);
     let on_behalf = tid != u.id;
     let mut p = env.plan(tid, data, &PlanOpts { exclude_id: 0, has_files: false, relax }).await?;
@@ -186,7 +187,7 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
             ("location", opt_s(data, "location").into()), ("handover_user_id", i_of(data, "handover_user_id").filter(|h| *h != 0).into()), ("handover_note", opt_s(data, "handover_note").into()),
             ("status", (if is_self { "approved" } else { "pending" }).into()), ("approver_id", p.approver.id.into()), ("approver_level", p.approver.level.into()), ("approver_basis", p.approver.basis.clone().into()),
             ("decided_by", (if is_self { Some(tid) } else { None }).into()), ("decided_at", (if is_self { Some(t.clone()) } else { None }).into()),
-            ("decision_note", (if is_self { Some(format!("Giám đốc tự đăng ký; ghi nhận, Phòng HCTH tổng hợp báo cáo {}", cap_tren.clone().unwrap_or_else(|| format!("UBND phường {}", cau_hinh::DIA_DANH_MAC_DINH)))) } else { None }).into()),
+            ("decision_note", (if is_self { Some(format!("Giám đốc tự đăng ký; ghi nhận, {phong} tổng hợp báo cáo {}", cap_tren.clone().unwrap_or_else(|| format!("UBND phường {}", cau_hinh::DIA_DANH_MAC_DINH)))) } else { None }).into()),
             ("self_registered", (if is_self { 1i64 } else { 0 }).into()), ("created_by", u.id.into()), ("created_at", t.clone().into()), ("updated_at", t.clone().into()),
         ],
     )
@@ -222,7 +223,7 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
     if is_self {
         let mut to = env.hr_ids().await;
         to.extend(ho);
-        notify(&env.db, &to, "timeoff.self", &format!("Giám đốc {tfull} đăng ký {tlow}"), &format!("{desc}. Đề nghị Phòng HCTH tổng hợp báo cáo {}.", cap_tren.as_deref().unwrap_or("UBND phường")), rid, Some(u.id)).await;
+        notify(&env.db, &to, "timeoff.self", &format!("Giám đốc {tfull} đăng ký {tlow}"), &format!("{desc}. Đề nghị {phong} tổng hợp báo cáo {}.", cap_tren.as_deref().unwrap_or("UBND phường")), rid, Some(u.id)).await;
     } else {
         notify_approver(env, &x, p.approver.id, &format!("{who_label} gửi đơn {tlow} chờ bạn duyệt"), &format!("{desc}{}{}", if p.urgent { ", NGHỈ ĐỘT XUẤT" } else { "" }, if p.is_late { ", NỘP MUỘN" } else { "" }), Some(u.id), "timeoff.submit").await;
         if p.urgent {
@@ -661,7 +662,8 @@ pub async fn cancel(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pa
             return Err(into_resp(forbidden("Chỉ người nộp đơn được hủy")));
         }
         if st == "approved" && s_of(&x, "from_date") <= env.today {
-            return Err(into_resp(bad("Đơn đã duyệt và đã tới ngày nghỉ, không tự hủy được. Liên hệ Phòng HCTH nếu có sai sót.")));
+            let phong = platform_core::cau_hinh::phong_hc(&svc.0).await;
+            return Err(into_resp(bad(&format!("Đơn đã duyệt và đã tới ngày nghỉ, không tự hủy được. Liên hệ {phong} nếu có sai sót."))));
         }
     }
     let reason = opt_s(&b, "reason");
@@ -685,7 +687,7 @@ pub async fn cancel(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pa
     e(tx.commit().await.map_err(crate::meetings::db_err))?;
     let desc = describe(&x);
     let uname = u_name(&env, u.id).await;
-    let who = if owner { uname } else { format!("{uname} (Phòng HCTH)") };
+    let who = if owner { uname } else { format!("{uname} ({})", platform_core::cau_hinh::phong_hc(&env.db).await) };
     let mut to: Vec<i64> = vec![i_of(&x, "approver_id").unwrap_or(0), i_of(&x, "user_id").unwrap_or(0)];
     if was_approved {
         to.extend(i_of(&x, "handover_user_id"));

@@ -527,7 +527,8 @@ impl Svc {
     pub async fn assert_open(&self, date: &str, what: &str) -> R<()> {
         let m = Self::month_of(date);
         if self.is_locked(&m).await {
-            return bd(format!("Bảng công tháng {}/{} đã chốt — không thể {what}. Liên hệ Phòng HCTH để mở lại.", &m[5..7], &m[0..4]));
+            let phong = platform_core::cau_hinh::phong_hc(&self.db).await;
+            return bd(format!("Bảng công tháng {}/{} đã chốt — không thể {what}. Liên hệ {phong} để mở lại.", &m[5..7], &m[0..4]));
         }
         Ok(())
     }

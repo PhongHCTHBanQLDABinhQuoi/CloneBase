@@ -1695,7 +1695,8 @@ async fn item_form_post(State(st): State<AppState>, Staff(u): Staff, Path(iid): 
     let values = body.map(|Json(b)| b["values"].clone()).unwrap_or(Value::Null);
     let changed = svc.own_form_changes(u.id, &form_keys(&i), &values).await?;
     if vs(&linked_change(&st.pg, &i, "status").await, "status") == "pending" {
-        return Err(bad("Thông tin đã gửi đang chờ Phòng HCTH duyệt"));
+        let phong = platform_core::cau_hinh::phong_hc(&st.pg).await;
+        return Err(bad(&format!("Thông tin đã gửi đang chờ {phong} duyệt")));
     }
     let (iid, pid, title) = (vi(&i, "id"), vi(&p, "id"), vs(&i, "title"));
     let started = if vs(&i, "started_at").is_empty() { now_ts() } else { vs(&i, "started_at") };
@@ -1708,7 +1709,7 @@ async fn item_form_post(State(st): State<AppState>, Staff(u): Staff, Path(iid): 
     }
     let (cr_id, n) = svc.submit_own_form(&u, changed, iid, &title).await?;
     let _ = run(&st.pg, "UPDATE ob_items SET status = 'open', started_at = ?, change_request_id = ?, note = ?, updated_at = ? WHERE id = ?",
-        &[P::S(started), P::I(cr_id), P::S("Đã gửi thông tin, chờ Phòng HCTH duyệt".into()), P::S(now_ts()), P::I(iid)]).await?;
+        &[P::S(started), P::I(cr_id), P::S(format!("Đã gửi thông tin, chờ {} duyệt", platform_core::cau_hinh::phong_hc(&st.pg).await)), P::S(now_ts()), P::I(iid)]).await?;
     hist(&st.pg, pid, Some(u.id), "item.form", &format!("gửi thông tin cá nhân ({n} trường) cho đầu mục “{title}”, chờ duyệt")).await;
     Ok(ok(json!({ "ok": true, "request_id": cr_id, "done": false })))
 }
@@ -1728,14 +1729,15 @@ pub(crate) async fn on_change_decided(db: &PgPool, cr: &Value, status: &str, act
         return;
     }
     let (iid, pid, title) = (vi(&item, "id"), vi(&p, "id"), vs(&item, "title"));
+    let phong = platform_core::cau_hinh::phong_hc(db).await;
     if status == "approved" {
         let _ = run(db, "UPDATE ob_items SET status = 'done', done_at = ?, done_by = ?, note = ?, updated_at = ? WHERE id = ?",
-            &[P::S(now_ts()), P::I(actor), P::S("Phòng HCTH đã duyệt thông tin khai báo".into()), P::S(now_ts()), P::I(iid)]).await;
-        hist(db, pid, Some(actor), "item.done", &format!("Phòng HCTH duyệt thông tin cá nhân, hoàn thành đầu mục “{title}”")).await;
+            &[P::S(now_ts()), P::I(actor), P::S(format!("{phong} đã duyệt thông tin khai báo")), P::S(now_ts()), P::I(iid)]).await;
+        hist(db, pid, Some(actor), "item.done", &format!("{phong} duyệt thông tin cá nhân, hoàn thành đầu mục “{title}”")).await;
     } else {
         let rejected = status == "rejected";
         let reason = note.filter(|s| !s.is_empty()).unwrap_or("đề nghị khai báo lại");
-        let text = if rejected { format!("Phòng HCTH trả lại: {reason}") } else { "Đề xuất đã hủy, cần khai báo lại".into() };
+        let text = if rejected { format!("{phong} trả lại: {reason}") } else { "Đề xuất đã hủy, cần khai báo lại".into() };
         let _ = run(db, "UPDATE ob_items SET status = 'open', change_request_id = NULL, note = ?, updated_at = ? WHERE id = ?", &[P::S(text), P::S(now_ts()), P::I(iid)]).await;
         hist(db, pid, Some(actor), "item.returned", &format!("đề xuất thông tin cá nhân của đầu mục “{title}” {}", if rejected { "bị trả lại" } else { "đã hủy" })).await;
         if rejected {

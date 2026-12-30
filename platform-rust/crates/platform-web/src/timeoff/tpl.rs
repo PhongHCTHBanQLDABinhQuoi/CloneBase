@@ -674,12 +674,13 @@ pub async fn request_docx(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): 
         by_type.or(by_default).cloned()
     };
 
+    let phong = platform_core::cau_hinh::phong_hc(db).await;
     let buf = if let Some(t) = &tpl {
         let f = e(one(db, "SELECT * FROM files WHERE id = ?", &tb![i_of(t, "file_id")]).await)?;
         let path = f.as_ref().and_then(|f| upload_path(&s_of(f, "stored_path")));
         match path {
-            Some(p) => tokio::fs::read(&p).await.map_err(|_| into_resp(bad("Không đọc được tệp mẫu; Phòng HCTH cần tải lại mẫu")))?,
-            None => return Err(into_resp(bad("Không đọc được tệp mẫu; Phòng HCTH cần tải lại mẫu"))),
+            Some(p) => tokio::fs::read(&p).await.map_err(|_| into_resp(bad(&format!("Không đọc được tệp mẫu; {phong} cần tải lại mẫu"))))?,
+            None => return Err(into_resp(bad(&format!("Không đọc được tệp mẫu; {phong} cần tải lại mẫu")))),
         }
     } else {
         sample_template()

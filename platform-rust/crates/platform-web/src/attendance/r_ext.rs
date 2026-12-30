@@ -875,7 +875,8 @@ async fn conf_save(Extension(svc): Extension<Svc>, AuthUser(u): AuthUser, h: Hea
     }
     if let Some(sh) = svc.sheet_of(&month).await {
         if vs(&sh, "status") != "open" {
-            return bd(format!("Bảng công tháng {} đã chốt, không xác nhận được nữa. Liên hệ Phòng HCTH nếu có ý kiến.", month_label(&month)));
+            let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
+            return bd(format!("Bảng công tháng {} đã chốt, không xác nhận được nữa. Liên hệ {phong} nếu có ý kiến.", month_label(&month)));
         }
     }
     if status == "comment" && comment.as_deref().unwrap_or("").trim().is_empty() {
@@ -990,7 +991,8 @@ async fn conf_respond(Extension(svc): Extension<Svc>, AuthUser(u): AuthUser, Pat
     }
     run(&svc.db, "UPDATE att_confirmations SET response = ?, responded_by = ?, responded_at = ? WHERE month = ? AND user_id = ?",
         &[P::S(response.clone()), P::I(u.id), P::S(now_ts()), P::S(month.clone()), P::I(uid)]).await?;
-    svc.notify(&[Some(uid)], "attendance.confirmation", &format!("Phòng HCTH phản hồi ý kiến bảng công tháng {}", month_label(&month)), &response, &format!("/attendance?month={month}"), u.id).await;
+    let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
+    svc.notify(&[Some(uid)], "attendance.confirmation", &format!("{phong} phản hồi ý kiến bảng công tháng {}", month_label(&month)), &response, &format!("/attendance?month={month}"), u.id).await;
     svc.audit(u.id, "attendance.timesheet.respond", "user", Some(uid), &format!("Phản hồi ý kiến bảng công tháng {month} của {}", svc.name_of(Some(uid)).await)).await;
     ok(json!({ "ok": true }))
 }
