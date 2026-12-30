@@ -120,7 +120,7 @@ Chi tiết: [DEM-MAN-CAU-HINH.md](DEM-MAN-CAU-HINH.md).
 
 ## 3. Thước đo 3 — Chiều sâu từng tính năng & các khoảng cách đã kiểm chứng
 
-Đo từ các tài liệu `DOI-CHIEU-*.md` của **những phân hệ được phép xem** (không đụng 5 phân hệ cấm)
+Đo từ các tài liệu `DOI-CHIEU-*.md` của **những phân hệ được phép xem** (không đụng vùng cấm: dân cư, GPMB, nhân sự, chấm công, tiền lương, bảo hiểm, tuyển dụng)
 và bảng đếm tổng [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):16–25:
 
 - **Trên 178 mục khoảng cách đã gom toàn kho (29/12):**

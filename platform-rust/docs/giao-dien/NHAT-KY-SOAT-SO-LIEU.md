@@ -55,4 +55,17 @@ xem §6 cuối [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md).)*
 
 ## 4. Ghi chú bổ sung — Việc 7 (tự soát Đợt dài 3)
 
-*(Sẽ cập nhật ở bước Việc 7 ngay sau khi hoàn thành Việc 4, 5, 6.)*
+Đã kiểm tự động toàn bộ sản phẩm mới của Đợt dài 3 (`9` mockup HTML mới + kiểm chéo liên kết trên
+tất cả `24` mockup HTML, cùng `DUONG-DI-CO-QUAN-MOI.md`, `DEM-MAN-CAU-HINH.md`, `CON-BAO-NHIEU-NUA.md`,
+`NHAT-KY-SOAT-SO-LIEU.md`):
+
+| Tệp (Đợt 3) | Chỗ sai / lỗi **thật** đã phát hiện | Đã sửa thành |
+|---|---|---|
+| `CON-BAO-NHIEU-NUA.md` | L123 trong §3 vẫn ghi *"không đụng 5 phân hệ cấm"*, lệch với L7–8 và L146 (liệt kê đầy đủ 7 mảng vùng cấm) | **Đã sửa tại chỗ:** đồng bộ đủ 7 mảng vùng cấm (dân cư, GPMB, nhân sự, chấm công, tiền lương, bảo hiểm, tuyển dụng) |
+| `mockups/dieu-khien-danh-sach-co-quan.html` | L214 để nguyên dấu nháy ngược Markdown `` `org.apps_use_allow` / `org.apps_use_block` `` thay vì thẻ `<code>` trong HTML | **Đã sửa tại chỗ:** chuyển sang thẻ `<code>...</code>` |
+| `DUONG-DI-CO-QUAN-MOI.md` | **Không tìm thấy mâu thuẫn / số liệu sai** *(0 liên kết gãy; mọi tuyến/trạng thái đều dẫn nguồn `admin.md`, `QUYET-DINH-DA-DON-VI.md`, `SOAT-MOT-CO-QUAN.md`, `CAI-BAN-DA-DON-VI.md`)* | Không bịa lỗi |
+| `DEM-MAN-CAU-HINH.md` | **Không tìm thấy mâu thuẫn / số liệu sai** *(0 liên kết gãy; ghi thẳng *"chưa đo được"* / `≥ N` cho Base & Lark thay vì suy diễn tổng số màn)* | Không bịa lỗi |
+| `mockups/cau-hinh-khuon-{news,chat,delegation,dashboard,automation,docs-esign,requests}.html` & `mockups/dieu-khien-chi-tiet-co-quan.html` | **Không tìm thấy lỗi** *(0 liên kết `./` gãy trên cả 24 mockup; 9/9 tệp mới đều dùng `./chung/tokens.css`, 0 phông Google, 0 `https://`, 0 `type="password"`, 0 tên thật; `dieu-khien-chi-tiet-co-quan.html` khớp đúng `15 + 9 = 24` phân hệ bật + `5` chặn = `29`)* | Không bịa lỗi |
+
+*(Giới hạn còn lại chưa kiểm được: không đăng nhập hậu đài quản trị Base/Lark, không mở mã nguồn
+`crates/`/`server/`/`web/` để kiểm lại những tuyến `admin.md` còn ghi "Node proxy" sau mốc 26/12.)*
