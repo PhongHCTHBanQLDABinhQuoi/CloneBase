@@ -26,6 +26,32 @@ type Db = Extension<TblDb>;
 
 const SETTINGS_PERM: &str = "admin.settings.manage";
 
+/// Quyền của phân hệ (khớp `permissions` + `roleDefaults` của `server/modules/tables/index.js`). Vai trò
+/// chỉ được cấp khi quyền LẦN ĐẦU xuất hiện, để quyền quản trị đã gỡ không tự quay lại.
+pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
+    use crate::tables_svc::PERM_MANAGE_ALL;
+    for (code, name, roles) in [
+        (PERM_CREATE, "Tạo bảng dữ liệu mới", &["director", "manager", "hr", "clerk", "staff"][..]),
+        (PERM_FORMS, "Tạo biểu mẫu công khai thu thập dữ liệu vào bảng (khi quản trị đã bật chức năng)", &["director", "manager", "clerk"]),
+        (PERM_MANAGE_ALL, "Quản lý toàn bộ bảng dữ liệu của cơ quan (xem, sửa cấu trúc, phân quyền mọi bảng)", &[]),
+    ] {
+        let moi = sqlx::query("INSERT OR IGNORE INTO permissions (code, module, name) VALUES (?, 'tables', ?)")
+            .bind(code)
+            .bind(name)
+            .execute(db)
+            .await?
+            .rows_affected();
+        for role in roles.iter().filter(|_| moi == 1) {
+            sqlx::query("INSERT OR IGNORE INTO role_permissions (role_id, perm_code) SELECT id, ? FROM roles WHERE code = ?")
+                .bind(code)
+                .bind(role)
+                .execute(db)
+                .await?;
+        }
+    }
+    Ok(())
+}
+
 pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
     Router::new()
         .route("/api/tables/meta", get(meta))

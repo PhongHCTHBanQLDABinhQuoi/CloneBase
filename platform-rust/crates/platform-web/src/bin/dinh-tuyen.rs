@@ -7,6 +7,9 @@
 //!
 //! ```text
 //! dinh-tuyen them <ma> <ten> <thu-muc> <ten-mien[,ten-mien]> [node-upstream]
+//! dinh-tuyen tao <ma> <ten> <thu-muc> <ten-mien[,ten-mien]> <cau-hinh.json>
+//!                                 # dựng cơ quan mới trên thư mục trống, in liên kết cho admin
+//! dinh-tuyen xoa <ma> --xac-nhan <ma>   # XOÁ HẲN dữ liệu cơ quan do `tao` dựng
 //! dinh-tuyen lien-ket <ma>        # liên kết đặt mật khẩu cho admin chưa từng đăng nhập
 //! dinh-tuyen                      # chạy; cần CONTROL_DB và DINH_TUYEN_BIND
 //! ```
@@ -470,10 +473,7 @@ async fn them(db: &SqlitePool, args: &[String]) -> anyhow::Result<()> {
     let [ma, ten, thu_muc, mien, rest @ ..] = args else {
         anyhow::bail!("cách dùng: dinh-tuyen them <ma> <ten> <thu-muc> <ten-mien[,ten-mien]> [node-upstream]");
     };
-    anyhow::ensure!(
-        !ma.is_empty() && ma.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-'),
-        "mã cơ quan chỉ gồm a-z, 0-9, dấu gạch ngang"
-    );
+    anyhow::ensure!(ma_hop_le(ma), "mã cơ quan chỉ gồm a-z, 0-9, dấu gạch ngang");
     let dir = bo_tien_to_dai(std::fs::canonicalize(thu_muc)?);
     anyhow::ensure!(dir.join("app.db").is_file(), "thư mục chưa có app.db");
     let node = chuan_node(rest.first().map_or("", String::as_str));
@@ -501,6 +501,123 @@ async fn them(db: &SqlitePool, args: &[String]) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Tệp đánh dấu thư mục do `tao` dựng (nội dung = mã cơ quan). `xoa` chỉ xoá thư mục có tệp này, nên
+/// dữ liệu có sẵn được ghi vào danh bạ bằng `them` không bao giờ bị xoá.
+const DAU_DA_TAO: &str = ".co-quan-tao";
+
+fn ma_hop_le(ma: &str) -> bool {
+    !ma.is_empty() && ma.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+}
+
+/// Thư mục của mọi cơ quan trong danh bạ, KỂ CẢ cơ quan đã ngừng.
+async fn moi_thu_muc(db: &SqlitePool) -> Result<Vec<(String, PathBuf)>, sqlx::Error> {
+    let rows: Vec<(String, String)> = sqlx::query_as("SELECT ma, thu_muc FROM co_quan").fetch_all(db).await?;
+    Ok(rows.into_iter().map(|(ma, t)| (ma, PathBuf::from(t))).collect())
+}
+
+fn long_nhau(a: &Path, b: &Path) -> bool {
+    a.starts_with(b) || b.starts_with(a)
+}
+
+/// `dinh-tuyen tao …` — dựng CSDL từ migration, gieo, ghi danh bạ, in liên kết đặt mật khẩu.
+/// Lỗi ở bước nào thì gỡ thư mục vừa dựng: không bao giờ để lại cơ quan dở dang trong danh bạ.
+async fn tao(db: &SqlitePool, args: &[String]) -> anyhow::Result<()> {
+    let [ma, ten, thu_muc, mien, tep] = args else {
+        anyhow::bail!("cách dùng: dinh-tuyen tao <ma> <ten> <thu-muc> <ten-mien[,ten-mien]> <cau-hinh.json>");
+    };
+    anyhow::ensure!(ma_hop_le(ma), "mã cơ quan chỉ gồm a-z, 0-9, dấu gạch ngang");
+    anyhow::ensure!(!ten.trim().is_empty(), "thiếu tên cơ quan");
+    let khai = std::fs::read_to_string(tep).map_err(|e| anyhow::anyhow!("không đọc được {tep}: {e}"))?;
+    let khai = platform_core::co_quan_moi::CauHinh::doc(&khai).map_err(anyhow::Error::msg)?;
+    let da_co = moi_thu_muc(db).await?;
+    anyhow::ensure!(!da_co.iter().any(|(m, _)| m == ma), "đã có cơ quan mã '{ma}'");
+    let mut goc = None;
+    for m in mien.split(',') {
+        let host = chuan_host(m.trim()).ok_or_else(|| anyhow::anyhow!("tên miền không hợp lệ: {m}"))?;
+        let chu: Option<String> =
+            sqlx::query_scalar("SELECT ma FROM ten_mien WHERE ten_mien = ?").bind(&host).fetch_optional(db).await?;
+        anyhow::ensure!(chu.is_none(), "tên miền {host} đang thuộc cơ quan khác");
+        goc.get_or_insert_with(|| goc_cua(&host));
+    }
+    let goc = goc.ok_or_else(|| anyhow::anyhow!("thiếu tên miền"))?;
+
+    let dich = std::path::absolute(thu_muc)?;
+    anyhow::ensure!(
+        !dich.exists() || std::fs::read_dir(&dich)?.next().is_none(),
+        "thư mục đã có dữ liệu — cơ quan mới chỉ dựng trên thư mục trống"
+    );
+    anyhow::ensure!(!da_co.iter().any(|(_, t)| long_nhau(&dich, t)), "thư mục trùng hoặc lồng với cơ quan khác");
+    std::fs::create_dir_all(&dich)?;
+    let dung = async {
+        let dir = bo_tien_to_dai(std::fs::canonicalize(&dich)?);
+        anyhow::ensure!(!da_co.iter().any(|(_, t)| long_nhau(&dir, t)), "thư mục trùng hoặc lồng với cơ quan khác");
+        std::fs::write(dir.join(DAU_DA_TAO), ma)?;
+        std::fs::File::create_new(dir.join("app.db"))?;
+        let c = CoQuan { ma: ma.clone(), thu_muc: dir.clone(), node: String::new() };
+        let khai = serde_json::to_string(&khai)?;
+        let lien_ket = chay_mot_lan(&c, &["khoi-tao", &goc, ten.trim(), &khai]).await?;
+        // Ghi danh bạ SAU CÙNG: trước đó bộ định tuyến không phục vụ cơ quan này.
+        them(db, &[ma.clone(), ten.trim().to_string(), dir.to_string_lossy().into_owned(), mien.clone()]).await?;
+        Ok::<_, anyhow::Error>(lien_ket)
+    };
+    match dung.await {
+        Ok(lien_ket) => {
+            println!("Đã tạo cơ quan '{ma}'.");
+            in_cho_nguoi_van_hanh(&lien_ket);
+            Ok(())
+        }
+        Err(e) => {
+            if let Err(x) = std::fs::remove_dir_all(&dich) {
+                tracing::error!("không gỡ được thư mục dở dang {}: {x}", dich.display());
+            }
+            Err(e)
+        }
+    }
+}
+
+/// `dinh-tuyen xoa <ma> --xac-nhan <ma>` — ngừng cơ quan, chờ tiến trình của nó tắt, xoá toàn bộ thư mục
+/// (CSDL, tệp tải lên, BẢN SAO LƯU) rồi bỏ khỏi danh bạ. Không hoàn lại được.
+async fn xoa(db: &SqlitePool, args: &[String]) -> anyhow::Result<()> {
+    let [ma, co, lai] = args else { anyhow::bail!("cách dùng: dinh-tuyen xoa <ma> --xac-nhan <ma>") };
+    anyhow::ensure!(co == "--xac-nhan" && lai == ma && ma_hop_le(ma), "xác nhận không khớp — không xoá gì");
+    let cac = moi_thu_muc(db).await?;
+    let dir = cac.iter().find(|(m, _)| m == ma).map(|(_, t)| t.clone());
+    let dir = dir.ok_or_else(|| anyhow::anyhow!("không có cơ quan '{ma}'"))?;
+    let ten = dir.file_name().ok_or_else(|| anyhow::anyhow!("đường dẫn thư mục không hợp lệ"))?.to_string_lossy();
+    // Đổi tên trước rồi mới xoá: đổi tên chỉ được khi không còn tiến trình nào giữ tệp (Windows).
+    let tam = dir.with_file_name(format!("{ten}.dang-xoa-{ma}"));
+    let dang_do = !dir.exists() && tam.is_dir();
+    if !dang_do {
+        anyhow::ensure!(
+            std::fs::read_to_string(dir.join(DAU_DA_TAO)).is_ok_and(|s| s == *ma),
+            "thư mục {} không do lệnh `tao` dựng — không xoá dữ liệu",
+            dir.display()
+        );
+        anyhow::ensure!(
+            !cac.iter().any(|(m, t)| m != ma && long_nhau(&dir, t)),
+            "thư mục trùng hoặc lồng với cơ quan khác — không xoá"
+        );
+        anyhow::ensure!(!tam.exists(), "đã có {} — xử lý trước khi xoá", tam.display());
+    }
+    sqlx::query("UPDATE co_quan SET hoat_dong = 0 WHERE ma = ?").bind(ma).execute(db).await?;
+    if !dang_do {
+        // Bộ định tuyến đang chạy tắt tiến trình của cơ quan ngừng hoạt động trong vòng 10 giây.
+        let het_han = Instant::now() + Duration::from_secs(60);
+        while let Err(e) = std::fs::rename(&dir, &tam) {
+            anyhow::ensure!(
+                Instant::now() < het_han,
+                "không giải phóng được {} ({e}). Cơ quan đã NGỪNG, dữ liệu còn nguyên — đóng chương trình đang mở thư mục rồi chạy lại",
+                dir.display()
+            );
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    }
+    std::fs::remove_dir_all(&tam).map_err(|e| anyhow::anyhow!("xoá {} chưa xong ({e}) — chạy lại lệnh", tam.display()))?;
+    sqlx::query("DELETE FROM co_quan WHERE ma = ?").bind(ma).execute(db).await?;
+    println!("Đã xoá cơ quan '{ma}' và toàn bộ dữ liệu của nó.");
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
@@ -514,6 +631,8 @@ async fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("them") => return them(&danh_ba, &args[1..]).await,
+        Some("tao") => return tao(&danh_ba, &args[1..]).await,
+        Some("xoa") => return xoa(&danh_ba, &args[1..]).await,
         Some("lien-ket") => return lien_ket(&danh_ba, &args[1..]).await,
         Some(l) => anyhow::bail!("lệnh không rõ: {l}"),
         None => {}

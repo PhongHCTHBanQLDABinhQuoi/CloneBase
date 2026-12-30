@@ -217,7 +217,9 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
         async move { sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM pr_templates WHERE name = ? AND deleted_at IS NULL").bind(name).fetch_one(&db).await.unwrap_or(1) > 0 }
     };
     let vc = cfg::vien_chuc();
-    if !have(vc.name).await {
+    // Mẫu này lấy từ quy chế chi tiêu nội bộ của riêng Ban: cơ quan đặt tên khác thì không gieo.
+    let co_quan_khac = platform_core::cau_hinh::da_doi(db, "org.name", platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH).await.is_some();
+    if !co_quan_khac && !have(vc.name).await {
         cfg::insert_preset(db, &vc, None, None, None, &now_str()).await?;
     }
     Ok(())
