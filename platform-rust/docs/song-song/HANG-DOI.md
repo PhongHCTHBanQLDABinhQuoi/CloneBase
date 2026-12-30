@@ -4,6 +4,39 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## ✅ MỐC ĐO: toàn bộ 34 bộ kiểm ĐẠT trên `35bb66e` (30/12, 23h)
+
+**34 bộ, 0 bộ có lỗi, 4709 phép.** Đo sau 13 lần gộp trong ngày, trên `main` đã **dựng lại**.
+
+| Bộ | Đạt | Bộ | Đạt | Bộ | Đạt |
+|---|---:|---|---:|---|---:|
+| core | 404 | admin | 143 | assets | 143 |
+| attendance | 50 | automation | 125 | citizen | 206 |
+| dashboard | 38 | delegation | 38 | docs-esign | 288 |
+| drive | 81 | goals | 64 | hrm | 275 |
+| ipm-gpmb | 228 | kpi | 65 | kpi-goals | 145 |
+| meetings | 55 | meetings-booking | 134 | news-drive-chat | 266 |
+| onboarding | 42 | payroll | 150 | portal | 27 |
+| recruit-training | 249 | requests | 129 | requests-workflow | 174 |
+| tables | 187 | tables-automation | 253 | tables-quyen | 77 |
+| tasks | 225 | timeoff-attendance | 171 | training | 102 |
+| apps | 55 | dinh-tuyen | 51 | nhan-khuon | 11 |
+| **tao-co-quan** | **58** | | | | |
+
+### ⚠️ Lượt quét đầu báo 3 bộ LỖI — và cả ba là lỗi của người đo
+
+Tôi quét ngay sau khi gộp mà **quên dựng lại**. `gate-mod.ps1` chỉ **chạy**, không **dựng**: nó dùng
+binary đang nằm trong `target/debug/` của kho mà `-Repo` trỏ tới. Bộ `tao-co-quan` của tuyến A6 chạy
+trên `dinh-tuyen.exe` dựng lúc 21:03, trong khi A6 gộp lúc 22:01 — nên nó gọi lệnh `tao`/`xoa` chưa
+tồn tại và báo `unable to open database file`.
+
+Dựng lại rồi quét lại: **0 bộ lỗi**. Không bộ nào hỏng thật.
+
+> Nếu không tra dấu thời gian của binary thì đã có một báo cáo nói tuyến A6 hỏng. **Luôn dựng lại**
+> trước một lượt quét toàn bộ; `kiem-lane.ps1` tự dựng nên không dính.
+
+---
+
 ## 🏢 WAVE 10 (HCTH chốt 29/12) — CLONEBASE LÀ "CÁI BÀN", BÁN ĐƯỢC CHO CƠ QUAN KHÁC
 
 > HCTH chốt hướng: *"Base là cái bàn để bán cho công ty và các cơ quan, còn sản phẩm hiện tại

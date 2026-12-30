@@ -53,6 +53,10 @@ if (-not (Test-Path $exe)) { Write-Host "[gate] THIEU $exe — chay .\build.ps1 
 # sau 'drive', nhung 242/0 khi chay rieng; kpi-goals 3 loi sau 'kpi', 145/0 sau 'goals').
 # Vi vay: no ra >1 bo thi chay TUNG BO, moi bo mot may chu + CSDL rieng.
 if (-not $MotBo) {
+  # Tu tach dau phay. Goi tu bash qua `powershell -File`, hoac truyen -Suites "a,b" trong nhay,
+  # thi ca cum toi noi nhu MOT chuoi, nen kieu [string[]] khong cuu duoc -- cong se di tim mot
+  # phan he ten "a,b" va bao khong co. Da vap hai lan (30/12), vap ca o luot quet toan bo.
+  $Suites = @($Suites | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
   $dsBo = @(& node (Join-Path $Repo 'tests\contract\run.mjs') --chi-ten @Suites)
   if ($LASTEXITCODE -ne 0) { Write-Host '[gate] Khong liet ke duoc bo kiem'; exit 1 }
   if ($dsBo.Count -gt 1) {
