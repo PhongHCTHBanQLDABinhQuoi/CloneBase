@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tables #2 — Liên kết hai chiều (DuplexLink) — Mockup tĩnh</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc;
+      --ink: #0f172a; --ink-soft: #475569; --ink-faint: #64748b;
+      --border: #e2e8f0; --border-strong: #cbd5e1;
+      --brand: #0f172a; --brand-ink: #f8fafc; --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255,255,255,0.12); --brand-hover: rgba(255,255,255,0.08);
+      --brand-active: rgba(255,255,255,0.14);
+      --accent: #0369a1; --accent-hover: #075985; --accent-ink: #ffffff; --accent-soft: #e0f2fe;
+      --focus-ring: 0 0 0 3px rgba(3,105,161,0.22);
+      --ok: #047857; --ok-soft: #d1fae5; --warn: #b45309; --warn-soft: #fef3c7;
+      --info: #1d4ed8; --info-soft: #dbeafe; --danger: #b91c1c; --danger-soft: #fee2e2;
+      --r-sm: 6px; --r: 10px; --r-pill: 999px; --sh-1: 0 1px 2px rgba(15,23,42,0.06);
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #0f172a; --surface-2: #1e293b;
+      --ink: #f8fafc; --ink-soft: #cbd5e1; --ink-faint: #94a3b8;
+      --border: #334155; --border-strong: #475569; --brand: #020617;
+      --accent: #38bdf8; --accent-hover: #7dd3fc; --accent-ink: #0f172a; --accent-soft: rgba(56,189,248,0.16);
+      --ok: #34d399; --ok-soft: rgba(52,211,153,0.16); --warn: #fbbf24; --warn-soft: rgba(251,191,36,0.16);
+      --info: #60a5fa; --info-soft: rgba(96,165,250,0.16); --danger: #f87171; --danger-soft: rgba(248,113,113,0.16);
+      --focus-ring: 0 0 0 3px rgba(56,189,248,0.3);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s5); border-right: 1px solid var(--brand-border); }
+    .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
+    .brand-mark { width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--brand-active); display: grid; place-items: center; flex-shrink: 0; }
+    .brand-title { font-size: 14px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s2); }
+    .nav-list { display: flex; flex-direction: column; gap: var(--s1); }
+    .nav-item { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-left: 3px solid transparent; border-radius: var(--r-sm); color: var(--brand-ink-soft); text-decoration: none; font-size: 13px; font-weight: 500; }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); border-left-color: var(--accent-soft); font-weight: 600; }
+    .nav-tag { margin-left: auto; font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--brand-hover); color: var(--brand-ink); }
+    .sidebar-note { margin-top: auto; padding: var(--s3); border-radius: var(--r-sm); background: var(--brand-hover); border: 1px solid var(--brand-border); font-size: 12px; color: var(--brand-ink-soft); }
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: var(--s4) var(--s6); display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+    .breadcrumb { font-size: 12px; color: var(--ink-faint); }
+    .title-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: 2px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .content { padding: var(--s6); display: flex; flex-direction: column; gap: var(--s5); max-width: 1320px; width: 100%; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 34px; padding: 0 var(--s3); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { border-color: var(--border); background: transparent; color: var(--ink-soft); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); }
+    .panel-head { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+    .panel-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .panel-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+    .rule-banner { background: var(--accent-soft); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--r); padding: var(--s4) var(--s5); font-size: 13px; color: var(--ink-soft); }
+    .rule-banner strong { color: var(--ink); }
+    .input, .select { height: 34px; padding: 0 var(--s2); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 620px; }
+    th, td { padding: 10px var(--s4); border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--surface-2); }
+    .code-box { margin: 0; padding: var(--s3); border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-x: auto; }
+    .foot-note { font-size: 12px; color: var(--ink-faint); padding-bottom: var(--s4); }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { padding: var(--s3); gap: var(--s3); }
+      .nav-list { flex-direction: row; overflow-x: auto; }
+      .nav-item { white-space: nowrap; min-height: 44px; border-left: 0; border-bottom: 3px solid transparent; }
+      .nav-item.active { border-left-color: transparent; border-bottom-color: var(--accent-soft); }
+      .sidebar-note { display: none; }
+      .topbar { padding: var(--s3) var(--s4); }
+      .content { padding: var(--s4); }
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--s5); }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; margin: 2px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
+    .chip.hidden { background: var(--surface-2); color: var(--ink-faint); border: 1px dashed var(--border-strong); }
+    .chip button { border: 0; background: transparent; color: inherit; cursor: pointer; font-weight: 700; padding: 0 2px; }
+    @media (max-width: 1080px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng tables bắt kịp bitable">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Bảng dữ liệu (tables)</div>
+          <div class="brand-sub">3 mục ưu tiên vs bitable</div>
+        </div>
+      </div>
+      <div>
+        <div class="nav-label">Ưu tiên #1 – #3</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="./tables-quyen-dong-cot.html"><span>Quyền dòng &amp; cột</span><span class="nav-tag">#1</span></a>
+          <a class="nav-item active" href="./tables-lien-ket-hai-chieu.html"><span>Liên kết 2 chiều</span><span class="nav-tag">#2</span></a>
+          <a class="nav-item" href="./tables-dang-xem-gantt.html"><span>Dạng xem Gantt</span><span class="nav-tag">#3</span></a>
+        </nav>
+      </div>
+      <div>
+        <div class="nav-label">Liên quan</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="./cau-hinh-khuon-tables.html"><span>Khuôn tables</span><span class="nav-tag">B</span></a>
+          <a class="nav-item" href="./danh-ba-co-quan.html"><span>Danh bạ cơ quan</span><span class="nav-tag">A4</span></a>
+        </nav>
+      </div>
+      <div class="sidebar-note">Mockup tĩnh tự chứa, không gọi mạng, không dữ liệu thật.</div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">tables / Cột liên kết / DuplexLink</div>
+          <div class="title-row">
+            <h1>Liên kết hai chiều (DuplexLink)</h1>
+            <span class="badge accent">Hạng #2</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false"><span id="theme-label">Giao diện tối</span></button>
+      </header>
+      <main class="content">
+        <div class="rule-banner">
+          Theo mô hình Lark <code>DuplexLink</code> (<code>back_field_name</code>): khi bật <strong>Liên kết hai chiều</strong> ở bảng nguồn,
+          hệ thống tự tạo cột ngược ở bảng đích và đồng bộ cả hai phía trong cùng transaction — vẫn giữ <strong>che nhãn</strong>
+          <code>(không có quyền xem)</code> khi dòng đích nằm ngoài phạm vi quyền dòng.
+        </div>
+
+        <section class="card">
+          <div class="panel-head"><h2>Cấu hình cột liên kết ở bảng nguồn</h2><span class="badge ok">Tự sinh cột ngược</span></div>
+          <div class="panel-body" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s4);">
+            <div>
+              <label for="src-col" style="font-size:12px;font-weight:600;color:var(--ink-soft);">Tên cột ở bảng Dự án Mẫu</label>
+              <input id="src-col" class="input" style="width:100%;" value="Đầu việc liên kết" />
+            </div>
+            <div>
+              <label for="dst-col" style="font-size:12px;font-weight:600;color:var(--ink-soft);">Tên cột ngược tự sinh (back_field_name)</label>
+              <input id="dst-col" class="input" style="width:100%;" value="Thuộc dự án" />
+            </div>
+            <div style="display:flex;align-items:end;">
+              <label style="display:flex;gap:8px;align-items:center;font-weight:600;height:34px;">
+                <input type="checkbox" id="chk-twoway" checked /> Bật đồng bộ hai chiều
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="panel-head"><h2>Bảng 1 — Dự án Mẫu</h2><span class="badge info">Nguồn</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Dự án</th><th id="th-src">Đầu việc liên kết</th></tr></thead>
+                <tbody id="tb-proj"></tbody>
+              </table>
+            </div>
+            <div style="padding:var(--s4);border-top:1px solid var(--border);display:flex;gap:var(--s2);flex-wrap:wrap;">
+              <select id="sel-proj" class="select"><option value="DA1">Dự án Mẫu 1</option><option value="DA2">Dự án Mẫu 2</option></select>
+              <select id="sel-task" class="select"><option value="CV1">Đầu việc 1</option><option value="CV2">Đầu việc 2</option><option value="CV3">Đầu việc 3 (phòng khác)</option></select>
+              <button type="button" class="btn btn-primary" id="btn-link">Nối liên kết</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="panel-head"><h2>Bảng 2 — Đầu việc Mẫu</h2><span class="badge ok" id="sync-badge">Đang đồng bộ 2 chiều</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Đầu việc</th><th id="th-dst">Thuộc dự án</th></tr></thead>
+                <tbody id="tb-task"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <footer class="foot-note">Bấm nút <strong>×</strong> trên chip để gỡ liên kết — khi bật đồng bộ hai chiều, phía còn lại tự cập nhật ngay. Dữ liệu minh họa.</footer>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function(){
+      const PROJS = [{ id: "DA1", name: "Dự án Mẫu 1" }, { id: "DA2", name: "Dự án Mẫu 2" }];
+      const TASKS = [{ id: "CV1", name: "Đầu việc 1", hidden: false }, { id: "CV2", name: "Đầu việc 2", hidden: false }, { id: "CV3", name: "Đầu việc 3", hidden: true }];
+      let edges = [{ p: "DA1", t: "CV1" }, { p: "DA1", t: "CV3" }, { p: "DA2", t: "CV2" }];
+      function render(){
+        const twoWay = document.getElementById("chk-twoway").checked;
+        document.getElementById("th-src").textContent = document.getElementById("src-col").value || "Đầu việc liên kết";
+        document.getElementById("th-dst").textContent = twoWay ? (document.getElementById("dst-col").value || "Thuộc dự án") : "(không có cột ngược)";
+        const sb = document.getElementById("sync-badge");
+        sb.textContent = twoWay ? "Đang đồng bộ 2 chiều" : "Chế độ 1 chiều";
+        sb.className = "badge " + (twoWay ? "ok" : "neutral");
+
+        const tp = document.getElementById("tb-proj"); tp.innerHTML = "";
+        PROJS.forEach(p=>{
+          const tr = document.createElement("tr");
+          const td1 = document.createElement("td"); td1.innerHTML = "<strong>"+p.name+"</strong>";
+          const td2 = document.createElement("td");
+          edges.filter(e=>e.p===p.id).forEach(e=>{
+            const t = TASKS.find(x=>x.id===e.t);
+            const sp = document.createElement("span");
+            sp.className = "chip" + (t.hidden ? " hidden" : "");
+            sp.textContent = t.hidden ? "(không có quyền xem)" : t.name;
+            if (!t.hidden){
+              const rm = document.createElement("button"); rm.type="button"; rm.textContent="×"; rm.setAttribute("aria-label","Gỡ");
+              rm.addEventListener("click",()=>{ edges = edges.filter(x=>!(x.p===e.p && x.t===e.t)); render(); });
+              sp.appendChild(rm);
+            }
+            td2.appendChild(sp);
+          });
+          tr.append(td1, td2); tp.appendChild(tr);
+        });
+
+        const tt = document.getElementById("tb-task"); tt.innerHTML = "";
+        TASKS.forEach(t=>{
+          const tr = document.createElement("tr");
+          const td1 = document.createElement("td"); td1.textContent = t.hidden ? "(không có quyền xem)" : t.name;
+          const td2 = document.createElement("td");
+          if (twoWay){
+            edges.filter(e=>e.t===t.id).forEach(e=>{
+              const p = PROJS.find(x=>x.id===e.p);
+              const sp = document.createElement("span"); sp.className="chip"; sp.textContent = p.name;
+              const rm = document.createElement("button"); rm.type="button"; rm.textContent="×";
+              rm.addEventListener("click",()=>{ edges = edges.filter(x=>!(x.p===e.p && x.t===e.t)); render(); });
+              sp.appendChild(rm); td2.appendChild(sp);
+            });
+          } else {
+            td2.innerHTML = "<span style='color:var(--ink-faint);font-size:12px;'>—</span>";
+          }
+          tr.append(td1, td2); tt.appendChild(tr);
+        });
+      }
+      document.getElementById("btn-link").addEventListener("click",()=>{
+        const p = document.getElementById("sel-proj").value, t = document.getElementById("sel-task").value;
+        if (!edges.some(e=>e.p===p && e.t===t)) edges.push({ p, t });
+        render();
+      });
+      ["src-col","dst-col","chk-twoway"].forEach(id=>document.getElementById(id).addEventListener("input", render));
+      render();
+      document.getElementById("btn-theme").addEventListener("click",()=>{const b=document.getElementById("btn-theme"),l=document.getElementById("theme-label"),d=document.documentElement.getAttribute("data-theme")==="dark";if(d){document.documentElement.removeAttribute("data-theme");b.setAttribute("aria-pressed","false");l.textContent="Giao diện tối";}else{document.documentElement.setAttribute("data-theme","dark");b.setAttribute("aria-pressed","true");l.textContent="Giao diện sáng";}});
+    })();
+  </script>
+</body>
+</html>
