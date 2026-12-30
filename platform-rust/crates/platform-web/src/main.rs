@@ -129,6 +129,14 @@ pub struct AppState {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    // Chạy dưới bộ định tuyến theo tên miền (`dinh-tuyen`): ống stdin đóng = tiến trình cha đã chết,
+    // thoát theo để không còn tiến trình mồ côi chạy tác vụ định kỳ.
+    if std::env::var("THOAT_KHI_DONG_STDIN").is_ok_and(|v| v == "1") {
+        std::thread::spawn(|| {
+            let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+            std::process::exit(0);
+        });
+    }
     dotenvy::dotenv().ok();
     // ĐỢT 4 — lane xlsx/docx: kho tệp tải lên phải trùng Node. `server/config.js` tính
     // `uploadDir = <DATA_DIR>/uploads`; Rust lại mặc định cứng `../data/uploads`, nên khi chạy với
@@ -830,9 +838,14 @@ async fn health(State(state): State<AppState>) -> Json<Value> {
         Some(r) => cache::redis_ping(r).await.unwrap_or(false),
         None => false,
     };
-    Json(json!({
+    let mut v = json!({
         "status": if pg_ok { "ok" } else { "degraded" },
         "sqlite": pg_ok,
         "redis": if state.redis.is_some() { json!(redis_ok) } else { json!("disabled") },
-    }))
+    });
+    // `dinh-tuyen` đối chiếu mã lượt chạy để chắc cổng nội bộ đúng là tiến trình nó vừa mở.
+    if let Ok(ma) = std::env::var("INSTANCE_ID") {
+        v["instance"] = json!(ma);
+    }
+    Json(v)
 }
