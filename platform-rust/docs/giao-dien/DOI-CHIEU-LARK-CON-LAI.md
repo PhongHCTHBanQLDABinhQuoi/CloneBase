@@ -358,6 +358,63 @@ thành **ba trường hợp tách bạch**:
        `comment_setting`) nếu nhiều cơ quan hoặc phòng ban muốn kho tri thức riêng.
    - **KHÔNG cần:** hỗ trợ `mindnote`/`slides` (CloneBase không có hai loại tài liệu đó).
 
+## 2.9 `bitable` (`49`) + `base` (`3`) = **52 endpoint** — **NGOẠI LỆ LỚN NHẤT** (ưu tiên cao)
+
+> Đo bổ sung ngày **30/12/2026** trực tiếp từ `bitable.ts` (592 KB) và `base.ts` (41 KB) của
+> `larksuite/node-sdk` nhánh `main`.  
+> **Trả lời thẳng câu hỏi cốt lõi:** **CÓ — `bitable` là nơi DUY NHẤT Lark thật sự mở việc DỰNG
+> KHUÔN gần như trọn gói qua API.** Đây là **ngoại lệ lớn nhất** đối với kết luận *"API Lark chỉ
+> phơi dữ liệu, giữ dựng khuôn ở hậu đài"* trong [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §1.2.
+
+#### Phân rã 24 / 52 endpoint (46,2%) TẠO / SỬA / XÓA KHUÔN qua API
+
+| Nhóm khuôn | Số endpoint | Chi tiết endpoint (`bitable/v1` + `base/v2`) | Mức mở khuôn |
+|---|---:|---|---|
+| **Ứng dụng Base (`apps`)** | **3** | `POST /apps` · `POST /apps/:id/copy` · `PUT /apps/:id` | **Mở đầy đủ** (tạo & nhân bản Base) |
+| **Bảng (`tables`)** | **5** | `POST /tables` · `POST /tables/batch_create` · `PATCH /tables/:id` · `DELETE /tables/:id` · `POST /tables/batch_delete` | **Mở đầy đủ** |
+| **Trường & công thức (`fields`, `field_groups`)** | **4** | `POST /tables/:id/fields` · `PUT /tables/:id/fields/:id` · `DELETE /tables/:id/fields/:id` · `POST /tables/:id/field_groups` | **Mở đầy đủ** — **24 `ui_type`**; trong `field.create` có đủ **`formula_expression`**, `filter_info`, `back_field_name` (`DuplexLink`), `auto_serial`, `rating`, `allowed_edit_modes` |
+| **Dạng xem (`views`)** | **3** | `POST /tables/:id/views` · `PATCH /tables/:id/views/:id` · `DELETE /tables/:id/views/:id` | **Mở đầy đủ** — 5 loại: `grid`, `kanban`, `gallery`, `gantt`, `form` |
+| **Biểu mẫu (`forms`)** | **3** | `PATCH /tables/:id/forms/:id` · `PATCH /tables/:id/forms/:id/fields/:id` · `POST /tables/:id/forms/:id/upgrade` | **Sửa từng trường biểu mẫu** |
+| **Vai trò phân quyền nâng cao (`roles`)** | **5** | `bitable/v1`: `POST/PUT/DELETE /roles` (`rec_rule` + `field_perm` + `block_roles`) · `base/v2`: `POST/PUT /roles` (thêm **`condition_groups`** lồng nhau) | **Mở đầy đủ** |
+| **Dashboard (`dashboards`)** | **1** | `POST /dashboards/:id/copy` | **Chỉ sao chép** (không tạo khối biểu đồ mới) |
+| **Cộng dựng khuôn** | **24 / 52** | *(trong đó **28/52** còn lại là đọc/CRUD bản ghi, gán thành viên vai trò, liệt kê & bật/tắt workflow)* | **46,2% bề mặt API là dựng khuôn** |
+
+- **Hai thứ `bitable` VẪN giữ trong hậu đài:**
+  1. Luật tự động hóa (`PUT /apps/:id/workflows/:id` **chỉ nhận `{ status }`** để bật/tắt, không tạo luật qua API).
+  2. Thiết kế từng khối biểu đồ trong dashboard (`dashboards` chỉ có `GET` và `copy`).
+- **Số lượng `ui_type` kiểm lại trực tiếp từ enum trong `bitable.ts`:** đúng **24 kiểu**
+  (`Text`, `Barcode`, `Number`, `Progress`, `Currency`, `Rating`, `SingleSelect`, `MultiSelect`,
+  `DateTime`, `Checkbox`, `User`, `GroupChat`, `Phone`, `Url`, `Attachment`, `SingleLink`,
+  `Formula`, `DuplexLink`, `Location`, `CreatedTime`, `ModifiedTime`, `CreatedUser`,
+  `ModifiedUser`, `AutoNumber`).
+
+#### Đối chiếu với `tables` của CloneBase (sau khi thêm quyền dòng & quyền cột)
+
+> **Giới hạn kiểm chứng theo ranh giới lane:** tôi **không mở** `tests/contract/tables-quyen/` hay
+> mã `crates/` của `tables` để giữ cứng ranh giới chỉ chạm `platform-rust/docs/` và `mockups/`.
+> Thông tin quyền dòng/cột lấy từ tiêu đề commit `fc6c181` đã thấy trong lịch sử nhánh (*"tables:
+> quyen cap dong theo gia tri truong, va va 3 duong vong cua quyen cot"*).
+
+| Năng lực | Lark `bitable/v1` + `base/v2` | CloneBase `tables` |
+|---|---|---|
+| Tạo bảng / cột / biểu mẫu / view qua API | Đầy đủ (24/52 endpoint) | Có CRUD đầy đủ (26 tuyến — `DOI-CHIEU-API-TABLE.md`) |
+| Số loại trường/cột | **24** (`ui_type`) | **14** (12 `TYPES` + `lookup`/`rollup` — `DOI-CHIEU-LARK.md` §4.2) |
+| Công thức khi tạo cột | `property.formula_expression` | Có cột `formula`, 12 hàm + bí danh tiếng Việt (`DOI-CHIEU-LARK.md` §4.2) |
+| **Phân quyền mức dòng** | `rec_rule.conditions[]` (`v1`) + **`condition_groups[]` lồng nhau** (`base/v2`) | **Đã bổ sung ở commit `fc6c181`** *(chưa kiểm trực tiếp tệp kiểm/mã xem đã có `condition_groups` lồng nhau chưa)* |
+| **Phân quyền mức cột** | `field_perm: Record<string, number>` | **Đã bổ sung + vá 3 đường vòng ở commit `fc6c181`** *(chưa kiểm trực tiếp chi tiết)* |
+| Liên kết 2 chiều (`DuplexLink`) | Có (`back_field_name`) | Chỉ 1 chiều `link` (`DOI-CHIEU-LARK.md` §4.3) |
+| View Gantt / Lịch | Có `gantt`, **không** có `calendar` trong enum API | Có `calendar`, **chưa** có `gantt` |
+| Nhóm trường / nhân bản cả Base / dashboard gắn trong bảng | Có (`field_groups`, `apps/:id/copy`, `dashboards`) | Chưa có |
+| Lịch sử sửa bản ghi | Không thấy endpoint trong `bitable.ts` | Có `tbl_record_history` |
+
+> **Ý nghĩa đối với kết luận dự án:** Trước đây `BANG-DOI-CHIEU-CUOI.md` §1.2 (và bản sửa 30/12)
+> nhấn mạnh *"3 chỗ Lark chịu mở API đều là phần rẻ"*. Với `bitable` + `base/v2`, phát biểu đó
+> **phải sửa thêm**: **`bitable` KHÔNG phải phần rẻ** — nó mở hẳn API tạo bảng, tạo **24 loại
+> trường kể cả công thức & liên kết 2 chiều**, tạo dạng xem, và phân quyền dòng/cột lồng nhau.
+> Tuy nhiên, đúng với đường chia tổng thể: `bitable` là **sản phẩm low-code bảng dữ liệu** riêng,
+> còn lược đồ nhân sự/tổ chức/đánh giá/admin đa-tenant vẫn khóa kín 100% — và Lark vẫn **không bán**
+> mô hình admin tổng phân cấp trên nhiều cơ quan (Y1–Y4).
+
 ---
 
 ## 3. Bảng tổng hợp 8 nhóm & thứ tự ưu tiên theo 3 trụ
