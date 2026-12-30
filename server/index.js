@@ -172,6 +172,8 @@ function createApp(ctx) {
     let status = err.status || err.statusCode || 500;
     let message = err.message || 'Lỗi hệ thống';
     if (err.code === 'LIMIT_FILE_SIZE') { status = 413; message = `Tệp vượt quá dung lượng cho phép (${ctx.config.uploadMaxMb} MB)`; }
+    // multer không gắn mã HTTP cho lỗi của người gửi → nếu để nguyên sẽ thành 500.
+    if (err.code === 'LIMIT_UNEXPECTED_FILE' || err.code === 'LIMIT_FILE_COUNT') { status = 400; message = 'Tệp gửi lên sai tên trường hoặc quá số tệp cho phép'; }
     if (err.type === 'entity.parse.failed') { status = 400; message = 'Dữ liệu gửi lên không đúng định dạng JSON'; }
     if (/UNIQUE constraint failed/.test(message)) { status = 409; message = 'Dữ liệu bị trùng (đã tồn tại)'; }
     if (status >= 500) {

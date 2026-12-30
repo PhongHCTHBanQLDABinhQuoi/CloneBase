@@ -25670,8 +25670,8 @@ trình ký) cho hai tuyến trên để giao diện dựng nút đúng quyền t
 **Cập nhật đợt 3 (w4):** bật `PORTED_CORE=files` thì `GET /api/files` do Rust trả lời, có thêm `can_delete` và
 `locked_for_signing` cho từng tệp. Cờ tắt (mặc định) thì như mô tả trên. `GET /api/comments` không thuộc gói này.
 
-**Lỗi nhỏ ở Node (Rust giữ y hệt, chưa sửa):** `POST /api/files` gửi sai tên trường tệp (khác `files`) hoặc quá
-20 tệp trả **500** "Đã xảy ra lỗi hệ thống" thay vì 400 kèm lý do.
+**Đã sửa (cả Node lẫn Rust):** `POST /api/files` gửi sai tên trường tệp (khác `files`) hoặc quá 20 tệp trả
+**400** "Tệp gửi lên sai tên trường hoặc quá số tệp cho phép" (trước đây 500).
 
 ## delegation (Ủy quyền)
 

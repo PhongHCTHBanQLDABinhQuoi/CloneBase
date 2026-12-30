@@ -188,11 +188,26 @@ try {
   if ($MotBo) { $doiSo = @(); foreach ($b in $Suites) { $doiSo += '--bo'; $doiSo += $b } }
   else        { $doiSo = $Suites }
   & node tests/contract/run.mjs --base $target @doiSo
+  # Giu ma thoat ngay: thieu dong 'exit $maBoKiem' o cuoi thi 'powershell -File gate-mod.ps1'
+  # tra 0 du bo kiem bao LOI.
+  $maBoKiem = $LASTEXITCODE
 }
 finally {
   Pop-Location
   if ($rust) { Write-Host "[gate] dung Rust pid $($rust.Id)" }
   Write-Host "[gate] dung Node pid $($node.Id)"
   @($node,$rust) | Where-Object { $_ } | Stop-Process -Force -EA SilentlyContinue
+  # Loi 5xx may chu ghi lai: bo kiem co the van DAT trong khi may chu da 500. Chi BAO, khong lam do
+  # (con nhieu cho chua va — xem docs/song-song/LOI-500-AM-THAM.md).
+  $l500 = @()
+  $l500 += Select-String -Path (Join-Path $tmp 'rust.log') -Pattern 'http 5xx: (\d+ \S+ \S+)' -EA SilentlyContinue |
+    ForEach-Object { 'Rust ' + $_.Matches[0].Groups[1].Value }
+  $l500 += Select-String -Path (Join-Path $tmp 'node.err.log') -Pattern '^\[error\] (\S+ [^\s?]+?)(\?\S*)?:' -EA SilentlyContinue |
+    ForEach-Object { 'Node ' + $_.Matches[0].Groups[1].Value }
+  if ($l500.Count -gt 0) {
+    Write-Host "[gate] MAY CHU GHI $($l500.Count) LOI 5xx:"
+    $l500 | Group-Object | Sort-Object Name | ForEach-Object { Write-Host "[gate]   $($_.Count) x $($_.Name)" }
+  }
   Write-Host "[gate] nhat ky + DB giu lai de xem: $tmp"
 }
+exit $maBoKiem

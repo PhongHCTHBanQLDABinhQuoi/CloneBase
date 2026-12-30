@@ -550,6 +550,8 @@ async fn main() -> anyhow::Result<()> {
     let app = app
         .nest_service("/ui", ui_service)
         .fallback(proxy::proxy_handler)
+        // Ghi tuyến của mọi phản hồi 5xx do Rust tự trả (lớp trong cùng, xem `log_5xx`).
+        .layer(axum::middleware::from_fn(log_5xx))
         // ĐỢT 4 — lane xlsx/docx: `?format=xlsx` / `?as=xlsx` đổi phản hồi CSV thành .xlsx cho MỌI
         // tuyến xuất, đúng như Node làm trong `sendCsv` của `server/core/http.js` (một chỗ duy nhất,
         // nên mọi tuyến xuất của Node đều có). Trước đây lớp này chỉ gắn lẻ cho booking/delegation/docs,
@@ -607,6 +609,20 @@ async fn bearer_to_node(
         return proxy::proxy_handler(State(st), req).await;
     }
     next.run(req).await
+}
+
+/// Một dòng `http 5xx: <mã> <PHƯƠNG THỨC> <mẫu tuyến>` cho mỗi lỗi 5xx của tuyến Rust, để quy được lỗi về
+/// đường nào (`internal()` của các phân hệ chỉ ghi thông điệp). Ghi MẪU tuyến (`/api/files/{id}`), không
+/// ghi đường dẫn thật — tuyến công khai mang mã bí mật ngay trong đường dẫn. Tuyến proxy không có mẫu
+/// tuyến nên không ghi ở đây: Node đã ghi `[error]` của nó.
+async fn log_5xx(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+    let route = req.extensions().get::<axum::extract::MatchedPath>().cloned();
+    let method = req.method().clone();
+    let res = next.run(req).await;
+    if let Some(route) = route.filter(|_| res.status().is_server_error()) {
+        tracing::error!("http 5xx: {} {method} {}", res.status().as_u16(), route.as_str());
+    }
+    res
 }
 
 async fn security_headers(
