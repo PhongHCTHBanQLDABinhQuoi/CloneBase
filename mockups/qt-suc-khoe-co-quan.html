@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -135,7 +135,7 @@
             <button type="button" class="btn" onclick="alertSim('Mô phỏng: đã làm mới chỉ số /health của 4 cơ quan')">Làm mới trạng thái</button>
           </div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Cơ quan</th><th>/health</th><th>RAM private (ước)</th><th>Thời gian chạy</th><th>Sao lưu gần nhất</th><th>Hàng đợi thư (chỉ đếm)</th></tr></thead>
+            <thead><tr><th scope="col">Cơ quan</th><th scope="col">/health</th><th scope="col">RAM private (ước)</th><th scope="col">Thời gian chạy</th><th scope="col">Sao lưu gần nhất</th><th scope="col">Hàng đợi thư (chỉ đếm)</th></tr></thead>
             <tbody>
               <tr><td class="mono"><strong>cq-a</strong> · cq-a.example.vn</td><td><span class="badge ok">200 OK</span></td><td class="mono">30 MB</td><td class="mono">6 ngày 4 giờ</td><td>30/12 02:00</td><td class="mono">0 lỗi</td></tr>
               <tr><td class="mono"><strong>cq-b</strong> · cq-b.example.vn</td><td><span class="badge ok">200 OK</span></td><td class="mono">32 MB</td><td class="mono">6 ngày 4 giờ</td><td>30/12 02:05</td><td><span class="badge warn mono">2 lỗi</span></td></tr>

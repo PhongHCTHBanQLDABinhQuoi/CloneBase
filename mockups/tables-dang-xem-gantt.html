@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s5); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -69,8 +69,8 @@
     .gantt-table { width: 100%; border-collapse: collapse; min-width: 780px; }
     .gantt-table th, .gantt-table td { border-bottom: 1px solid var(--border); padding: 10px 8px; }
     .gantt-name { width: 220px; font-weight: 600; background: var(--surface); position: sticky; left: 0; border-right: 1px solid var(--border); }
-    .track { position: relative; height: 28px; background: var(--surface-2); border-radius: var(--r-sm); }
-    .bar { position: absolute; top: 4px; height: 20px; border-radius: var(--r-sm); color: #fff; font-size: 11px; font-weight: 600; padding: 0 8px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; cursor: pointer; }
+    .track { position: relative; height: 44px; background: var(--surface-2); border-radius: var(--r-sm); }
+    .bar { position: absolute; top: 0; height: 44px; border: 0; border-radius: var(--r-sm); color: #fff; font-family: inherit; font-size: 12px; font-weight: 600; padding: 0 10px; display: flex; align-items: center; justify-content: flex-start; white-space: nowrap; overflow: hidden; cursor: pointer; text-align: left; }
     .bar.accent { background: var(--accent); }
     .bar.ok { background: var(--ok); }
     .bar.warn { background: var(--warn); }
@@ -148,8 +148,8 @@
             <table class="gantt-table">
               <thead>
                 <tr>
-                  <th class="gantt-name">Hạng mục mẫu</th>
-                  <th colspan="8" style="text-align:center;">Trục thời gian minh họa (Tuần 1 → Tuần 8)</th>
+                  <th scope="col" class="gantt-name">Hạng mục mẫu</th>
+                  <th scope="col" colspan="8" style="text-align:center;">Trục thời gian minh họa (Tuần 1 → Tuần 8)</th>
                 </tr>
               </thead>
               <tbody id="gantt-body"></tbody>
@@ -192,12 +192,14 @@
           tdN.innerHTML = it.name + "<div style='font-size:11px;font-weight:400;color:var(--ink-faint);'>"+it.status+" (T"+it.start+"–T"+it.end+")</div>";
           const tdT = document.createElement("td"); tdT.colSpan = 8;
           const track = document.createElement("div"); track.className = "track";
-          const bar = document.createElement("div"); bar.className = "bar " + it.cls;
+          const bar = document.createElement("button"); bar.type = "button"; bar.className = "bar " + it.cls;
           const left = ((it.start - 1) / 8) * 100;
           const width = ((it.end - it.start + 1) / 8) * 100;
           bar.style.left = left + "%"; bar.style.width = width + "%";
           bar.textContent = "T" + it.start + "–T" + it.end;
-          if (it.id === selId) bar.style.outline = "2px solid var(--ink)";
+          bar.setAttribute("aria-pressed", String(it.id === selId));
+          bar.setAttribute("aria-label", it.name + ", tuần " + it.start + " đến tuần " + it.end + ", " + it.status);
+          if (it.id === selId) { bar.style.outline = "2px solid var(--ink)"; bar.style.outlineOffset = "2px"; }
           bar.addEventListener("click", ()=>{ selId = it.id; syncEditor(); render(); });
           track.appendChild(bar); tdT.appendChild(track);
           tr.append(tdN, tdT); tb.appendChild(tr);

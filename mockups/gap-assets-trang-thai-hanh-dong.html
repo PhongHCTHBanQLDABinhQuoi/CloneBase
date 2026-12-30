@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -126,7 +126,7 @@
           <div class="card">
             <div class="card-head"><h2>Trạng thái tài sản (statuses)</h2><span class="badge ok">Mở rộng được</span></div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Mã</th><th>Tên trạng thái</th><th>Nguồn</th><th>Cho phép cấp phát</th></tr></thead>
+              <thead><tr><th scope="col">Mã</th><th scope="col">Tên trạng thái</th><th scope="col">Nguồn</th><th scope="col">Cho phép cấp phát</th></tr></thead>
               <tbody>
                 <tr><td class="mono">unused</td><td>Trong kho / chưa giao</td><td><span class="badge neutral">Mặc định</span></td><td>Có</td></tr>
                 <tr><td class="mono">in_use</td><td>Đang sử dụng</td><td><span class="badge neutral">Mặc định</span></td><td>Không</td></tr>
@@ -139,7 +139,7 @@
           <div class="card">
             <div class="card-head"><h2>Hành động tùy chỉnh (custom.actions)</h2><span class="badge info">Gắn chuyển trạng thái</span></div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Hành động</th><th>Đổi trạng thái</th><th>Yêu cầu biên bản</th></tr></thead>
+              <thead><tr><th scope="col">Hành động</th><th scope="col">Đổi trạng thái</th><th scope="col">Yêu cầu biên bản</th></tr></thead>
               <tbody>
                 <tr><td><strong>Cấp phát</strong></td><td class="mono">unused → in_use</td><td><span class="badge ok">Có</span></td></tr>
                 <tr><td><strong>Gửi thẩm định</strong> <span class="badge warn">Tự tạo</span></td><td class="mono">broken → awaiting_inspect</td><td><span class="badge ok">Có</span></td></tr>
@@ -151,7 +151,7 @@
         <section class="card">
           <div class="card-head"><h2>Danh mục nhà cung cấp (vendors)</h2><button type="button" class="btn btn-primary" onclick="alertSim('Mô phỏng mở hộp thêm nhà cung cấp mới')">+ Thêm nhà cung cấp</button></div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Mã NCC</th><th>Tên nhà cung cấp (minh họa)</th><th>Liên hệ</th><th>Số tài sản đang gắn</th></tr></thead>
+            <thead><tr><th scope="col">Mã NCC</th><th scope="col">Tên nhà cung cấp (minh họa)</th><th scope="col">Liên hệ</th><th scope="col">Số tài sản đang gắn</th></tr></thead>
             <tbody>
               <tr><td class="mono">NCC-01</td><td>Công ty Thiết Bị Mẫu A</td><td class="mono">ncc-a@example.vn</td><td class="mono">24</td></tr>
               <tr><td class="mono">NCC-02</td><td>Công ty Văn Phòng Phẩm Mẫu B</td><td class="mono">ncc-b@example.vn</td><td class="mono">11</td></tr>

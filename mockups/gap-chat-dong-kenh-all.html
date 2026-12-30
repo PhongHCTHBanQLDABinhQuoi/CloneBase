@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -127,7 +127,7 @@
         <section class="card">
           <div class="card-head"><h2>Quản lý trạng thái kênh &amp; quyền @all</h2><span class="badge info">Tách đóng kênh khỏi xóa mềm</span></div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Tên kênh (minh họa)</th><th>Số thành viên</th><th>Trạng thái</th><th>Quyền nhắc @all</th><th>Thao tác</th></tr></thead>
+            <thead><tr><th scope="col">Tên kênh (minh họa)</th><th scope="col">Số thành viên</th><th scope="col">Trạng thái</th><th scope="col">Quyền nhắc @all</th><th scope="col">Thao tác</th></tr></thead>
             <tbody>
               <tr><td><strong>Thông báo chung cơ quan</strong></td><td class="mono">42</td><td><span class="badge ok">Đang mở</span></td><td>Chỉ quản trị kênh</td><td><button type="button" class="btn" onclick="alertSim('Mô phỏng: đóng kênh (giữ lịch sử chỉ đọc)')">Đóng kênh</button></td></tr>
               <tr><td><strong>Phối hợp dự án mẫu 2025</strong></td><td class="mono">14</td><td><span class="badge neutral">Đã đóng (chỉ đọc)</span></td><td>Tắt</td><td><button type="button" class="btn" onclick="alertSim('Mô phỏng: mở lại kênh')">Mở lại</button></td></tr>

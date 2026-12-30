@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -126,7 +126,7 @@
         <section class="card">
           <div class="card-head"><h2>Danh mục nhóm cuộc họp</h2><button type="button" class="btn btn-primary" onclick="alertSim('Mô phỏng: mở hộp tạo nhóm cuộc họp mới')">+ Tạo nhóm họp</button></div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Mã nhóm</th><th>Tên nhóm cuộc họp</th><th>Nguồn</th><th>Mẫu giấy mời / biên bản</th></tr></thead>
+            <thead><tr><th scope="col">Mã nhóm</th><th scope="col">Tên nhóm cuộc họp</th><th scope="col">Nguồn</th><th scope="col">Mẫu giấy mời / biên bản</th></tr></thead>
             <tbody>
               <tr><td class="mono">GIAO-BAN</td><td>Họp giao ban tuần</td><td><span class="badge neutral">Mặc định</span></td><td>Mẫu giao ban chuẩn</td></tr>
               <tr><td class="mono">HOI-DONG</td><td>Họp hội đồng chuyên môn</td><td><span class="badge warn">Cơ quan tự tạo</span></td><td>Mẫu hội đồng có khối ký 3 cột</td></tr>
