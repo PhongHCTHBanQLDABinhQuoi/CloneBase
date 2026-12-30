@@ -7,6 +7,7 @@
 //!
 //! ```text
 //! dinh-tuyen them <ma> <ten> <thu-muc> <ten-mien[,ten-mien]> [node-upstream]
+//! dinh-tuyen lien-ket <ma>        # liên kết đặt mật khẩu cho admin chưa từng đăng nhập
 //! dinh-tuyen                      # chạy; cần CONTROL_DB và DINH_TUYEN_BIND
 //! ```
 //!
@@ -185,6 +186,101 @@ fn bo_tien_to_dai(p: PathBuf) -> PathBuf {
     }
 }
 
+/// Lệnh `platform-web` với môi trường RIÊNG của một cơ quan. Mọi nơi chạy `platform-web` cho cơ quan
+/// (phục vụ hay lệnh một lần) đều phải đi qua đây.
+fn lenh_co_quan(exe: &Path, ui_dist: &Path, c: &CoQuan) -> Command {
+    let dir = &c.thu_muc;
+    let mut cmd = Command::new(exe);
+    cmd.current_dir(dir).env_clear();
+    for k in TRUYEN_CHUNG {
+        if let Some(v) = std::env::var_os(k) {
+            cmd.env(k, v);
+        }
+    }
+    // Đặt CẢ khi rỗng: biến vắng mặt thì `.env` ở thư mục cha hoặc mặc định trong mã sẽ chen vào
+    // (mặc định của NODE_UPSTREAM là hệ thật ở 8081).
+    for k in RIENG_CO_QUAN {
+        cmd.env(k, "");
+    }
+    if let Ok(it) = dotenvy::from_path_iter(dir.join("co-quan.env")) {
+        for (k, v) in it.flatten() {
+            if RIENG_CO_QUAN.contains(&k.as_str()) {
+                cmd.env(k, v);
+            }
+        }
+    }
+    cmd.env("DATABASE_URL", format!("sqlite:{}", dir.join("app.db").to_string_lossy().replace('\\', "/")))
+        .env("DATA_DIR", dir)
+        .env("UPLOAD_DIR", dir.join("uploads"))
+        .env("BACKUP_DIR", dir.join("backups"))
+        .env("PHAN_CONG_FILE", dir.join("phan-cong.json"))
+        .env("UI_DIST_DIR", ui_dist)
+        .env("REDIS_URL", "")
+        .env("NODE_UPSTREAM", &c.node);
+    cmd
+}
+
+fn exe_co_quan() -> anyhow::Result<PathBuf> {
+    let exe = match std::env::var_os("CO_QUAN_EXE") {
+        Some(p) => PathBuf::from(p),
+        None => std::env::current_exe()?.with_file_name(format!("platform-web{}", std::env::consts::EXE_SUFFIX)),
+    };
+    anyhow::ensure!(exe.is_file(), "không thấy {}", exe.display());
+    Ok(exe)
+}
+
+fn ui_dist() -> std::io::Result<PathBuf> {
+    let ui = std::env::var("UI_DIST_DIR").unwrap_or_else(|_| "web/dist".to_string());
+    std::path::absolute(Path::new(&ui))
+}
+
+/// Địa chỉ người dùng gõ để vào cơ quan. Chưa bật `COOKIE_SECURE` = chưa đặt sau lớp TLS.
+fn goc_cua(ten_mien: &str) -> String {
+    let https = std::env::var("COOKIE_SECURE").as_deref() == Ok("true");
+    format!("{}://{ten_mien}", if https { "https" } else { "http" })
+}
+
+/// Chạy một lệnh một lần của `platform-web` cho cơ quan, trả liên kết nó in ra.
+async fn chay_mot_lan(c: &CoQuan, args: &[&str]) -> anyhow::Result<String> {
+    let mut cmd = lenh_co_quan(&exe_co_quan()?, &ui_dist()?, c);
+    cmd.args(args).stdin(std::process::Stdio::null()).kill_on_drop(true);
+    let ra = tokio::time::timeout(Duration::from_secs(180), cmd.output())
+        .await
+        .map_err(|_| anyhow::anyhow!("platform-web không xong sau 180 giây"))??;
+    let stdout = String::from_utf8_lossy(&ra.stdout);
+    match stdout.lines().find_map(|l| l.strip_prefix("LIEN_KET=")) {
+        Some(l) if ra.status.success() => Ok(l.trim().to_string()),
+        _ => anyhow::bail!(
+            "platform-web thất bại ({}): {}{}",
+            ra.status,
+            stdout,
+            String::from_utf8_lossy(&ra.stderr)
+        ),
+    }
+}
+
+/// `dinh-tuyen lien-ket <ma>` — cấp (lại) liên kết đặt mật khẩu cho admin chưa từng đăng nhập.
+async fn lien_ket(db: &SqlitePool, args: &[String]) -> anyhow::Result<()> {
+    let [ma] = args else { anyhow::bail!("cách dùng: dinh-tuyen lien-ket <ma>") };
+    let c = tai_co_quan(db)
+        .await?
+        .into_iter()
+        .find(|c| &c.ma == ma)
+        .ok_or_else(|| anyhow::anyhow!("không có cơ quan '{ma}' đang hoạt động"))?;
+    let mien: String = sqlx::query_scalar("SELECT ten_mien FROM ten_mien WHERE ma = ? ORDER BY rowid LIMIT 1")
+        .bind(ma)
+        .fetch_one(db)
+        .await?;
+    in_cho_nguoi_van_hanh(&chay_mot_lan(&c, &["lien-ket-admin", &goc_cua(&mien)]).await?);
+    Ok(())
+}
+
+fn in_cho_nguoi_van_hanh(lien_ket: &str) {
+    println!("Liên kết đặt mật khẩu cho tài khoản 'admin' (dùng một lần, hạn 24 giờ).");
+    println!("Chuyển tận tay quản trị cơ quan; đừng lưu vào tệp hay nhóm chat:");
+    println!("{lien_ket}");
+}
+
 fn ma_ngau_nhien() -> std::io::Result<String> {
     let mut b = [0u8; 16];
     getrandom::fill(&mut b).map_err(|e| std::io::Error::other(e.to_string()))?;
@@ -205,35 +301,8 @@ impl App {
     async fn chay_co_quan(&self, c: &CoQuan) -> std::io::Result<TienTrinh> {
         let cong = self.cap_cong()?;
         let ma_luot = ma_ngau_nhien()?;
-        let dir = &c.thu_muc;
-        let mut cmd = Command::new(&self.exe);
-        cmd.current_dir(dir).env_clear();
-        for k in TRUYEN_CHUNG {
-            if let Some(v) = std::env::var_os(k) {
-                cmd.env(k, v);
-            }
-        }
-        // Đặt CẢ khi rỗng: biến vắng mặt thì `.env` ở thư mục cha hoặc mặc định trong mã sẽ chen vào
-        // (mặc định của NODE_UPSTREAM là hệ thật ở 8081).
-        for k in RIENG_CO_QUAN {
-            cmd.env(k, "");
-        }
-        if let Ok(it) = dotenvy::from_path_iter(dir.join("co-quan.env")) {
-            for (k, v) in it.flatten() {
-                if RIENG_CO_QUAN.contains(&k.as_str()) {
-                    cmd.env(k, v);
-                }
-            }
-        }
-        cmd.env("DATABASE_URL", format!("sqlite:{}", dir.join("app.db").to_string_lossy().replace('\\', "/")))
-            .env("DATA_DIR", dir)
-            .env("UPLOAD_DIR", dir.join("uploads"))
-            .env("BACKUP_DIR", dir.join("backups"))
-            .env("PHAN_CONG_FILE", dir.join("phan-cong.json"))
-            .env("UI_DIST_DIR", &self.ui_dist)
-            .env("REDIS_URL", "")
-            .env("NODE_UPSTREAM", &c.node)
-            .env("BIND_ADDR", format!("127.0.0.1:{cong}"))
+        let mut cmd = lenh_co_quan(&self.exe, &self.ui_dist, c);
+        cmd.env("BIND_ADDR", format!("127.0.0.1:{cong}"))
             // Địa chỉ khách do bộ chuyển tiếp này ghi (xem `chuyen_tiep`); tiến trình con chỉ nghe loopback.
             .env("TRUST_PROXY", "true")
             .env("INSTANCE_ID", &ma_luot)
@@ -445,24 +514,20 @@ async fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("them") => return them(&danh_ba, &args[1..]).await,
+        Some("lien-ket") => return lien_ket(&danh_ba, &args[1..]).await,
         Some(l) => anyhow::bail!("lệnh không rõ: {l}"),
         None => {}
     }
     // Không có mặc định: nhầm cổng là chiếm chỗ hệ đang chạy.
     let bind = std::env::var("DINH_TUYEN_BIND").map_err(|_| anyhow::anyhow!("thiếu DINH_TUYEN_BIND, ví dụ 127.0.0.1:8090"))?;
-    let exe = match std::env::var_os("CO_QUAN_EXE") {
-        Some(p) => PathBuf::from(p),
-        None => std::env::current_exe()?.with_file_name(format!("platform-web{}", std::env::consts::EXE_SUFFIX)),
-    };
-    anyhow::ensure!(exe.is_file(), "không thấy {}", exe.display());
-    let ui = std::env::var("UI_DIST_DIR").unwrap_or_else(|_| "web/dist".to_string());
+    let exe = exe_co_quan()?;
     let app = App {
         danh_ba,
         khe: Arc::default(),
         cong_da_cap: Arc::default(),
         client: Client::builder(TokioExecutor::new()).build_http(),
         exe,
-        ui_dist: std::path::absolute(Path::new(&ui))?,
+        ui_dist: ui_dist()?,
         tin_proxy: std::env::var("TRUST_PROXY").as_deref() == Ok("true"),
     };
     let nen = app.clone();

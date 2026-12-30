@@ -176,25 +176,21 @@ async fn main() -> anyhow::Result<()> {
     tasks::seed_perms(&pg).await?;
     requests::seed_perms(&pg).await?;
 
-    // Tạo admin đầu tiên nếu chưa có — ghi mật khẩu ra file MỘT LẦN (KHÔNG log mật khẩu).
-    match platform_core::bootstrap::ensure_admin(&pg).await? {
-        Some(pw) => {
-            let dir = std::path::Path::new("data");
-            std::fs::create_dir_all(dir)?;
-            let path = dir.join("MAT-KHAU-ADMIN-LAN-DAU.txt");
-            std::fs::write(
-                &path,
-                format!(
-                    "username: admin\npassword: {pw}\n\n\
-                     Đổi mật khẩu NGAY sau khi đăng nhập lần đầu, rồi xoá file này.\n"
-                ),
-            )?;
-            tracing::warn!(
-                "ĐÃ TẠO tài khoản admin lần đầu — mật khẩu lưu tại {} (đổi ngay, rồi xoá file)",
-                path.display()
-            );
-        }
-        None => tracing::info!("admin đã tồn tại — bỏ qua bootstrap"),
+    // Admin đầu tiên chưa đăng nhập được; mật khẩu đặt qua liên kết dùng một lần.
+    if platform_core::bootstrap::ensure_admin(&pg).await? {
+        tracing::warn!("ĐÃ TẠO tài khoản 'admin' chưa có mật khẩu — cấp liên kết bằng `platform-web lien-ket-admin <địa chỉ>`");
+    }
+    // Bản cũ ghi mật khẩu ra tệp; không tự xoá tệp của người vận hành, chỉ nhắc.
+    if std::path::Path::new("data/MAT-KHAU-ADMIN-LAN-DAU.txt").exists() {
+        tracing::warn!("còn tệp data/MAT-KHAU-ADMIN-LAN-DAU.txt do bản cũ để lại — đổi mật khẩu admin rồi xoá tệp");
+    }
+    // Lệnh một lần: cấp liên kết đặt mật khẩu rồi thoát, không mở cổng.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("lien-ket-admin") {
+        let goc = args.get(1).map(|s| s.trim_end_matches('/')).filter(|s| !s.is_empty());
+        let goc = goc.ok_or_else(|| anyhow::anyhow!("cách dùng: platform-web lien-ket-admin <địa chỉ, ví dụ https://ten-mien>"))?;
+        in_lien_ket(&pg, goc).await?;
+        return Ok(());
     }
 
     // Redis TÙY CHỌN (giai đoạn SQLite): rỗng hoặc kết nối lỗi ⇒ vẫn chạy, không có Redis.
@@ -592,6 +588,18 @@ async fn main() -> anyhow::Result<()> {
     // WAVE 8.4: phục vụ kèm ConnectInfo để middleware peer_ip lấy được IP máy khách
     // (chống giả mạo X-Forwarded-For khi TRUST_PROXY != true; khớp req.ip của Node).
     axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await?;
+    Ok(())
+}
+
+/// Hạn của liên kết đặt mật khẩu admin đầu tiên (chuyển tay nên dài hơn liên kết quên mật khẩu).
+const GIO_LIEN_KET_ADMIN: i64 = 24;
+
+/// In liên kết ra stdout cho người vận hành (KHÔNG qua `tracing`: mã không được nằm trong nhật ký).
+async fn in_lien_ket(pg: &PgPool, goc: &str) -> anyhow::Result<()> {
+    let token = platform_core::bootstrap::cap_lien_ket_admin(pg, GIO_LIEN_KET_ADMIN)
+        .await?
+        .ok_or_else(|| anyhow::anyhow!("admin đã đặt mật khẩu hoặc đã đăng nhập — không cấp liên kết nữa"))?;
+    println!("LIEN_KET={goc}/ui/reset-password?token={token}");
     Ok(())
 }
 

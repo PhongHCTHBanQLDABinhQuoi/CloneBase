@@ -107,18 +107,20 @@ const up = async (host, sec = 120) => {
 try {
   ok(await up('a.test') && await up('b.test'), 'hai cơ quan khởi động được');
 
-  // Đăng nhập admin từng cơ quan (mật khẩu ngẫu nhiên do chính cơ quan đó sinh), rồi đổi mật khẩu.
+  // Admin từng cơ quan đặt mật khẩu qua liên kết một lần; không tệp nào chứa mật khẩu.
   const pw = () => `Kt1${crypto.randomBytes(9).toString('hex')}Z`;
-  const signIn = async (host, d) => {
-    const first = /password:\s*(\S+)/.exec(fs.readFileSync(path.join(d, 'data', 'MAT-KHAU-ADMIN-LAN-DAU.txt'), 'utf8'))[1];
-    const s = await call(host, 'POST', '/api/auth/login', { body: { username: 'admin', password: first } });
-    const next = pw();
-    await call(host, 'POST', '/api/auth/change-password', { cookie: s.cookie, body: { old_password: first, new_password: next } });
-    return { first, password: next, cookie: s.cookie, status: s.status };
+  const signIn = async (host, ma, d) => {
+    ok(!fs.existsSync(path.join(d, 'data', 'MAT-KHAU-ADMIN-LAN-DAU.txt')), `${ma}: không có tệp mật khẩu`);
+    const out = spawnSync(exe('dinh-tuyen'), ['lien-ket', ma], { env, cwd: tmp, encoding: 'utf8' });
+    const token = /reset-password\?token=(\S+)/.exec(out.stdout || '')?.[1];
+    const password = pw();
+    await call(host, 'POST', '/api/auth/reset', { body: { token, new_password: password } });
+    const s = await call(host, 'POST', '/api/auth/login', { body: { username: 'admin', password } });
+    return { token, password, cookie: s.cookie, status: s.status };
   };
-  const A = await signIn('a.test', dirA);
-  const B = await signIn('b.test', dirB);
-  ok(A.status === 200 && B.status === 200 && A.first !== B.first, 'mỗi cơ quan một admin riêng', [A.status, B.status]);
+  const A = await signIn('a.test', 'a', dirA);
+  const B = await signIn('b.test', 'b', dirB);
+  ok(A.status === 200 && B.status === 200 && A.token !== B.token, 'mỗi cơ quan một admin riêng', [A.status, B.status]);
   const a = (m, u, o = {}) => call('a.test', m, u, { cookie: A.cookie, ...o });
   const b = (m, u, o = {}) => call('b.test', m, u, { cookie: B.cookie, ...o });
   const me = await a('GET', '/api/auth/me');
