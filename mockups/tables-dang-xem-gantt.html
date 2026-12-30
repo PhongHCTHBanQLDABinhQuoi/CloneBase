@@ -76,6 +76,9 @@
     .bar.warn { background: var(--warn); }
     .bar.danger { background: var(--danger); }
     .edit-row { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: end; padding: var(--s4) var(--s5); border-top: 1px solid var(--border); background: var(--surface-2); }
+    @media (max-width: 600px) {
+      .gantt-name { width: 136px; position: static; }
+    }
   </style>
 </head>
 <body>

@@ -120,3 +120,20 @@ html, body {
 .btn, .btn-sm {
   min-width: 44px;
 }
+
+/* Mobile 375px baseline: tránh tràn ngang và đảm bảo bảng rộng cuộn riêng */
+img, svg { max-width: 100%; }
+.table-wrap, .gantt-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 480px) {
+  .topbar h1 { font-size: 18px; }
+  .content { padding: var(--s3); }
+  .main, .card, .panel-body, .rule-banner, td, th, code, .code-box {
+    overflow-wrap: anywhere;
+  }
+  .input, .select { max-width: 100%; }
+  .nav-list { gap: 8px; }
+}

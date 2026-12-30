@@ -210,7 +210,7 @@
       background: var(--surface-2); border: 1px solid var(--border);
       color: var(--ink);
     }
-    .actions-cell { display: flex; gap: var(--s2); align-items: center; justify-content: flex-end; }
+    .actions-cell { display: flex; gap: var(--s2); align-items: center; justify-content: flex-end; flex-wrap: wrap; }
     .empty-state { padding: var(--s8) var(--s4); text-align: center; color: var(--ink-soft); }
 
     /* Ngăn chi tiết cơ quan (chỉ metadata quản trị, KHÔNG dữ liệu nghiệp vụ) */
@@ -293,6 +293,10 @@
       .topbar { padding: var(--s3) var(--s4); }
       .content { padding: var(--s4); }
       .kpi-strip { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .kv-list { grid-template-columns: 1fr; gap: 2px; }
+      .input, .select { min-width: 0; width: 100%; }
     }
   </style>
 </head>
