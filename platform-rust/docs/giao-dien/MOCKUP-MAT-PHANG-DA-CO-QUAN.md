@@ -25,3 +25,25 @@
      phiên/webhook/mã API đang chạy.
   3. Chốt xem ngăn quản trị có cần hiển thị thêm dung lượng CSDL / sao lưu gần nhất của từng cơ quan
      hay không.
+
+---
+
+## 2. Tạo cơ quan mới (A6) — `mockups/tao-co-quan-moi.html`
+
+- **Phục vụ việc nào:** **A6 — Quy trình tạo cơ quan mới** theo 5 bước:
+  1. Thông tin cơ quan (tên, mã, tên miền dự kiến, tên viết tắt, ghi chú);
+  2. Chọn phân hệ bật trong **29 phân hệ** (mã lấy từ
+     [DANH-SACH-TONG-HOAN-THANH.md](DANH-SACH-TONG-HOAN-THANH.md):58–86), lưu vào hai khóa
+     `org.apps_use_allow` và `org.apps_use_block` (rỗng = cho hết, chặn thắng cho phép);
+  3. Tạo admin đầu tiên — **chỉ có ô email và nút "Gửi liên kết đặt mật khẩu"**, tuyệt đối không có
+     ô mật khẩu hay mật khẩu sinh sẵn;
+  4. Gieo danh mục ban đầu (địa bàn, phòng ban, chức danh — minh họa, có thể bỏ chọn để tự nhập sau);
+  5. Xác nhận toàn bộ và xem trước cấu hình JSON trước khi khởi tạo.
+- **Giả định đang ghi rõ trên màn hình:** admin tổng chỉ khởi tạo CSDL riêng, đặt hai khóa phân hệ
+  và gửi lời mời email; không đọc dữ liệu bên trong cơ quan sau khi tạo.
+- **Chờ HCTH quyết:**
+  1. Khi tạo cơ quan mới chưa có SMTP cấu hình sẵn thì xử lý bước gửi liên kết đặt mật khẩu như thế
+     nào (xếp hàng đợi chờ cấu hình thư hay sinh liên kết kích hoạt thủ công ở bước khác).
+  2. Thời hạn hiệu lực của liên kết đặt mật khẩu admin đầu tiên và số lần được phép gửi lại.
+  3. Bộ danh mục mẫu mặc định (địa bàn, phòng ban, chức danh) có tách thành nhiều gói mẫu theo loại
+     cơ quan (sở/ban/phường/đơn vị sự nghiệp) hay chỉ một mẫu trống chung.
