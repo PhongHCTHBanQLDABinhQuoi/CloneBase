@@ -783,6 +783,7 @@ async fn purge(svc: &NewsService, kind: &str, id: i64, uid: Option<i64>) -> Resu
         }
         "kb" => {
             db::exec(&mut tx, "DELETE FROM news_kb_versions WHERE article_id = ?", &p![id]).await?;
+            db::exec(&mut tx, "DELETE FROM news_kb_review_history WHERE article_id = ?", &p![id]).await?;
             db::exec(&mut tx, "DELETE FROM news_follows WHERE target_type = 'kb' AND target_id = ?", &p![id]).await?;
             db::exec(&mut tx, "UPDATE news_posts SET kb_article_id = NULL WHERE kb_article_id = ?", &p![id]).await?;
             "news_kb"
