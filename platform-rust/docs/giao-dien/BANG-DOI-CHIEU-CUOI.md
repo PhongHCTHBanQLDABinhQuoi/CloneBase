@@ -76,10 +76,20 @@ của endpoint tạo lược đồ, ở ba nhóm độc lập nhau, không thể
 >   `apaas`, và 11 endpoint lược đồ nội bộ của `hire`.
 > - **Mở (CRUD)** — cấu hình công việc gọn nhẹ và trường bắt tay với bên ngoài.
 >
-> **Điều này KHÔNG đổi hướng đi, mà làm nó rõ hơn:** chỗ Lark khoá chặt đúng là chỗ đắt nhất —
-> lược đồ nhân sự, tổ chức, vai trò. Đó cũng chính là chỗ T1/T2 của ta nhắm vào. Cái Lark chịu mở
-> lại là phần rẻ. Nói cách khác, **không ai bán cái khuôn mà HCTH cần**, và lần đo này củng cố
-> điều đó chứ không bác bỏ.
+> **SỬA TIẾP, chiều 30/12 — câu "phần Lark mở đều là phần rẻ" cũng không đúng hết.**
+> Đo sâu `bitable` (xem [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) §2.9): **24/52 endpoint
+> (46,2%) là dựng khuôn** — tạo bảng, tạo **24 loại trường kể cả công thức và liên kết hai chiều**,
+> tạo dạng xem, phân quyền dòng/cột lồng nhau. Đó **không phải phần rẻ**, và nó là **đối thủ trực
+> tiếp của phân hệ `tables`** của ta.
+>
+> **Đường chia tổng thể vẫn đứng**, và bây giờ nói được chính xác hơn: Lark mở khuôn cho **sản phẩm
+> bảng dữ liệu low-code đứng riêng**, nhưng lược đồ **nhân sự / tổ chức / đánh giá / quản trị đa cơ quan**
+> thì khoá kín **100%**. Và Base — đo 176 endpoint công khai — khoá **toàn bộ**, kể cả bảng dữ liệu.
+>
+> **Vậy kết luận cuối cùng không đổi, nhưng lý do thì đổi:** không phải "không ai bán việc dựng
+> khuôn", mà là **không ai bán khuôn cho phần tổ chức — vai trò — đa cơ quan**, là đúng phần HCTH cần
+> (Y1–Y4). Riêng `tables` thì ta **có đối thủ thật**, và danh sách ta còn thiếu so với `bitable` đã được
+> liệt kê cụ thể ở tài liệu trên.
 
 ### 1.3 `performance` xác nhận mô hình KPI của ta là đúng hướng
 
