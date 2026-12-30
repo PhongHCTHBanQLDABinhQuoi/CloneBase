@@ -1,18 +1,12 @@
 //! Bộ công cụ trường dữ liệu (port `server/modules/requests/fieldkit.js` — phần Quy trình dùng):
 //! công thức an toàn (không eval), làm sạch HTML danh sách trắng, trường bảng, điều kiện AND/OR.
 
+use crate::formula_kit::{self, eval_condition_expr, formula_refs, js_round, parse_formula, NUMERIC};
+pub(crate) use crate::formula_kit::{check_formulas, compute_formulas, num};
 use crate::tables_svc::unaccent;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 
-/// Số JSON: nguyên thì ghi dạng nguyên (khớp `JSON.stringify` của Node).
-pub fn num(f: f64) -> Value {
-    if f.fract() == 0.0 && f.abs() < 9e15 {
-        json!(f as i64)
-    } else {
-        json!(f)
-    }
-}
 pub fn text_of(v: &Value) -> String {
     match v {
         Value::Null => String::new(),
@@ -94,420 +88,8 @@ pub fn fmt_num(n: f64, decimals: usize) -> String {
     out
 }
 
-// ── Số học khớp JavaScript (`fieldkit.js` là chuẩn) ──────────────────────────
-/// `Math.round`: phần nửa làm tròn về phía +∞ (`f64::round` làm tròn ra xa số 0).
-fn js_round(x: f64) -> f64 {
-    let f = x.floor();
-    if x - f >= 0.5 { f + 1.0 } else { f }
-}
-/// `Math.min` / `Math.max`: có một `NaN` thì ra `NaN` (`f64::min` bỏ qua `NaN`).
-fn js_fold(v: &[f64], start: f64, pick: fn(f64, f64) -> f64) -> f64 {
-    v.iter().fold(start, |a, &b| if a.is_nan() || b.is_nan() { f64::NAN } else { pick(a, b) })
-}
-/// `a ** b`: số mũ `NaN`, hoặc `(±1) ** ±∞`, ra `NaN` (`powf` ra 1).
-fn js_pow(a: f64, b: f64) -> f64 {
-    if b.is_nan() || (b.is_infinite() && a.abs() == 1.0) { f64::NAN } else { a.powf(b) }
-}
-
-// ── Công thức: + - * / % ^, so sánh, ROUND MIN MAX ABS SUM COUNT CEIL FLOOR IF AVG ──
-#[derive(Clone, PartialEq, Debug)]
-enum Tok {
-    Num(f64),
-    Id(String),
-    Op(&'static str),
-    Open,
-    Close,
-    Comma,
-}
-#[derive(Debug)]
-pub enum Node {
-    Num(f64),
-    Ref(String, Option<String>),
-    Neg(Box<Node>),
-    Bin(&'static str, Box<Node>, Box<Node>),
-    Fn(String, Vec<Node>),
-}
-fn fn_arity(n: &str) -> Option<(usize, usize)> {
-    Some(match n {
-        "round" => (1, 2),
-        "min" | "max" | "sum" | "avg" => (1, 30),
-        "abs" | "count" | "ceil" | "floor" => (1, 1),
-        "if" => (3, 3),
-        _ => return None,
-    })
-}
-fn tokenize(src: &str) -> Result<Vec<Tok>, String> {
-    let c: Vec<char> = src.chars().collect();
-    if c.len() > 500 {
-        return Err("Công thức tối đa 500 ký tự".into());
-    }
-    let mut out = vec![];
-    let mut i = 0;
-    let ident = |ch: char| ch.is_ascii_alphanumeric() || ch == '_';
-    while i < c.len() {
-        let ch = c[i];
-        if ch.is_whitespace() {
-            i += 1;
-        } else if ch.is_ascii_digit() || ch == '.' {
-            let mut j = i;
-            let mut dot = false;
-            while j < c.len() && (c[j].is_ascii_digit() || (c[j] == '.' && !dot && c.get(j + 1).is_some_and(char::is_ascii_digit))) {
-                dot |= c[j] == '.';
-                j += 1;
-            }
-            let s: String = c[i..j].iter().collect();
-            out.push(Tok::Num(s.parse().map_err(|_| format!("Số không hợp lệ tại vị trí {}", i + 1))?));
-            i = j;
-        } else if ch.is_ascii_alphabetic() || ch == '_' {
-            let mut j = i;
-            while j < c.len() && ident(c[j]) {
-                j += 1;
-            }
-            if c.get(j) == Some(&'.') && c.get(j + 1).is_some_and(|x| x.is_ascii_alphabetic() || *x == '_') {
-                j += 1;
-                while j < c.len() && ident(c[j]) {
-                    j += 1;
-                }
-            }
-            out.push(Tok::Id(c[i..j].iter().collect::<String>().to_lowercase()));
-            i = j;
-        } else {
-            let two: String = c[i..(i + 2).min(c.len())].iter().collect();
-            let op2 = match two.as_str() {
-                ">=" => Some(">="),
-                "<=" => Some("<="),
-                "!=" | "<>" => Some("!="),
-                "==" => Some("="),
-                _ => None,
-            };
-            if let Some(o) = op2 {
-                out.push(Tok::Op(o));
-                i += 2;
-                continue;
-            }
-            out.push(match ch {
-                '(' => Tok::Open,
-                ')' => Tok::Close,
-                ',' => Tok::Comma,
-                '+' => Tok::Op("+"),
-                '-' => Tok::Op("-"),
-                '*' => Tok::Op("*"),
-                '/' => Tok::Op("/"),
-                '%' => Tok::Op("%"),
-                '^' => Tok::Op("^"),
-                '<' => Tok::Op("<"),
-                '>' => Tok::Op(">"),
-                '=' => Tok::Op("="),
-                _ => return Err(format!("Ký tự không hợp lệ “{ch}” trong công thức")),
-            });
-            i += 1;
-        }
-    }
-    if out.len() > 300 {
-        return Err("Công thức quá dài".into());
-    }
-    Ok(out)
-}
-struct Parser {
-    t: Vec<Tok>,
-    p: usize,
-    depth: u32,
-}
-impl Parser {
-    fn op(&self) -> Option<&'static str> {
-        match self.t.get(self.p) {
-            Some(Tok::Op(o)) => Some(*o),
-            _ => None,
-        }
-    }
-    fn guard(&mut self) -> Result<(), String> {
-        self.depth += 1;
-        if self.depth > 60 {
-            return Err("Công thức lồng nhau quá sâu".into());
-        }
-        Ok(())
-    }
-    fn expect(&mut self, t: Tok, s: &str) -> Result<(), String> {
-        if self.t.get(self.p) != Some(&t) {
-            return Err(format!("Thiếu “{s}” trong công thức"));
-        }
-        self.p += 1;
-        Ok(())
-    }
-    fn level(&mut self, ops: &[&str], next: fn(&mut Self) -> Result<Node, String>, repeat: bool) -> Result<Node, String> {
-        let mut a = next(self)?;
-        while let Some(o) = self.op().filter(|o| ops.contains(o)) {
-            self.p += 1;
-            a = Node::Bin(o, Box::new(a), Box::new(next(self)?));
-            if !repeat {
-                break;
-            }
-        }
-        Ok(a)
-    }
-    fn cmp(&mut self) -> Result<Node, String> {
-        self.level(&[">", ">=", "<", "<=", "=", "!="], Self::add, false)
-    }
-    fn add(&mut self) -> Result<Node, String> {
-        self.level(&["+", "-"], Self::mul, true)
-    }
-    fn mul(&mut self) -> Result<Node, String> {
-        self.level(&["*", "/", "%"], Self::unary, true)
-    }
-    fn unary(&mut self) -> Result<Node, String> {
-        self.guard()?;
-        let r = match self.op() {
-            Some(o @ ("-" | "+")) => {
-                self.p += 1;
-                let a = self.unary()?;
-                if o == "-" {
-                    Node::Neg(Box::new(a))
-                } else {
-                    a
-                }
-            }
-            _ => {
-                let a = self.primary()?;
-                if self.op() == Some("^") {
-                    self.p += 1;
-                    Node::Bin("^", Box::new(a), Box::new(self.unary()?))
-                } else {
-                    a
-                }
-            }
-        };
-        self.depth -= 1;
-        Ok(r)
-    }
-    fn primary(&mut self) -> Result<Node, String> {
-        let k = self.t.get(self.p).cloned().ok_or("Công thức chưa hoàn chỉnh")?;
-        self.p += 1;
-        Ok(match k {
-            Tok::Num(n) => Node::Num(n),
-            Tok::Open => {
-                self.guard()?;
-                let e = self.cmp()?;
-                self.expect(Tok::Close, ")")?;
-                self.depth -= 1;
-                e
-            }
-            Tok::Id(id) => {
-                if self.t.get(self.p) == Some(&Tok::Open) {
-                    let (min, max) = fn_arity(&id).ok_or_else(|| format!("Hàm “{}” không được hỗ trợ", id.to_uppercase()))?;
-                    self.p += 1;
-                    self.guard()?;
-                    let mut args = vec![];
-                    if self.t.get(self.p) != Some(&Tok::Close) {
-                        args.push(self.cmp()?);
-                        while self.t.get(self.p) == Some(&Tok::Comma) {
-                            self.p += 1;
-                            args.push(self.cmp()?);
-                        }
-                    }
-                    self.expect(Tok::Close, ")")?;
-                    self.depth -= 1;
-                    if args.len() < min || args.len() > max {
-                        let want = if min == max { min.to_string() } else { format!("{min}–{max}") };
-                        return Err(format!("Hàm {} cần {want} tham số", id.to_uppercase()));
-                    }
-                    Node::Fn(id, args)
-                } else {
-                    match id.split_once('.') {
-                        Some((k, c)) => Node::Ref(k.into(), Some(c.into())),
-                        None => Node::Ref(id, None),
-                    }
-                }
-            }
-            _ => return Err("Công thức không hợp lệ".into()),
-        })
-    }
-}
-pub fn parse_formula(src: &str) -> Result<Node, String> {
-    let t = tokenize(src)?;
-    if t.is_empty() {
-        return Err("Công thức trống".into());
-    }
-    let mut p = Parser { t, p: 0, depth: 0 };
-    let tree = p.cmp()?;
-    if p.p < p.t.len() {
-        return Err("Công thức thừa ký hiệu".into());
-    }
-    Ok(tree)
-}
-fn refs(n: &Node, out: &mut Vec<(String, Option<String>)>) {
-    match n {
-        Node::Num(_) => {}
-        Node::Ref(k, c) => out.push((k.clone(), c.clone())),
-        Node::Neg(a) => refs(a, out),
-        Node::Bin(_, a, b) => {
-            refs(a, out);
-            refs(b, out);
-        }
-        Node::Fn(_, a) => a.iter().for_each(|x| refs(x, out)),
-    }
-}
-struct Env<'a> {
-    byk: HashMap<&'a str, &'a Value>,
-    data: &'a Map<String, Value>,
-}
-impl Env<'_> {
-    fn lookup(&self, k: &str, c: Option<&str>) -> f64 {
-        let v = self.data.get(k).cloned().unwrap_or(Value::Null);
-        if let Some(f) = self.byk.get(k).filter(|f| st(f, "type") == "table") {
-            let t = table_totals(f, &v);
-            return match c {
-                Some(c) => t.get(c).copied().unwrap_or(0.0),
-                None => t.values().sum(),
-            };
-        }
-        let n = match &v {
-            Value::Bool(b) => Some(f64::from(u8::from(*b))),
-            Value::String(s) => s.trim().parse().ok(),
-            v => v.as_f64(),
-        };
-        n.filter(|x: &f64| x.is_finite()).unwrap_or(0.0)
-    }
-    fn eval(&self, n: &Node) -> f64 {
-        match n {
-            Node::Num(v) => *v,
-            Node::Ref(k, c) => self.lookup(k, c.as_deref()),
-            Node::Neg(a) => -self.eval(a),
-            Node::Bin(op, a, b) => {
-                let (a, b) = (self.eval(a), self.eval(b));
-                let t = |x: bool| if x { 1.0 } else { 0.0 };
-                match *op {
-                    "+" => a + b,
-                    "-" => a - b,
-                    "*" => a * b,
-                    "/" => if b == 0.0 { f64::NAN } else { a / b },
-                    "%" => if b == 0.0 { f64::NAN } else { a % b },
-                    "^" => js_pow(a, b),
-                    ">" => t(a > b),
-                    ">=" => t(a >= b),
-                    "<" => t(a < b),
-                    "<=" => t(a <= b),
-                    "=" => t(a == b),
-                    "!=" => t(a != b),
-                    _ => f64::NAN,
-                }
-            }
-            Node::Fn(name, args) => {
-                if name == "if" {
-                    let c = self.eval(&args[0]);
-                    return self.eval(&args[if c != 0.0 && !c.is_nan() { 1 } else { 2 }]);
-                }
-                if name == "count" {
-                    return match &args[0] {
-                        Node::Ref(k, _) => self.data.get(k).and_then(Value::as_array).map(|a| a.len() as f64).unwrap_or(0.0),
-                        _ => 0.0,
-                    };
-                }
-                let v: Vec<f64> = args.iter().map(|a| self.eval(a)).collect();
-                match name.as_str() {
-                    "round" => {
-                        let m = 10f64.powi(v.get(1).copied().unwrap_or(0.0).round().clamp(0.0, 10.0) as i32);
-                        js_round(v[0] * m) / m
-                    }
-                    "min" => js_fold(&v, f64::INFINITY, f64::min),
-                    "max" => js_fold(&v, f64::NEG_INFINITY, f64::max),
-                    "abs" => v[0].abs(),
-                    "sum" => v.iter().sum(),
-                    "avg" => v.iter().sum::<f64>() / v.len() as f64,
-                    "ceil" => v[0].ceil(),
-                    "floor" => v[0].floor(),
-                    _ => f64::NAN,
-                }
-            }
-        }
-    }
-    fn value(&self, n: &Node) -> Option<f64> {
-        let v = self.eval(n);
-        v.is_finite().then(|| js_round(v * 1e6) / 1e6)
-    }
-}
-fn env<'a>(fields: &'a [Value], data: &'a Map<String, Value>) -> Env<'a> {
-    Env { byk: fields.iter().map(|f| (st(f, "key"), f)).collect(), data }
-}
-
-/// Tính mọi trường công thức (lặp theo phụ thuộc) và ghi vào `data`.
-pub fn compute_formulas(fields: &[Value], data: &mut Map<String, Value>) {
-    let fx: Vec<&Value> = fields.iter().filter(|f| st(f, "type") == "formula").collect();
-    for _ in 0..fx.len() {
-        let mut changed = false;
-        for f in &fx {
-            let v = parse_formula(st(f, "formula")).ok().and_then(|t| env(fields, data).value(&t));
-            let out = match v {
-                None => Value::Null,
-                Some(x) if st(f, "format") == "money" => num(js_round(x)),
-                Some(x) => match f.get("decimals").and_then(Value::as_i64) {
-                    Some(d) => {
-                        let m = 10f64.powi(d as i32);
-                        num(js_round(x * m) / m)
-                    }
-                    None => num(x),
-                },
-            };
-            let key = st(f, "key");
-            if data.get(key) != Some(&out) {
-                data.insert(key.into(), out);
-                changed = true;
-            }
-        }
-        if !changed {
-            break;
-        }
-    }
-}
-
-pub const NUMERIC: &[&str] = &["number", "money", "int", "float", "currency", "formula"];
 fn is_money(f: &Value) -> bool {
     matches!(st(f, "type"), "money" | "currency") || (st(f, "type") == "formula" && st(f, "format") == "money")
-}
-
-/// Kiểm tra công thức khi thiết kế: tham chiếu hợp lệ, không vòng lặp.
-pub fn check_formulas(fields: &[Value]) -> Result<(), String> {
-    let byk: HashMap<&str, &Value> = fields.iter().map(|f| (st(f, "key"), f)).collect();
-    let mut deps: HashMap<String, Vec<String>> = HashMap::new();
-    for f in fields.iter().filter(|f| st(f, "type") == "formula") {
-        let label = st(f, "label");
-        let tree = parse_formula(st(f, "formula")).map_err(|e| format!("Công thức của trường “{label}”: {e}"))?;
-        let mut r = vec![];
-        refs(&tree, &mut r);
-        for (k, c) in &r {
-            let g = byk.get(k.as_str()).ok_or_else(|| format!("Công thức của trường “{label}” tham chiếu mã “{k}” không có trong biểu mẫu"))?;
-            if st(g, "type") == "table" {
-                if let Some(c) = c {
-                    if !list(g, "columns").iter().any(|x| st(x, "key") == c && matches!(st(x, "type"), "number" | "money")) {
-                        return Err(format!("Công thức của trường “{label}”: bảng “{}” không có cột số “{c}”", st(g, "label")));
-                    }
-                }
-            } else if !NUMERIC.contains(&st(g, "type")) {
-                return Err(format!("Công thức của trường “{label}”: “{}” không phải trường số / số tiền", st(g, "label")));
-            }
-            if k == st(f, "key") {
-                return Err(format!("Công thức của trường “{label}” không được tham chiếu chính nó"));
-            }
-        }
-        deps.insert(st(f, "key").into(), r.into_iter().map(|x| x.0).filter(|k| byk.get(k.as_str()).is_some_and(|g| st(g, "type") == "formula")).collect());
-    }
-    fn visit(k: &str, deps: &HashMap<String, Vec<String>>, seen: &mut HashMap<String, bool>) -> Result<(), String> {
-        match seen.get(k) {
-            Some(true) => return Ok(()),
-            Some(false) => return Err("Các công thức tham chiếu vòng tròn".into()),
-            None => {}
-        }
-        seen.insert(k.into(), false);
-        for d in deps.get(k).into_iter().flatten() {
-            visit(d, deps, seen)?;
-        }
-        seen.insert(k.into(), true);
-        Ok(())
-    }
-    let mut seen = HashMap::new();
-    for k in deps.keys() {
-        visit(k, &deps, &mut seen)?;
-    }
-    Ok(())
 }
 
 // ── HTML có định dạng: danh sách trắng ───────────────────────────────────────
@@ -883,15 +465,7 @@ pub fn clean_table(f: &Value, v: &Value, draft: bool) -> Result<Value, String> {
     Ok(Value::Array(rows))
 }
 pub fn table_totals(f: &Value, rows: &Value) -> HashMap<String, f64> {
-    list(f, "columns")
-        .iter()
-        .filter(|c| matches!(st(c, "type"), "number" | "money"))
-        .map(|c| {
-            let k = st(c, "key");
-            let sum: f64 = rows.as_array().into_iter().flatten().filter_map(|r| r.get(k).and_then(Value::as_f64)).sum();
-            (k.to_string(), js_round(sum * 1e6) / 1e6)
-        })
-        .collect()
+    formula_kit::table_totals(f, Some(rows))
 }
 
 // ── Điều kiện AND/OR theo nhóm ───────────────────────────────────────────────
@@ -938,7 +512,7 @@ pub fn norm_cond_tree(tree: Option<&Value>, fields: &[Value], at: &str) -> Resul
             if kind == "expr" {
                 let t = parse_formula(st(it, "expr")).map_err(|e| format!("{at}: công thức điều kiện — {e}"))?;
                 let mut r = vec![];
-                refs(&t, &mut r);
+                formula_refs(&t, &mut r);
                 if let Some((k, _)) = r.iter().find(|(k, _)| !has(k)) {
                     return Err(format!("{at}: công thức điều kiện — mã “{k}” không có trong biểu mẫu"));
                 }
@@ -1011,7 +585,7 @@ pub fn eval_cond_tree(tree: &Value, fields: &[Value], data: &Map<String, Value>,
                 if op == "not_has" { !has } else { has }
             }
             "expr" => {
-                let v = parse_formula(st(it, "expr")).ok().and_then(|t| env(fields, data).value(&t)).unwrap_or(0.0);
+                let v = eval_condition_expr(st(it, "expr"), fields, data).unwrap_or(0.0);
                 cmp(v, op, want.as_f64().unwrap_or(0.0))
             }
             _ => {
@@ -1089,7 +663,7 @@ mod tests {
 
     fn eval(src: &str, data: Value) -> Option<f64> {
         let d = data.as_object().cloned().unwrap_or_default();
-        env(&[], &d).value(&parse_formula(src).unwrap())
+        eval_condition_expr(src, &[], &d)
     }
 
     #[test]
@@ -1118,48 +692,6 @@ mod tests {
         assert_eq!(fmt_num(1234567.5, 2), "1.234.567,5");
         assert_eq!(date_of("31/02/2026"), None);
     }
-    /// Kết quả đo từ `fieldkit.js` (Node là chuẩn) trên cùng đầu vào.
-    fn run(formula: &str, x: Value, extra: Value) -> Value {
-        let mut f = json!({"key":"r","type":"formula","formula":formula});
-        for (k, v) in extra.as_object().into_iter().flatten() {
-            f[k.as_str()] = v.clone();
-        }
-        let fields = vec![json!({"key":"x","type":"number"}), f];
-        let mut d = json!({"x": x}).as_object().cloned().unwrap();
-        compute_formulas(&fields, &mut d);
-        d["r"].clone()
-    }
-    /// Gọi hàm không tham số bị chặn ngay khi phân tích, nên `avg` không bao giờ chia cho 0.
-    #[test]
-    fn empty_call_is_rejected() {
-        for e in ["avg()", "sum()", "min()", "max()", "abs()", "round()"] {
-            assert!(parse_formula(e).is_err(), "{e}");
-        }
-    }
-    #[test]
-    fn rounds_half_up_like_node() {
-        assert_eq!(run("round(0-2.5)", json!(0), json!({})), json!(-2));
-        assert_eq!(run("round(x, 2)", json!(-0.125), json!({})), json!(-0.12));
-        assert_eq!(run("round(x)", json!(2.5), json!({})), json!(3));
-        assert_eq!(run("x", json!(-2.5), json!({"format":"money"})), json!(-2));
-        assert_eq!(run("x", json!(-15), json!({"decimals":-1})), json!(-10));
-        assert_eq!(run("x", json!(-0.0000025), json!({})), json!(-0.000002));
-        // `Math.round(0.49999999999999994)` = 0, còn `floor(x + 0.5)` ra 1.
-        assert_eq!(js_round(0.49999999999999994), 0.0);
-    }
-    #[test]
-    fn not_a_number_propagates_like_node() {
-        for e in ["min(1/0, 5)", "max(1/0, 5)", "min(5, 1/0)", "1 ^ (1/0)", "1 ^ (0/0)"] {
-            assert_eq!(run(e, json!(0), json!({})), Value::Null, "{e}");
-        }
-        assert_eq!(run("min(3, 5) + max(3, 5) + 2 ^ 3", json!(0), json!({})), json!(16));
-    }
-    #[test]
-    fn coerces_values_like_node() {
-        assert_eq!(run("x + 1", json!(true), json!({})), json!(2));
-        assert_eq!(run("x + 1", json!(" 12 "), json!({})), json!(13));
-        assert_eq!(run("x + 1", json!("abc"), json!({})), json!(1));
-    }
     /// Điều kiện công thức tham chiếu ô đánh dấu: rẽ bước phải giống Node.
     #[test]
     fn checkbox_in_condition_expr() {
@@ -1167,5 +699,20 @@ mod tests {
         let data = json!({"gap": true}).as_object().cloned().unwrap();
         let tree = json!({"groups":[{"items":[{"kind":"expr","expr":"gap","op":"=","value":1}]}]});
         assert!(eval_cond_tree(&tree, &fields, &data, &[]));
+    }
+    /// Hai chỗ `workflow` đổi có chủ ý khi gộp động cơ công thức (theo Node).
+    #[test]
+    fn changed_by_merge() {
+        assert_eq!(parse_formula("()").unwrap_err(), "Không mong đợi “)” trong công thức");
+        // Ô bảng là chuỗi số / đúng-sai được cộng vào tổng.
+        let table = json!({"key":"b","type":"table","columns":[{"key":"tt","type":"money"}]});
+        let rows = json!([{"tt":"7"},{"tt":true},{"tt":2}]);
+        assert_eq!(table_totals(&table, &rows)["tt"], 10.0);
+        // Mã không khai: trường công thức coi là 0, điều kiện vẫn đọc dữ liệu.
+        let fields = vec![json!({"key":"r","type":"formula","formula":"z + 1"})];
+        let mut d = json!({"z": 5}).as_object().cloned().unwrap();
+        compute_formulas(&fields, &mut d);
+        assert_eq!(d["r"], json!(1));
+        assert_eq!(eval("z + 1", json!({"z": 5})), Some(6.0));
     }
 }
