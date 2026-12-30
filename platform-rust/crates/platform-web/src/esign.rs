@@ -1494,11 +1494,7 @@ pub fn routes_with(svc: EsignService) -> Router<crate::AppState> {
     ext::spawn_jobs(svc.clone());
     Router::new()
         .route("/api/esign/meta", get(ext::meta))
-        // GHI SETTINGS: chuyển tiếp sang Node worker, KHÔNG port native. Node (`core/services.js::createSettings`)
-        // cache mọi khóa cấu hình trong RAM vĩnh viễn (chỉ `clearCache()` mới xóa); nếu Rust ghi thẳng bảng `settings`
-        // thì tiến trình Node vẫn phục vụ giá trị cũ. Node `set()` ghi cả DB lẫn cache → luôn qua Node. Node tự kiểm
-        // quyền `admin.settings.manage` (requirePerm) nên không cần kiểm ở đây.
-        .route("/api/esign/settings", put(crate::proxy::proxy_handler))
+        .route("/api/esign/settings", put(ext::settings_put))
         .route("/api/esign/report", get(ext::report))
         .route("/api/esign/appearance", get(ext::appearance_get))
         .route("/api/esign/appearance/me", put(ext::appearance_put).delete(ext::appearance_delete))

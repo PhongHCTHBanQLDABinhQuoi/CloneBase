@@ -419,6 +419,19 @@ const DB_PATH = process.env.DB_PATH;
   const P = `/api/public/tables/forms/${form.token}`;
   r = await anon.get(P);
   ok(r.status === 404, 'toàn hệ thống đang TẮT: biểu mẫu không truy cập được', r.status);
+  // Yêu cầu có header Authorization được cổng Rust chuyển xuống Node: dùng để xem Node có thấy giá trị vừa ghi.
+  const node = async () => (await fetch(E.BASE + '/api/tables/settings', { headers: { Cookie: admin.cookie, Authorization: 'Basic node' } })).json();
+  await node(); // Node đọc trước để nạp bộ nhớ đệm
+  r = await admin.put('/api/tables/settings', { public_rate_ip: 7, 'tables.form_secret': 'khoa-la' });
+  E.knownIssue(r.status === 400, 'bản Node lờ khóa ngoài danh sách thay vì từ chối', r.status);
+  r = await admin.put('/api/tables/settings', { public_rate_ip: 101 });
+  ok(r.status === 400, 'số lần gửi vượt 100: 400', r.status);
+  r = await admin.put('/api/tables/settings', { public_rate_form_day: 9 });
+  ok(r.status === 400, 'số phản hồi mỗi ngày dưới 10: 400', r.status);
+  r = await admin.put('/api/tables/settings', { public_rate_form_day: '600' });
+  ok(r.status === 200 && r.data.public_forms_enabled === false, 'ghi một khoá, công tắc giữ nguyên', r.data);
+  ok((await node()).public_rate_form_day === 600, 'Node thấy ngay giá trị mới');
+  await admin.put('/api/tables/settings', { public_rate_form_day: 500 });
   r = await staff.put('/api/tables/settings', { public_forms_enabled: true });
   ok(r.status === 403, 'nhân viên không bật được chức năng', r.status);
   r = await admin.put('/api/tables/settings', { public_forms_enabled: true, public_rate_ip: 100 });

@@ -436,7 +436,7 @@ async fn commit(tx: Tx<'_>) -> Result<(), Response> {
 }
 
 /// Ghi nhật ký hoạt động (khớp `audit.log` của Node).
-async fn audit(db: &PgPool, uid: i64, action: &str, entity: &str, id: Option<i64>, summary: &str, data: Option<&Value>) {
+pub(crate) async fn audit(db: &PgPool, uid: i64, action: &str, entity: &str, id: Option<i64>, summary: &str, data: Option<&Value>) {
     let s: String = summary.chars().take(500).collect();
     let dj = data.map(|d| d.to_string().chars().take(20000).collect::<String>());
     let r = sqlx::query("INSERT INTO audit_logs (user_id, action, entity, entity_id, summary, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
@@ -1459,7 +1459,7 @@ async fn settings_get(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out 
 
 // ── Cấu hình (ghi) ─────────────────────────────────────────────────────────────────────────
 /// Ghi một lượt khoá vào `settings` (giá trị JSON như `settings.set` của Node) rồi báo Node bỏ đệm.
-async fn save_settings(db: &PgPool, events: &Events, uid: i64, items: &[(&str, Value)]) -> Result<(), Response> {
+pub(crate) async fn save_settings(db: &PgPool, events: &Events, uid: i64, items: &[(&str, Value)]) -> Result<(), Response> {
     if items.is_empty() {
         return Ok(());
     }
@@ -1477,6 +1477,19 @@ async fn save_settings(db: &PgPool, events: &Events, uid: i64, items: &[(&str, V
     let keys: Vec<&str> = items.iter().map(|(k, _)| *k).collect();
     events.settings_changed(&keys).await;
     Ok(())
+}
+
+/// Thân yêu cầu của tuyến cấu hình phân hệ: phải là đối tượng và chỉ gồm khoá trong `keys`; giá trị không được là
+/// danh sách hay đối tượng, trừ khoá có trong `nested`.
+pub(crate) fn settings_body<'a>(b: &'a Value, keys: &[&str], nested: &[&str]) -> Result<&'a serde_json::Map<String, Value>, Response> {
+    let body = b.as_object().ok_or_else(|| bad("Dữ liệu cấu hình không hợp lệ"))?;
+    if body.keys().any(|k| !keys.contains(&k.as_str())) {
+        return Err(bad("Có khóa cấu hình không được phép ghi"));
+    }
+    match body.iter().find(|(k, v)| (v.is_array() || v.is_object()) && !nested.contains(&k.as_str())) {
+        Some((k, _)) => Err(bad(format!("Giá trị của khóa {k} không hợp lệ"))),
+        None => Ok(body),
+    }
 }
 
 /// Kiểm và chuẩn hoá một khoá, khớp `r.put('/settings')` của Node. Chặt hơn Node: giá trị của khoá
@@ -1547,6 +1560,15 @@ mod settings_write_tests {
             let v: String = sqlx::query_scalar("SELECT value FROM settings WHERE key = 'org.name'").fetch_one(&db).await.unwrap();
             assert_eq!(v, json!(name).to_string());
         }
+    }
+
+    #[test]
+    fn than_cau_hinh_phan_he() {
+        let ok = |b: Value| settings_body(&b, &["a", "m"], &["m"]).is_ok();
+        assert!(ok(json!({ "a": 1, "m": { "x": 1 } })));
+        assert!(!ok(json!({ "a": 1, "la": 1 })), "khóa lạ: từ chối cả yêu cầu");
+        assert!(!ok(json!({ "a": [1] })));
+        assert!(!ok(json!([])));
     }
 
     #[test]

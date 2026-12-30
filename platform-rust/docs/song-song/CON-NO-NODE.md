@@ -21,17 +21,11 @@ trong khi phương thức ghi khai thẳng `proxy_handler`.
 > **Cập nhật 31/12/2026** (nhánh `nen/duong-ghi-1`): `PUT /api/admin/settings` và `PUT /api/admin/mail`
 > đã ghi ở Rust, báo Node bỏ đệm bằng sự kiện nội bộ `core.settings.changed`. Còn **11** chỗ cố ý.
 
-## Lỗ hổng thật — 11 chỗ cố ý để lại
+> **Cập nhật 31/12/2026** (nhánh `nen/duong-ghi-2`): `PUT /api/assets/settings`, `PUT /api/esign/settings`,
+> `PUT /api/tables/settings` đã ghi ở Rust, cùng sự kiện `core.settings.changed`. Còn **8** chỗ cố ý.
+> Không còn tuyến `put(proxy_handler)` nào cho cấu hình.
 
-### Ghi thẳng về Node (`put(proxy_handler)`) — 3
-
-| Tuyến | Tệp |
-|---|---|
-| `PUT /api/assets/settings` | `assets_http.rs:1680` |
-| `PUT /api/esign/settings` | `esign.rs:1501` |
-| `PUT /api/tables/settings` | `tables_http.rs:32` |
-
-Cả ba đều là **cấu hình riêng của phân hệ**. Nhận diện đơn vị và SMTP đã ghi được bằng Rust thuần.
+## Lỗ hổng thật — 8 chỗ cố ý để lại
 
 ### Cả tuyến về Node (`any(proxy_handler)`) — 7
 
@@ -52,10 +46,13 @@ báo gì. Không đếm được bằng cách đọc mã — phải đối chi�
 
 `POST /api/workflow/templates/{id}/print-templates` — `workflow.rs:489`.
 
-## Lỗ hổng do chỉ khai `get` — đường ghi rơi xuống Node
+## Danh bạ — KHÔNG phải lỗ hổng (đính chính 31/12/2026)
 
-`core_directory.rs:29–31`: `/api/directory/users`, `/api/directory/departments`,
-`/api/directory/positions` **chỉ khai `get`**. Mọi POST/PUT/DELETE rơi về Node.
+`core_directory.rs` chỉ khai `get` cho `/api/directory/{users,departments,positions}`. Bản trước của tài liệu
+này ghi "mọi POST/PUT/DELETE rơi về Node" rồi tính là 3 tuyến còn nợ. Đúng là rơi xuống Node, nhưng Node
+(`server/core/routes.js`) **cũng chỉ khai `GET`** — không có đường ghi nào để chuyển, Node trả 404. Phép thử
+`POST vào danh bạ: 404` trong `tests/contract/core/directory-test.mjs` canh điều này. Ghi người dùng, phòng ban
+đi qua `/api/admin/*`.
 
 ## Một chỗ ngược lại — và nó phá luật tôi vừa ghi
 
@@ -75,7 +72,6 @@ bằng cách đọc mã Rust**. Muốn biết đủ thì phải đối chiếu v
 
 ## Kết luận dùng được
 
-- **11 chỗ cố ý** + **3 tuyến danh bạ** ghi về Node = phần đếm được.
+- **8 chỗ cố ý** = phần đếm được (7 tuyến cả tuyến về Node + 1 `POST`).
 - **2 cái lưới** (`/api/admin/{*rest}` và `main.rs:560`) = phần chưa đếm được.
-- Trong 11 chỗ, **3 chỗ cấu hình** phân hệ còn lại. Kế hoạch gỡ đã có ở
-  `docs/giao-dien/KE-HOACH-CHUYEN-DUONG-GHI.md`.
+- Đường ghi cấu hình đã hết phần đếm được. Kế hoạch gỡ: `docs/giao-dien/KE-HOACH-CHUYEN-DUONG-GHI.md`.
