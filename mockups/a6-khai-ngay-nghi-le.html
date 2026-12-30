@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A6 — Khai báo ngày nghỉ lễ (Mockup tĩnh)</title>
+  <link rel="stylesheet" href="./chung/tokens.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
+    .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
+    .brand-mark { width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--brand-active); display: grid; place-items: center; flex-shrink: 0; }
+    .brand-title { font-size: 14px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s2); }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item { display: flex; align-items: center; gap: var(--s2); padding: 8px var(--s3); border-left: 3px solid transparent; border-radius: var(--r-sm); color: var(--brand-ink-soft); text-decoration: none; font-size: 13px; font-weight: 500; }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); border-left-color: var(--accent-soft); font-weight: 600; }
+    .nav-tag { margin-left: auto; font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--brand-hover); color: var(--brand-ink); }
+    .sidebar-note { margin-top: auto; padding: var(--s3); border-radius: var(--r-sm); background: var(--brand-hover); border: 1px solid var(--brand-border); font-size: 12px; color: var(--brand-ink-soft); }
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: var(--s4) var(--s6); display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+    .breadcrumb { font-size: 12px; color: var(--ink-faint); }
+    h1 { margin: 2px 0 0; font-size: 20px; font-weight: 700; }
+    .title-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .content { padding: var(--s6); display: flex; flex-direction: column; gap: var(--s5); max-width: 1280px; width: 100%; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); }
+    .card-head { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
+    .card-head h2 { margin: 0; font-size: 15px; }
+    .card-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
+    .select, textarea { border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; }
+    .select { height: 34px; padding: 0 var(--s2); }
+    textarea { width: 100%; min-height: 110px; padding: var(--s3); font-family: var(--mono); font-size: 12px; }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 34px; padding: 0 var(--s3); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { border-color: var(--border); background: transparent; color: var(--ink-soft); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 560px; }
+    th, td { padding: 10px var(--s4); border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--surface-2); }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .toast { display: none; padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--ok-soft); color: var(--ok); font-size: 13px; font-weight: 600; border: 1px solid var(--border); }
+    .toast.show { display: block; }
+    .foot-note { font-size: 12px; color: var(--ink-faint); padding-bottom: var(--s4); }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { padding: var(--s3); gap: var(--s3); }
+      .nav-list { flex-direction: row; overflow-x: auto; }
+      .nav-item { white-space: nowrap; min-height: 44px; border-left: 0; border-bottom: 3px solid transparent; }
+      .nav-item.active { border-left-color: transparent; border-bottom-color: var(--accent-soft); }
+      .sidebar-note { display: none; }
+      .topbar { padding: var(--s3) var(--s4); }
+      .content { padding: var(--s4); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng nhóm màn A6">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Thiết lập cơ quan mới</div>
+          <div class="brand-sub">Bộ màn hình A6</div>
+        </div>
+      </div>
+      <div>
+        <div class="nav-label">Ba màn còn thiếu (A6)</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="./a6-moi-admin-dau-tien.html"><span>Mời admin đầu tiên</span><span class="nav-tag">Email</span></a>
+          <a class="nav-item" href="./a6-nhap-danh-ba.html"><span>Nhập danh bạ hàng loạt</span><span class="nav-tag">CSV</span></a>
+          <a class="nav-item active" href="./a6-khai-ngay-nghi-le.html"><span>Khai ngày nghỉ lễ</span><span class="nav-tag">Lịch</span></a>
+        </nav>
+      </div>
+      <div>
+        <div class="nav-label">Trình tự tổng thể</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="./trinh-tu-tao-co-quan.html"><span>Trình tự 12 bước</span><span class="nav-tag">12</span></a>
+          <a class="nav-item" href="./dieu-khien-danh-sach-co-quan.html"><span>Mặt phẳng điều khiển</span><span class="nav-tag">Admin</span></a>
+        </nav>
+      </div>
+      <div class="sidebar-note">
+        Chỉ ngày dương lịch cố định (1/1, 30/4, 1/5, 2/9) chép nhanh sang năm kế. Ngày âm lịch &amp; làm bù khai riêng hằng năm (<code>admin.md</code>:105).
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">Cơ quan Thử Nghiệm C / Thiết lập A6 / Bước 11</div>
+          <div class="title-row">
+            <h1>Khai báo ngày nghỉ lễ &amp; ngày làm bù</h1>
+            <span class="badge accent">Đợt 4 · Mockup tĩnh</span>
+            <span class="badge neutral" id="summary-badge">Năm 2027: 4 ngày nghỉ, 0 ngày làm bù</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;">
+          <select class="select" id="sel-year" aria-label="Chọn năm">
+            <option value="2027" selected>Năm 2027</option>
+            <option value="2028">Năm 2028</option>
+          </select>
+          <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false"><span id="theme-label">Giao diện tối</span></button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        <section class="grid-2">
+          <section class="card">
+            <div class="card-head">
+              <h2>Danh sách ngày đã khai</h2>
+              <button type="button" class="btn" id="btn-copy-fixed">Chép ngày dương cố định → năm kế</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th scope="col">Ngày</th><th scope="col">Thứ</th><th scope="col">Tên ngày</th><th scope="col">Loại</th></tr>
+                </thead>
+                <tbody id="hol-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Dán nhanh nhiều ngày (bulk)</h2>
+              <span class="badge neutral mono">tối đa 400 dòng</span>
+            </div>
+            <div class="card-body">
+              <div style="font-size:12px;color:var(--ink-soft);">Mỗi dòng theo dạng: <code class="mono">ngày; tên; buổi (full/morning/afternoon); loại (holiday/makeup)</code></div>
+              <textarea id="bulk-input" aria-label="Dán danh sách ngày lễ">2027-02-05; Nghỉ chiều trước Tết (mẫu); afternoon; holiday
+2027-01-09; Làm bù (mẫu); full; makeup</textarea>
+              <button type="button" class="btn btn-primary" id="btn-add-bulk">Thêm vào bảng (mô phỏng)</button>
+            </div>
+          </section>
+        </section>
+
+        <footer class="foot-note">
+          Mockup HTML/CSS/JS tĩnh, tự chứa (<code>./chung/tokens.css</code>, không nạp phông Google, không gọi mạng). Cột Thứ giúp soát nhanh nhầm ngày.
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+      const ITEMS = [
+        { date: "2027-01-01", name: "Tết Dương lịch", part: "full", kind: "holiday" },
+        { date: "2027-04-30", name: "Ngày Giải phóng miền Nam", part: "full", kind: "holiday" },
+        { date: "2027-05-01", name: "Ngày Quốc tế Lao động", part: "full", kind: "holiday" },
+        { date: "2027-09-02", name: "Ngày Quốc khánh", part: "full", kind: "holiday" }
+      ];
+
+      const selYear = document.getElementById("sel-year");
+      const tbody = document.getElementById("hol-body");
+      const sumBadge = document.getElementById("summary-badge");
+      const toast = document.getElementById("toast");
+
+      function esc(s) { return String(s || "").replace(/[&<>"']/g, function(c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+      function weekday(d) {
+        const dt = new Date(d + "T00:00:00");
+        return isNaN(dt.getTime()) ? "—" : DAYS[dt.getDay()];
+      }
+      function kindBadge(it) {
+        if (it.kind === "makeup") return '<span class="badge ok">Làm bù</span>';
+        if (it.part === "morning") return '<span class="badge info">Nghỉ buổi sáng</span>';
+        if (it.part === "afternoon") return '<span class="badge info">Nghỉ buổi chiều</span>';
+        return '<span class="badge danger">Nghỉ cả ngày</span>';
+      }
+
+      function render() {
+        const y = selYear.value;
+        const rows = ITEMS.filter(function (x) { return x.date.startsWith(y + "-"); }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+        let hCount = 0, mCount = 0;
+        rows.forEach(function (x) {
+          if (x.kind === "makeup") mCount += 1;
+          else hCount += (x.part === "full" ? 1 : 0.5);
+        });
+        sumBadge.textContent = "Năm " + y + ": " + hCount + " ngày nghỉ, " + mCount + " ngày làm bù";
+        tbody.innerHTML = rows.length ? rows.map(function (it) {
+          return '<tr><td class="mono">' + esc(it.date) + '</td><td>' + weekday(it.date) + '</td><td>' + esc(it.name) + '</td><td>' + kindBadge(it) + '</td></tr>';
+        }).join("") : '<tr><td colspan="4" style="color:var(--ink-faint);">Chưa có ngày nào cho năm ' + esc(y) + '. Hãy bấm "Chép ngày dương cố định → năm kế".</td></tr>';
+      }
+
+      document.getElementById("btn-copy-fixed").addEventListener("click", function () {
+        const fixed = [["01-01", "Tết Dương lịch"], ["04-30", "Ngày Giải phóng miền Nam"], ["05-01", "Ngày Quốc tế Lao động"], ["09-02", "Ngày Quốc khánh"]];
+        let added = 0;
+        fixed.forEach(function (f) {
+          const dt = "2028-" + f[0];
+          if (!ITEMS.some(function (x) { return x.date === dt; })) { ITEMS.push({ date: dt, name: f[1], part: "full", kind: "holiday" }); added++; }
+        });
+        selYear.value = "2028";
+        render();
+        toast.textContent = "Mô phỏng: đã sao chép " + added + " ngày dương lịch cố định sang năm 2028.";
+        toast.classList.add("show");
+      });
+
+      document.getElementById("btn-add-bulk").addEventListener("click", function () {
+        const lines = document.getElementById("bulk-input").value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        let added = 0;
+        lines.forEach(function (l) {
+          const p = l.split(";").map(function (x) { return x.trim(); });
+          if (p.length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(p[0]) && !ITEMS.some(function (x) { return x.date === p[0]; })) {
+            const kind = p[3] === "makeup" ? "makeup" : "holiday";
+            const part = kind === "makeup" ? "full" : (["morning", "afternoon"].includes(p[2]) ? p[2] : "full");
+            ITEMS.push({ date: p[0], name: p[1], part: part, kind: kind });
+            added++;
+          }
+        });
+        render();
+        toast.textContent = "Mô phỏng: đã thêm " + added + " ngày từ vùng dán nhanh.";
+        toast.classList.add("show");
+      });
+
+      selYear.addEventListener("change", render);
+      const themeBtn = document.getElementById("btn-theme");
+      const themeLabel = document.getElementById("theme-label");
+      themeBtn.addEventListener("click", function () {
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (dark) { document.documentElement.removeAttribute("data-theme"); themeBtn.setAttribute("aria-pressed", "false"); themeLabel.textContent = "Giao diện tối"; }
+        else { document.documentElement.setAttribute("data-theme", "dark"); themeBtn.setAttribute("aria-pressed", "true"); themeLabel.textContent = "Giao diện sáng"; }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

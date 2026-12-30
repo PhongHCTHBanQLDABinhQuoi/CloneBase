@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A6 — Mời admin đầu tiên của cơ quan (Mockup tĩnh)</title>
+  <link rel="stylesheet" href="./chung/tokens.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
+    .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
+    .brand-mark { width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--brand-active); display: grid; place-items: center; flex-shrink: 0; }
+    .brand-title { font-size: 14px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s2); }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item { display: flex; align-items: center; gap: var(--s2); padding: 8px var(--s3); border-left: 3px solid transparent; border-radius: var(--r-sm); color: var(--brand-ink-soft); text-decoration: none; font-size: 13px; font-weight: 500; }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); border-left-color: var(--accent-soft); font-weight: 600; }
+    .nav-tag { margin-left: auto; font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--brand-hover); color: var(--brand-ink); }
+    .sidebar-note { margin-top: auto; padding: var(--s3); border-radius: var(--r-sm); background: var(--brand-hover); border: 1px solid var(--brand-border); font-size: 12px; color: var(--brand-ink-soft); }
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: var(--s4) var(--s6); display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+    .breadcrumb { font-size: 12px; color: var(--ink-faint); }
+    h1 { margin: 2px 0 0; font-size: 20px; font-weight: 700; }
+    .title-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .content { padding: var(--s6); display: flex; flex-direction: column; gap: var(--s5); max-width: 1120px; width: 100%; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .rule-banner { background: var(--accent-soft); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--r); padding: var(--s4) var(--s5); font-size: 13px; color: var(--ink-soft); }
+    .rule-banner strong { color: var(--ink); }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); }
+    .card-head { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
+    .card-head h2 { margin: 0; font-size: 15px; }
+    .card-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
+    .input, .select { width: 100%; height: 36px; padding: 0 var(--s3); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; }
+    .hint { font-size: 12px; color: var(--ink-faint); margin-top: 4px; }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 36px; padding: 0 var(--s4); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { border-color: var(--border); background: transparent; color: var(--ink-soft); }
+    .toast { display: none; padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--ok-soft); color: var(--ok); font-size: 13px; font-weight: 600; border: 1px solid var(--border); }
+    .toast.show { display: block; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 520px; }
+    th, td { padding: 10px var(--s4); border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--surface-2); }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .no-pw-box { padding: var(--s3) var(--s4); border: 1px dashed var(--border-strong); border-radius: var(--r-sm); background: var(--surface-2); font-size: 12px; color: var(--ink-soft); }
+    .foot-note { font-size: 12px; color: var(--ink-faint); padding-bottom: var(--s4); }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { padding: var(--s3); gap: var(--s3); }
+      .nav-list { flex-direction: row; overflow-x: auto; }
+      .nav-item { white-space: nowrap; min-height: 44px; border-left: 0; border-bottom: 3px solid transparent; }
+      .nav-item.active { border-left-color: transparent; border-bottom-color: var(--accent-soft); }
+      .sidebar-note { display: none; }
+      .topbar { padding: var(--s3) var(--s4); }
+      .content { padding: var(--s4); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng nhóm màn A6">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Thiết lập cơ quan mới</div>
+          <div class="brand-sub">Bộ màn hình A6</div>
+        </div>
+      </div>
+      <div>
+        <div class="nav-label">Ba màn còn thiếu (A6)</div>
+        <nav class="nav-list">
+          <a class="nav-item active" href="./a6-moi-admin-dau-tien.html"><span>Mời admin đầu tiên</span><span class="nav-tag">Email</span></a>
+          <a class="nav-item" href="./a6-nhap-danh-ba.html"><span>Nhập danh bạ hàng loạt</span><span class="nav-tag">CSV</span></a>
+          <a class="nav-item" href="./a6-khai-ngay-nghi-le.html"><span>Khai ngày nghỉ lễ</span><span class="nav-tag">Lịch</span></a>
+        </nav>
+      </div>
+      <div>
+        <div class="nav-label">Trình tự tổng thể</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="./trinh-tu-tao-co-quan.html"><span>Trình tự 12 bước</span><span class="nav-tag">12</span></a>
+          <a class="nav-item" href="./dieu-khien-danh-sach-co-quan.html"><span>Mặt phẳng điều khiển</span><span class="nav-tag">Admin</span></a>
+        </nav>
+      </div>
+      <div class="sidebar-note">
+        <strong>Nguyên tắc an toàn:</strong> không tạo sẵn mật khẩu, không hiện mật khẩu tạm. Chỉ gửi liên kết kích hoạt qua email tới đúng admin cơ quan.
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">Cơ quan Thử Nghiệm C / Thiết lập A6 / Bước 6</div>
+          <div class="title-row">
+            <h1>Mời admin đầu tiên của cơ quan</h1>
+            <span class="badge accent">Đợt 4 · Mockup tĩnh</span>
+            <span class="badge ok">Chỉ gửi liên kết</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false"><span id="theme-label">Giao diện tối</span></button>
+      </header>
+
+      <main class="content">
+        <div class="rule-banner" role="note">
+          <strong>Quy định bắt buộc:</strong> màn hình này <strong>không có ô nhập hay hiển thị mật khẩu</strong>.
+          Hệ thống gửi một liên kết kích hoạt qua email để người nhận tự đặt mật khẩu lần đầu trong phạm vi
+          riêng của <em>Cơ quan Thử Nghiệm C</em>.
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        <section class="grid-2">
+          <form class="card" id="invite-form">
+            <div class="card-head">
+              <h2>Thông tin người nhận lời mời</h2>
+              <span class="badge neutral mono">cqtn-c</span>
+            </div>
+            <div class="card-body">
+              <div class="field">
+                <label for="f-name">Họ và tên dự kiến</label>
+                <input class="input" id="f-name" type="text" value="Nguyễn Văn A" required />
+              </div>
+              <div class="field">
+                <label for="f-email">Email công vụ nhận liên kết kích hoạt *</label>
+                <input class="input" id="f-email" type="email" value="admin-c@example.vn" required />
+                <div class="hint">Liên kết kích hoạt chỉ gửi qua địa chỉ này; dùng 1 lần.</div>
+              </div>
+              <div class="field">
+                <label for="f-smtp">Trạng thái máy chủ thư (SMTP)</label>
+                <select class="select" id="f-smtp">
+                  <option value="ready">Đã cấu hình SMTP thật — gửi ngay</option>
+                  <option value="file">Chế độ kiểm thử (MAIL_TRANSPORT=file) — ghi tệp .eml</option>
+                  <option value="none">Chưa cấu hình SMTP — xếp hàng chờ</option>
+                </select>
+                <div class="hint" id="smtp-hint">Hệ thống sẽ gửi thư mời ngay khi bạn bấm nút bên dưới.</div>
+              </div>
+              <div class="no-pw-box">
+                🔒 Không sinh mật khẩu mặc định và không hiển thị mật khẩu tại mặt phẳng điều khiển. Thời hạn liên kết chờ HCTH chốt (xem <code>MOCKUP-MAT-PHANG-DA-CO-QUAN.md</code> §2).
+              </div>
+              <div style="display:flex;gap:var(--s2);flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary">Gửi liên kết đặt mật khẩu</button>
+                <button type="button" class="btn btn-ghost" id="btn-preview">Xem trước nội dung thư</button>
+              </div>
+            </div>
+          </form>
+
+          <div style="display:flex;flex-direction:column;gap:var(--s4);">
+            <section class="card">
+              <div class="card-head"><h2>Xem trước thư mời (minh họa)</h2><span class="badge info">Không chứa mật khẩu</span></div>
+              <div class="card-body" style="font-size:13px;color:var(--ink-soft);">
+                <div><strong>Chủ đề:</strong> <span class="mono">[Cơ quan Thử Nghiệm C] Kích hoạt tài khoản quản trị cơ quan</span></div>
+                <div style="padding:var(--s3);border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border);">
+                  <p style="margin:0 0 8px;">Xin chào <strong id="pv-name">Nguyễn Văn A</strong>,</p>
+                  <p style="margin:0 0 8px;">Bạn được cấp vai trò <strong>Admin Cơ quan Thử Nghiệm C</strong> tại tên miền <code class="mono">cq-c.example.vn</code>.</p>
+                  <p style="margin:0;">Vui lòng mở <strong>[Liên kết đặt mật khẩu dùng 1 lần]</strong> để tự thiết lập tài khoản của bạn.</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2>Lịch sử gửi lời mời</h2><span class="badge neutral">Metadata</span></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th scope="col">Email</th><th scope="col">Kênh</th><th scope="col">Trạng thái</th></tr>
+                  </thead>
+                  <tbody id="log-body">
+                    <tr><td class="mono">admin-c@example.vn</td><td>SMTP</td><td><span class="badge warn">Chờ gửi lần đầu</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <footer class="foot-note">
+          Mockup HTML/CSS/JS tĩnh, tự chứa (<code>./chung/tokens.css</code>, không nạp phông Google, không gọi mạng). Dữ liệu hoàn toàn minh họa.
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const fName = document.getElementById("f-name");
+      const fEmail = document.getElementById("f-email");
+      const fSmtp = document.getElementById("f-smtp");
+      const pvName = document.getElementById("pv-name");
+      const smtpHint = document.getElementById("smtp-hint");
+      const toast = document.getElementById("toast");
+      const logBody = document.getElementById("log-body");
+
+      function updateHint() {
+        pvName.textContent = fName.value.trim() || "Nguyễn Văn A";
+        if (fSmtp.value === "ready") smtpHint.textContent = "Hệ thống sẽ gửi thư mời ngay khi bạn bấm nút bên dưới.";
+        else if (fSmtp.value === "file") smtpHint.textContent = "Chế độ thử: thư không ra ngoài, chỉ ghi tệp .eml trên máy chủ.";
+        else smtpHint.textContent = "Chưa có SMTP: yêu cầu sẽ nằm trong hàng đợi chờ cấu hình ở bước 5.";
+      }
+      fName.addEventListener("input", updateHint);
+      fSmtp.addEventListener("change", updateHint);
+
+      document.getElementById("invite-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const em = fEmail.value.trim();
+        const mode = fSmtp.value === "ready" ? ["SMTP", "ok", "Đã gửi (mô phỏng)"] : fSmtp.value === "file" ? ["Tệp .eml", "info", "Đã ghi tệp thử"] : ["Hàng đợi", "warn", "Chờ SMTP"];
+        toast.textContent = "Mô phỏng: đã xử lý lời mời gửi liên kết tới " + em + " (" + mode[2] + "). Không hiển thị mật khẩu.";
+        toast.classList.add("show");
+        const tr = document.createElement("tr");
+        tr.innerHTML = '<td class="mono">' + em.replace(/[<>&"]/g, "") + '</td><td>' + mode[0] + '</td><td><span class="badge ' + mode[1] + '">' + mode[2] + '</span></td>';
+        logBody.insertBefore(tr, logBody.firstChild);
+      });
+
+      document.getElementById("btn-preview").addEventListener("click", function () {
+        updateHint();
+        toast.textContent = "Đã làm mới khung xem trước thư mời (không chứa mật khẩu).";
+        toast.classList.add("show");
+      });
+
+      const themeBtn = document.getElementById("btn-theme");
+      const themeLabel = document.getElementById("theme-label");
+      themeBtn.addEventListener("click", function () {
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (dark) { document.documentElement.removeAttribute("data-theme"); themeBtn.setAttribute("aria-pressed", "false"); themeLabel.textContent = "Giao diện tối"; }
+        else { document.documentElement.setAttribute("data-theme", "dark"); themeBtn.setAttribute("aria-pressed", "true"); themeLabel.textContent = "Giao diện sáng"; }
+      });
+    })();
+  </script>
+</body>
+</html>

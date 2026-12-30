@@ -69,3 +69,23 @@ tất cả `24` mockup HTML, cùng `DUONG-DI-CO-QUAN-MOI.md`, `DEM-MAN-CAU-HINH.
 
 *(Giới hạn còn lại chưa kiểm được: không đăng nhập hậu đài quản trị Base/Lark, không mở mã nguồn
 `crates/`/`server/`/`web/` để kiểm lại những tuyến `admin.md` còn ghi "Node proxy" sau mốc 26/12.)*
+
+---
+
+## 5. Ghi chú bổ sung — Việc 6 (tự soát Đợt dài 4)
+
+Đã chạy kịch bản kiểm tự động trên **toàn bộ 28 tệp HTML mockup** và 3 tài liệu mới/cập nhật của Đợt
+dài 4 (`KE-HOACH-CHUYEN-DUONG-GHI.md`, `SO-GIAO-DIEN-5-PHAN-HE.md`, `BAN-DO-SAN-PHAM.md`):
+
+| Tệp (Đợt 4) | Kết quả kiểm | Ghi chú |
+|---|---|---|
+| `KE-HOACH-CHUYEN-DUONG-GHI.md` | **Không có lỗi** | 0 liên kết gãy; mọi đường dẫn/quy tắc kiểm đối chiếu trực tiếp từ `server/modules/admin/index.js`, `server/core/routes.js`, `server/core/mail.js`, `server/core/files.js` và `DUONG-DI-CO-QUAN-MOI.md` §4 |
+| `SO-GIAO-DIEN-5-PHAN-HE.md` | **Không có lỗi** | 0 liên kết gãy; không chấm %, đối chiếu từ `help.base.vn` công khai và `workflow.md`/`assets.md`/`tasks.md`/`goals.md`/`booking.md` |
+| `BAN-DO-SAN-PHAM.md` | **Không có lỗi** | 0 liên kết gãy; khớp `71` chỗ đóng cứng (đính chính từ `86`), `28` mockup HTML, trạng thái đường ghi §4, và cổng duyệt `news_kb` (`cb2f627`) |
+| `mockups/trinh-tu-tao-co-quan.html` | **Không có lỗi** | Khớp đúng `12` bước (`auto`: 4, `manual`: 6, `infra`: 2), không có ô mật khẩu ở bước #6 |
+| `mockups/a6-{moi-admin-dau-tien,nhap-danh-ba,khai-ngay-nghi-le}.html` | **Không có lỗi** | Đủ `./chung/tokens.css`, 0 `type="password"`, 0 phông Google, 0 URL ngoài, 0 dấu nháy ngược Markdown lạc trong HTML |
+| Kiểm tổng thể **28/28 tệp `mockups/*.html`** | **Đạt sạch** | `0` thiếu `tokens.css` · `0` mẫu cấm · `0` liên kết `./` gãy · `0` dấu nháy ngược trong thân HTML |
+
+*(Ghi nhận trung thực: **0 lỗi mới** cần sửa trong Đợt dài 4 — không bịa lỗi để có cái sửa.
+Giới hạn còn lại: chưa kiểm lại mã `crates/` của `/api/admin/departments` và `/api/admin/positions`
+— đã ghi rõ là việc đề xuất #4 cho lane Backend trong `KE-HOACH-CHUYEN-DUONG-GHI.md`.)*
