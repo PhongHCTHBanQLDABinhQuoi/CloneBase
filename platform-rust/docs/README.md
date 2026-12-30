@@ -34,7 +34,7 @@
 ## 3. Thiết kế giao diện & Mockup
 
 - [../../mockups/chung/README.md](../../mockups/chung/README.md) — khi dựng mockup mới và cần dùng đúng bộ design tokens (tự chứa, không nạp phông Google).
-- [../../mockups/chung/SOAT-TIEP-CAN.md](../../mockups/chung/SOAT-TIEP-CAN.md) — khi kiểm tương phản 4.5:1, vùng bấm 44×44px, nhãn ô nhập và `aria-label` trên toàn bộ 38 mockup.
+- [../../mockups/chung/SOAT-TIEP-CAN.md](../../mockups/chung/SOAT-TIEP-CAN.md) — khi kiểm tương phản 4.5:1, vùng bấm 44×44px, nhãn ô nhập và `aria-label` trên toàn bộ **46 mockup** (38 đã soát/sửa + 8 mới Đợt 7 dựng sẵn theo chuẩn).
 - [giao-dien/MOCKUP-MAT-PHANG-DA-CO-QUAN.md](giao-dien/MOCKUP-MAT-PHANG-DA-CO-QUAN.md) — khi cần nắm giả định và câu hỏi chờ chốt cho các màn A2–A6.
 - [giao-dien/CON-THIEU.md](giao-dien/CON-THIEU.md) — khi muốn tra độ phủ giao diện mới `/ui` so với giao diện cũ `/app` (**không** phải so với Base/Lark).
 - [lark/README.md](lark/README.md) — khi cần xem bộ đặc tả thiết kế phong cách Lark cũ *(lưu ý liên kết dòng 25 đang ghi nhận gãy tại `NHAT-KY-SOAT-SO-LIEU.md` §7.1)*.

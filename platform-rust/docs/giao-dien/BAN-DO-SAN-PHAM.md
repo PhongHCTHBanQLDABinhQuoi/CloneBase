@@ -1,6 +1,6 @@
 # Bản đồ sản phẩm một trang — CloneBase (29 phân hệ)
 
-> Lập ngày **30/12/2026** *(cập nhật sau Đợt dài 3 & 4)*. Mục đích: nhìn **một lần** biết rõ CloneBase
+> Lập ngày **30/12/2026** *(cập nhật sau Đợt dài 7)*. Mục đích: nhìn **một lần** biết rõ CloneBase
 > đang đứng ở đâu trên **29 phân hệ**, đâu là **điểm mạnh riêng**, đâu là chỗ **đang thua đối thủ**,
 > và những nút thắt để chạy đơn tiến trình Rust cho cơ quan thứ hai.  
 > **Nguồn:** [00-CHI-MUC-DOI-CHIEU.md](00-CHI-MUC-DOI-CHIEU.md),
@@ -20,11 +20,11 @@
 
 ```mermaid
 flowchart LR
-  T1["Trụ T1: Nền đa cơ quan (A2-A6)\nĐiểm mạnh riêng · Chặn bởi đường GHI cấu hình còn ở Node"] --> T2["Trụ T2: Nhân khuôn default_config()\n2/29 có mã thật · 14/29 đã có mockup · 71 chỗ đóng cứng"]
-  T2 --> T3["Trụ T3: Bù độ sâu & bắt kịp đối thủ\nTrọng tâm: tables vs bitable (24/52 dựng khuôn)"]
+  T1["Trụ T1: Nền đa cơ quan (A2-A6)\nA5/A6 đã gộp (Cách A) · Chờ HCTH chốt Cách C vs A · Đường GHI còn ở Node"] --> T2["Trụ T2: Nhân khuôn default_config()\n2/29 có mã thật · 14/29 mockup cấu hình · 25/71 chỗ đóng cứng còn lại"]
+  T2 --> T3["Trụ T3: Bù độ sâu & bắt kịp đối thủ\nTrọng tâm: tables vs bitable (24/52 dựng khuôn) · 33 bộ kiểm"]
 ```
 
-- **Điểm mạnh riêng không ai bán:** nền đa cơ quan cô lập theo CSDL (cách C) + admin tổng phân cấp
+- **Điểm mạnh riêng không ai bán:** nền đa cơ quan cô lập theo CSDL *(tài liệu cũ ghi cách C; `A5` `4d3d53a` đã dựng `dinh-tuyen` theo Cách A — chờ HCTH chốt tại [NHAT-KY-SOAT-SO-LIEU.md](NHAT-KY-SOAT-SO-LIEU.md) §7.2)* + admin tổng phân cấp
   + vai trò cha/con (`A3`) + `org.apps_use_allow`/`block` (`A2`), cộng nghiệp vụ hành chính công VN
   (`docs` công văn, `meetings` thể thức, `assets` tài sản công, `kpi` QĐ 09/2026, `ipm`, và các phân
   hệ chuyên ngành `citizen`/`gpmb`).
@@ -41,7 +41,7 @@ Ký hiệu vị thế: **★ Mạnh / khác biệt riêng** · **✓ Ngang tầm
 
 | # | Phân hệ | Nhóm | Đối chiếu đo được (Base / Lark) | Khuôn / Mockup | Vị thế | Ghi chú 1 dòng |
 |---:|---|---|---|---|---|---|
-| 1 | `admin` | Nền & Quản trị | Account 13 · Lark `admin` 14 + `application` 32 | Mockup A2–A6 + **Điều khiển admin tổng** + **12 bước** + **3 màn A6** | **★** | Admin tổng phân cấp + Cách C; **lưu ý đường GHI** (`PUT settings`, `PUT/test mail`, `logo`) vẫn Node — xem [KE-HOACH-CHUYEN-DUONG-GHI.md](KE-HOACH-CHUYEN-DUONG-GHI.md) |
+| 1 | `admin` | Nền & Quản trị | Account 13 · Lark `admin` 14 + `application` 32 | Mockup A2–A6 + **Điều khiển admin tổng** + **12 bước** + **3 màn A6** + **3 màn `qt-*.html`** | **★** | Admin tổng phân cấp + A5 (`4d3d53a`, Cách A) + A6 (`35bb66e`); **lưu ý đường GHI** (`PUT settings`, `PUT/test mail`, `logo`) vẫn Node — xem [KE-HOACH-CHUYEN-DUONG-GHI.md](KE-HOACH-CHUYEN-DUONG-GHI.md) |
 | 2 | `portal` | Nền & Quản trị | Xspace 0 · Lark `workplace` chưa đo | Mockup cấu hình | **○** | Cổng nội bộ; chưa đo sâu Lark `workplace` |
 | 3 | `dashboard` | Nền & Quản trị | chưa đo · Lark `report` 3 | Mockup cấu hình | **○** | Widget chọn từ danh mục dựng sẵn |
 | 4 | `delegation` | Nền & Quản trị | chưa đo · Lark *(không tách riêng)* | Mockup cấu hình | **★** | Ủy quyền dùng chung 3 phạm vi |
@@ -75,14 +75,17 @@ Ký hiệu vị thế: **★ Mạnh / khác biệt riêng** · **✓ Ngang tầm
 
 ## 3. Tóm tắt số liệu mới nhất (30/12/2026)
 
-- **Kiểm kê đóng cứng:** **71 chỗ** *(đính chính từ con số 86 đếm nhầm lần đầu — theo đề bài Đợt dài 4; chi tiết phạm vi gốc xem [SOAT-MOT-CO-QUAN.md](SOAT-MOT-CO-QUAN.md) & [CAI-BAN-DA-DON-VI.md](CAI-BAN-DA-DON-VI.md))*.
+- **Kiểm kê đóng cứng:** **71 chỗ ban đầu** *(đính chính từ con số 86 đếm nhầm lần đầu — xem [KIEM-KE-DONG-CUNG-TEN.md](../song-song/KIEM-KE-DONG-CUNG-TEN.md))*: **đợt 1 gỡ 22**, **đợt 2 gỡ 24**, **còn 25 chỗ** *(theo số liệu Đợt dài 7)*.
+- **Số bộ kiểm hiện tại:** **33 bộ kiểm** *(theo số liệu Đợt dài 7)*.
 - **Đường ghi cấu hình còn ở Node (chặn chạy 1 tiến trình Rust thuần):**
   - Đã sang Rust trọn bộ: **`/api/groups`**, **`POST /api/admin/mail/retry`**.
   - Đọc Rust / **Ghi còn Node (`proxy_handler`)**: **`PUT /api/admin/settings`**, **`PUT /api/admin/mail`**, **`POST /api/admin/mail/test`**.
   - Chưa có trong Rust: **`POST/DELETE /api/admin/logo`** (+ `GET /api/meta/logo`).
   - Fallback thừa cần gỡ sau kiểm tra `/api/admin/*`: **`/api/directory/departments|positions`** (Node chỉ có `GET`). Chi tiết lộ trình 1→5: [KE-HOACH-CHUYEN-DUONG-GHI.md](KE-HOACH-CHUYEN-DUONG-GHI.md).
-- **Mockup đã dựng (tổng 28 tệp HTML tự chứa, 100% dùng `mockups/chung/tokens.css`, không nạp phông Google):**
+- **Mockup đã dựng (tổng 46 tệp HTML tự chứa, 100% dùng `mockups/chung/tokens.css`, không nạp phông Google):**
   - **14 mockup cấu hình khuôn** (`tables`, `assets`, `meetings`, `tasks`, `goals`, `drive`, `portal`, `news`, `chat`, `delegation`, `dashboard`, `automation`, `docs-esign`, `requests`) + **2/29** đã có khuôn thật trong mã (`kpi`, `citizen`).
   - **3 mockup `tables` vs `bitable`** (hạng #1–#3 từ [TABLES-BAT-KIP-BITABLE.md](TABLES-BAT-KIP-BITABLE.md)).
   - **11 mockup mặt phẳng đa cơ quan & A6:** `A2` phân hệ, `A3` vai trò phân cấp, `A4` danh bạ, `A5` tên miền, `A6` tạo nhanh, **2 màn điều khiển admin tổng** (`dieu-khien-*.html`), **trình tự 12 bước** (`trinh-tu-tao-co-quan.html`), và **3 màn A6** (`a6-moi-admin-dau-tien.html`, `a6-nhap-danh-ba.html`, `a6-khai-ngay-nghi-le.html`).
-- **Soát số liệu toàn thư mục:** xem [NHAT-KY-SOAT-SO-LIEU.md](NHAT-KY-SOAT-SO-LIEU.md) (74/87 tệp đã soát, 13 tệp vùng cấm không mở).
+  - **15 mockup `gap-*.html`** lấp chỗ thiếu giao diện (5 Đợt 5 + 5 Đợt 6 + 5 Đợt 7).
+  - **3 mockup `qt-*.html`** quản trị nhiều cơ quan **chỉ siêu dữ liệu** (`qt-danh-sach-co-quan.html`, `qt-tao-co-quan-moi.html`, `qt-suc-khoe-co-quan.html`; không có ô `type="password"`).
+- **Soát số liệu toàn thư mục:** xem [NHAT-KY-SOAT-SO-LIEU.md](NHAT-KY-SOAT-SO-LIEU.md) (đã rà toàn bộ tệp được phép ngoài vùng cấm; xem §7–§9).
