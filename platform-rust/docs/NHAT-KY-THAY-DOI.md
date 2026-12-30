@@ -1,7 +1,25 @@
 # Nhật ký thay đổi — dành cho người dùng
 
-> Cập nhật **30/12/2026** (Đợt dài 7 — Việc 3). Tổng hợp từ lịch sử `main`, **viết theo góc nhìn
+> Cập nhật **31/12/2026** (Đợt dài 9 — Việc 3). Tổng hợp từ lịch sử `main`, **viết theo góc nhìn
 > người dùng và người quản trị** (không chép thông điệp kỹ thuật).
+
+---
+
+## Ngày 31/12/2026 (rạng sáng)
+
+### Thêm được gì / Sửa được gì
+- **Không còn đường nào ghi mật khẩu quản trị ra tệp (A7, `b1248f8`):** bản Node nay giống hệt bản
+  Rust — quản trị viên đầu tiên đặt mật khẩu qua **liên kết một lần hạn 24 giờ**
+  (`node server/lien-ket-admin.js <địa chỉ>`). Tệp mật khẩu cũ chỉ tự dọn khi qua đủ 6 chốt an toàn
+  (xác minh mật khẩu cũ không còn dùng được nữa).
+- **Lưu cài đặt đơn vị & email không còn phải qua Node (đường ghi đợt 1, `a233494`):** hai thao tác
+  `PUT /api/admin/settings` và `PUT /api/admin/mail` đã chạy thẳng trên Rust. *(`mail/test`, logo và
+  phục hồi sao lưu vẫn đi qua Node.)*
+- **Gỡ đóng cứng tên cơ quan đợt 3 (`0163262`):** rà xong 13 phân hệ cuối của kiểm kê `71` chỗ.
+  *(Phép đo mới phát hiện **88 dòng mã** còn chứa `"Phòng HCTH"`, trong đó **`~76` thông báo gửi người
+  dùng** chưa gỡ — cần đợt 4, **chưa xong hẳn**.)*
+- **Kiểm thử:** mốc `2208b03` (30/12 23:33) đo **`34 bộ kiểm, 0 lỗi, 4.709 phép`**. Sau 3 lần gộp rạng
+  sáng 31/12 (riêng Rust `web` tăng `455 → 466`), **tổng phép trọn 34 bộ chưa được đo lại**.
 
 ---
 
@@ -29,8 +47,8 @@
   vận hành/phục hồi, bản giới thiệu sản phẩm trung thực và **46 mockup** tự chứa (đã soát tương phản
   AA, vùng bấm 44px, điều hướng bàn phím, hiển thị điện thoại 375px, trạng thái rỗng/đang tải/lỗi ở
   8 màn chính, và kiểu in A4 cho 14 màn văn bản/báo cáo/biên bản).
-- **Trạng thái kiểm thử hiện tại:** **34 bộ kiểm, 0 lỗi, 4.709 phép kiểm** *(đã thêm bộ
-  `tao-co-quan`; đồng bộ số liệu Đợt dài 8)*.
+- **Trạng thái kiểm thử hiện tại:** **34 bộ kiểm, 0 lỗi, 4.709 phép kiểm** *(mốc đo `2208b03` tối
+  30/12 — **cần đo lại** sau 3 lần gộp sáng 31/12)*.
 
 ### Sửa được gì
 - **Vá hai lỗi máy chủ 500 âm thầm** và **sửa lỗi gieo quyền ở phân hệ Quy trình** khiến một số thao
@@ -44,10 +62,11 @@
 ### Còn gì chưa xong
 - Chưa có giao diện web để quản trị danh bạ nhiều cơ quan, bật/tắt phân hệ hay tạo cơ quan mới
   (hiện mới có công cụ dòng lệnh và mockup).
-- Một số thao tác **ghi cấu hình** (`settings`, `mail`, `logo`, phục hồi sao lưu) vẫn cần tiến
-  trình Node chạy kèm.
+- Một số thao tác **ghi cấu hình** (`mail/test`, `logo`, phục hồi sao lưu) vẫn cần tiến trình Node
+  chạy kèm *(đã chuyển `settings` và `mail` sang Rust ở `a233494`)*.
 - Giao diện cấu hình **quyền cấp dòng / cấp cột** cho Bảng dữ liệu (`tables`) chưa hoàn thiện.
-- Còn **25/71** chỗ đóng cứng tên cơ quan chưa gỡ hết.
+- Còn **`~76` thông báo gửi người dùng** ghi `"Phòng HCTH"` chưa gỡ (trong `88` dòng mã vừa đo ở
+  `0163262`).
 
 ---
 

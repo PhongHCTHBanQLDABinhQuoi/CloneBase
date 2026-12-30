@@ -82,8 +82,8 @@ trên bộ định tuyến Rust. Kết quả **không phải "đã xong"**, mà 
 
 | Tuyến | Đọc (GET) | Ghi (PUT/POST/DELETE) |
 |---|---|---|
-| `/api/admin/settings` | ✅ Rust (`admin.rs:597`) | ❌ **`.put(proxy_handler)`** — vẫn Node |
-| `/api/admin/mail` | ✅ Rust (`admin/platform.rs:33`) | ❌ **`.put(proxy_handler)`** — vẫn Node |
+| `/api/admin/settings` | ✅ Rust (`admin.rs:597`) | ✅ **Rust** *(đợt 1, `a233494` — 31/12 02:56; giữ 23 khóa)* |
+| `/api/admin/mail` | ✅ Rust (`admin/platform.rs:33`) | ✅ **Rust** *(đợt 1, `a233494` — 31/12 02:56)* |
 | `/api/admin/mail/test` | — | ❌ `any(proxy_handler)` — vẫn Node |
 | `/api/admin/mail/retry` | — | ✅ Rust |
 | `/api/directory/departments` | ✅ Rust (`core_directory.rs:30`) | ❌ `.fallback(proxy_handler)` — vẫn Node |
