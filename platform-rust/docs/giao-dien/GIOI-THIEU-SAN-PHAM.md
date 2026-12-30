@@ -69,9 +69,11 @@ Những thứ Base.vn, Lark, hoặc kỳ vọng SaaS hoàn chỉnh **đã có m�
   chưa có màn hình tự động tạo cơ quan từ trình duyệt hay sao lưu/nâng cấp đồng loạt N cơ quan.
 - **Chưa có bật/tắt phân hệ theo từng cơ quan trên giao diện** và **chưa có vai trò quản trị phân cấp
   cha–con theo phạm vi phòng ban** (mới ở mức mockup).
-- **Chưa tắt được hoàn toàn tiến trình Node:** các đường ghi cấu hình `PUT /api/admin/settings`,
-  `PUT /api/admin/mail`, `POST /api/admin/mail/test`, `POST/DELETE /api/admin/logo`, và
-  `POST /api/admin/backups/{name}/restore` vẫn đi qua Node (`KE-HOACH-CHUYEN-DUONG-GHI.md`).
+- **Chưa tắt được hoàn toàn tiến trình Node:** `PUT /api/admin/settings` và `PUT /api/admin/mail`
+  đã chuyển sang Rust ngày 31/12 (`a233494`), nhưng **`POST /api/admin/mail/test`**,
+  **`POST/DELETE /api/admin/logo`**, và **`POST /api/admin/backups/{name}/restore`** vẫn đi qua Node
+  (`KE-HOACH-CHUYEN-DUONG-GHI.md`). *(Riêng đường ghi mật khẩu admin ra tệp bên Node đã đóng nốt ở
+  **A7 `b1248f8`**, dùng chung liên kết một lần 24h như Rust.)*
 - **Chưa có SSO** (đăng nhập một lần với hệ thống định danh ngoài) và chưa có chính sách mật khẩu
   cấu hình động từ giao diện.
 

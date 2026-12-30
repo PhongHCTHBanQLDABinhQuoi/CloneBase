@@ -2,7 +2,7 @@
 
 > Lập 25/12/2026. Nguồn số liệu: 27 bảng đối chiếu `platform-rust/docs/giao-dien/<phân hệ>.md`
 > và danh sách việc đầy đủ `platform-rust/docs/giao-dien/CON-THIEU.md` (**249 việc**: 200 thiếu hẳn, 49 một phần).
-> Giao diện `/ui` hiện phủ khoảng **80%** chức năng bản cũ. Tài liệu này chia nốt 20% còn lại thành các gói giao được.
+> Giao diện `/ui` hiện phủ khoảng **80%** *(`[ƯỚC — mốc cũ 25/12 trên 27 bảng; xem MAU-THUAN-GIUA-CAC-BAN-DOI-CHIEU.md #1]`)* chức năng bản cũ. Tài liệu này chia nốt 20% còn lại thành các gói giao được.
 
 ---
 

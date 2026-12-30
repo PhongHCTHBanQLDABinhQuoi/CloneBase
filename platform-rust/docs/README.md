@@ -28,6 +28,8 @@
 - [giao-dien/SO-GIAO-DIEN-10-PHAN-HE-NUA.md](giao-dien/SO-GIAO-DIEN-10-PHAN-HE-NUA.md) — khi soi tiếp 10 phân hệ nghiệp vụ hằng ngày (`requests` → `automation`).
 - [giao-dien/SO-GIAO-DIEN-CON-LAI.md](giao-dien/SO-GIAO-DIEN-CON-LAI.md) — khi soi 7 phân hệ cuối (`admin`, `portal`, `dashboard`, `delegation`, `kpi`, `onboarding`, `ipm`).
 - [giao-dien/NHAT-KY-SOAT-SO-LIEU.md](giao-dien/NHAT-KY-SOAT-SO-LIEU.md) — khi nghi ngờ hai tài liệu ghi số khác nhau hoặc cần xem các mâu thuẫn đang chờ quyết định.
+- [giao-dien/MAU-THUAN-GIUA-CAC-BAN-DOI-CHIEU.md](giao-dien/MAU-THUAN-GIUA-CAC-BAN-DOI-CHIEU.md) — khi cần xem đầy đủ 13 chỗ hai tệp đối chiếu nói ngược nhau (chưa tự hòa giải) và ai cần quyết.
+- [giao-dien/NHAN-DO-UOC-SO-LIEU.md](giao-dien/NHAN-DO-UOC-SO-LIEU.md) — khi cần phân biệt con số nào **`[ĐO]`** (có cách kiểm lại) và con số nào **`[ƯỚC]`**.
 
 ---
 
@@ -60,7 +62,7 @@
 
 - [song-song/HANG-DOI.md](song-song/HANG-DOI.md) — khi kiểm hàng việc đang mở hoặc mới gộp giữa các lane.
 - [song-song/00-PHOI-HOP.md](song-song/00-PHOI-HOP.md) — khi mới mở một lane mới và cần quy tắc phối hợp, tránh đụng nhau.
-- [song-song/KIEM-KE-DONG-CUNG-TEN.md](song-song/KIEM-KE-DONG-CUNG-TEN.md) — khi rà hoặc gỡ các chỗ đóng cứng tên cơ quan (**71** chỗ ban đầu; đợt 1 gỡ 22, đợt 2 gỡ 24, còn **25**).
+- [song-song/KIEM-KE-DONG-CUNG-TEN.md](song-song/KIEM-KE-DONG-CUNG-TEN.md) — khi rà hoặc gỡ chỗ đóng cứng tên cơ quan (**71** ban đầu; đã gỡ 3 đợt `22+24+13`, còn **`~76` thông báo `"Phòng HCTH"`** chưa gỡ).
 - [song-song/NUOT-LOI-TRUY-VAN.md](song-song/NUOT-LOI-TRUY-VAN.md) — khi kiểm kê các chỗ nuốt lỗi truy vấn CSDL cần vá dần.
 - [song-song/LOI-500-AM-THAM.md](song-song/LOI-500-AM-THAM.md) — khi gặp lỗi máy chủ trả 500 âm thầm không rõ nguyên nhân.
 - [song-song/CON-ROI-XUONG-NODE.md](song-song/CON-ROI-XUONG-NODE.md) — khi kiểm xem tuyến nào vẫn đang đi qua Node proxy thay vì Rust.

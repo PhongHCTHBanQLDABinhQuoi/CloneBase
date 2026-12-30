@@ -1,6 +1,6 @@
 # Bản đồ sản phẩm một trang — CloneBase (29 phân hệ)
 
-> Lập ngày **30/12/2026** *(cập nhật sau Đợt dài 7)*. Mục đích: nhìn **một lần** biết rõ CloneBase
+> Lập ngày **30/12/2026** *(cập nhật sáng **31/12/2026**, Đợt dài 9)*. Mục đích: nhìn **một lần** biết rõ CloneBase
 > đang đứng ở đâu trên **29 phân hệ**, đâu là **điểm mạnh riêng**, đâu là chỗ **đang thua đối thủ**,
 > và những nút thắt để chạy đơn tiến trình Rust cho cơ quan thứ hai.  
 > **Nguồn:** [00-CHI-MUC-DOI-CHIEU.md](00-CHI-MUC-DOI-CHIEU.md),
@@ -20,8 +20,8 @@
 
 ```mermaid
 flowchart LR
-  T1["Trụ T1: Nền đa cơ quan (A2-A6)\nA5/A6 đã gộp (Cách A) · Chờ HCTH chốt Cách C vs A · Đường GHI còn ở Node"] --> T2["Trụ T2: Nhân khuôn default_config()\n2/29 có mã thật · 14/29 mockup cấu hình · 25/71 chỗ đóng cứng còn lại"]
-  T2 --> T3["Trụ T3: Bù độ sâu & bắt kịp đối thủ\nTrọng tâm: tables vs bitable (24/52 dựng khuôn) · 34 bộ kiểm (4.709 phép)"]
+  T1["Trụ T1: Nền đa cơ quan (A2-A7)\nA5/A6/A7 đã gộp · Chờ HCTH chốt Cách C vs A · PUT settings/mail đã sang Rust"] --> T2["Trụ T2: Nhân khuôn default_config()\n2/29 có mã thật · 14/29 mockup cấu hình · Đã gỡ 3 đợt / còn ~76 'Phòng HCTH'"]
+  T2 --> T3["Trụ T3: Bù độ sâu & bắt kịp đối thủ\nTrọng tâm: tables vs bitable (24/52 dựng khuôn) · 34 bộ (cần đo lại sau 3 merge)"]
 ```
 
 - **Điểm mạnh riêng không ai bán:** nền đa cơ quan cô lập theo CSDL *(tài liệu cũ ghi cách C; `A5` `4d3d53a` đã dựng `dinh-tuyen` theo Cách A — chờ HCTH chốt tại [NHAT-KY-SOAT-SO-LIEU.md](NHAT-KY-SOAT-SO-LIEU.md) §7.2)* + admin tổng phân cấp
@@ -41,7 +41,7 @@ Ký hiệu vị thế: **★ Mạnh / khác biệt riêng** · **✓ Ngang tầm
 
 | # | Phân hệ | Nhóm | Đối chiếu đo được (Base / Lark) | Khuôn / Mockup | Vị thế | Ghi chú 1 dòng |
 |---:|---|---|---|---|---|---|
-| 1 | `admin` | Nền & Quản trị | Account 13 · Lark `admin` 14 + `application` 32 | Mockup A2–A6 + **Điều khiển admin tổng** + **12 bước** + **3 màn A6** + **3 màn `qt-*.html`** | **★** | Admin tổng phân cấp + A5 (`4d3d53a`, Cách A) + A6 (`35bb66e`); **lưu ý đường GHI** (`PUT settings`, `PUT/test mail`, `logo`) vẫn Node — xem [KE-HOACH-CHUYEN-DUONG-GHI.md](KE-HOACH-CHUYEN-DUONG-GHI.md) |
+| 1 | `admin` | Nền & Quản trị | Account 13 · Lark `admin` 14 + `application` 32 | Mockup A2–A6 + **Điều khiển admin tổng** + **12 bước** + **3 màn A6** + **3 màn `qt-*.html`** | **★** | Admin tổng phân cấp + A5 (`4d3d53a`, Cách A) + A6 (`35bb66e`) + **A7 (`b1248f8`, đóng đường Node ghi mật khẩu ra tệp)**; `PUT settings`/`PUT mail` đã sang Rust (`a233494`), còn `mail/test`, `logo`, `restore` ở Node |
 | 2 | `portal` | Nền & Quản trị | Xspace 0 · Lark `workplace` chưa đo | Mockup cấu hình | **○** | Cổng nội bộ; chưa đo sâu Lark `workplace` |
 | 3 | `dashboard` | Nền & Quản trị | chưa đo · Lark `report` 3 | Mockup cấu hình | **○** | Widget chọn từ danh mục dựng sẵn |
 | 4 | `delegation` | Nền & Quản trị | chưa đo · Lark *(không tách riêng)* | Mockup cấu hình | **★** | Ủy quyền dùng chung 3 phạm vi |
@@ -73,15 +73,15 @@ Ký hiệu vị thế: **★ Mạnh / khác biệt riêng** · **✓ Ngang tầm
 
 ---
 
-## 3. Tóm tắt số liệu mới nhất (30/12/2026)
+## 3. Tóm tắt số liệu mới nhất (31/12/2026)
 
-- **Kiểm kê đóng cứng:** **71 chỗ ban đầu** *(đính chính từ con số 86 đếm nhầm lần đầu — xem [KIEM-KE-DONG-CUNG-TEN.md](../song-song/KIEM-KE-DONG-CUNG-TEN.md))*: **đợt 1 gỡ 22**, **đợt 2 gỡ 24**, **còn 25 chỗ** *(theo số liệu Đợt dài 7)*.
-- **Số bộ kiểm hiện tại:** **34 bộ kiểm, 0 lỗi, 4.709 phép kiểm** *(đã thêm `tao-co-quan`; theo số liệu Đợt dài 8)*.
-- **Đường ghi cấu hình còn ở Node (chặn chạy 1 tiến trình Rust thuần):**
-  - Đã sang Rust trọn bộ: **`/api/groups`**, **`POST /api/admin/mail/retry`**.
-  - Đọc Rust / **Ghi còn Node (`proxy_handler`)**: **`PUT /api/admin/settings`**, **`PUT /api/admin/mail`**, **`POST /api/admin/mail/test`**.
+- **Kiểm kê đóng cứng:** **71 chỗ ban đầu** *(đính chính từ `86` — xem [KIEM-KE-DONG-CUNG-TEN.md](../song-song/KIEM-KE-DONG-CUNG-TEN.md))*: **đợt 1 gỡ 22**, **đợt 2 gỡ 24**, **đợt 3 gỡ 13 phân hệ cuối** (`0163262`; tổng `59`, chênh `12` cần đối chiếu chỗ giữ có chủ đích). **CHƯA XONG:** còn **`88` dòng mã chứa `"Phòng HCTH"`** (`11` thông báo lỗi, vài dòng luật đổi tên, **`~76` thông báo gửi người dùng** chưa gỡ).
+- **Số bộ kiểm `[ĐO]`:** mốc `2208b03` (30/12 23:33) đạt **`34 bộ kiểm, 0 lỗi, 4.709 phép`**. Sau đó `main` đã gộp thêm **A7 (`b1248f8`)**, **gỡ đợt 3 (`0163262`)** và **đường ghi đợt 1 (`a233494`, riêng Rust `web` `455 → 466`)** → **tổng phép trọn 34 bộ CẦN ĐO LẠI**, không dùng lại số `4.709` như số hiện hành.
+- **Đường ghi cấu hình sau đợt 1 (`a233494`, 31/12 02:56):**
+  - Đã sang Rust trọn bộ: **`/api/groups`**, **`POST /api/admin/mail/retry`**, **`PUT /api/admin/settings`**, **`PUT /api/admin/mail`** *(giữ 23 khóa `SETTING_KEYS`, sự kiện xóa cache `core.settings.changed` không gửi mật khẩu)*.
+  - **Vẫn còn ở Node (`proxy_handler`):** **`POST /api/admin/mail/test`**, **`POST/DELETE /api/admin/backups/{name}/restore`** (phục hồi sao lưu).
   - Chưa có trong Rust: **`POST/DELETE /api/admin/logo`** (+ `GET /api/meta/logo`).
-  - Fallback thừa cần gỡ sau kiểm tra `/api/admin/*`: **`/api/directory/departments|positions`** (Node chỉ có `GET`). Chi tiết lộ trình 1→5: [KE-HOACH-CHUYEN-DUONG-GHI.md](KE-HOACH-CHUYEN-DUONG-GHI.md).
+  - Fallback thừa cần gỡ sau kiểm tra `/api/admin/*`: **`/api/directory/departments|positions`** (Node chỉ có `GET`). Chi tiết lộ trình: [KE-HOACH-CHUYEN-DUONG-GHI.md](KE-HOACH-CHUYEN-DUONG-GHI.md).
 - **Mockup đã dựng (tổng 46 tệp HTML tự chứa, 100% dùng `mockups/chung/tokens.css`, không nạp phông Google):**
   - **14 mockup cấu hình khuôn** (`tables`, `assets`, `meetings`, `tasks`, `goals`, `drive`, `portal`, `news`, `chat`, `delegation`, `dashboard`, `automation`, `docs-esign`, `requests`) + **2/29** đã có khuôn thật trong mã (`kpi`, `citizen`).
   - **3 mockup `tables` vs `bitable`** (hạng #1–#3 từ [TABLES-BAT-KIP-BITABLE.md](TABLES-BAT-KIP-BITABLE.md)).

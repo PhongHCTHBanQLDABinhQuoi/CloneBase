@@ -2,10 +2,15 @@
 
 Đo lại ngày 30/12/2026 trên `main`: **71 chỗ** trong **36 tệp mã sản phẩm**, trải **20 phân hệ**.
 
-> ### ℹ️ Tiến độ gỡ đến Đợt dài 7 (30/12/2026)
-> Từ **71 chỗ** ban đầu: **đợt 1 gỡ 22 chỗ**, **đợt 2 gỡ 24 chỗ** (tổng **46/71 đã gỡ**), **còn 25 chỗ**.
-> Bảng kiểm kê chi tiết bên dưới giữ nguyên ảnh chụp gốc **71 chỗ** để đối chiếu (lane Thiết kế không
-> mở mã `crates/` để sửa từng dòng trong bảng này).
+> ### ℹ️ Tiến độ gỡ đến ngày 31/12/2026 (Đợt dài 9 — **CHƯA XONG HẲN**)
+> - Từ **71 chỗ** ban đầu: **đợt 1 gỡ 22**, **đợt 2 gỡ 24**, **đợt 3 gỡ 13 phân hệ cuối** (merge
+>   `0163262`, 31/12 02:38; tổng ghi nhận 3 đợt = **`59`**, phần chênh `12` gồm các chỗ cố ý giữ lại
+>   như `gpmb/config.rs` / câu chữ luật và cần đối chiếu chi tiết — *không tự bù tròn thành 71*).
+> - **Phát hiện mới cần Đợt 4:** phép đo tại `0163262` ghi nhận **`88` dòng mã thật còn chứa
+>   `"Phòng HCTH"`** (`11` thông báo lỗi, vài dòng là chính luật đổi tên, và **`~76` thông báo gửi
+>   người dùng** chưa gỡ). Vì vậy **KHÔNG ghi là đã gỡ xong**.
+> - Bảng kiểm kê chi tiết bên dưới giữ nguyên ảnh chụp gốc **71 chỗ** để đối chiếu (lane Thiết kế
+>   không mở mã `crates/` để sửa từng dòng).
 
 > ### ⚠️ Bản đầu của tài liệu này ghi **86 chỗ** — sai, và tuyến gỡ đóng cứng đợt 1 phát hiện ra.
 > Bộ lọc đầu chỉ loại tệp có chữ `test` trong **đường dẫn**. Nó **không** loại khối `#[cfg(test)]`
