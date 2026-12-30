@@ -181,12 +181,11 @@ function seedOrg(ctx) {
   }
 
   // ---- Tài khoản quản trị hệ thống
-  const adminPw = config.adminPassword || `Qt@${crypto.randomBytes(4).toString('hex')}9`;
+  // Không đặt ADMIN_PASSWORD ⇒ mật khẩu ngẫu nhiên bỏ ngay (không ghi, không in): đặt qua liên kết một lần.
+  const adminPw = config.adminPassword || crypto.randomBytes(32).toString('base64url');
   addUser({ username: 'admin', full_name: 'Quản trị hệ thống', title: 'Tài khoản quản trị', password_hash: auth.hashPassword(adminPw), sort: 999 });
   if (!config.adminPassword) {
-    const f = path.join(config.dataDir, 'MAT-KHAU-ADMIN-LAN-DAU.txt');
-    fs.writeFileSync(f, `Tài khoản: admin\r\nMật khẩu lần đầu: ${adminPw}\r\n\r\nĐăng nhập xong hệ thống sẽ yêu cầu đổi mật khẩu. Hãy XÓA tệp này sau khi đổi.\r\n`);
-    console.log(`\n[seed] Đã tạo tài khoản admin. Mật khẩu lần đầu được ghi tại: ${f}\n`);
+    console.log('\n[seed] Đã tạo tài khoản admin chưa có mật khẩu. Cấp liên kết đặt mật khẩu: node server/lien-ket-admin.js <địa chỉ>\n');
   }
 
   const managers = []; // [userId, managerUsername]

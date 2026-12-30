@@ -697,6 +697,7 @@ pub async fn change_password(
     {
         return err(StatusCode::INTERNAL_SERVER_ERROR, "không cập nhật được mật khẩu");
     }
+    crate::don_tep_mat_khau(&st.pg).await;
 
     // Vô hiệu hoá các phiên khác (giữ phiên hiện tại).
     match jar.get(auth::SESSION_COOKIE).map(|c| auth::hash_token(c.value())) {

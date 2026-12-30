@@ -8,6 +8,7 @@
 const crypto = require('crypto');
 const { HttpError, now } = require('./http');
 const sec = require('./security');
+const { donTepMatKhauCu } = require('./mat-khau-admin');
 
 const COOKIE = 'qtdh_sid';
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
@@ -358,6 +359,7 @@ function createAuth({ db, config, rbac, settings }) {
     if (!force && verifyPassword(newPw, u.password_hash)) throw new HttpError(400, 'Mật khẩu mới phải khác mật khẩu cũ');
     db.run('UPDATE users SET password_hash = ?, must_change_password = 0, password_changed_at = ? WHERE id = ?',
       hashPassword(newPw), fmt(new Date()), userId);
+    donTepMatKhauCu(db, config.dataDir, verifyPassword);
   }
 
   function purgeExpiredSessions() {
@@ -452,6 +454,7 @@ function createAuth({ db, config, rbac, settings }) {
             locked_until = NULL, updated_at = ? WHERE id = ?`, hashPassword(newPw), t, t, u.id);
     db.run('DELETE FROM sessions WHERE user_id = ?', u.id);
     db.run('DELETE FROM login_challenges WHERE user_id = ?', u.id);
+    donTepMatKhauCu(db, config.dataDir, verifyPassword);
     return u;
   }
 

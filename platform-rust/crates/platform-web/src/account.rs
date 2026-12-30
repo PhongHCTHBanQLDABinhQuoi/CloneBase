@@ -499,6 +499,7 @@ async fn reset(State(st): State<AppState>, h: HeaderMap, Json(b): Json<Value>) -
     .await?;
     run(db, "DELETE FROM sessions WHERE user_id = ?", &[P::I(uid)]).await?;
     run(db, "DELETE FROM login_challenges WHERE user_id = ?", &[P::I(uid)]).await?;
+    crate::don_tep_mat_khau(db).await;
     let un = row["username"].as_str().unwrap_or("");
     audit(db, Some(uid), "auth.password_reset", "user", Some(uid), &format!("Đặt lại mật khẩu qua email: {un}"), &ip).await;
     if mail_configured(db).await {

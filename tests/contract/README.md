@@ -64,7 +64,7 @@ lỗi 500 trong lúc chạy (để soi, không tính là lỗi hợp đồng).
 **Máy chủ dữ liệu trống tạo tài khoản thế nào** (server/modules/admin/seed.js, server/config.js):
 
 - Tài khoản `admin`: mật khẩu lấy từ biến `ADMIN_PASSWORD` (hoặc `adminPassword` trong config.json); nếu không đặt,
-  máy chủ sinh mật khẩu ngẫu nhiên và ghi vào `<DATA_DIR>/MAT-KHAU-ADMIN-LAN-DAU.txt`.
+  admin được tạo chưa có mật khẩu dùng được (đặt bằng `node server/lien-ket-admin.js <địa chỉ>`, không ghi tệp nào).
 - Nhân sự: nếu không có `<DATA_DIR>/import/nhan-su-tu-base.csv`, seed tạo **bộ nhân sự tối thiểu** (Ban Giám đốc,
   phòng HCTH, phụ trách kế toán…) với mật khẩu `DEFAULT_PASSWORD` (mặc định trong config.js).
 - **Mọi tài khoản, kể cả admin, đều bị bắt đổi mật khẩu ở lần đăng nhập đầu** (`must_change_password = 1`;
