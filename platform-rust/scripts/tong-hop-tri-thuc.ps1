@@ -83,8 +83,33 @@ $enc = New-Object System.Text.UTF8Encoding($false)
 $vaultOut = Join-Path $Vault $OutName
 $repoOut  = Join-Path $RepoDocs $OutName
 if (Test-Path $Vault) { [IO.File]::WriteAllText($vaultOut, $out, $enc); Write-Output "Da ghi: $vaultOut" }
-[IO.File]::WriteAllText($repoOut, $out, $enc)
-Write-Output "Da ghi: $repoOut ($($docs.Count) tai lieu, ~$([math]::Round($out.Length/1KB)) KB)"
+# ----- CHE truoc khi ghi vao KHO (kho CloneBase CONG KHAI) -----
+# Truoc day kich ban nay chi GOP roi GHI, nhung lai tu khang dinh "KHONG chua PII/secret" va in
+# chinh cau do vao tep cong khai -- khong co buoc nao bao dam dieu ay. Nguoi doc thi tin theo.
+# Vault giu BAN DAY DU (rieng tu); kho chi nhan ban DA CHE.
+$mau = @(
+  @{ ten = 'Google publish-to-web'; re = '2PACX-[A-Za-z0-9_\-]{10,}' }
+  @{ ten = 'GitHub token';          re = 'gh[pousr]_[A-Za-z0-9]{20,}' }
+  @{ ten = 'Google API key';        re = 'AIza[A-Za-z0-9_\-]{30,}' }
+  @{ ten = 'Slack token';           re = 'xox[baprs]-[A-Za-z0-9\-]{10,}' }
+  @{ ten = 'OpenAI-style key';      re = 'sk-[A-Za-z0-9]{20,}' }
+  @{ ten = 'Khoa rieng PEM';        re = '-----BEGIN [A-Z ]*PRIVATE KEY-----' }
+)
+$outKho = $out
+$daChe = @()
+foreach ($m in $mau) {
+  $soLan = ([regex]$m.re).Matches($outKho).Count
+  if ($soLan -gt 0) {
+    $outKho = [regex]::Replace($outKho, $m.re, '<DA-CHE: ' + $m.ten + '>')
+    $daChe += "$($m.ten) x$soLan"
+  }
+}
+if ($daChe.Count -gt 0) {
+  Write-Warning ("DA CHE truoc khi ghi vao kho cong khai: " + ($daChe -join ', ') + ". Ban day du van o vault.")
+}
+
+[IO.File]::WriteAllText($repoOut, $outKho, $enc)
+Write-Output "Da ghi: $repoOut ($($docs.Count) tai lieu, ~$([math]::Round($outKho.Length/1KB)) KB)"
 
 if ($Push) {
   $ErrorActionPreference = 'Continue'   # git ghi canh bao ra stderr; dung Stop se tuong nham la loi

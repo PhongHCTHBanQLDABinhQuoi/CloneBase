@@ -4881,7 +4881,7 @@ Các trường gate lấy từ `form.customs` trong `workflow/get` (mỗi trư�
 
 ### 1.4 Nguồn pubhtml 3 khu phố & file "DỰ ÁN KHU ĐÔ THỊ BÌNH QƯỚI"
 - **Link pubhtml công khai** (user dặn "ghi nhớ link luôn") để đối chiếu KP17/18/19 + danh sách gộp:
-  `https://docs.google.com/spreadsheets/d/e/2PACX-1vQKtFCj78b8PSLh2pPJevwJ6hEk9eCPlrNnVom2SlufjZfD89hvSi-GTBm1hn3Nrebv4O8Iq_Ecr7Ba/pubhtml`
+  `https://docs.google.com/spreadsheets/d/e/<DA-CHE: Google publish-to-web>/pubhtml`
   - Đọc tab qua `.../pub?gid={gid}&single=true&output=csv`. gid: **KP17=2046254248, KP18=1032601303, KP19=1943355336**.
 - **Quy tắc mã:** mã = `số/KPxx/BQLDA`, **số đánh lại từ 1 cho mỗi khu phố** → luôn so khớp theo **FULL mã** (số + KP), đối chiếu thêm **tờ bản đồ + số thửa**.
 - File chính: spreadsheet ID `15wjDNTgo-rNrs_ygpA7sLuO6T5ZgfPppGFVPcaDprLc`; tab "Danh sách tổng" gid=1519936930.
