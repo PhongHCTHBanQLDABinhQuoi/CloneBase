@@ -114,6 +114,41 @@
       </header>
 
       <main class="content">
+        <div class="ui-state-bar no-print" role="group" aria-label="Chuyển trạng thái hiển thị minh họa">
+          <span class="ui-state-bar-label">Xem trạng thái:</span>
+          <button type="button" class="ui-state-btn" data-set-state="loaded" aria-pressed="true">Có dữ liệu</button>
+          <button type="button" class="ui-state-btn" data-set-state="empty" aria-pressed="false">Chưa có gì</button>
+          <button type="button" class="ui-state-btn" data-set-state="loading" aria-pressed="false">Đang tải</button>
+          <button type="button" class="ui-state-btn" data-set-state="error" aria-pressed="false">Lỗi</button>
+        </div>
+        <div class="ui-state-panel" data-state-panel="empty" role="status" aria-live="polite" hidden>
+          <h2 class="ui-state-title">Chưa khai báo trạng thái hoặc loại biến động tùy chỉnh nào</h2>
+          <p class="ui-state-desc">Hãy tạo tối thiểu các trạng thái cơ bản (Sẵn sàng, Đang dùng, Hỏng, Thanh lý) và loại biến động (Cấp phát, Thu hồi, Điều chuyển) trước khi lập biên bản tài sản đầu tiên.</p>
+          <div class="ui-state-actions">
+            <button type="button" class="btn btn-primary" data-back-loaded>Xem bộ cấu hình mẫu</button>
+            <button type="button" class="btn btn-ghost" data-back-loaded>Quay lại xem mẫu có dữ liệu</button>
+          </div>
+        </div>
+        <div class="ui-state-panel" data-state-panel="loading" role="status" aria-live="polite" hidden>
+          <h2 class="ui-state-title">Đang tải danh mục trạng thái, hành động tùy chỉnh và nhà cung cấp…</h2>
+          <div class="ui-skel-list" aria-hidden="true">
+            <div class="ui-skel-bar w-40"></div>
+            <div class="ui-skel-bar w-100"></div>
+            <div class="ui-skel-bar w-85"></div>
+            <div class="ui-skel-bar w-70"></div>
+          </div>
+          <p class="ui-state-hint">Vui lòng chờ giây lát — không cần tải lại toàn bộ trang.</p>
+        </div>
+        <div class="ui-state-panel is-error" data-state-panel="error" role="alert" aria-live="assertive" hidden>
+          <h2 class="ui-state-title">Không đọc được cấu hình trạng thái tài sản</h2>
+          <p class="ui-state-desc">Hệ thống chưa đồng bộ được bảng mã trạng thái và biến động. Hãy bấm “Thử lại” trước khi nhập biên bản mới để tránh gắn sai vòng đời tài sản.</p>
+          <div class="ui-state-actions">
+            <button type="button" class="btn btn-primary" data-retry-loaded>Thử lại</button>
+            <button type="button" class="btn btn-ghost" data-back-loaded>Quay lại bản mẫu</button>
+          </div>
+          <p class="ui-state-hint">Sổ tài sản hiện có vẫn giữ nguyên trạng thái đã lưu trước đó.</p>
+        </div>
+        <div class="ui-view-loaded" style="display:flex;flex-direction:column;gap:inherit;">
         <div class="rule-banner" role="note"><strong>Lấp chỗ thiếu nào?</strong> Lấp chỗ thiếu từ SO-GIAO-DIEN-5-PHAN-HE.md §2 (#4, #5, #6): CloneBase đang đóng cứng 6 loại biến động, 7 trạng thái tài sản và để nhà cung cấp dạng chữ tự do — chưa mở như Base Asset (statuses, custom.actions, vendors).</div>
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
         <section class="kpi-grid">
@@ -162,6 +197,7 @@
         <footer class="foot-note">
           Mockup HTML/CSS/JS tĩnh, tự chứa (<code>./chung/tokens.css</code>, không nạp phông Google, không gọi mạng, không có ô mật khẩu). Dữ liệu hoàn toàn minh họa.
         </footer>
+      </div>
       </main>
     </div>
   </div>
@@ -178,6 +214,39 @@
         const dark = document.documentElement.getAttribute("data-theme") === "dark";
         if (dark) { document.documentElement.removeAttribute("data-theme"); themeBtn.setAttribute("aria-pressed", "false"); themeLabel.textContent = "Giao diện tối"; }
         else { document.documentElement.setAttribute("data-theme", "dark"); themeBtn.setAttribute("aria-pressed", "true"); themeLabel.textContent = "Giao diện sáng"; }
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var bar = document.querySelector(".ui-state-bar");
+      if (!bar) return;
+      var btns = bar.querySelectorAll(".ui-state-btn");
+      var loaded = document.querySelector(".ui-view-loaded");
+      var panels = document.querySelectorAll(".ui-state-panel");
+      function setState(st) {
+        btns.forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-set-state") === st));
+        });
+        if (loaded) loaded.hidden = (st !== "loaded");
+        panels.forEach(function (p) {
+          p.hidden = (p.getAttribute("data-state-panel") !== st);
+        });
+      }
+      btns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          setState(b.getAttribute("data-set-state"));
+        });
+      });
+      document.querySelectorAll("[data-retry-loaded]").forEach(function (rb) {
+        rb.addEventListener("click", function () {
+          setState("loading");
+          setTimeout(function () { setState("loaded"); }, 450);
+        });
+      });
+      document.querySelectorAll("[data-back-loaded]").forEach(function (bb) {
+        bb.addEventListener("click", function () { setState("loaded"); });
       });
     })();
   </script>
