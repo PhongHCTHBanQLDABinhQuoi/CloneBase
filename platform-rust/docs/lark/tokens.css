@@ -3,7 +3,9 @@
  * Nhúng trực tiếp vào app thật hoặc CSS dùng chung (không tự ý thêm biến ngoài DESIGN.md).
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+/* Khong @import tu fonts.googleapis.com: moi lan mo trang la gui dia chi IP va trinh duyet
+ * cua nguoi dung sang Google. Trong app, phong tu chua duoc nap qua /ui/fonts/be-vietnam-pro.css;
+ * mockup mo bang tep thi roi ve ngan xep phong he thong o --font ben duoi. */
 
 :root {
   /* Màu nền & mực */
