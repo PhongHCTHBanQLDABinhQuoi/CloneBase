@@ -1,25 +1,27 @@
 # Trả lời dứt điểm: CloneBase còn bao nhiêu phần trăm nữa?
 
-> Lập ngày **30/12/2026**. Tổng hợp từ hai phép đo trực tiếp ngày 30/12 —
-> [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) (**176 endpoint thực / 182 mục thô** trên 27 phân hệ Base) và
-> [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) (**980 endpoint ở 19 nhóm Lark**) — cùng các tài
-> liệu kiểm chứng sẵn có trong `platform-rust/docs/`.  
+> Lập ngày **30/12/2026** *(cập nhật sau Đợt dài 2 & 3)*. Tổng hợp từ các phép đo trực tiếp ngày 30/12 —
+> [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) (**176 endpoint thực / 182 mục thô** trên 27 phân hệ Base),
+> [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) (**980 endpoint ở 19 nhóm Lark**),
+> [DEM-MAN-CAU-HINH.md](DEM-MAN-CAU-HINH.md) (đếm màn cấu hình quản trị), và
+> [NHAT-KY-SOAT-SO-LIEU.md](NHAT-KY-SOAT-SO-LIEU.md) (soát 74/87 tệp `giao-dien/`).  
 > **Phạm vi:** chỉ chạm `platform-rust/docs/`. Không đụng tới dân cư, giải phóng mặt bằng, nhân sự,
-> tiền lương, tuyển dụng (cả mã lẫn tài liệu). Không đăng nhập Base.
+> chấm công, tiền lương, bảo hiểm, tuyển dụng (cả mã lẫn tài liệu). Không đăng nhập Base hay Lark.
 
 ---
 
 ## 0. Tóm tắt một trang cho HCTH
 
 **Không có một con số phần trăm duy nhất nào đúng cho câu hỏi *"còn bao nhiêu % so với Base và Lark"*.**
-Lý do là câu hỏi đó trộn **ba thước đo hoàn toàn khác nhau** — mỗi thước đo cho một đáp án khác, và
-một thước đo **chưa đo được** một cách đáng tin:
+Lý do là câu hỏi đó trộn **bốn thước đo hoàn toàn khác nhau** — mỗi thước đo cho một đáp án khác, và
+một phần quan trọng **chưa đo được** một cách đáng tin:
 
 | Thước đo (đo cái gì?) | So với **nội bộ CloneBase** | So với **Base.vn** | So với **Lark** | Nguồn bằng chứng |
 |---|---|---|---|---|
 | **1. Bề mặt API công khai** *(và khả năng dựng khuôn qua API)* | ~99% tuyến cấp phân hệ đã native Rust (`~1.430 / ~1.445`, mốc 25/12) | **Không quy ra % được:** Base chỉ hở **176 endpoint thực** *(182 mục thô)* trên 16/27 phân hệ có Postman (**11/27 = 0**; **0/176** tạo khuôn) | **Không quy ra % được:** 19 nhóm đã đo có **980 endpoint** *(riêng `bitable`+`base` mở 24/52 = 46,2% tạo/sửa/xóa khuôn!)* | [DANH-SACH-TONG-HOAN-THANH.md](DANH-SACH-TONG-HOAN-THANH.md):13 · [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) · [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) |
 | **2. Tính năng trên giao diện** | **`/ui` mới ↔ `/app` cũ:** **2.297 / 2.297 (100%)** theo bảng tự sinh `CON-THIEU.md` (28/12) *(từ ~84% ngày 25/12)* | **Chưa đo được tổng thể** (không quét/không chấm trực tiếp toàn bộ UI Base; chỉ có sổ bài viết `help.base.vn` và từng tệp `DOI-CHIEU-*`) | **Chưa đo được** (chưa có tài khoản Lark để đo giao diện quản trị — xem `DOI-CHIEU-LARK.md` §9) | [CON-THIEU.md](CON-THIEU.md):7,48 · [DANH-SACH-TONG-HOAN-THANH.md](DANH-SACH-TONG-HOAN-THANH.md):18,50 |
-| **3. Chiều sâu nghiệp vụ & danh sách khoảng cách đã chọn lọc** | *(nhiều mục tưởng thiếu hóa ra đã có ở tầng lõi — xem `RA-LAI-DANH-SACH-TA-THIEU.md`)* | **Trên 178 mục khoảng cách Base/Lark đã gom (29/12):** **100 Xong (56%)** · **28 Một phần (16%)** · **28 Còn phải làm thật (16%)** *(~16% sau đối chiếu chéo)* · **16 Bỏ qua có chủ đích (9%)** · **6 Chờ HCTH quyết (3%)** — **chưa** phải % toàn sản phẩm | *(gộp chung trong cùng 178 mục của `BASE-LARK-CON-THIEU.md`; chưa tách riêng % cho Lark)* | [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):16–25 · [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) |
+| **3. Chiều sâu nghiệp vụ & danh sách khoảng cách đã chọn lọc** | *(nhiều mục tưởng thiếu hóa ra đã có ở tầng lõi — xem `RA-LAI-DANH-SACH-TA-THIEU.md`)* | **Trên 178 mục khoảng cách Base/Lark đã gom (29/12):** **100 Xong (56%)** · **28 Một phần (16%)** · **28 Còn phải làm thật (16%)** *(lưu ý `tasks` bấm huy hiệu đã Xong — xem §4 dòng 7)* · **16 Bỏ qua có chủ đích (9%)** · **6 Chờ HCTH quyết (3%)** — **chưa** phải % toàn sản phẩm | *(gộp chung trong cùng 178 mục của `BASE-LARK-CON-THIEU.md`; chưa tách riêng % cho Lark)* | [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):16–25 · [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) |
+| **4. Màn hình cấu hình quản trị** *(người quản trị tự làm được bao nhiêu)* | **15 thẻ `/admin`** (`admin.md`:19) + trình dựng ở `tables`/`requests`/`workflow`; **đa số phân hệ còn lại chưa có trang cấu hình khuôn riêng** *(đã có 14 mockup)* | **Chưa đo được tổng số màn** *(tài liệu công khai lộ: Workflow 8 nhóm tùy chọn/~18 công tắc, Asset ≥ 5 mục, Goal ≥ 4 mục, Booking ≥ 3, Meeting ≥ 3, Wework ≥ 4)* | **Chưa đo được tổng số màn** *(Admin Console công khai: ≥ 18 mục con trên 4 trụ + Approval Admin Console riêng)* | [DEM-MAN-CAU-HINH.md](DEM-MAN-CAU-HINH.md) |
 
 > **Đọc bảng này thế nào cho đúng:**
 > - **Đã hoàn thiện giao diện nội bộ `/ui` so với bản cũ `/app`:** theo `CON-THIEU.md` (28/12) là **2.297/2.297**. Con số này **không** trả lời câu hỏi so với Base hay Lark.
@@ -100,9 +102,25 @@ Phải tách đôi — trong kho đang có hai nghĩa bị lẫn vào nhau:
 
 ---
 
+## 2B. Thước đo 4 — Màn hình cấu hình quản trị (mới đo ở Đợt 3)
+
+Chi tiết: [DEM-MAN-CAU-HINH.md](DEM-MAN-CAU-HINH.md).
+
+- **Không quy ra %** vì không đăng nhập hậu đài quản trị Base hoặc Lark (chỉ ghi ngưỡng tối thiểu `≥ N`
+  xác minh từ tài liệu công khai `help.base.vn` và `larksuite.com/hc`, chỗ không đếm được ghi thẳng
+  *"chưa đo được"*).
+- **Hai nghịch lý cần nhớ:**
+  1. **Base API đóng (0/176) nhưng hậu đài mở** (Workflow 8 nhóm tùy chọn/~18 công tắc, Asset ≥ 5 danh
+     mục/trạng thái, Goal ≥ 4 lớp metric, Booking/Meeting ≥ 3 mục mỗi phân hệ).
+  2. **CloneBase mạnh `/admin` (15 thẻ, 118/118 `/ui`) nhưng mỏng cấu hình khuôn từng phân hệ** —
+     đa số phân hệ ngoài `tables`/`requests`/`workflow` chưa có trang cấu hình cấp cơ quan riêng (đã
+     dựng xong 14 mockup `mockups/cau-hinh-khuon-*.html` ở Đợt 1–3 để sẵn sàng triển khai).
+
+---
+
 ## 3. Thước đo 3 — Chiều sâu từng tính năng & các khoảng cách đã kiểm chứng
 
-Đo từ các tài liệu `DOI-CHIEU-*.md` của **những phân hệ được phép xem** (không đụng 5 phân hệ cấm)
+Đo từ các tài liệu `DOI-CHIEU-*.md` của **những phân hệ được phép xem** (không đụng vùng cấm: dân cư, GPMB, nhân sự, chấm công, tiền lương, bảo hiểm, tuyển dụng)
 và bảng đếm tổng [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):16–25:
 
 - **Trên 178 mục khoảng cách đã gom toàn kho (29/12):**
@@ -126,7 +144,7 @@ và bảng đếm tổng [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):16–2
 | `assets` | [DOI-CHIEU-ASSET.md](DOI-CHIEU-ASSET.md) §3.1 | Mạnh về biên bản biến động/kiểm kê tài sản công, chốt hao mòn năm. Thiếu thật: trạng thái/hành động tự tạo, trường tùy chỉnh theo loại, linh kiện/tồn kho theo số lượng, danh mục nhà cung cấp, tags, đề xuất tài sản |
 | `news` | [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md) §2 · [DOI-CHIEU-TEST-KNOWLEDGE-CASE.md](DOI-CHIEU-TEST-KNOWLEDGE-CASE.md) §2 | Khớp sát Base Inside, thêm kho tri thức `news_kb_*` + `news_kb_acks` bắt xác nhận đã đọc. Thiếu thật: cờ đóng/mở kênh, quyền đăng tách khỏi quyền thành viên, cổng duyệt bài tri thức |
 
-*(5 phân hệ bị cấm — dân cư, GPMB, nhân sự, tiền lương, tuyển dụng — không chấm và không mở tài liệu ở đây.)*
+*(Các phân hệ vùng cấm — dân cư, GPMB, nhân sự, chấm công, tiền lương, bảo hiểm, tuyển dụng — không chấm và không mở tài liệu ở đây.)*
 
 ---
 
@@ -142,12 +160,12 @@ và bảng đếm tổng [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):16–2
 | 4 | [DOI-CHIEU-API-WORKFLOW.md](DOI-CHIEU-API-WORKFLOW.md):7,30 | **"12 endpoint"** & *"thiếu bình luận ở mọi phân hệ"* | Postman JSON có **14 endpoint**; bình luận đã có ở `core_comments.rs` phủ 31 thực thể. **Đã sửa tại chỗ 30/12.** |
 | 5 | [DOI-CHIEU-API-REQUEST.md](DOI-CHIEU-API-REQUEST.md):5,35 | **"9 endpoint"** & *"thiếu bình luận ở mọi phân hệ"* | Postman JSON có **10 endpoint**; `request` đã có trong `core_comments.rs`. **Đã sửa tại chỗ 30/12.** |
 | 6 | [DOI-CHIEU-ASSET.md](DOI-CHIEU-ASSET.md):115 | Ghi 2 endpoint (`transactions.by.code`, `vendors`) không mở được thân | Đã đọc đủ cả **17/17** endpoint và tham số từ JSON `26402107/2s9YsGiYxE`. **Đã sửa tại chỗ 30/12.** |
-| 7 | [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):47 vs :94 | Dòng 47 liệt kê `tasks` bấm huy hiệu đổi trạng thái trong 28 mục chưa làm | Ngay dòng 94 cùng tệp đã ghi **Xong**. **Đã sửa tại chỗ 30/12.** |
-| 8 | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md):77,81 | Ghi `wiki (16)` = *"Không có đối ứng"* và `minutes` = *"chưa đếm"* | Đã có `news_kb_*` + `news_library` trong `news`; `minutes` = **8**. **Đã sửa tại chỗ 30/12.** |
-| 9 | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md):87 & [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md):24 | Ghi `hire` **179** endpoint | Nhánh `main` của `larksuite/node-sdk` hiện có **182** (`v1`: 179 + `v2`: 3). |
+| 7 | [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):47 vs :94 | Dòng 47 liệt kê `tasks` bấm huy hiệu đổi trạng thái trong 28 mục chưa làm | Ngay dòng 94 cùng tệp đã ghi **Xong** (L22/L43/L398 chưa đồng bộ lại; ghi nhận ở `NHAT-KY-SOAT-SO-LIEU.md` #8). |
+| 8 | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md):34,77,81,93 | Ghi `wiki (16)` = *"Không có đối ứng"*; `lingo`, `minutes`, `search` chưa đếm | Đã có `news_kb_*` + `news_library`; `lingo`=**14**, `minutes`=**8**, `search`=**15**. **Đã sửa tại chỗ 30/12 (`cb67b35`).** |
+| 9 | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md):87,485 & [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md):24 | Ghi `hire` **179** endpoint & *"9 nhóm vẫn CHƯA đo"* | Nhánh `main` có **`hire` = 182** (`v1`: 179 + `v2`: 3); cả 9 nhóm đã đo đủ (tổng **19 nhóm = 980**). **Đã sửa tại chỗ 30/12 (`cb67b35`).** |
 | 10 | [DOI-CHIEU-CHAT-KYSO.md](DOI-CHIEU-CHAT-KYSO.md):15 | Ghi *"Base KHÔNG công bố API công khai cho Message lẫn Sign"* | **Base Sign CÓ API công khai** (`10632027/TzsWsUrj`, 1 endpoint `POST /extapiv2/document/get`). **Đã sửa tại chỗ 30/12.** |
-| 11 | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md):34 | Ghi Base Service có **"11 endpoint"** | Collection `24787730/2sB2cYcfdo` có **22 endpoint thực** (28 mục thô). **Đã sửa tại chỗ 30/12.** |
-| 12 | [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §1.2 (bản sửa 30/12) | Ghi *"3 chỗ Lark chịu mở API đều là phần rẻ"* | Đo bổ sung `bitable`+`base` (**24/52 = 46,2%** dựng khuôn, có cả `formula_expression`, `DuplexLink`, `condition_groups`), `helpdesk` (`ticket_customized_fields`), `search` (`v2/schemas`) cho thấy **`bitable` KHÔNG phải phần rẻ**. |
+| 11 | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md):34–42,266 | Ghi Base Service *"11 endpoint"* / *"phân hệ đầu tiên ghi được"* / *"9 ghi"* | Collection `24787730/2sB2cYcfdo` có **22 endpoint thực (13 ghi + 8 đọc + 1 xóa)**; 8 phân hệ khác cũng có ghi/webhook. **Đã sửa tại chỗ 30/12 (`cb67b35`).** |
+| 12 | [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §1.2 (bản sửa 30/12) | Ghi *"3 chỗ Lark chịu mở API đều là phần rẻ"* | Đo bổ sung `bitable`+`base` (**24/52 = 46,2%** dựng khuôn, có cả `formula_expression`, `DuplexLink`, `condition_groups`), `helpdesk` (`ticket_customized_fields`), `search` (`v2/schemas`) cho thấy **`bitable` KHÔNG phải phần rẻ**. **Đã sửa tại chỗ 30/12 (`b629bf1`, `cb67b35`).** |
 
 ---
 
@@ -173,7 +191,14 @@ Cách trả lời đúng và trung thực cho HCTH từ hôm nay:
    **Trụ T3 (bù độ sâu)**, xếp sau cùng.
 3. **Thứ quyết định "bán được cho cơ quan thứ hai" không nằm trong các con số % trên**, mà nằm ở:
    - **T1 (Chân bàn đa cơ quan — A2→A6):** quyền dùng ứng dụng `org.apps_use_allow`/`block`, vai trò
-     phân cấp, mặt phẳng điều khiển, tên miền cô lập không fallback, tạo cơ quan mới.
+     phân cấp, mặt phẳng điều khiển, tên miền cô lập không fallback, tạo cơ quan mới — xem lộ trình
+     12 bước từ trắng tới chạy được tại [DUONG-DI-CO-QUAN-MOI.md](DUONG-DI-CO-QUAN-MOI.md).
    - **T2 (Nhân khuôn):** nhân rộng `default_config()` + `deep_merge` từ 2/29 phân hệ lên các phân hệ
      cần tùy biến theo cơ quan (đặc biệt những chỗ Base lộ thực thể mở như `purpose`, `group`,
-     `statuses`/`custom.actions`, và `direct`).
+     `statuses`/`custom.actions`, và `direct`) — kèm bản giao việc `tables` bắt kịp `bitable` tại
+     [TABLES-BAT-KIP-BITABLE.md](TABLES-BAT-KIP-BITABLE.md) và bản đồ 29 phân hệ tại
+     [BAN-DO-SAN-PHAM.md](BAN-DO-SAN-PHAM.md).
+4. **Độ tin cậy số liệu (sau kiểm toán toàn thư mục 30/12):** xem
+   [NHAT-KY-SOAT-SO-LIEU.md](NHAT-KY-SOAT-SO-LIEU.md) — **22/22 tệp phân hệ được phép (`1.715` dòng
+   đánh số) khớp 100%**; các chỗ lạc hậu giữa các tệp `DOI-CHIEU-*` và `BANG-DOI-CHIEU-CUOI.md` đã
+   được đính chính tại chỗ.

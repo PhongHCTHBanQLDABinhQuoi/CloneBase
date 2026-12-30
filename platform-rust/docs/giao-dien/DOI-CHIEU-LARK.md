@@ -31,7 +31,7 @@ Lark rất lớn: **59 nhóm API** (business domain) trong SDK. Phiên này tả
 |---|---|
 | **Đo sâu (khai báo trường + enum)** | Approval, Attendance, Base/Bitable, OKR, Directory/Trust Party, Admin |
 | **Đo cạn (chỉ đếm endpoint + đường dẫn)** | 24 nhóm còn lại đã tải: acs, admin, apaas, base, board, calendar, compensation, contact, corehr, directory, docx, drive, helpdesk, hire, im, mail, mdm, moments, payroll, performance, report, sheets, task, vc, wiki |
-| **CHƯA ĐO (kể cả đếm)** | aily, agent, baike/lingo, block, bot, cardkit, docs, document_ai, ehr, elearning, human_authentication, meeting_room, minutes, passport, personal_settings, search, security_and_compliance, spark, speech_to_text, translation, unified_kms, verification, workplace — và **toàn bộ giao diện sản phẩm** (Approval Admin, Base editor, Admin Console) vì không có tài khoản |
+| **CHƯA ĐO (kể cả đếm)** | aily, agent, baike, block, bot, cardkit, docs, document_ai, ehr, elearning, human_authentication, meeting_room, passport, personal_settings, security_and_compliance, spark, speech_to_text, translation, unified_kms, verification, workplace — và **toàn bộ giao diện sản phẩm** (Approval Admin, Base editor, Admin Console) vì không có tài khoản *(đính chính 30/12: `lingo`=14, `minutes`=8, `search`=15 đã đo ở [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) §2.10)* |
 
 Mục 9 nói rõ từng thứ chưa đo và vì sao nó quan trọng.
 
@@ -90,7 +90,7 @@ CloneBase thì gói **29 phân hệ trong một**.
 | **compensation** | 21 | `payroll` (một phần) | |
 | **elearning** | 0 (stub) | `training` | Lark **chưa hở API nào** |
 | **board** (bảng trắng) | 7 | — | **Không có đối ứng** |
-| **baike / lingo** (từ điển nội bộ) | chưa đếm | — | **Không có đối ứng** |
+| **baike / lingo** (từ điển nội bộ) | **14** (`lingo`) | — | Đã đo 30/12 ([DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) §2.10). **Không có đối ứng** |
 | **acs** (kiểm soát ra vào cửa) | 14 | — | **Không có đối ứng** (phần cứng) |
 | **apaas** (nền tảng low-code) | **49** | — | **Không có đối ứng.** Xem mục 6 — đây là bằng chứng nặng nhất |
 | **aily / spark / agent** (AI) | chưa đếm | — | **Không có đối ứng** |
@@ -482,7 +482,7 @@ tự viết công thức, tự kéo thả quy trình. Câu hỏi để mở là 
 |---|---|
 | **Attendance** | **Không có một công cụ dựng nào.** Không trường tùy chỉnh, không công thức, không kéo thả. Chỉ có **khoảng 60 trường cấu hình cố định** mang nghiệp vụ rất sâu: chống chấm hộ, nhận diện khuôn mặt có yêu cầu cử động, 5 ngưỡng phút cho từng loại vắng. Khách **không thể thêm một quy tắc mới** — chỉ bật/tắt quy tắc Lark đã nghĩ sẵn |
 | **OKR** | Mô hình cứng: chu kỳ → mục tiêu → KR → chỉ số → căn chỉnh. **Không có trường tùy chỉnh, không có công thức.** Chu kỳ còn phải **sinh từ quy tắc có sẵn** |
-| **corehr (269 endpoint), hire (179), performance (21), payroll (12), compensation (21)** | Toàn bộ bộ HR là sản phẩm dựng sẵn, đo bằng số lượng endpoint nghiệp vụ chứ không bằng công cụ dựng |
+| **corehr (269 endpoint), hire (182: `v1`=179, `v2`=3), performance (21), payroll (12), compensation (21)** | Toàn bộ bộ HR là sản phẩm dựng sẵn, đo bằng số lượng endpoint nghiệp vụ chứ không bằng công cụ dựng |
 | **Nhóm widget nghiệp vụ của Approval** | `leaveGroupV2`, `workGroup`, `tripGroup`, `outGroup`, `shiftGroupV2`, `remedyGroup` — **có sẵn ngữ nghĩa**: loại phép lấy từ hậu đài quản lý phép, số ngày tự tính, quy tắc làm thêm tự nối. Lark **tự ghi rõ là 9 widget này KHÔNG dựng được qua API**, phải vào hậu đài. Tức chúng là **sản phẩm, không phải khuôn** |
 
 ### 6.3 Đường chia nằm ở đâu

@@ -21,10 +21,11 @@
 đầu danh sách "CHƯA ĐO" của [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §9. Phương pháp đếm tái lập
 **đúng** ba con số 269 / 49 / 21 đã ghi trước đó, nên số liệu cũ đáng tin.
 
-**Vẫn CHƯA đo:** `hire` (179), `im` (74), `vc` (113), `mail` (107), `task` (80), `drive` (64),
-`sheets` (27), `docx` (19), `wiki` (16). Chín nhóm này là **độ sâu tính năng**, không nhóm nào
-đổi được kết luận về hướng đi ở §2 — vì kết luận đó đã có bằng chứng từ ba nhóm trái ngược nhau
-hẳn (`corehr` dựng sẵn, `apaas` khuôn, `performance` ở giữa).
+**Đã đo bổ sung ngày 30/12/2026** (xem [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md)): cả 9 nhóm
+từng ghi *"CHƯA đo"* — **`hire` (182: `v1`=179 + `v2`=3)**, `im` (74), `vc` (113), `mail` (107),
+`task` (80), `drive` (64), `sheets` (27), `docx` (19), `wiki` (16) — **đều đã đo**, cộng thêm
+`bitable`+`base` (52) và 7 nhóm khác (`approval`, `okr`, `calendar`, `helpdesk`, `lingo`,
+`minutes`, `search`, `application`) → tổng **19 nhóm = 980 endpoint**.
 
 ---
 
@@ -65,7 +66,7 @@ của endpoint tạo lược đồ, ở ba nhóm độc lập nhau, không thể
 > **Lark bán khuôn, nhưng giữ việc dựng khuôn trong bảng quản trị của mình. API chỉ cho chạy trên
 > khuôn đã dựng.**
 
-> ⚠️ **Câu trên đã được SỬA sau khi đo nốt 8 nhóm còn lại (30/12/2026).** Nó **không đúng đồng loạt
+> ⚠️ **Câu trên đã được SỬA sau khi đo đủ 19 nhóm (980 endpoint, 30/12/2026).** Nó **không đúng đồng loạt
 > trên toàn Lark**. Xem [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) §1: có **ba** chỗ
 > Lark cho dựng khuôn qua API — `task/v2/custom_fields` (`POST` tạo trường, cả kiểu lẫn lựa chọn),
 > `vc/v1/reserve_configs/:id/form` (`PATCH` dựng biểu mẫu **có điều kiện hiển thị**), và
