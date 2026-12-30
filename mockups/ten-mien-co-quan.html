@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tên miền → cơ quan (A5) — Mockup tĩnh</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --brand: #0f172a;
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+
+      --r-sm: 6px;
+      --r: 10px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, 0.16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.3);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      background: var(--bg); color: var(--ink);
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink);
+      padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border);
+    }
+    .brand-block {
+      display: flex; align-items: center; gap: var(--s3);
+      padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border);
+    }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: var(--r-sm);
+      background: var(--brand-active); display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-title { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); }
+    .nav-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s2);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: var(--s1); }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s2); width: 100%;
+      padding: var(--s2) var(--s3); border: 0; border-left: 3px solid transparent;
+      border-radius: var(--r-sm); background: transparent; color: var(--brand-ink-soft);
+      font-family: inherit; font-size: 13px; font-weight: 500; text-decoration: none; cursor: pointer;
+    }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active {
+      background: var(--brand-active); color: var(--brand-ink);
+      border-left-color: var(--accent-soft); font-weight: 600;
+    }
+    .nav-tag {
+      margin-left: auto; font-family: var(--mono); font-size: 11px;
+      padding: 1px 6px; border-radius: var(--r-pill);
+      background: var(--brand-hover); color: var(--brand-ink);
+    }
+    .sidebar-note {
+      margin-top: auto; padding: var(--s3); border-radius: var(--r-sm);
+      background: var(--brand-hover); border: 1px solid var(--brand-border);
+      font-size: 12px; color: var(--brand-ink-soft);
+    }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s4) var(--s6); display: flex; align-items: center;
+      justify-content: space-between; gap: var(--s4); flex-wrap: wrap;
+    }
+    .breadcrumb { font-size: 12px; color: var(--ink-faint); display: flex; gap: var(--s1); align-items: center; }
+    .page-title-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: 2px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+
+    .content {
+      padding: var(--s6); display: flex; flex-direction: column; gap: var(--s5);
+      max-width: 1240px; width: 100%;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 2px 10px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.ok     { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn   { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.info   { background: var(--info-soft); color: var(--info); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border-color: var(--border); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 var(--s4); border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      font-family: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-sm { min-height: 30px; padding: 0 var(--s3); font-size: 12px; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-ghost { border-color: var(--border); background: transparent; color: var(--ink-soft); }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--ink); }
+
+    /* Banner nghiêm ngặt: từ chối tên miền lạ */
+    .strict-banner {
+      background: var(--danger-soft); border: 1px solid var(--border);
+      border-left: 4px solid var(--danger); border-radius: var(--r);
+      padding: var(--s4) var(--s5); display: flex; gap: var(--s3); align-items: flex-start;
+    }
+    .strict-title { font-weight: 700; color: var(--danger); font-size: 14px; }
+    .strict-desc { font-size: 13px; color: var(--ink); margin-top: 2px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1);
+    }
+    .panel-head {
+      padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+    }
+    .panel-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .panel-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+
+    /* Bộ kiểm tra định tuyến */
+    .tester-row { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: var(--s1); flex: 1; min-width: 240px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .input {
+      height: 38px; padding: 0 var(--s3); border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--ink); font-family: var(--mono); font-size: 13px;
+    }
+    .quick-pills { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--ink-faint); }
+    .result-box {
+      padding: var(--s4); border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .result-box.ok { background: var(--ok-soft); border-color: var(--ok); }
+    .result-box.warn { background: var(--warn-soft); border-color: var(--warn); }
+    .result-box.danger { background: var(--danger-soft); border-color: var(--danger); }
+    .result-code { font-family: var(--mono); font-weight: 700; font-size: 14px; }
+
+    /* Bảng ánh xạ */
+    .table-wrap { overflow-x: auto; width: 100%; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td {
+      padding: 12px var(--s4); border-bottom: 1px solid var(--border);
+      text-align: left; vertical-align: middle;
+    }
+    th { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--surface-2); }
+    tbody tr:hover { background: var(--surface-2); }
+    .domain-pill {
+      font-family: var(--mono); font-size: 12px; font-weight: 600;
+      padding: 3px 8px; border-radius: var(--r-sm);
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--ink);
+    }
+    .mono-sub { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); }
+    .assumption-note {
+      padding: var(--s3) var(--s4); border-radius: var(--r-sm);
+      background: var(--surface-2); border: 1px dashed var(--border-strong);
+      font-size: 12px; color: var(--ink-soft);
+    }
+    .foot-note { font-size: 12px; color: var(--ink-faint); padding-bottom: var(--s4); }
+
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { padding: var(--s3); gap: var(--s3); }
+      .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
+      .nav-item { width: auto; min-height: 44px; border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
+      .nav-item.active { border-left-color: transparent; border-bottom-color: var(--accent-soft); }
+      .sidebar-note { display: none; }
+      .topbar { padding: var(--s3) var(--s4); }
+      .content { padding: var(--s4); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng mặt phẳng điều khiển">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Mặt phẳng điều khiển</div>
+          <div class="brand-sub">Admin tổng · Mockup</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-label">Bộ màn hình A2–A6</div>
+        <nav class="nav-list" aria-label="Chọn màn hình">
+          <a class="nav-item" href="./danh-ba-co-quan.html"><span>Danh bạ cơ quan</span><span class="nav-tag">A4</span></a>
+          <a class="nav-item" href="./tao-co-quan-moi.html"><span>Tạo cơ quan mới</span><span class="nav-tag">A6</span></a>
+          <a class="nav-item" href="./cay-vai-tro-phan-cap.html"><span>Cây vai trò phân cấp</span><span class="nav-tag">A3</span></a>
+          <a class="nav-item active" href="./ten-mien-co-quan.html" aria-current="page"><span>Tên miền → cơ quan</span><span class="nav-tag">A5</span></a>
+          <a class="nav-item" href="./cau-hinh-phan-he-co-quan.html"><span>Bật/tắt phân hệ</span><span class="nav-tag">A2</span></a>
+        </nav>
+      </div>
+
+      <div class="sidebar-note">
+        <strong>Fail-closed:</strong> mọi tên miền không nằm trong bảng ánh xạ đều bị từ chối ngay ở
+        tầng định tuyến — không có cơ quan mặc định dự phòng.
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">
+            <a href="./danh-ba-co-quan.html" style="color:inherit;text-decoration:none;">Mặt phẳng điều khiển</a>
+            <span aria-hidden="true">/</span>
+            <span>Tên miền → cơ quan</span>
+          </div>
+          <div class="page-title-row">
+            <h1>Ánh xạ tên miền → cơ quan</h1>
+            <span class="badge accent">Màn hình A5</span>
+            <span class="badge neutral">Dữ liệu minh họa</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false">
+            <span id="theme-label">Giao diện tối</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Quy tắc cứng: tên miền lạ bị từ chối -->
+        <section class="strict-banner" role="alert" aria-label="Chính sách tên miền lạ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--danger);flex-shrink:0;margin-top:2px;" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M15 9l-6 6M9 9l6 6"></path>
+          </svg>
+          <div>
+            <div class="strict-title">Nguyên tắc bắt buộc: Tên miền lạ BỊ TỪ CHỐI — KHÔNG rơi về cơ quan mặc định</div>
+            <div class="strict-desc">
+              Bộ định tuyến đối chiếu chính xác header <code>Host</code> (chuẩn hóa chữ thường, bỏ cổng)
+              với bảng ánh xạ dưới đây. Mọi tên miền không có mặt sẽ nhận <strong>HTTP 404 (Không tìm thấy
+              cơ quan)</strong> và không mở bất kỳ cơ sở dữ liệu nào.
+            </div>
+          </div>
+        </section>
+
+        <!-- Mô phỏng tra cứu định tuyến -->
+        <section class="card" aria-label="Mô phỏng định tuyến tên miền">
+          <div class="panel-head">
+            <h2>Mô phỏng kiểm tra định tuyến tên miền</h2>
+            <span class="badge neutral">Chạy cục bộ, không gọi mạng</span>
+          </div>
+          <div class="panel-body">
+            <div class="tester-row">
+              <div class="field">
+                <label for="host-input">Nhập tên miền cần thử (Host)</label>
+                <input id="host-input" class="input" type="text" value="ten-mien-la.example.vn" placeholder="vi-du.example.vn" />
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-check">Kiểm tra định tuyến</button>
+            </div>
+            <div class="quick-pills">
+              <span>Thử nhanh:</span>
+              <button type="button" class="btn btn-ghost btn-sm" data-host="cq-a.example.vn">cq-a.example.vn</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-host="cq-c.example.vn">cq-c.example.vn (tạm khóa)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-host="cq-d.example.vn">cq-d.example.vn (chờ xác minh)</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-host="ten-mien-la.example.vn">ten-mien-la.example.vn (lạ)</button>
+            </div>
+            <div id="test-result" class="result-box danger" role="status" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- Bảng ánh xạ tên miền -->
+        <section class="card" aria-label="Bảng ánh xạ tên miền sang cơ quan">
+          <div class="panel-head">
+            <h2>Bảng ánh xạ đang cấu hình</h2>
+            <span class="badge info">5 tên miền minh họa</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Tên miền</th>
+                  <th scope="col">Loại</th>
+                  <th scope="col">Cơ quan đích</th>
+                  <th scope="col">Định danh CSDL</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col">Ghi chú</th>
+                </tr>
+              </thead>
+              <tbody id="domain-tbody"></tbody>
+            </table>
+          </div>
+          <div style="padding:var(--s4);">
+            <div class="assumption-note">
+              <strong>Giả định phạm vi quản trị:</strong> Admin tổng chỉ quản lý bảng ánh xạ tên miền ở mặt
+              phẳng điều khiển, <strong>không</strong> đọc dữ liệu nghiệp vụ trong các CSDL cơ quan.
+            </div>
+          </div>
+        </section>
+
+        <footer class="foot-note">
+          Tất cả tên miền <code>*.example.vn</code> và <em>Cơ quan Thử Nghiệm A/B/C/D</em> đều là dữ liệu minh họa.
+          Không có fallback về cơ quan mặc định trong mọi trường hợp tên miền không hợp lệ hoặc không tồn tại.
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const MAPPINGS = [
+        { domain: "cq-a.example.vn", kind: "Chính", orgName: "Cơ quan Thử Nghiệm A", orgCode: "cq_thu_nghiem_a", dbKey: "db_cq_a (minh họa)", status: "active", note: "Đang định tuyến bình thường" },
+        { domain: "vanphong-a.example.vn", kind: "Phụ", orgName: "Cơ quan Thử Nghiệm A", orgCode: "cq_thu_nghiem_a", dbKey: "db_cq_a (minh họa)", status: "active", note: "Tên miền phụ trỏ cùng cơ quan A" },
+        { domain: "cq-b.example.vn", kind: "Chính", orgName: "Cơ quan Thử Nghiệm B", orgCode: "cq_thu_nghiem_b", dbKey: "db_cq_b (minh họa)", status: "active", note: "Đang định tuyến bình thường" },
+        { domain: "cq-c.example.vn", kind: "Chính", orgName: "Cơ quan Thử Nghiệm C", orgCode: "cq_thu_nghiem_c", dbKey: "db_cq_c (minh họa)", status: "locked", note: "Cơ quan đang tạm khóa (A4)" },
+        { domain: "cq-d.example.vn", kind: "Chính", orgName: "Cơ quan Thử Nghiệm D", orgCode: "cq_thu_nghiem_d", dbKey: "db_cq_d (minh họa)", status: "pending", note: "Chờ xác minh bản ghi DNS" }
+      ];
+
+      const STATUS_META = {
+        active: { label: "Hoạt động", cls: "ok" },
+        locked: { label: "Tạm khóa", cls: "danger" },
+        pending: { label: "Chờ xác minh", cls: "warn" }
+      };
+
+      const tbody = document.getElementById("domain-tbody");
+      for (const m of MAPPINGS) {
+        const tr = document.createElement("tr");
+
+        const tdDom = document.createElement("td");
+        const pill = document.createElement("span");
+        pill.className = "domain-pill";
+        pill.textContent = m.domain;
+        tdDom.appendChild(pill);
+
+        const tdKind = document.createElement("td");
+        const kb = document.createElement("span");
+        kb.className = "badge " + (m.kind === "Chính" ? "info" : "neutral");
+        kb.textContent = m.kind;
+        tdKind.appendChild(kb);
+
+        const tdOrg = document.createElement("td");
+        const nm = document.createElement("div");
+        nm.style.fontWeight = "600";
+        nm.textContent = m.orgName;
+        const cd = document.createElement("div");
+        cd.className = "mono-sub";
+        cd.textContent = m.orgCode;
+        tdOrg.append(nm, cd);
+
+        const tdDb = document.createElement("td");
+        tdDb.className = "mono-sub";
+        tdDb.textContent = m.dbKey;
+
+        const tdSt = document.createElement("td");
+        const sm = STATUS_META[m.status];
+        const sb = document.createElement("span");
+        sb.className = "badge " + sm.cls;
+        sb.textContent = sm.label;
+        tdSt.appendChild(sb);
+
+        const tdNote = document.createElement("td");
+        tdNote.style.fontSize = "12px";
+        tdNote.style.color = "var(--ink-soft)";
+        tdNote.textContent = m.note;
+
+        tr.append(tdDom, tdKind, tdOrg, tdDb, tdSt, tdNote);
+        tbody.appendChild(tr);
+      }
+
+      const hostInput = document.getElementById("host-input");
+      const resultBox = document.getElementById("test-result");
+
+      function checkHost() {
+        const raw = hostInput.value.trim().toLowerCase().split(":")[0];
+        resultBox.innerHTML = "";
+
+        const found = MAPPINGS.find(m => m.domain === raw);
+        const codeEl = document.createElement("div");
+        codeEl.className = "result-code";
+        const descEl = document.createElement("div");
+        descEl.style.fontSize = "13px";
+
+        if (!raw) {
+          resultBox.className = "result-box danger";
+          codeEl.textContent = "400 · TỪ CHỐI — Thiếu header Host";
+          descEl.textContent = "Không có tên miền hợp lệ. Không mở cơ sở dữ liệu nào.";
+        } else if (!found) {
+          resultBox.className = "result-box danger";
+          codeEl.textContent = "404 · TỪ CHỐI — Tên miền lạ: " + raw;
+          descEl.textContent = "Không có trong bảng ánh xạ. Hệ thống từ chối ngay và KHÔNG rơi về cơ quan mặc định.";
+        } else if (found.status === "locked") {
+          resultBox.className = "result-box warn";
+          codeEl.textContent = "403 · TẠM KHÓA — " + found.orgName;
+          descEl.textContent = "Tên miền khớp mã " + found.orgCode + " nhưng cơ quan đang tạm khóa; chặn mở CSDL nghiệp vụ.";
+        } else if (found.status === "pending") {
+          resultBox.className = "result-box warn";
+          codeEl.textContent = "503 · CHƯA SẴN SÀNG — " + found.orgName;
+          descEl.textContent = "Tên miền đang chờ xác minh DNS. Chưa kích hoạt định tuyến tới " + found.dbKey + ".";
+        } else {
+          resultBox.className = "result-box ok";
+          codeEl.textContent = "200 · ĐỊNH TUYẾN HỢP LỆ — " + found.orgName;
+          descEl.textContent = "Khớp ánh xạ (" + found.kind.toLowerCase() + ") → mở kết nối cô lập tới " + found.dbKey + ".";
+        }
+
+        resultBox.append(codeEl, descEl);
+      }
+
+      document.getElementById("btn-check").addEventListener("click", checkHost);
+      hostInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") checkHost();
+      });
+      document.querySelectorAll("[data-host]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          hostInput.value = btn.getAttribute("data-host");
+          checkHost();
+        });
+      });
+
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        const btn = document.getElementById("btn-theme");
+        const lbl = document.getElementById("theme-label");
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          btn.setAttribute("aria-pressed", "false");
+          lbl.textContent = "Giao diện tối";
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          btn.setAttribute("aria-pressed", "true");
+          lbl.textContent = "Giao diện sáng";
+        }
+      });
+
+      checkHost();
+    })();
+  </script>
+</body>
+</html>

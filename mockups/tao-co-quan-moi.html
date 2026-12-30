@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tạo cơ quan mới (A6) — Mockup tĩnh</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --brand: #0f172a;
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+
+      --r-sm: 6px;
+      --r: 10px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, 0.08);
+
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, 0.16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.3);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      background: var(--bg); color: var(--ink);
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink);
+      padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border);
+    }
+    .brand-block {
+      display: flex; align-items: center; gap: var(--s3);
+      padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border);
+    }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: var(--r-sm);
+      background: var(--brand-active); display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-title { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); }
+    .nav-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s2);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: var(--s1); }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s2); width: 100%;
+      padding: var(--s2) var(--s3); border: 0; border-left: 3px solid transparent;
+      border-radius: var(--r-sm); background: transparent; color: var(--brand-ink-soft);
+      font-family: inherit; font-size: 13px; font-weight: 500; text-decoration: none; cursor: pointer;
+    }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active {
+      background: var(--brand-active); color: var(--brand-ink);
+      border-left-color: var(--accent-soft); font-weight: 600;
+    }
+    .nav-tag {
+      margin-left: auto; font-family: var(--mono); font-size: 11px;
+      padding: 1px 6px; border-radius: var(--r-pill);
+      background: var(--brand-hover); color: var(--brand-ink);
+    }
+    .sidebar-note {
+      margin-top: auto; padding: var(--s3); border-radius: var(--r-sm);
+      background: var(--brand-hover); border: 1px solid var(--brand-border);
+      font-size: 12px; color: var(--brand-ink-soft);
+    }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s4) var(--s6); display: flex; align-items: center;
+      justify-content: space-between; gap: var(--s4); flex-wrap: wrap;
+    }
+    .breadcrumb { font-size: 12px; color: var(--ink-faint); display: flex; gap: var(--s1); align-items: center; }
+    .page-title-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: 2px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+
+    .content {
+      padding: var(--s6); display: flex; flex-direction: column; gap: var(--s5);
+      max-width: 1140px; width: 100%;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 2px 10px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.ok     { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn   { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.info   { background: var(--info-soft); color: var(--info); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border-color: var(--border); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 var(--s4); border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      font-family: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-ghost { border-color: var(--border); background: transparent; color: var(--ink-soft); }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--ink); }
+
+    .assumption-banner {
+      background: var(--warn-soft); border: 1px solid var(--border);
+      border-left: 4px solid var(--warn); border-radius: var(--r);
+      padding: var(--s3) var(--s4); font-size: 13px; color: var(--ink-soft);
+    }
+    .assumption-banner strong { color: var(--ink); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1);
+    }
+
+    /* Stepper */
+    .stepper {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--s2); padding: var(--s4);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1);
+    }
+    .step-btn {
+      display: flex; align-items: center; gap: var(--s2);
+      padding: var(--s2) var(--s3); border-radius: var(--r-sm);
+      border: 1px solid transparent; background: transparent;
+      color: var(--ink-soft); font-family: inherit; text-align: left; cursor: pointer;
+    }
+    .step-btn:hover { background: var(--surface-2); }
+    .step-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+    .step-btn.done .step-num { background: var(--ok); color: var(--accent-ink); }
+    .step-btn.active .step-num { background: var(--accent); color: var(--accent-ink); }
+    .step-num {
+      width: 24px; height: 24px; border-radius: var(--r-pill);
+      background: var(--surface-2); border: 1px solid var(--border-strong);
+      font-size: 12px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .step-meta { min-width: 0; }
+    .step-title { font-size: 12px; font-weight: 700; line-height: 1.25; }
+    .step-sub { font-size: 11px; color: var(--ink-faint); }
+
+    .panel-head {
+      padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+    }
+    .panel-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+    .panel-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+    .panel-foot {
+      padding: var(--s4) var(--s5); border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+      background: var(--surface-2); border-radius: 0 0 var(--r) var(--r);
+    }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+    .field { display: flex; flex-direction: column; gap: var(--s1); }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .field .hint { font-size: 12px; color: var(--ink-faint); }
+    .input, .textarea {
+      width: 100%; padding: 0 var(--s3);
+      border-radius: var(--r-sm); border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink);
+      font-family: inherit; font-size: 13px;
+    }
+    .input { height: 38px; }
+    .textarea { padding: var(--s2) var(--s3); min-height: 82px; resize: vertical; }
+
+    /* Bảng chọn 29 phân hệ */
+    .rule-note {
+      padding: var(--s3) var(--s4); border-radius: var(--r-sm);
+      background: var(--accent-soft); border-left: 4px solid var(--accent);
+      font-size: 13px; color: var(--ink-soft);
+    }
+    .rule-note strong { color: var(--ink); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-sm); }
+    table { width: 100%; border-collapse: collapse; min-width: 560px; }
+    th, td { padding: 9px var(--s4); border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--surface-2); }
+    th.c, td.c { text-align: center; width: 110px; }
+    tr.conflict { background: var(--danger-soft); }
+    .code { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); }
+    input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
+    input[type="checkbox"].deny { accent-color: var(--danger); }
+
+    /* Bước 3: chỉ email + nút gửi liên kết */
+    .invite-box {
+      max-width: 540px; padding: var(--s5);
+      border: 1px solid var(--border); border-radius: var(--r);
+      background: var(--surface-2); display: flex; flex-direction: column; gap: var(--s4);
+    }
+    .invite-status {
+      padding: var(--s3) var(--s4); border-radius: var(--r-sm);
+      background: var(--ok-soft); color: var(--ok);
+      font-size: 13px; font-weight: 600;
+    }
+
+    /* Bước 4: Gieo danh mục */
+    .seed-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
+    .seed-card {
+      border: 1px solid var(--border); border-radius: var(--r);
+      padding: var(--s4); background: var(--surface-2);
+      display: flex; flex-direction: column; gap: var(--s3);
+    }
+    .seed-card h3 { margin: 0; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: var(--s2); }
+    .seed-list { margin: 0; padding-left: 18px; font-size: 12px; color: var(--ink-soft); display: flex; flex-direction: column; gap: 4px; }
+
+    /* Bước 5: Xác nhận */
+    .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+    .kv-box {
+      border: 1px solid var(--border); border-radius: var(--r-sm);
+      padding: var(--s4); background: var(--surface-2);
+      display: flex; flex-direction: column; gap: var(--s2);
+    }
+    .kv-box h3 { margin: 0; font-size: 13px; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+    .code-box {
+      margin: 0; padding: var(--s3); border-radius: var(--r-sm);
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 12px; line-height: 1.5;
+      white-space: pre-wrap; overflow-x: auto;
+    }
+    .done-banner {
+      padding: var(--s4); border-radius: var(--r-sm);
+      background: var(--ok-soft); color: var(--ok);
+      font-weight: 600; font-size: 13px;
+    }
+
+    .step-pane { display: none; }
+    .step-pane.active { display: block; }
+    .foot-note { font-size: 12px; color: var(--ink-faint); padding-bottom: var(--s4); }
+
+    @media (max-width: 1080px) {
+      .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .seed-grid { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { padding: var(--s3); gap: var(--s3); }
+      .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
+      .nav-item { width: auto; min-height: 44px; border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
+      .nav-item.active { border-left-color: transparent; border-bottom-color: var(--accent-soft); }
+      .sidebar-note { display: none; }
+      .form-grid { grid-template-columns: 1fr; }
+      .topbar { padding: var(--s3) var(--s4); }
+      .content { padding: var(--s4); }
+      .stepper { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng mặt phẳng điều khiển">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Mặt phẳng điều khiển</div>
+          <div class="brand-sub">Admin tổng · Mockup</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-label">Bộ màn hình A2–A6</div>
+        <nav class="nav-list" aria-label="Chọn màn hình">
+          <a class="nav-item" href="./danh-ba-co-quan.html"><span>Danh bạ cơ quan</span><span class="nav-tag">A4</span></a>
+          <a class="nav-item active" href="./tao-co-quan-moi.html" aria-current="page"><span>Tạo cơ quan mới</span><span class="nav-tag">A6</span></a>
+          <a class="nav-item" href="./cay-vai-tro-phan-cap.html"><span>Cây vai trò phân cấp</span><span class="nav-tag">A3</span></a>
+          <a class="nav-item" href="./ten-mien-co-quan.html"><span>Tên miền → cơ quan</span><span class="nav-tag">A5</span></a>
+          <a class="nav-item" href="./cau-hinh-phan-he-co-quan.html"><span>Bật/tắt phân hệ</span><span class="nav-tag">A2</span></a>
+        </nav>
+      </div>
+
+      <div class="sidebar-note">
+        <strong>Nguyên tắc bảo mật:</strong> bước tạo admin đầu tiên chỉ gửi liên kết đặt mật khẩu qua
+        email — <strong>không</strong> nhập, không sinh, không hiển thị mật khẩu.
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">
+            <a href="./danh-ba-co-quan.html" style="color:inherit;text-decoration:none;">Danh bạ cơ quan</a>
+            <span aria-hidden="true">/</span>
+            <span>Tạo cơ quan mới</span>
+          </div>
+          <div class="page-title-row">
+            <h1>Tạo cơ quan mới</h1>
+            <span class="badge accent">Màn hình A6</span>
+            <span class="badge neutral">Mockup tĩnh</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false">
+            <span id="theme-label">Giao diện tối</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="assumption-banner" role="note">
+          <strong>Giả định đang áp dụng:</strong> Admin tổng chỉ khởi tạo cơ sở dữ liệu riêng, cấu hình phân hệ
+          (<code>org.apps_use_allow</code> / <code>org.apps_use_block</code>) và gửi lời mời cho admin đầu tiên;
+          <strong>không</strong> đọc dữ liệu nghiệp vụ bên trong cơ quan sau khi tạo.
+        </div>
+
+        <!-- Stepper 5 bước -->
+        <nav class="stepper" id="stepper" aria-label="Các bước tạo cơ quan">
+          <button type="button" class="step-btn active" data-step="1">
+            <span class="step-num">1</span>
+            <span class="step-meta"><div class="step-title">Thông tin cơ quan</div><div class="step-sub">Tên, mã, tên miền</div></span>
+          </button>
+          <button type="button" class="step-btn" data-step="2">
+            <span class="step-num">2</span>
+            <span class="step-meta"><div class="step-title">Chọn phân hệ bật</div><div class="step-sub">29 phân hệ</div></span>
+          </button>
+          <button type="button" class="step-btn" data-step="3">
+            <span class="step-num">3</span>
+            <span class="step-meta"><div class="step-title">Tạo admin đầu tiên</div><div class="step-sub">Chỉ gửi liên kết email</div></span>
+          </button>
+          <button type="button" class="step-btn" data-step="4">
+            <span class="step-num">4</span>
+            <span class="step-meta"><div class="step-title">Gieo danh mục</div><div class="step-sub">Địa bàn, phòng, chức danh</div></span>
+          </button>
+          <button type="button" class="step-btn" data-step="5">
+            <span class="step-num">5</span>
+            <span class="step-meta"><div class="step-title">Xác nhận</div><div class="step-sub">Kiểm tra & khởi tạo</div></span>
+          </button>
+        </nav>
+
+        <!-- Bước 1: Thông tin cơ quan -->
+        <section class="card step-pane active" data-pane="1" aria-label="Bước 1: Thông tin cơ quan">
+          <div class="panel-head">
+            <h2>Bước 1 — Thông tin cơ quan</h2>
+            <span class="badge neutral">Dữ liệu minh họa</span>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field">
+                <label for="org-name">Tên cơ quan</label>
+                <input id="org-name" class="input" type="text" value="Cơ quan Thử Nghiệm E" />
+                <span class="hint">Nhãn hiển thị chung (chỉ dùng dữ liệu minh họa).</span>
+              </div>
+              <div class="field">
+                <label for="org-code">Mã cơ quan</label>
+                <input id="org-code" class="input" type="text" value="cq_thu_nghiem_e" />
+                <span class="hint">Chữ thường, số, gạch dưới; dùng định danh CSDL riêng.</span>
+              </div>
+              <div class="field">
+                <label for="org-domain">Tên miền truy cập</label>
+                <input id="org-domain" class="input" type="text" value="cq-e.example.vn" />
+                <span class="hint">Tên miền lạ không nằm trong bảng ánh xạ sẽ bị từ chối (xem A5).</span>
+              </div>
+              <div class="field">
+                <label for="org-short">Tên viết tắt</label>
+                <input id="org-short" class="input" type="text" value="CQTN-E" />
+                <span class="hint">Ghi vào cấu hình thương hiệu riêng của cơ quan.</span>
+              </div>
+              <div class="field full">
+                <label for="org-note">Ghi chú khởi tạo (tùy chọn)</label>
+                <textarea id="org-note" class="textarea" placeholder="Mô tả ngắn phục vụ mặt phẳng điều khiển..."></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="panel-foot">
+            <a class="btn btn-ghost" href="./danh-ba-co-quan.html">Hủy</a>
+            <button type="button" class="btn btn-primary" data-next="2">Tiếp tục: Chọn phân hệ</button>
+          </div>
+        </section>
+
+        <!-- Bước 2: Chọn phân hệ bật -->
+        <section class="card step-pane" data-pane="2" aria-label="Bước 2: Chọn phân hệ bật">
+          <div class="panel-head">
+            <h2>Bước 2 — Chọn phân hệ bật (29 phân hệ)</h2>
+            <span class="badge info" id="step2-summary">Đang bật: 29 / 29</span>
+          </div>
+          <div class="panel-body">
+            <div class="rule-note">
+              Hai khóa cấu hình: <code>org.apps_use_allow</code> và <code>org.apps_use_block</code>.
+              <strong>Danh sách cho phép rỗng = cho hết.</strong> Nếu một phân hệ nằm ở cả hai danh sách,
+              <strong>danh sách chặn thắng danh sách cho phép</strong>.
+            </div>
+            <div style="display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center;justify-content:space-between;">
+              <div class="field" style="min-width:240px;">
+                <label for="mod-search">Tìm phân hệ</label>
+                <input id="mod-search" class="input" type="search" placeholder="Lọc theo mã phân hệ..." />
+              </div>
+              <div style="display:flex;gap:var(--s2);flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost" id="btn-clear-allow">Để trống allow (cho hết)</button>
+                <button type="button" class="btn btn-ghost" id="btn-clear-block">Xóa block</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Mã phân hệ</th>
+                    <th scope="col" class="c">Cho phép</th>
+                    <th scope="col" class="c">Chặn</th>
+                    <th scope="col">Hiệu lực</th>
+                  </tr>
+                </thead>
+                <tbody id="mod-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel-foot">
+            <button type="button" class="btn" data-prev="1">Quay lại</button>
+            <button type="button" class="btn btn-primary" data-next="3">Tiếp tục: Admin đầu tiên</button>
+          </div>
+        </section>
+
+        <!-- Bước 3: Tạo admin đầu tiên (CHỈ email + nút gửi liên kết đặt mật khẩu) -->
+        <section class="card step-pane" data-pane="3" aria-label="Bước 3: Tạo admin đầu tiên">
+          <div class="panel-head">
+            <h2>Bước 3 — Tạo admin đầu tiên của cơ quan</h2>
+            <span class="badge ok">Không dùng mật khẩu sẵn</span>
+          </div>
+          <div class="panel-body">
+            <div class="invite-box">
+              <div class="field">
+                <label for="admin-email">Email admin đầu tiên</label>
+                <input id="admin-email" class="input" type="email" value="nguyenvana@cq-e.example.vn" placeholder="admin@co-quan.example.vn" />
+                <span class="hint">
+                  Hệ thống chỉ gửi một liên kết đặt mật khẩu dùng một lần tới email này.
+                  Admin tổng không tạo và không nhìn thấy mật khẩu của admin cơ quan.
+                </span>
+              </div>
+              <div>
+                <button type="button" class="btn btn-primary" id="btn-send-invite">
+                  Gửi liên kết đặt mật khẩu
+                </button>
+              </div>
+              <div class="invite-status" id="invite-status" hidden role="status" aria-live="polite">
+                Đã mô phỏng gửi liên kết đặt mật khẩu tới email trên (mockup tĩnh, không gửi thư thật).
+              </div>
+            </div>
+          </div>
+          <div class="panel-foot">
+            <button type="button" class="btn" data-prev="2">Quay lại</button>
+            <button type="button" class="btn btn-primary" data-next="4">Tiếp tục: Gieo danh mục</button>
+          </div>
+        </section>
+
+        <!-- Bước 4: Gieo danh mục ban đầu -->
+        <section class="card step-pane" data-pane="4" aria-label="Bước 4: Gieo danh mục ban đầu">
+          <div class="panel-head">
+            <h2>Bước 4 — Gieo danh mục ban đầu</h2>
+            <span class="badge neutral">Tùy chọn khi khởi tạo</span>
+          </div>
+          <div class="panel-body">
+            <p style="margin:0;color:var(--ink-soft);font-size:13px;">
+              Chọn nhóm danh mục muốn khởi tạo sẵn trong cơ sở dữ liệu riêng của cơ quan.
+              Các mục chưa tích sẽ để trống để admin cơ quan tự nhập sau.
+            </p>
+            <div class="seed-grid">
+              <div class="seed-card">
+                <h3>
+                  <input type="checkbox" id="seed-area" checked />
+                  <label for="seed-area" style="cursor:pointer;">Địa bàn</label>
+                </h3>
+                <ul class="seed-list">
+                  <li>Địa bàn Thử Nghiệm 1</li>
+                  <li>Địa bàn Thử Nghiệm 2</li>
+                  <li>Địa bàn Thử Nghiệm 3</li>
+                </ul>
+              </div>
+              <div class="seed-card">
+                <h3>
+                  <input type="checkbox" id="seed-dept" checked />
+                  <label for="seed-dept" style="cursor:pointer;">Phòng ban</label>
+                </h3>
+                <ul class="seed-list">
+                  <li>Phòng Hành chính Mẫu</li>
+                  <li>Phòng Kế hoạch Mẫu</li>
+                  <li>Phòng Kỹ thuật Mẫu</li>
+                </ul>
+              </div>
+              <div class="seed-card">
+                <h3>
+                  <input type="checkbox" id="seed-title" checked />
+                  <label for="seed-title" style="cursor:pointer;">Chức danh</label>
+                </h3>
+                <ul class="seed-list">
+                  <li>Chức danh Quản lý Mẫu</li>
+                  <li>Chức danh Chuyên viên Mẫu</li>
+                  <li>Chức danh Văn thư Mẫu</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="panel-foot">
+            <button type="button" class="btn" data-prev="3">Quay lại</button>
+            <button type="button" class="btn btn-primary" data-next="5">Tiếp tục: Xác nhận</button>
+          </div>
+        </section>
+
+        <!-- Bước 5: Xác nhận -->
+        <section class="card step-pane" data-pane="5" aria-label="Bước 5: Xác nhận khởi tạo">
+          <div class="panel-head">
+            <h2>Bước 5 — Xác nhận thông tin khởi tạo</h2>
+            <span class="badge accent">Kiểm tra trước khi tạo</span>
+          </div>
+          <div class="panel-body">
+            <div class="summary-grid">
+              <div class="kv-box">
+                <h3>Thông tin cơ quan</h3>
+                <div id="sum-org"></div>
+              </div>
+              <div class="kv-box">
+                <h3>Admin đầu tiên & danh mục</h3>
+                <div id="sum-admin-seed"></div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:var(--s2);">
+                Xem trước cấu hình sẽ ghi vào cơ quan mới
+              </div>
+              <pre class="code-box" id="sum-json"></pre>
+            </div>
+            <div class="done-banner" id="done-banner" hidden role="status" aria-live="polite">
+              Đã mô phỏng khởi tạo cơ quan mới trong bộ nhớ trình duyệt (mockup tĩnh — không tạo CSDL, không gọi API).
+            </div>
+          </div>
+          <div class="panel-foot">
+            <button type="button" class="btn" data-prev="4">Quay lại</button>
+            <button type="button" class="btn btn-primary" id="btn-create">Xác nhận tạo cơ quan</button>
+          </div>
+        </section>
+
+        <footer class="foot-note">
+          Danh sách 29 mã phân hệ đối chiếu theo <code>platform-rust/docs/giao-dien/DANH-SACH-TONG-HOAN-THANH.md</code>.
+          Toàn bộ tên cơ quan, email, danh mục địa bàn/phòng ban/chức danh đều là nhãn minh họa.
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const MODULE_CODES = [
+        "admin", "assets", "attendance", "automation", "booking", "chat",
+        "citizen", "dashboard", "delegation", "docs", "drive", "esign",
+        "goals", "gpmb", "hrm", "ipm", "kpi", "meetings", "news",
+        "onboarding", "payroll", "portal", "recruit", "requests",
+        "tables", "tasks", "timeoff", "training", "workflow"
+      ];
+
+      let currentStep = 1;
+      const allowSet = new Set();
+      const blockSet = new Set();
+      let inviteSent = false;
+
+      const modTbody = document.getElementById("mod-tbody");
+      const modSearch = document.getElementById("mod-search");
+      const step2Summary = document.getElementById("step2-summary");
+
+      function evalMod(code) {
+        const inA = allowSet.has(code);
+        const inB = blockSet.has(code);
+        if (inA && inB) return { on: false, cls: "danger", text: "Bị chặn (chặn thắng cho phép)", conflict: true };
+        if (inB) return { on: false, cls: "warn", text: "Tắt (bị chặn)", conflict: false };
+        if (allowSet.size === 0) return { on: true, cls: "ok", text: "Bật (mặc định)", conflict: false };
+        if (inA) return { on: true, cls: "info", text: "Bật (cho phép)", conflict: false };
+        return { on: false, cls: "neutral", text: "Tắt (ngoài allow)", conflict: false };
+      }
+
+      function enabledCount() {
+        let n = 0;
+        for (const c of MODULE_CODES) if (evalMod(c).on) n++;
+        return n;
+      }
+
+      function renderMods() {
+        const q = modSearch.value.trim().toLowerCase();
+        modTbody.innerHTML = "";
+        for (const code of MODULE_CODES) {
+          if (q && !code.includes(q)) continue;
+          const ev = evalMod(code);
+          const tr = document.createElement("tr");
+          if (ev.conflict) tr.className = "conflict";
+
+          const tdCode = document.createElement("td");
+          const s = document.createElement("strong");
+          s.className = "code";
+          s.style.color = "var(--ink)";
+          s.textContent = code;
+          tdCode.appendChild(s);
+
+          const tdA = document.createElement("td");
+          tdA.className = "c";
+          const cbA = document.createElement("input");
+          cbA.type = "checkbox";
+          cbA.checked = allowSet.has(code);
+          cbA.setAttribute("aria-label", "Cho phép " + code);
+          cbA.addEventListener("change", () => {
+            if (cbA.checked) allowSet.add(code); else allowSet.delete(code);
+            renderMods();
+          });
+          tdA.appendChild(cbA);
+
+          const tdB = document.createElement("td");
+          tdB.className = "c";
+          const cbB = document.createElement("input");
+          cbB.type = "checkbox";
+          cbB.className = "deny";
+          cbB.checked = blockSet.has(code);
+          cbB.setAttribute("aria-label", "Chặn " + code);
+          cbB.addEventListener("change", () => {
+            if (cbB.checked) blockSet.add(code); else blockSet.delete(code);
+            renderMods();
+          });
+          tdB.appendChild(cbB);
+
+          const tdSt = document.createElement("td");
+          const b = document.createElement("span");
+          b.className = "badge " + ev.cls;
+          b.textContent = ev.text;
+          tdSt.appendChild(b);
+
+          tr.append(tdCode, tdA, tdB, tdSt);
+          modTbody.appendChild(tr);
+        }
+        step2Summary.textContent = "Đang bật: " + enabledCount() + " / " + MODULE_CODES.length;
+      }
+
+      function renderSummary() {
+        const name = document.getElementById("org-name").value.trim() || "(chưa nhập)";
+        const code = document.getElementById("org-code").value.trim() || "(chưa nhập)";
+        const domain = document.getElementById("org-domain").value.trim() || "(chưa nhập)";
+        const shortName = document.getElementById("org-short").value.trim() || "(chưa nhập)";
+        const email = document.getElementById("admin-email").value.trim() || "(chưa nhập)";
+        const seeds = [];
+        if (document.getElementById("seed-area").checked) seeds.push("Địa bàn");
+        if (document.getElementById("seed-dept").checked) seeds.push("Phòng ban");
+        if (document.getElementById("seed-title").checked) seeds.push("Chức danh");
+
+        document.getElementById("sum-org").innerHTML = "";
+        const rows1 = [
+          ["Tên: ", name],
+          ["Mã: ", code],
+          ["Tên miền: ", domain],
+          ["Viết tắt: ", shortName],
+          ["Phân hệ bật: ", enabledCount() + " / " + MODULE_CODES.length]
+        ];
+        rows1.forEach(([k, v]) => {
+          const p = document.createElement("div");
+          const st = document.createElement("strong");
+          st.textContent = k;
+          p.append(st, document.createTextNode(v));
+          document.getElementById("sum-org").appendChild(p);
+        });
+
+        document.getElementById("sum-admin-seed").innerHTML = "";
+        const rows2 = [
+          ["Email admin: ", email],
+          ["Liên kết đặt mật khẩu: ", inviteSent ? "Đã mô phỏng gửi" : "Chưa bấm gửi"],
+          ["Gieo danh mục: ", seeds.length ? seeds.join(", ") : "Để trống (nhập sau)"]
+        ];
+        rows2.forEach(([k, v]) => {
+          const p = document.createElement("div");
+          const st = document.createElement("strong");
+          st.textContent = k;
+          p.append(st, document.createTextNode(v));
+          document.getElementById("sum-admin-seed").appendChild(p);
+        });
+
+        document.getElementById("sum-json").textContent = JSON.stringify({
+          org_name: name,
+          org_code: code,
+          domain: domain,
+          "org.apps_use_allow": Array.from(allowSet).sort(),
+          "org.apps_use_block": Array.from(blockSet).sort(),
+          initial_admin_email: email,
+          initial_admin_flow: "email_set_password_link_only",
+          seed_catalogs: seeds
+        }, null, 2);
+      }
+
+      function goStep(step) {
+        currentStep = step;
+        document.querySelectorAll(".step-pane").forEach(p => {
+          p.classList.toggle("active", Number(p.dataset.pane) === step);
+        });
+        document.querySelectorAll(".step-btn").forEach(b => {
+          const n = Number(b.dataset.step);
+          b.classList.toggle("active", n === step);
+          b.classList.toggle("done", n < step);
+        });
+        if (step === 5) renderSummary();
+      }
+
+      document.getElementById("stepper").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-step]");
+        if (btn) goStep(Number(btn.dataset.step));
+      });
+      document.querySelectorAll("[data-next]").forEach(btn => {
+        btn.addEventListener("click", () => goStep(Number(btn.dataset.next)));
+      });
+      document.querySelectorAll("[data-prev]").forEach(btn => {
+        btn.addEventListener("click", () => goStep(Number(btn.dataset.prev)));
+      });
+
+      modSearch.addEventListener("input", renderMods);
+      document.getElementById("btn-clear-allow").addEventListener("click", () => { allowSet.clear(); renderMods(); });
+      document.getElementById("btn-clear-block").addEventListener("click", () => { blockSet.clear(); renderMods(); });
+
+      document.getElementById("btn-send-invite").addEventListener("click", () => {
+        const email = document.getElementById("admin-email").value.trim();
+        const st = document.getElementById("invite-status");
+        if (!email || !email.includes("@")) {
+          st.hidden = false;
+          st.style.background = "var(--danger-soft)";
+          st.style.color = "var(--danger)";
+          st.textContent = "Vui lòng nhập đúng định dạng email trước khi gửi liên kết.";
+          return;
+        }
+        inviteSent = true;
+        st.hidden = false;
+        st.style.background = "var(--ok-soft)";
+        st.style.color = "var(--ok)";
+        st.textContent = "Đã mô phỏng gửi liên kết đặt mật khẩu tới " + email + " (mockup tĩnh, không gửi thư thật).";
+      });
+
+      document.getElementById("btn-create").addEventListener("click", () => {
+        renderSummary();
+        document.getElementById("done-banner").hidden = false;
+      });
+
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        const btn = document.getElementById("btn-theme");
+        const lbl = document.getElementById("theme-label");
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          btn.setAttribute("aria-pressed", "false");
+          lbl.textContent = "Giao diện tối";
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          btn.setAttribute("aria-pressed", "true");
+          lbl.textContent = "Giao diện sáng";
+        }
+      });
+
+      renderMods();
+    })();
+  </script>
+</body>
+</html>
