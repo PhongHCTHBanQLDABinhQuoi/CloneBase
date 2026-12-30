@@ -26,9 +26,11 @@
 - **Gỡ phông chữ tải từ Google:** giao diện tự chứa hoàn toàn, chạy ổn trong mạng nội bộ không có
   Internet.
 - **Bộ sổ tay và bản đồ sản phẩm:** hoàn chỉnh sổ tay người dùng, sổ tay quản trị cơ quan, sổ tay
-  vận hành/phục hồi, bản giới thiệu sản phẩm trung thực và **46 mockup** tự chứa (38 đã soát/sửa chuẩn
-  tiếp cận 44px & AA + 5 `gap-*.html` mới + 3 `qt-*.html` quản trị nhiều cơ quan chỉ siêu dữ liệu).
-- **Trạng thái kiểm thử hiện tại:** **33 bộ kiểm** *(đồng bộ số liệu Đợt dài 7)*.
+  vận hành/phục hồi, bản giới thiệu sản phẩm trung thực và **46 mockup** tự chứa (đã soát tương phản
+  AA, vùng bấm 44px, điều hướng bàn phím, hiển thị điện thoại 375px, trạng thái rỗng/đang tải/lỗi ở
+  8 màn chính, và kiểu in A4 cho 14 màn văn bản/báo cáo/biên bản).
+- **Trạng thái kiểm thử hiện tại:** **34 bộ kiểm, 0 lỗi, 4.709 phép kiểm** *(đã thêm bộ
+  `tao-co-quan`; đồng bộ số liệu Đợt dài 8)*.
 
 ### Sửa được gì
 - **Vá hai lỗi máy chủ 500 âm thầm** và **sửa lỗi gieo quyền ở phân hệ Quy trình** khiến một số thao

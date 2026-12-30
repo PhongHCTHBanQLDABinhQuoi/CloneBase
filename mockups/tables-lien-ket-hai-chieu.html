@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s5); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -142,7 +142,7 @@
             <div class="panel-head"><h2>Bảng 1 — Dự án Mẫu</h2><span class="badge info">Nguồn</span></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Dự án</th><th id="th-src">Đầu việc liên kết</th></tr></thead>
+                <thead><tr><th scope="col">Dự án</th><th scope="col" id="th-src">Đầu việc liên kết</th></tr></thead>
                 <tbody id="tb-proj"></tbody>
               </table>
             </div>
@@ -157,7 +157,7 @@
             <div class="panel-head"><h2>Bảng 2 — Đầu việc Mẫu</h2><span class="badge ok" id="sync-badge">Đang đồng bộ 2 chiều</span></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Đầu việc</th><th id="th-dst">Thuộc dự án</th></tr></thead>
+                <thead><tr><th scope="col">Đầu việc</th><th scope="col" id="th-dst">Thuộc dự án</th></tr></thead>
                 <tbody id="tb-task"></tbody>
               </table>
             </div>

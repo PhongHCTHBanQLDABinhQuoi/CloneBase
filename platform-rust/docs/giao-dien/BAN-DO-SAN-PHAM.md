@@ -21,7 +21,7 @@
 ```mermaid
 flowchart LR
   T1["Trụ T1: Nền đa cơ quan (A2-A6)\nA5/A6 đã gộp (Cách A) · Chờ HCTH chốt Cách C vs A · Đường GHI còn ở Node"] --> T2["Trụ T2: Nhân khuôn default_config()\n2/29 có mã thật · 14/29 mockup cấu hình · 25/71 chỗ đóng cứng còn lại"]
-  T2 --> T3["Trụ T3: Bù độ sâu & bắt kịp đối thủ\nTrọng tâm: tables vs bitable (24/52 dựng khuôn) · 33 bộ kiểm"]
+  T2 --> T3["Trụ T3: Bù độ sâu & bắt kịp đối thủ\nTrọng tâm: tables vs bitable (24/52 dựng khuôn) · 34 bộ kiểm (4.709 phép)"]
 ```
 
 - **Điểm mạnh riêng không ai bán:** nền đa cơ quan cô lập theo CSDL *(tài liệu cũ ghi cách C; `A5` `4d3d53a` đã dựng `dinh-tuyen` theo Cách A — chờ HCTH chốt tại [NHAT-KY-SOAT-SO-LIEU.md](NHAT-KY-SOAT-SO-LIEU.md) §7.2)* + admin tổng phân cấp
@@ -76,7 +76,7 @@ Ký hiệu vị thế: **★ Mạnh / khác biệt riêng** · **✓ Ngang tầm
 ## 3. Tóm tắt số liệu mới nhất (30/12/2026)
 
 - **Kiểm kê đóng cứng:** **71 chỗ ban đầu** *(đính chính từ con số 86 đếm nhầm lần đầu — xem [KIEM-KE-DONG-CUNG-TEN.md](../song-song/KIEM-KE-DONG-CUNG-TEN.md))*: **đợt 1 gỡ 22**, **đợt 2 gỡ 24**, **còn 25 chỗ** *(theo số liệu Đợt dài 7)*.
-- **Số bộ kiểm hiện tại:** **33 bộ kiểm** *(theo số liệu Đợt dài 7)*.
+- **Số bộ kiểm hiện tại:** **34 bộ kiểm, 0 lỗi, 4.709 phép kiểm** *(đã thêm `tao-co-quan`; theo số liệu Đợt dài 8)*.
 - **Đường ghi cấu hình còn ở Node (chặn chạy 1 tiến trình Rust thuần):**
   - Đã sang Rust trọn bộ: **`/api/groups`**, **`POST /api/admin/mail/retry`**.
   - Đọc Rust / **Ghi còn Node (`proxy_handler`)**: **`PUT /api/admin/settings`**, **`PUT /api/admin/mail`**, **`POST /api/admin/mail/test`**.

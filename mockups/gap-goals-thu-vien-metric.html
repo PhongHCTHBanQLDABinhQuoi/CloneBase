@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -72,6 +72,18 @@
       .topbar { padding: var(--s3) var(--s4); }
       .content { padding: var(--s4); }
     }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      .sidebar, .topbar-actions, .ui-state-bar, button, .btn, .btn-sm, .no-print { display: none !important; }
+      html, body, .card, .topbar, th, td, .badge, .rule-banner { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+      .app-shell { display: block !important; }
+      .content { max-width: 100% !important; padding: 0 !important; }
+      .table-wrap, .gantt-wrap { overflow: visible !important; }
+      table { min-width: 0 !important; width: 100% !important; }
+      thead { display: table-header-group !important; }
+      tr, .card { break-inside: avoid !important; page-break-inside: avoid !important; }
+      a[href]:not([href^="#"]):not([href^="javascript:"])::after { content: " (" attr(href) ")"; font-size: 9pt; color: #333; }
+    }
   </style>
 </head>
 <body>
@@ -125,7 +137,7 @@
         <section class="card">
           <div class="card-head"><h2>Danh mục Metric (mã dùng chung toàn cơ quan)</h2><button type="button" class="btn btn-primary" onclick="alertSim('Mô phỏng mở hộp tạo Metric mới')">+ Thêm Metric</button></div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Mã</th><th>Tên chỉ số</th><th>Nhóm</th><th>Hướng</th><th>Đơn vị</th><th>Kiểu / Công thức</th></tr></thead>
+            <thead><tr><th scope="col">Mã</th><th scope="col">Tên chỉ số</th><th scope="col">Nhóm</th><th scope="col">Hướng</th><th scope="col">Đơn vị</th><th scope="col">Kiểu / Công thức</th></tr></thead>
             <tbody>
               <tr><td class="mono">MET-ON-TIME</td><td><strong>Tỷ lệ xử lý hồ sơ đúng hạn</strong></td><td>Hành chính</td><td><span class="badge ok">Tăng tốt</span></td><td>%</td><td class="mono">dung_han / tong_so * 100</td></tr>
               <tr><td class="mono">MET-AVG-DAYS</td><td><strong>Số ngày xử lý trung bình</strong></td><td>Hành chính</td><td><span class="badge info">Giảm tốt</span></td><td>Ngày</td><td class="mono">tong_ngay / so_ho_so</td></tr>

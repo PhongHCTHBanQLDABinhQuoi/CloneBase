@@ -104,8 +104,13 @@ html, body {
   * { transition: none !important; animation: none !important; }
 }
 :focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   box-shadow: var(--focus-ring);
+}
+.sidebar :focus-visible {
+  outline-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35);
 }
 
 /* A11y baseline: vùng bấm tối thiểu 44x44px và khoảng cách >= 8px */
@@ -114,4 +119,164 @@ html, body {
 }
 .btn, .btn-sm {
   min-width: 44px;
+}
+
+/* Mobile 375px baseline: tránh tràn ngang và đảm bảo bảng rộng cuộn riêng */
+img, svg { max-width: 100%; }
+.table-wrap, .gantt-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 480px) {
+  .topbar h1 { font-size: 18px; }
+  .content { padding: var(--s3); }
+  .main, .card, .panel-body, .rule-banner, td, th, code, .code-box {
+    overflow-wrap: anywhere;
+  }
+  .input, .select { max-width: 100%; }
+  .nav-list { gap: 8px; }
+}
+
+/* Trạng thái rỗng, đang tải và lỗi (Đợt dài 8 — Việc 3) */
+.ui-state-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.ui-state-bar-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-right: 4px;
+}
+.ui-state-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ui-state-btn:hover { background: var(--surface-2); }
+.ui-state-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.ui-state-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  box-shadow: var(--sh-1);
+}
+.ui-state-panel[hidden], .ui-view-loaded[hidden] { display: none !important; }
+.ui-state-panel.is-error {
+  border-color: var(--danger);
+  border-left: 4px solid var(--danger);
+  background: var(--surface);
+}
+.ui-state-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.ui-state-desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+  max-width: 68ch;
+}
+.ui-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.ui-state-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+.ui-skel-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ui-skel-bar {
+  height: 16px;
+  border-radius: var(--r-sm);
+  background: var(--border);
+}
+.ui-skel-bar.w-40 { width: 40%; height: 20px; }
+.ui-skel-bar.w-100 { width: 100%; height: 44px; }
+.ui-skel-bar.w-85 { width: 85%; }
+.ui-skel-bar.w-70 { width: 70%; }
+
+/* Kiểu in chuẩn cho cơ quan nhà nước (Đợt dài 8 — Việc 4) */
+@media print {
+  @page { margin: 14mm; }
+  html, body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 11pt !important;
+    line-height: 1.4 !important;
+  }
+  .sidebar, .topbar-actions, .ui-state-bar, .no-print,
+  button, .btn, .btn-sm, #theme-toggle, .sidebar-note,
+  .ui-state-panel[hidden], .ui-view-loaded[hidden] {
+    display: none !important;
+  }
+  .app-shell { display: block !important; }
+  .main, .content { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+  .topbar {
+    background: #fff !important;
+    color: #000 !important;
+    border: 0 !important;
+    border-bottom: 1.5pt solid #000 !important;
+    padding: 0 0 8pt 0 !important;
+    margin-bottom: 12pt !important;
+  }
+  .card, .rule-banner, .panel-head, .panel-body, .code-box, .badge {
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    border-color: #000 !important;
+  }
+  .card, tr, .step-row, .boundary-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .table-wrap, .gantt-wrap { overflow: visible !important; }
+  table { min-width: 0 !important; width: 100% !important; border-collapse: collapse !important; }
+  thead { display: table-header-group !important; }
+  th, td {
+    background: #fff !important;
+    color: #000 !important;
+    border: 0.75pt solid #333 !important;
+    padding: 5pt 6pt !important;
+  }
+  a[href]:not([href^="#"]):not([href^="javascript:"])::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    color: #333;
+    word-break: break-all;
+  }
 }

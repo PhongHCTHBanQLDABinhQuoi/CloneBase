@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -74,6 +74,19 @@
       .topbar { padding: var(--s3) var(--s4); }
       .content { padding: var(--s4); }
     }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      .sidebar, .topbar-actions, .ui-state-bar, button, .btn, .btn-sm, .no-print { display: none !important; }
+      html, body, .card, .topbar, th, td, .badge, .rule-banner { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+      .app-shell { display: block !important; }
+      .content { max-width: 100% !important; padding: 0 !important; }
+      .table-wrap, .gantt-wrap { overflow: visible !important; }
+      table { min-width: 0 !important; width: 100% !important; }
+      thead { display: table-header-group !important; }
+      tr, .card { break-inside: avoid !important; page-break-inside: avoid !important; }
+      a[href]:not([href^="#"]):not([href^="javascript:"])::after { content: " (" attr(href) ")"; font-size: 9pt; color: #333; }
+      th:last-child, td:last-child { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -118,6 +131,41 @@
       </header>
 
       <main class="content">
+        <div class="ui-state-bar no-print" role="group" aria-label="Chuyển trạng thái hiển thị minh họa">
+          <span class="ui-state-bar-label">Xem trạng thái:</span>
+          <button type="button" class="ui-state-btn" data-set-state="loaded" aria-pressed="true">Có dữ liệu</button>
+          <button type="button" class="ui-state-btn" data-set-state="empty" aria-pressed="false">Chưa có gì</button>
+          <button type="button" class="ui-state-btn" data-set-state="loading" aria-pressed="false">Đang tải</button>
+          <button type="button" class="ui-state-btn" data-set-state="error" aria-pressed="false">Lỗi</button>
+        </div>
+        <div class="ui-state-panel" data-state-panel="empty" role="status" aria-live="polite" hidden>
+          <h2 class="ui-state-title">Chưa đăng ký cơ quan nào trên bộ định tuyến</h2>
+          <p class="ui-state-desc">Hãy bấm nút “Tạo cơ quan mới (A6)” để khởi tạo thư mục dữ liệu riêng, gắn tên miền và gửi liên kết đặt mật khẩu một lần cho quản trị viên đầu tiên.</p>
+          <div class="ui-state-actions">
+            <a class="btn btn-primary" href="./qt-tao-co-quan-moi.html">Tạo cơ quan mới (A6)</a>
+            <button type="button" class="btn btn-ghost" data-back-loaded>Quay lại xem mẫu có dữ liệu</button>
+          </div>
+        </div>
+        <div class="ui-state-panel" data-state-panel="loading" role="status" aria-live="polite" hidden>
+          <h2 class="ui-state-title">Đang đọc danh bạ siêu dữ liệu cơ quan từ cấu hình định tuyến…</h2>
+          <div class="ui-skel-list" aria-hidden="true">
+            <div class="ui-skel-bar w-40"></div>
+            <div class="ui-skel-bar w-100"></div>
+            <div class="ui-skel-bar w-85"></div>
+            <div class="ui-skel-bar w-70"></div>
+          </div>
+          <p class="ui-state-hint">Vui lòng chờ giây lát — không cần tải lại toàn bộ trang.</p>
+        </div>
+        <div class="ui-state-panel is-error" data-state-panel="error" role="alert" aria-live="assertive" hidden>
+          <h2 class="ui-state-title">Không đọc được danh bạ cơ quan</h2>
+          <p class="ui-state-desc">Dịch vụ điều hành chưa phản hồi hoặc tệp cấu hình danh bạ đang bị khóa. Hãy thử tải lại; nếu vẫn lỗi, kiểm tra trạng thái tiến trình dinh-tuyen và quyền đọc tệp cấu hình.</p>
+          <div class="ui-state-actions">
+            <button type="button" class="btn btn-primary" data-retry-loaded>Thử lại</button>
+            <button type="button" class="btn btn-ghost" data-back-loaded>Quay lại bản mẫu</button>
+          </div>
+          <p class="ui-state-hint">Gợi ý vận hành: dữ liệu nghiệp vụ bên trong từng cơ quan không bị ảnh hưởng khi màn siêu dữ liệu này lỗi.</p>
+        </div>
+        <div class="ui-view-loaded" style="display:flex;flex-direction:column;gap:inherit;">
         <div class="meta-wall" role="note">
           <strong>Nguyên tắc bắt buộc:</strong> màn hình này <strong>chỉ hiển thị siêu dữ liệu</strong> (tên cơ quan, tên miền, danh sách ứng dụng được cấp, trạng thái tiến trình). <strong>Tuyệt đối không</strong> xem dữ liệu nghiệp vụ bên trong cơ quan và <strong>không</strong> có ô mật khẩu.
         </div>
@@ -138,7 +186,7 @@
             </div>
           </div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Mã</th><th>Tên cơ quan (minh họa)</th><th>Tên miền</th><th>Ứng dụng được cấp</th><th>Trạng thái</th><th>Hành động quản trị</th></tr></thead>
+            <thead><tr><th scope="col">Mã</th><th scope="col">Tên cơ quan (minh họa)</th><th scope="col">Tên miền</th><th scope="col">Ứng dụng được cấp</th><th scope="col">Trạng thái</th><th scope="col">Hành động quản trị</th></tr></thead>
             <tbody>
               <tr><td class="mono">cq-a</td><td><strong>Cơ quan Thử Nghiệm A</strong></td><td class="mono">cq-a.example.vn</td><td class="mono">24 / 29</td><td><span class="badge ok">Hoạt động</span></td><td><button type="button" class="btn" onclick="alertSim('Mô phỏng: tạm ngừng định tuyến cho cq-a (trả mã 421)')">Tạm ngừng</button></td></tr>
               <tr><td class="mono">cq-b</td><td><strong>Cơ quan Thử Nghiệm B</strong></td><td class="mono">cq-b.example.vn</td><td class="mono">18 / 29</td><td><span class="badge ok">Hoạt động</span></td><td><button type="button" class="btn" onclick="alertSim('Mô phỏng: tạm ngừng định tuyến cho cq-b (trả mã 421)')">Tạm ngừng</button></td></tr>
@@ -151,6 +199,7 @@
         <footer class="foot-note">
           Mockup HTML/CSS/JS tĩnh, tự chứa (<code>./chung/tokens.css</code>, WCAG AA 4.5:1, vùng bấm 44px, không nạp phông Google, không gọi mạng, không ô mật khẩu). Dữ liệu hoàn toàn minh họa.
         </footer>
+      </div>
       </main>
     </div>
   </div>
@@ -167,6 +216,39 @@
         const dark = document.documentElement.getAttribute("data-theme") === "dark";
         if (dark) { document.documentElement.removeAttribute("data-theme"); themeBtn.setAttribute("aria-pressed", "false"); themeLabel.textContent = "Giao diện tối"; }
         else { document.documentElement.setAttribute("data-theme", "dark"); themeBtn.setAttribute("aria-pressed", "true"); themeLabel.textContent = "Giao diện sáng"; }
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var bar = document.querySelector(".ui-state-bar");
+      if (!bar) return;
+      var btns = bar.querySelectorAll(".ui-state-btn");
+      var loaded = document.querySelector(".ui-view-loaded");
+      var panels = document.querySelectorAll(".ui-state-panel");
+      function setState(st) {
+        btns.forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-set-state") === st));
+        });
+        if (loaded) loaded.hidden = (st !== "loaded");
+        panels.forEach(function (p) {
+          p.hidden = (p.getAttribute("data-state-panel") !== st);
+        });
+      }
+      btns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          setState(b.getAttribute("data-set-state"));
+        });
+      });
+      document.querySelectorAll("[data-retry-loaded]").forEach(function (rb) {
+        rb.addEventListener("click", function () {
+          setState("loading");
+          setTimeout(function () { setState("loaded"); }, 450);
+        });
+      });
+      document.querySelectorAll("[data-back-loaded]").forEach(function (bb) {
+        bb.addEventListener("click", function () { setState("loaded"); });
       });
     })();
   </script>

@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s5); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -111,6 +111,41 @@
         <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false"><span id="theme-label">Giao diện tối</span></button>
       </header>
       <main class="content">
+        <div class="ui-state-bar no-print" role="group" aria-label="Chuyển trạng thái hiển thị minh họa">
+          <span class="ui-state-bar-label">Xem trạng thái:</span>
+          <button type="button" class="ui-state-btn" data-set-state="loaded" aria-pressed="true">Có dữ liệu</button>
+          <button type="button" class="ui-state-btn" data-set-state="empty" aria-pressed="false">Chưa có gì</button>
+          <button type="button" class="ui-state-btn" data-set-state="loading" aria-pressed="false">Đang tải</button>
+          <button type="button" class="ui-state-btn" data-set-state="error" aria-pressed="false">Lỗi</button>
+        </div>
+        <div class="ui-state-panel" data-state-panel="empty" role="status" aria-live="polite" hidden>
+          <h2 class="ui-state-title">Bảng này chưa có luật phân quyền dòng hoặc cột nào</h2>
+          <p class="ui-state-desc">Hiện tại mọi thành viên được cấp quyền bảng sẽ xem theo vai trò mặc định. Hãy bấm “Thêm luật phân quyền” để giới hạn ai được xem/sửa từng cột hoặc lọc dòng theo phòng ban.</p>
+          <div class="ui-state-actions">
+            <button type="button" class="btn btn-primary" data-back-loaded>Quay lại bảng luật mẫu</button>
+            <button type="button" class="btn btn-ghost" data-back-loaded>Quay lại xem mẫu có dữ liệu</button>
+          </div>
+        </div>
+        <div class="ui-state-panel" data-state-panel="loading" role="status" aria-live="polite" hidden>
+          <h2 class="ui-state-title">Đang tải danh sách cột, vai trò và quy tắc phân quyền dòng/cột…</h2>
+          <div class="ui-skel-list" aria-hidden="true">
+            <div class="ui-skel-bar w-40"></div>
+            <div class="ui-skel-bar w-100"></div>
+            <div class="ui-skel-bar w-85"></div>
+            <div class="ui-skel-bar w-70"></div>
+          </div>
+          <p class="ui-state-hint">Vui lòng chờ giây lát — không cần tải lại toàn bộ trang.</p>
+        </div>
+        <div class="ui-state-panel is-error" data-state-panel="error" role="alert" aria-live="assertive" hidden>
+          <h2 class="ui-state-title">Chưa lưu hoặc tải được quy tắc phân quyền</h2>
+          <p class="ui-state-desc">Máy chủ chưa trả về cấu hình quyền của bảng này. Để tránh mở nhầm dữ liệu, giao diện tạm ngừng hiển thị nút lưu. Hãy bấm “Thử lại” trước khi chỉnh sửa.</p>
+          <div class="ui-state-actions">
+            <button type="button" class="btn btn-primary" data-retry-loaded>Thử lại</button>
+            <button type="button" class="btn btn-ghost" data-back-loaded>Quay lại bản mẫu</button>
+          </div>
+          <p class="ui-state-hint">Lưu ý: các quyền đang chạy ở máy chủ vẫn được giữ nguyên cho tới khi bạn lưu bản mới thành công.</p>
+        </div>
+        <div class="ui-view-loaded" style="display:flex;flex-direction:column;gap:inherit;">
         <div class="rule-banner">
           <strong>Gắn trực tiếp lên API đã kiểm chứng</strong> (<code>PUT /api/tables/{id}/row-rules</code> và <code>column.options.acl</code> — xem <code>test-row-col.js</code>).
           Màn hình này giúp quản lý bảng cấu hình trực quan không cần gọi API tay.
@@ -121,7 +156,7 @@
             <div class="panel-head"><h2>Ma trận quyền cấp cột (options.acl)</h2><span class="badge neutral">Vai trò × Cột</span></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Cột</th><th>Quản lý</th><th>Biên tập</th><th>Chỉ xem</th></tr></thead>
+                <thead><tr><th scope="col">Cột</th><th scope="col">Quản lý</th><th scope="col">Biên tập</th><th scope="col">Chỉ xem</th></tr></thead>
                 <tbody id="acl-tbody"></tbody>
               </table>
             </div>
@@ -181,6 +216,7 @@
           </div>
         </section>
         <footer class="foot-note">Dữ liệu minh họa: <em>Phòng Mẫu A/B</em>, <em>Hồ sơ 1–4</em>, <em>Nguyễn Văn A / Trần Thị B</em>. Không gọi API thật.</footer>
+      </div>
       </main>
     </div>
   </div>
@@ -241,7 +277,7 @@
         document.getElementById("rule-json").textContent = JSON.stringify({ rules: roles.length ? [{ roles, match: "all", when: [{ col, op, value: val }] }] : [] }, null, 2);
         const u = USERS[document.getElementById("sim-user").value];
         const visCols = COLS.filter(c => u.role==="manager" || !((acl[c.key]||{})[u.role]==="hidden"));
-        document.getElementById("prev-head").innerHTML = "<tr>"+visCols.map(c=>"<th>"+c.label+"</th>").join("")+"</tr>";
+        document.getElementById("prev-head").innerHTML = "<tr>"+visCols.map(c=>"<th scope="col">"+c.label+"</th>").join("")+"</tr>";
         const visRows = ROWS.filter(r => {
           if (u.role==="manager" || !roles.includes(u.role)) return true;
           const target = val==="$my_dept" ? u.dept : u.name;
@@ -263,6 +299,39 @@
       ["r-col","r-op","r-val","ap-ed","ap-vw","sim-user"].forEach(id=>document.getElementById(id).addEventListener("change", renderPreview));
       renderAcl(); renderPreview();
       document.getElementById("btn-theme").addEventListener("click",()=>{const b=document.getElementById("btn-theme"),l=document.getElementById("theme-label"),d=document.documentElement.getAttribute("data-theme")==="dark";if(d){document.documentElement.removeAttribute("data-theme");b.setAttribute("aria-pressed","false");l.textContent="Giao diện tối";}else{document.documentElement.setAttribute("data-theme","dark");b.setAttribute("aria-pressed","true");l.textContent="Giao diện sáng";}});
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var bar = document.querySelector(".ui-state-bar");
+      if (!bar) return;
+      var btns = bar.querySelectorAll(".ui-state-btn");
+      var loaded = document.querySelector(".ui-view-loaded");
+      var panels = document.querySelectorAll(".ui-state-panel");
+      function setState(st) {
+        btns.forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-set-state") === st));
+        });
+        if (loaded) loaded.hidden = (st !== "loaded");
+        panels.forEach(function (p) {
+          p.hidden = (p.getAttribute("data-state-panel") !== st);
+        });
+      }
+      btns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          setState(b.getAttribute("data-set-state"));
+        });
+      });
+      document.querySelectorAll("[data-retry-loaded]").forEach(function (rb) {
+        rb.addEventListener("click", function () {
+          setState("loading");
+          setTimeout(function () { setState("loaded"); }, 450);
+        });
+      });
+      document.querySelectorAll("[data-back-loaded]").forEach(function (bb) {
+        bb.addEventListener("click", function () { setState("loaded"); });
+      });
     })();
   </script>
 </body>

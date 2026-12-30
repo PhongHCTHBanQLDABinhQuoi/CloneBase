@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -126,7 +126,7 @@
           <div class="card">
             <div class="card-head"><h2>Thực thể Mục đích sử dụng (purpose)</h2><button type="button" class="btn btn-primary" onclick="alertSim('Mô phỏng tạo mục đích sử dụng mới')">+ Thêm mục đích</button></div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Mã</th><th>Mục đích</th><th>Trường tùy chỉnh gắn kèm</th></tr></thead>
+              <thead><tr><th scope="col">Mã</th><th scope="col">Mục đích</th><th scope="col">Trường tùy chỉnh gắn kèm</th></tr></thead>
               <tbody>
                 <tr><td class="mono">CONG-TAC</td><td>Đi công tác ngoại tỉnh</td><td>Số quyết định, dự toán công tác</td></tr>
                 <tr><td class="mono">HOP-LON</td><td>Họp hội nghị toàn cơ quan</td><td>Số đại biểu, thiết bị âm thanh</td></tr>
@@ -137,7 +137,7 @@
           <div class="card">
             <div class="card-head"><h2>Phân quyền xem &amp; đặt theo phòng (ACL)</h2><span class="badge info">Từng tài nguyên</span></div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Tài nguyên</th><th>Phòng được xem</th><th>Phòng được đặt</th><th>Kiểu duyệt</th></tr></thead>
+              <thead><tr><th scope="col">Tài nguyên</th><th scope="col">Phòng được xem</th><th scope="col">Phòng được đặt</th><th scope="col">Kiểu duyệt</th></tr></thead>
               <tbody>
                 <tr><td><strong>Xe công 7 chỗ (mẫu)</strong></td><td>Tất cả</td><td>Phòng Mẫu A, B</td><td>Lần lượt (2 bước)</td></tr>
                 <tr><td><strong>Hội trường lớn</strong></td><td>Tất cả</td><td>Tất cả</td><td>Một người duyệt</td></tr>

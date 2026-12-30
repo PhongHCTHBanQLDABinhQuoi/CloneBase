@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -126,7 +126,7 @@
         <section class="card">
           <div class="card-head"><h2>Xem trước cây phòng ban nhập từ CSV</h2><button type="button" class="btn btn-primary" onclick="alertSim('Mô phỏng: nhập 3 phòng ban hợp lệ, bỏ qua 1 dòng vòng lặp')">Nhập dòng hợp lệ (mô phỏng)</button></div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Mã phòng</th><th>Tên phòng ban (minh họa)</th><th>Loại</th><th>Mã đơn vị cha</th><th>Trạng thái</th></tr></thead>
+            <thead><tr><th scope="col">Mã phòng</th><th scope="col">Tên phòng ban (minh họa)</th><th scope="col">Loại</th><th scope="col">Mã đơn vị cha</th><th scope="col">Trạng thái</th></tr></thead>
             <tbody>
               <tr><td class="mono">BGD</td><td>Ban Lãnh đạo Mẫu</td><td class="mono">board</td><td class="mono">—</td><td><span class="badge ok">Hợp lệ</span></td></tr>
               <tr><td class="mono">PM-A</td><td>Phòng Mẫu A</td><td class="mono">department</td><td class="mono">BGD</td><td><span class="badge ok">Hợp lệ</span></td></tr>

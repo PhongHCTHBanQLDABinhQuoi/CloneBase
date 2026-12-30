@@ -4,7 +4,7 @@
 > [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) (**176 endpoint thực / 182 mục thô** trên 27 phân hệ Base),
 > [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) (**980 endpoint ở 19 nhóm Lark**),
 > [DEM-MAN-CAU-HINH.md](DEM-MAN-CAU-HINH.md) (đếm màn cấu hình quản trị), và
-> [NHAT-KY-SOAT-SO-LIEU.md](NHAT-KY-SOAT-SO-LIEU.md) (rà toàn bộ tệp được phép ngoài vùng cấm; hiện có **33 bộ kiểm** và **25/71** chỗ đóng cứng tên cơ quan còn lại sau khi gỡ 22 + 24).  
+> [NHAT-KY-SOAT-SO-LIEU.md](NHAT-KY-SOAT-SO-LIEU.md) (rà toàn bộ tệp được phép ngoài vùng cấm; hiện có **34 bộ kiểm, 0 lỗi, 4.709 phép** và **25/71** chỗ đóng cứng tên cơ quan còn lại sau khi gỡ 22 + 24).  
 > **Phạm vi:** chỉ chạm `platform-rust/docs/`. Không đụng tới dân cư, giải phóng mặt bằng, nhân sự,
 > chấm công, tiền lương, bảo hiểm, tuyển dụng (cả mã lẫn tài liệu). Không đăng nhập Base hay Lark.
 

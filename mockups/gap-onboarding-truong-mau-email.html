@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -127,7 +127,7 @@
           <div class="card">
             <div class="card-head"><h2>Trường tùy chỉnh của quy trình</h2><button type="button" class="btn btn-primary" onclick="alertSim('Mô phỏng: mở hộp thêm trường tùy chỉnh')">+ Thêm trường</button></div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Nhãn trường</th><th>Kiểu</th><th>Bắt buộc</th></tr></thead>
+              <thead><tr><th scope="col">Nhãn trường</th><th scope="col">Kiểu</th><th scope="col">Bắt buộc</th></tr></thead>
               <tbody>
                 <tr><td>Số thẻ ra vào cơ quan</td><td class="mono">text</td><td><span class="badge warn">Có</span></td></tr>
                 <tr><td>Thiết bị bàn giao ban đầu</td><td class="mono">multiselect</td><td>Không</td></tr>
@@ -138,7 +138,7 @@
           <div class="card">
             <div class="card-head"><h2>Mẫu email tự soạn</h2><span class="badge info">Gửi theo mốc</span></div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Mốc</th><th>Chủ đề thư mẫu</th><th>Trạng thái</th></tr></thead>
+              <thead><tr><th scope="col">Mốc</th><th scope="col">Chủ đề thư mẫu</th><th scope="col">Trạng thái</th></tr></thead>
               <tbody>
                 <tr><td class="mono">T+0</td><td>Chào mừng nhân sự mới gia nhập</td><td><span class="badge ok">Đang bật</span></td></tr>
                 <tr><td class="mono">T+7</td><td>Nhắc hoàn tất hồ sơ tuần đầu</td><td><span class="badge ok">Đang bật</span></td></tr>

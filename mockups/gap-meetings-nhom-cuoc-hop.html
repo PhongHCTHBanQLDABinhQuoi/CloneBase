@@ -9,7 +9,7 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .app-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
     .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
     .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
@@ -73,6 +73,18 @@
       .topbar { padding: var(--s3) var(--s4); }
       .content { padding: var(--s4); }
     }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      .sidebar, .topbar-actions, .ui-state-bar, button, .btn, .btn-sm, .no-print { display: none !important; }
+      html, body, .card, .topbar, th, td, .badge, .rule-banner { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+      .app-shell { display: block !important; }
+      .content { max-width: 100% !important; padding: 0 !important; }
+      .table-wrap, .gantt-wrap { overflow: visible !important; }
+      table { min-width: 0 !important; width: 100% !important; }
+      thead { display: table-header-group !important; }
+      tr, .card { break-inside: avoid !important; page-break-inside: avoid !important; }
+      a[href]:not([href^="#"]):not([href^="javascript:"])::after { content: " (" attr(href) ")"; font-size: 9pt; color: #333; }
+    }
   </style>
 </head>
 <body>
@@ -115,6 +127,41 @@
       </header>
 
       <main class="content">
+        <div class="ui-state-bar no-print" role="group" aria-label="Chuyển trạng thái hiển thị minh họa">
+          <span class="ui-state-bar-label">Xem trạng thái:</span>
+          <button type="button" class="ui-state-btn" data-set-state="loaded" aria-pressed="true">Có dữ liệu</button>
+          <button type="button" class="ui-state-btn" data-set-state="empty" aria-pressed="false">Chưa có gì</button>
+          <button type="button" class="ui-state-btn" data-set-state="loading" aria-pressed="false">Đang tải</button>
+          <button type="button" class="ui-state-btn" data-set-state="error" aria-pressed="false">Lỗi</button>
+        </div>
+        <div class="ui-state-panel" data-state-panel="empty" role="status" aria-live="polite" hidden>
+          <h2 class="ui-state-title">Chưa có nhóm cuộc họp nào được tạo cho đơn vị</h2>
+          <p class="ui-state-desc">Hãy bấm “Xem nhóm mẫu” hoặc tạo nhóm cuộc họp mới (ví dụ: Giao ban tuần, Họp hội đồng nghiệm thu) để gộp sẵn thành phần tham dự, phòng mặc định và chuỗi biên bản.</p>
+          <div class="ui-state-actions">
+            <button type="button" class="btn btn-primary" data-back-loaded>Xem danh sách nhóm mẫu</button>
+            <button type="button" class="btn btn-ghost" data-back-loaded>Quay lại xem mẫu có dữ liệu</button>
+          </div>
+        </div>
+        <div class="ui-state-panel" data-state-panel="loading" role="status" aria-live="polite" hidden>
+          <h2 class="ui-state-title">Đang tải danh sách nhóm cuộc họp và lịch họp định kỳ…</h2>
+          <div class="ui-skel-list" aria-hidden="true">
+            <div class="ui-skel-bar w-40"></div>
+            <div class="ui-skel-bar w-100"></div>
+            <div class="ui-skel-bar w-85"></div>
+            <div class="ui-skel-bar w-70"></div>
+          </div>
+          <p class="ui-state-hint">Vui lòng chờ giây lát — không cần tải lại toàn bộ trang.</p>
+        </div>
+        <div class="ui-state-panel is-error" data-state-panel="error" role="alert" aria-live="assertive" hidden>
+          <h2 class="ui-state-title">Không tải được danh sách nhóm cuộc họp</h2>
+          <p class="ui-state-desc">Máy chủ lịch họp phản hồi chậm hoặc đang bảo trì. Hãy bấm “Thử lại”; nếu cần xem gấp giấy mời hôm nay, hãy mở trực tiếp mục Lịch họp cá nhân.</p>
+          <div class="ui-state-actions">
+            <button type="button" class="btn btn-primary" data-retry-loaded>Thử lại</button>
+            <button type="button" class="btn btn-ghost" data-back-loaded>Quay lại bản mẫu</button>
+          </div>
+          <p class="ui-state-hint">Các cuộc họp đã lên lịch trước đó vẫn không bị hủy.</p>
+        </div>
+        <div class="ui-view-loaded" style="display:flex;flex-direction:column;gap:inherit;">
         <div class="rule-banner" role="note"><strong>Lấp chỗ thiếu nào?</strong> Lấp chỗ thiếu từ SO-GIAO-DIEN-10-PHAN-HE-NUA.md §2 và DOI-CHIEU-BASE-API.md §2.7 (group/list): CloneBase đang cố định 7 loại cuộc họp thay vì cho cơ quan tự tạo nhóm và gắn mẫu in riêng.</div>
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
         <section class="kpi-grid">
@@ -126,7 +173,7 @@
         <section class="card">
           <div class="card-head"><h2>Danh mục nhóm cuộc họp</h2><button type="button" class="btn btn-primary" onclick="alertSim('Mô phỏng: mở hộp tạo nhóm cuộc họp mới')">+ Tạo nhóm họp</button></div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Mã nhóm</th><th>Tên nhóm cuộc họp</th><th>Nguồn</th><th>Mẫu giấy mời / biên bản</th></tr></thead>
+            <thead><tr><th scope="col">Mã nhóm</th><th scope="col">Tên nhóm cuộc họp</th><th scope="col">Nguồn</th><th scope="col">Mẫu giấy mời / biên bản</th></tr></thead>
             <tbody>
               <tr><td class="mono">GIAO-BAN</td><td>Họp giao ban tuần</td><td><span class="badge neutral">Mặc định</span></td><td>Mẫu giao ban chuẩn</td></tr>
               <tr><td class="mono">HOI-DONG</td><td>Họp hội đồng chuyên môn</td><td><span class="badge warn">Cơ quan tự tạo</span></td><td>Mẫu hội đồng có khối ký 3 cột</td></tr>
@@ -138,6 +185,7 @@
         <footer class="foot-note">
           Mockup HTML/CSS/JS tĩnh, tự chứa (<code>./chung/tokens.css</code>, không nạp phông Google, không gọi mạng, không có ô mật khẩu). Dữ liệu hoàn toàn minh họa.
         </footer>
+      </div>
       </main>
     </div>
   </div>
@@ -154,6 +202,39 @@
         const dark = document.documentElement.getAttribute("data-theme") === "dark";
         if (dark) { document.documentElement.removeAttribute("data-theme"); themeBtn.setAttribute("aria-pressed", "false"); themeLabel.textContent = "Giao diện tối"; }
         else { document.documentElement.setAttribute("data-theme", "dark"); themeBtn.setAttribute("aria-pressed", "true"); themeLabel.textContent = "Giao diện sáng"; }
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var bar = document.querySelector(".ui-state-bar");
+      if (!bar) return;
+      var btns = bar.querySelectorAll(".ui-state-btn");
+      var loaded = document.querySelector(".ui-view-loaded");
+      var panels = document.querySelectorAll(".ui-state-panel");
+      function setState(st) {
+        btns.forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-set-state") === st));
+        });
+        if (loaded) loaded.hidden = (st !== "loaded");
+        panels.forEach(function (p) {
+          p.hidden = (p.getAttribute("data-state-panel") !== st);
+        });
+      }
+      btns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          setState(b.getAttribute("data-set-state"));
+        });
+      });
+      document.querySelectorAll("[data-retry-loaded]").forEach(function (rb) {
+        rb.addEventListener("click", function () {
+          setState("loading");
+          setTimeout(function () { setState("loaded"); }, 450);
+        });
+      });
+      document.querySelectorAll("[data-back-loaded]").forEach(function (bb) {
+        bb.addEventListener("click", function () { setState("loaded"); });
       });
     })();
   </script>

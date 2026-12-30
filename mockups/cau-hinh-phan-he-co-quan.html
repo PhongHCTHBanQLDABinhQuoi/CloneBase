@@ -22,10 +22,7 @@
       * { transition: none !important; animation: none !important; }
     }
 
-    :focus-visible {
-      outline: none;
-      box-shadow: var(--focus-ring);
-    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
 
     /* Khung ứng dụng */
     .app-shell {
@@ -516,6 +513,7 @@
       align-items: center;
       justify-content: space-between;
       gap: var(--s2);
+      flex-wrap: wrap;
     }
 
     .panel-head h2 {
