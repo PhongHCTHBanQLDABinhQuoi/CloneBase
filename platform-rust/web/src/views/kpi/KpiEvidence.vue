@@ -42,7 +42,7 @@
         <ul v-else-if="tab === 'leave'" class="ev-list">
           <li v-if="!data.leave.rows.length" class="faint">Không có ngày nghỉ đã duyệt.</li>
           <li v-for="(r, i) in data.leave.rows" :key="i">
-            <RouterLink v-if="r.id" :to="`/timeoff/${r.id}`">{{ r.code }}</RouterLink>
+            <RouterLink v-if="r.id" :to="`/timeoff/${r.id}`">{{ r.type_name || `Đơn nghỉ #${r.id}` }}</RouterLink>
             <span v-else class="faint">Đơn nghỉ bạn không có quyền xem</span>
             <span class="faint">{{ fmtDate(r.date) }} · {{ num(r.portion) }} ngày</span>
             <StatusChip :tone="r.counts_as_working ? 'info' : 'review'">{{ r.counts_as_working ? 'Tính công' : 'Không tính công' }}</StatusChip>
