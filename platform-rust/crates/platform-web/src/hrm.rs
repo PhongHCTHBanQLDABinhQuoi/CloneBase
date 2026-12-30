@@ -1945,14 +1945,16 @@ async fn person_update(Extension(svc): Svc, AuthUser(me): AuthUser, h: HeaderMap
         let name = vs(&u, "full_name");
         svc.audit(Some(me.id), "hrm.profile.update", "user", Some(uid), &format!("Cập nhật hồ sơ nhân sự {name}: {}", if r1.labels.is_empty() { "không thay đổi".into() } else { r1.labels.join(", ") }), Some(r1.log.clone())).await;
         if !is_self && !r1.labels.is_empty() {
-            svc.notify(&[uid], "hrm.update", "Phòng HCTH cập nhật hồ sơ nhân sự của bạn", &r1.labels.join(", "), &format!("/hrm/{uid}"), None, None, Some(me.id)).await;
+            let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
+            svc.notify(&[uid], "hrm.update", &format!("{phong} cập nhật hồ sơ nhân sự của bạn"), &r1.labels.join(", "), &format!("/hrm/{uid}"), None, None, Some(me.id)).await;
         }
         return ok(json!({ "ok": true, "changed": r1.labels, "pending": [], "request_id": null }));
     }
     // Chính chủ: tách theo chính sách tự cập nhật
     let (direct, approval, denied) = e(svc.split_self(uid, &body).await)?;
     if !denied.is_empty() {
-        return Err(into_resp(forbidden(&format!("Bạn không được tự sửa: {}. Liên hệ Phòng HCTH.", denied.join(", ")))));
+        let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
+        return Err(into_resp(forbidden(&format!("Bạn không được tự sửa: {}. Liên hệ {phong}.", denied.join(", ")))));
     }
     let has_approval = approval.as_object().map_or(false, |o| !o.is_empty());
     if has_approval {

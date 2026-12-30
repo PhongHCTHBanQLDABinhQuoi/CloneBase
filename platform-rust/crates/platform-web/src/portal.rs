@@ -664,6 +664,7 @@ async fn b_kpi(db: &SqlitePool, user: &User) -> DbR<Option<Value>> {
         return Ok(None);
     }
     let rank = |r: &str| match r { "HTXS" => ("Hoàn thành xuất sắc nhiệm vụ", Some("green")), "HTT" => ("Hoàn thành tốt nhiệm vụ", Some("blue")), "HT" => ("Hoàn thành nhiệm vụ", Some("orange")), "KHT" => ("Không hoàn thành nhiệm vụ", Some("red")), _ => ("", None) };
+    let phong = platform_core::cau_hinh::phong_hc(db).await;
     let mut items = vec![];
     let last = q1(db, "SELECT e.id, e.final_rank, e.official_score, p.name AS period_name FROM kpi_evaluations e JOIN kpi_periods p ON p.id = e.period_id \
                        WHERE e.user_id = ? AND e.deleted_at IS NULL AND p.deleted_at IS NULL AND e.status = 'approved' ORDER BY p.year DESC, COALESCE(p.month, 0) DESC, p.id DESC LIMIT 1", &[P::I(user.id)]).await?;
@@ -693,7 +694,7 @@ async fn b_kpi(db: &SqlitePool, user: &User) -> DbR<Option<Value>> {
         let dl = s_of(&c, "deadline");
         items.push(it(&format!("Phiếu {}", s_of(&c, "period_name")), if draft { format!("Chưa nộp{}", if dl.is_empty() { String::new() } else { format!(", hạn {}", fmt_d(&dl)) }) } else { match s_of(&c, "status").as_str() {
                 "submitted" => "Chờ trưởng phòng nhận xét".to_string(),
-                "dept_reviewed" => "Chờ Phòng HCTH rà soát, tổng hợp".to_string(),
+                "dept_reviewed" => format!("Chờ {phong} rà soát, tổng hợp"),
                 "hr_reviewed" => "Chờ Giám đốc phê duyệt".to_string(),
                 x => x.to_string(),
             } },

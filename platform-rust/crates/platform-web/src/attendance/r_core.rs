@@ -1109,7 +1109,7 @@ async fn swap_create(Extension(s): Sv, AuthUser(u): AuthUser, h: HeaderMap, body
     if approver == Some(target) {
         approver = s.approver_for(target).await;
     }
-    let Some(approver) = approver else { return bd("Chưa xác định được người duyệt (quản lý trực tiếp). Liên hệ Phòng HCTH.")? };
+    let Some(approver) = approver else { return bd(format!("Chưa xác định được người duyệt (quản lý trực tiếp). Liên hệ {}.", platform_core::cau_hinh::phong_hc(&s.db).await))? };
     let t = now_ts();
     let id = s.insert("att_swaps", vec![
         ("requester_id", P::I(me)), ("target_id", P::I(target)), ("date", P::S(date.clone())), ("target_date", P::S(tdate.clone())),

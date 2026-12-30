@@ -1534,8 +1534,10 @@ async fn templates(AuthUser(u): AuthUser, Extension(s): Svc) -> Out {
     let dept = |code: &'static str| { let db = s.db.clone(); async move { one(&db, "SELECT id, name FROM departments WHERE code = ? AND deleted_at IS NULL", &[P::S(code.into())]).await } };
     let khtc = dept("KHTC").await;
     let (hcth, ten_phong) = phong_dau_moi(&s.db).await;
+    let phong = platform_core::cau_hinh::phong_hc(&s.db).await;
+    let ten_phong = ten_phong.or_else(|| Some(phong.clone()).filter(|p| p != platform_core::cau_hinh::PHONG_HC_MAC_DINH));
     let tieu_de_khan = format!("Văn bản đến khẩn thì báo {}", ten_phong.as_deref().unwrap_or("Phòng Hành chính – Tổng hợp"));
-    let mo_ta_khan = format!("Khi tiếp nhận văn bản đến có độ khẩn, gửi thông báo cho trưởng {} để kịp trình xử lý.", ten_phong.as_deref().unwrap_or("Phòng HCTH"));
+    let mo_ta_khan = format!("Khi tiếp nhận văn bản đến có độ khẩn, gửi thông báo cho trưởng {} để kịp trình xử lý.", ten_phong.as_deref().unwrap_or(&phong));
     let khtc_assignee = khtc.map_or(json!({"kind": "var", "field": "actor_id"}), |d| json!({"kind": "dept", "id": vi(&d, "id"), "scope": "head"}));
     let hcth_rcpt = hcth.map_or(json!([{"kind": "role", "code": "clerk"}]), |d| json!([{"kind": "dept", "id": vi(&d, "id"), "scope": "head"}]));
     let cond = |items: Value| json!({"match": "all", "groups": [{"match": "any", "items": items}]});

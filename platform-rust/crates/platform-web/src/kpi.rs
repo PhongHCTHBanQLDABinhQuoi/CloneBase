@@ -47,15 +47,16 @@ pub(crate) struct ThamQuyen {
 }
 const ROMAN: [&str; 5] = ["", "I", "II", "III", "IV"];
 
-pub fn status_label(s: &str) -> &'static str {
-    match s {
+pub fn status_label(s: &str, phong: &str) -> String {
+    let chu = match s {
         "draft" => "Chưa nộp — cá nhân tự đánh giá",
         "submitted" => "Chờ trưởng phòng nhận xét",
-        "dept_reviewed" => "Chờ Phòng HCTH rà soát, tổng hợp",
+        "dept_reviewed" => return format!("Chờ {phong} rà soát, tổng hợp"),
         "hr_reviewed" => "Chờ Giám đốc phê duyệt",
         "approved" => "Đã phê duyệt, công bố",
         _ => "",
-    }
+    };
+    chu.to_string()
 }
 
 // ═══ Dữ liệu quy chế (từ kpi_data.json) ═══════════════════════════════════════════════════════
@@ -537,7 +538,7 @@ pub struct MonthIn {
     pub discipline: bool,
 }
 /// Tổng hợp quý (HD Điều 7): bình quân các tháng đã duyệt (làm tròn 2 chữ số) → xếp loại; tháng hạ bậc → quý hạ 01 bậc.
-pub fn quarter_summary(months: &[MonthIn], override_rank: Option<&str>) -> Value {
+pub fn quarter_summary(months: &[MonthIn], override_rank: Option<&str>, phong: &str) -> Value {
     let valid: Vec<f64> = months.iter().filter_map(|m| m.score).collect();
     let criticisms: i64 = months.iter().map(|m| m.criticisms).sum();
     let discipline = months.iter().any(|m| m.discipline);
@@ -550,10 +551,10 @@ pub fn quarter_summary(months: &[MonthIn], override_rank: Option<&str>) -> Value
     let avg = round2(sum / valid.len() as f64);
     let mut notes = vec![];
     if valid.len() < 3 {
-        notes.push(format!("Chỉ có {}/3 tháng có kết quả được phê duyệt — điểm bình quân tạm tính trên số tháng có kết quả; Phòng HCTH báo cáo Giám đốc quyết định (HD Điều 7 khoản 4.c)", valid.len()));
+        notes.push(format!("Chỉ có {}/3 tháng có kết quả được phê duyệt — điểm bình quân tạm tính trên số tháng có kết quả; {phong} báo cáo Giám đốc quyết định (HD Điều 7 khoản 4.c)", valid.len()));
     }
     if months.iter().filter(|m| m.demote_late30).count() >= 2 {
-        notes.push("Có từ 02 tháng trở lên bị hạ bậc do đi muộn/về sớm → Phòng HCTH báo cáo Giám đốc xem xét, tổ chức kiểm điểm, nhắc nhở bằng văn bản (HD Điều 4.1.a(i))".to_string());
+        notes.push(format!("Có từ 02 tháng trở lên bị hạ bậc do đi muộn/về sớm → {phong} báo cáo Giám đốc xem xét, tổ chức kiểm điểm, nhắc nhở bằng văn bản (HD Điều 4.1.a(i))"));
     }
     let demote_reason = if demoted_months.is_empty() {
         None
@@ -797,7 +798,8 @@ impl KpiService {
         });
         let day_du = if chua_doi { format!("{chu_tich} {}", cau_hinh::DIA_DANH_MAC_DINH) } else { chu_tich.clone() };
         let don_vi = cau_hinh::ten_ngan_rieng(db).await.filter(|s| s != cau_hinh::TEN_NGAN_MAC_DINH).unwrap_or_else(|| "Ban QLDA".into());
-        let ghi_chu = format!("Thẩm quyền đánh giá, xếp loại đối với Giám đốc {don_vi}: {day_du} (Quy chế Điều 5 khoản 1). Phiếu do Giám đốc tự đánh giá; Phòng HCTH tổng hợp hồ sơ, ghi nhận kết quả theo quyết định của {chu_tich}.");
+        let phong = cau_hinh::phong_hc(db).await;
+        let ghi_chu = format!("Thẩm quyền đánh giá, xếp loại đối với Giám đốc {don_vi}: {day_du} (Quy chế Điều 5 khoản 1). Phiếu do Giám đốc tự đánh giá; {phong} tổng hợp hồ sơ, ghi nhận kết quả theo quyết định của {chu_tich}.");
         ThamQuyen { chu_tich, ghi_chu }
     }
     pub async fn director_id(&self) -> Option<i64> {
@@ -1184,7 +1186,8 @@ impl KpiService {
         let refs: HashSet<String> = self.all("SELECT source_ref FROM kpi_violations WHERE deleted_at IS NULL AND user_id = ? AND source = 'meetings'", &a![uid]).await.unwrap_or_default().iter().map(|r| vs(r, "source_ref").to_string()).collect();
         let pending = self.meeting_violations(uid, from, to).await.iter().filter(|x| !refs.contains(&format!("meeting:{}:{uid}", vi(x, "meeting_id")))).count();
         if pending > 0 {
-            notes.push(format!("Có {pending} trường hợp đến muộn/vắng họp chưa có lý do chưa được ghi sổ vi phạm — Phòng HCTH/trưởng phòng dùng “Đồng bộ vi phạm”."));
+            let phong = cau_hinh::phong_hc(&self.db).await;
+            notes.push(format!("Có {pending} trường hợp đến muộn/vắng họp chưa có lý do chưa được ghi sổ vi phạm — {phong}/trưởng phòng dùng “Đồng bộ vi phạm”."));
         }
         json!({"items": items, "stats": stats, "tasksAvailable": stats.is_some(), "workDays": work_days, "nonWorkingDays": off, "actualDays": round2((work_days - off).max(0.0)),
                "leave": leave, "timeoffAvailable": leave.is_some(), "ideas": ideas.as_ref().ok().cloned().unwrap_or_default(), "newsAvailable": ideas.is_ok(), "meetingsAvailable": true, "pendingMeetings": pending, "notes": notes})
@@ -1292,10 +1295,11 @@ impl KpiService {
                 }
             }
             "dept" | "hr" => {
+                let hr_msg = format!("Chỉ {} (quyền quản lý đánh giá) rà soát khi phiếu đang chờ tổng hợp", cau_hinh::phong_hc(&self.db).await);
                 let (flag, msg, field, cfield, fallback): (&str, &str, &str, &str, &[&str]) = if column == "dept" {
                     ("editDept", "Chỉ trưởng phòng (người quản lý trực tiếp) nhận xét khi phiếu đang chờ nhận xét", "dept_scores", "dept_comment", &["self_scores"])
                 } else {
-                    ("editHr", "Chỉ Phòng HCTH (quyền quản lý đánh giá) rà soát khi phiếu đang chờ tổng hợp", "hr_scores", "hr_comment", &["dept_scores", "self_scores"])
+                    ("editHr", hr_msg.as_str(), "hr_scores", "hr_comment", &["dept_scores", "self_scores"])
                 };
                 if !act[flag].as_bool().unwrap_or(false) {
                     return Err(forbidden(msg));
@@ -1352,7 +1356,8 @@ impl KpiService {
         let t = now_str();
         let late = !is_null(&period, "deadline") && today_str().as_str() > vs(&period, "deadline");
         self.exec("UPDATE kpi_evaluations SET status = ?, submitted_at = ?, return_note = NULL, returned_by = NULL, returned_at = NULL, returned_from = NULL, updated_at = ? WHERE id = ?", &a![next, t.clone(), t, id]).await?;
-        self.hist(id, u.id, "submit", &format!("nộp phiếu tự đánh giá{}, chuyển {}", if late { " (sau hạn nộp)" } else { "" }, if next == "submitted" { "trưởng phòng nhận xét" } else { "Phòng HCTH tổng hợp" })).await?;
+        let phong = cau_hinh::phong_hc(&self.db).await;
+        self.hist(id, u.id, "submit", &format!("nộp phiếu tự đánh giá{}, chuyển {}", if late { " (sau hạn nộp)" } else { "" }, if next == "submitted" { "trưởng phòng nhận xét".to_string() } else { format!("{phong} tổng hợp") })).await?;
         Ok(json!({"ok": true, "status": next}))
     }
     pub async fn forward(&self, u: &User, id: i64, body: &Value) -> R<Value> {
@@ -1369,13 +1374,14 @@ impl KpiService {
                 }
                 self.exec("UPDATE kpi_evaluations SET status = 'dept_reviewed', dept_scores = ?, dept_reviewer_id = ?, dept_reviewed_at = ?, return_note = NULL, returned_at = NULL, returned_by = NULL, returned_from = NULL, updated_at = ? WHERE id = ?",
                     &a![jstr(&scores), u.id, t.clone(), t, id]).await?;
-                self.hist(id, u.id, "dept_review", "nhận xét, đề xuất điểm; chuyển Phòng HCTH rà soát, tổng hợp").await?;
+                self.hist(id, u.id, "dept_review", &format!("nhận xét, đề xuất điểm; chuyển {} rà soát, tổng hợp", cau_hinh::phong_hc(&self.db).await)).await?;
                 Ok(json!({"ok": true, "status": "dept_reviewed"}))
             }
             "dept_reviewed" => {
                 ev = self.save_column(u, &ev, &period, "hr", body).await?;
                 let scores = ["hr_scores", "dept_scores", "self_scores"].iter().find_map(|k| jcol(&ev, k)).unwrap_or_default();
-                Self::require_complete(f, &scores, "Phòng HCTH tổng hợp")?;
+                let phong = cau_hinh::phong_hc(&self.db).await;
+                Self::require_complete(f, &scores, &format!("{phong} tổng hợp"))?;
                 self.exec("UPDATE kpi_evaluations SET status = 'hr_reviewed', hr_scores = ?, hr_reviewer_id = ?, hr_reviewed_at = ?, return_note = NULL, returned_at = NULL, returned_by = NULL, returned_from = NULL, updated_at = ? WHERE id = ?",
                     &a![jstr(&scores), u.id, t.clone(), t, id]).await?;
                 let trinh = if vi(&ev, "is_director") != 0 { format!("ghi nhận kết quả của {}", self.tham_quyen().await.chu_tich) } else { "Giám đốc phê duyệt".into() };
@@ -1442,7 +1448,8 @@ impl KpiService {
     pub async fn approve(&self, u: &User, id: i64, body: &Value) -> R<Value> {
         let (ev, period) = self.load_eval(u, id).await?;
         if !self.actions_for(u, &ev, &period).await["approve"].as_bool().unwrap_or(false) {
-            let loi = if vi(&ev, "is_director") != 0 { format!("Phiếu của Giám đốc do Phòng HCTH ghi nhận kết quả theo quyết định của {}", self.tham_quyen().await.chu_tich) } else { "Chỉ Giám đốc (người có thẩm quyền) phê duyệt phiếu đang chờ phê duyệt".into() };
+            let phong = cau_hinh::phong_hc(&self.db).await;
+            let loi = if vi(&ev, "is_director") != 0 { format!("Phiếu của Giám đốc do {phong} ghi nhận kết quả theo quyết định của {}", self.tham_quyen().await.chu_tich) } else { "Chỉ Giám đốc (người có thẩm quyền) phê duyệt phiếu đang chờ phê duyệt".into() };
             return Err(forbidden(&loi));
         }
         let mut r = self.approve_one(u, &ev, &period, body).await?;
@@ -1461,7 +1468,7 @@ impl KpiService {
             };
             let Some(period) = self.get_period(vi(&ev, "period_id")).await? else { continue };
             if !self.actions_for(u, &ev, &period).await["approve"].as_bool().unwrap_or(false) {
-                let reason = if vs(&ev, "status") != "hr_reviewed" { format!("Phiếu đang ở bước: {}", status_label(vs(&ev, "status"))) } else { "Không có thẩm quyền phê duyệt phiếu này".into() };
+                let reason = if vs(&ev, "status") != "hr_reviewed" { format!("Phiếu đang ở bước: {}", status_label(vs(&ev, "status"), &cau_hinh::phong_hc(&self.db).await)) } else { "Không có thẩm quyền phê duyệt phiếu này".into() };
                 skipped.push(json!({"id": id, "full_name": vs(&ev, "full_name"), "reason": reason}));
                 continue;
             }
@@ -1489,7 +1496,7 @@ impl KpiService {
         let reason: String = reason.chars().take(3000).collect();
         let t = now_str();
         self.exec("UPDATE kpi_evaluations SET status = ?, return_note = ?, returned_by = ?, returned_at = ?, returned_from = ?, updated_at = ? WHERE id = ?", &a![to.clone(), reason.clone(), u.id, t.clone(), vs(&ev, "status"), t, id]).await?;
-        self.hist(id, u.id, "return", &format!("trả lại về bước “{}”: {reason}", status_label(&to))).await?;
+        self.hist(id, u.id, "return", &format!("trả lại về bước “{}”: {reason}", status_label(&to, &cau_hinh::phong_hc(&self.db).await))).await?;
         Ok(json!({"ok": true, "status": to}))
     }
     pub async fn revoke(&self, u: &User, id: i64, body: &Value) -> R<Value> {
@@ -1510,7 +1517,7 @@ impl KpiService {
     pub async fn remove_eval(&self, u: &User, id: i64) -> R<Value> {
         let (ev, period) = self.load_eval(u, id).await?;
         if !self.actions_for(u, &ev, &period).await["remove"].as_bool().unwrap_or(false) {
-            return Err(forbidden("Chỉ Phòng HCTH loại phiếu chưa nộp khỏi kỳ đánh giá đang mở"));
+            return Err(forbidden(&format!("Chỉ {} loại phiếu chưa nộp khỏi kỳ đánh giá đang mở", cau_hinh::phong_hc(&self.db).await)));
         }
         self.exec("UPDATE kpi_evaluations SET deleted_at = ? WHERE id = ?", &a![now_str(), id]).await?;
         Ok(json!({"ok": true}))
@@ -1784,10 +1791,10 @@ impl KpiService {
         let (excused, demote, discipline) = (pick_b("excused", false), pick_b("demote", false), pick_b("discipline", item.discipline));
         let changed = existing.map(|e| (excused != (vi(e, "excused") != 0)) || (demote != (vi(e, "demote") != 0)) || (discipline != (vi(e, "discipline") != 0))).unwrap_or(excused || demote || discipline != item.discipline);
         if changed && !Self::can_decide_violation(actor) {
-            return Err(forbidden("Chỉ Phòng HCTH/Giám đốc ghi nhận quyết định miễn trừ (khách quan, bất khả kháng), hạ 01 bậc hoặc kỷ luật"));
+            return Err(forbidden(&format!("Chỉ {}/Giám đốc ghi nhận quyết định miễn trừ (khách quan, bất khả kháng), hạ 01 bậc hoặc kỷ luật", cau_hinh::phong_hc(&self.db).await)));
         }
         if item.discipline && !Self::can_decide_violation(actor) {
-            return Err(forbidden("Chỉ Phòng HCTH/Giám đốc ghi nhận kỷ luật, khởi tố, tạm giữ, tạm giam"));
+            return Err(forbidden(&format!("Chỉ {}/Giám đốc ghi nhận kỷ luật, khởi tố, tạm giữ, tạm giam", cau_hinh::phong_hc(&self.db).await)));
         }
         let note = d.get("excuse_note").and_then(|v| v.as_str()).map(String::from).or_else(|| existing.and_then(|e| e.get("excuse_note").and_then(|v| v.as_str()).map(String::from)));
         if excused && note.as_deref().unwrap_or("").trim().is_empty() {
@@ -1963,13 +1970,13 @@ fn need(u: &User, perms: &[&str]) -> Result<(), axum::response::Response> {
 }
 
 async fn meta(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
-    let _ = &s;
+    let phong = cau_hinh::phong_hc(&s.db).await;
     let raw = raw_json();
     let catalog: Vec<Value> = data().catalog.iter().map(|c| json!({"code": c.code, "scope": c.scope, "label": c.label, "points": c.points, "p1B": c.p_1b, "min": c.min,
         "choose": c.choose, "counter": c.counter, "criticism": c.criticism, "reminder": c.reminder, "discipline": c.discipline, "noCriterion": c.no_criterion}))
         .collect();
     ok(json!({"version": data().current_version, "groups": raw["groups"], "forms": raw["forms"], "catalog": catalog, "ranks": raw["ranks"], "rankOrder": raw["rank_order"], "rules": raw["rules"],
-        "statuses": {"draft": status_label("draft"), "submitted": status_label("submitted"), "dept_reviewed": status_label("dept_reviewed"), "hr_reviewed": status_label("hr_reviewed"), "approved": status_label("approved")},
+        "statuses": {"draft": status_label("draft", &phong), "submitted": status_label("submitted", &phong), "dept_reviewed": status_label("dept_reviewed", &phong), "hr_reviewed": status_label("hr_reviewed", &phong), "approved": status_label("approved", &phong)},
         "steps": STEPS,
         "perms": {"manage": u.can(PERM_MANAGE), "approve": u.can(PERM_APPROVE), "viewAll": KpiService::can_see_all(&u), "record": u.can(PERM_RECORD) || u.is_admin, "managedDeptIds": u.managed_dept_ids},
         "modules": {"tasks": true, "timeoff": true, "meetings": true, "news": true}}))
@@ -1994,11 +2001,12 @@ async fn after_eval(st: &AppState, s: &KpiService, u: &User, id: i64, action: &s
     let approvers = || async {
         if vi(&ev, "is_director") != 0 { s.perm_users(PERM_MANAGE).await } else { match s.director_id().await.filter(|d| *d != owner) { Some(d) => vec![d], None => s.perm_users(PERM_APPROVE).await } }
     };
+    let phong = cau_hinh::phong_hc(&s.db).await;
     let (ids, title, body): (Vec<i64>, String, String) = match action {
         "submit" if status == "submitted" => (s.dept_reviewer_ids(&ev).await, format!("{} nộp phiếu tự đánh giá {period}", me), "Đề nghị nhận xét, đề xuất điểm (bước 2)".into()),
         "submit" => (s.perm_users(PERM_MANAGE).await, format!("{} nộp phiếu tự đánh giá {period}", me), "Đề nghị rà soát, tổng hợp (bước 3)".into()),
-        "forward" if status == "dept_reviewed" => (s.perm_users(PERM_MANAGE).await, format!("Phiếu đánh giá {name} ({period}) chờ Phòng HCTH tổng hợp"), format!("Trưởng phòng {} đã nhận xét", me)),
-        "forward" => (approvers().await, format!("Trình phê duyệt phiếu đánh giá {name} ({period})"), "Phòng HCTH đã rà soát, tổng hợp (bước 3)".into()),
+        "forward" if status == "dept_reviewed" => (s.perm_users(PERM_MANAGE).await, format!("Phiếu đánh giá {name} ({period}) chờ {phong} tổng hợp"), format!("Trưởng phòng {} đã nhận xét", me)),
+        "forward" => (approvers().await, format!("Trình phê duyệt phiếu đánh giá {name} ({period})"), format!("{phong} đã rà soát, tổng hợp (bước 3)")),
         "approve" => (vec![owner], format!("Kết quả đánh giá, xếp loại {period}: {}", rank_label(vs(&ev, "final_rank"))), format!("Điểm chính thức: {}", fmt_num(vf(&ev, "official_score")))),
         "return" => {
             let to = match status { "draft" => vec![owner], "submitted" => s.dept_reviewer_ids(&ev).await, _ => s.perm_users(PERM_MANAGE).await };
@@ -2306,6 +2314,17 @@ mod tests {
 
     use super::*;
 
+    #[test]
+    fn ten_phong_trong_nhan_va_ghi_chu_quy_theo_tham_so() {
+        assert_eq!(status_label("dept_reviewed", "Văn phòng"), "Chờ Văn phòng rà soát, tổng hợp");
+        assert_eq!(status_label("draft", "Văn phòng"), status_label("draft", cau_hinh::PHONG_HC_MAC_DINH));
+        let thang = |month| MonthIn { month, score: Some(92.0), demote_late30: true, ..Default::default() };
+        let r = quarter_summary(&[thang(10), thang(11)], None, "Văn phòng");
+        let ghi = r["notes"].to_string();
+        assert_eq!(ghi.matches("Văn phòng báo cáo Giám đốc").count(), 2, "{ghi}");
+        assert!(!ghi.contains("HCTH"), "{ghi}");
+    }
+
     #[tokio::test]
     async fn tham_quyen_mac_dinh_giu_nguyen_va_theo_cau_hinh() {
         let db = SqlitePool::connect("sqlite::memory:").await.unwrap();
@@ -2418,12 +2437,12 @@ mod tests {
     #[test]
     fn quarter_average_and_demote() {
         let m = |month, score: Option<f64>, demoted| MonthIn { month, score, demoted, ..Default::default() };
-        let r = quarter_summary(&[m(10, Some(92.0), false), m(11, Some(88.0), false), m(12, Some(80.0), false)], None);
+        let r = quarter_summary(&[m(10, Some(92.0), false), m(11, Some(88.0), false), m(12, Some(80.0), false)], None, cau_hinh::PHONG_HC_MAC_DINH);
         assert_eq!(r["average"], 86.67);
         assert_eq!(r["rank"], "HTT");
-        let r2 = quarter_summary(&[m(10, Some(92.0), true), m(11, Some(92.0), false), m(12, Some(92.0), false)], None);
+        let r2 = quarter_summary(&[m(10, Some(92.0), true), m(11, Some(92.0), false), m(12, Some(92.0), false)], None, cau_hinh::PHONG_HC_MAC_DINH);
         assert_eq!(r2["rank"], "HTT"); // HTXS hạ 01 bậc vì có tháng bị hạ
-        let r3 = quarter_summary(&[m(10, None, false)], None);
+        let r3 = quarter_summary(&[m(10, None, false)], None, cau_hinh::PHONG_HC_MAC_DINH);
         assert!(r3["rank"].is_null());
     }
     #[test]

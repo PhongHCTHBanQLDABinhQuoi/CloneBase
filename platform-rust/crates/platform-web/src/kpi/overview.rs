@@ -16,11 +16,12 @@ pub(crate) async fn search(db: &SqlitePool, u: &User, q: &str) -> anyhow::Result
     .bind(format!("%{q}%"))
     .fetch_all(db)
     .await?;
+    let phong = platform_core::cau_hinh::phong_hc(db).await;
     Ok(rows
         .into_iter()
         .map(|(id, name, period, st)| {
             json!({ "type": "Đánh giá xếp loại", "title": format!("Phiếu đánh giá {} — {}", name.unwrap_or_default(), period.unwrap_or_default()),
-                "subtitle": status_label(st.as_deref().unwrap_or("")), "link": format!("/kpi/evaluations/{id}") })
+                "subtitle": status_label(st.as_deref().unwrap_or(""), &phong), "link": format!("/kpi/evaluations/{id}") })
         })
         .collect())
 }

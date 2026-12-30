@@ -367,7 +367,8 @@ async fn move_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, J
     }
     let sc = svc.scope_of(&u).await;
     if ty != "report" && !sc.manage {
-        return Err(into_resp(forbidden("Chỉ người quản lý tài sản (Phòng HCTH) được lập biên bản này")));
+        let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
+        return Err(into_resp(forbidden(&format!("Chỉ người quản lý tài sản ({phong}) được lập biên bản này"))));
     }
     let today = today_str();
     let move_date = gs(&d, "move_date").unwrap_or(today.clone());
@@ -472,7 +473,8 @@ async fn move_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, J
             for a in &assets {
                 let can = sc.manage || i_of(a, "holder_id") == Some(u.id) || i_of(a, "department_id").map_or(false, |x| u.managed_dept_ids.contains(&x));
                 if !can {
-                    return Err(fail(a, "chỉ người đang sử dụng, trưởng phòng sử dụng hoặc Phòng HCTH được báo"));
+                    let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
+                    return Err(fail(a, &format!("chỉ người đang sử dụng, trưởng phòng sử dụng hoặc {phong} được báo")));
                 }
                 if rk == "broken" && s_of(a, "status") == "broken" {
                     return Err(fail(a, "đã ở tình trạng Hỏng"));
@@ -662,7 +664,10 @@ async fn move_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, J
                 notify_move(&svc, &m, &hs, "Tài sản bạn đang sử dụng được điều chuyển", Some(&short(&list)), u.id).await;
             }
         }
-        "revoke" => notify_move(&svc, &m, &holders, &format!("Phòng HCTH thu hồi {n} tài sản bạn đang sử dụng"), Some(&short(&list)), u.id).await,
+        "revoke" => {
+            let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
+            notify_move(&svc, &m, &holders, &format!("{phong} thu hồi {n} tài sản bạn đang sử dụng"), Some(&short(&list)), u.id).await
+        }
         "repair" => notify_move(&svc, &m, &holders, &format!("Tài sản bạn đang sử dụng được đưa đi {}", if rk == "repair" { "sửa chữa" } else { "bảo dưỡng" }), Some(&short(&list)), u.id).await,
         "dispose" => notify_move(&svc, &m, &holders, "Tài sản bạn đang sử dụng đã được thanh lý", Some(&format!("QĐ {dec_no}: {}", short(&list))), u.id).await,
         "report" => notify_move(&svc, &m, &managers, &format!("{uname} báo {} tài sản — cần xác nhận", if s_of(&m, "report_kind") == "lost" { "MẤT" } else { "HỎNG" }), Some(&format!("{}. {reason_s}", short(&list))), u.id).await,
@@ -811,8 +816,9 @@ async fn move_confirm(Extension(svc): Svc, AuthUser(u): AuthUser, Path(mid): Pat
         }
         let on_behalf = to != Some(u.id);
         let to_name = name_of(&svc, to).await;
+        let phong = platform_core::cau_hinh::phong_hc(&svc.db).await;
         let mut tx = svc.db.begin().await.map_err(|e| into_resp(db_err(e)))?;
-        let dn = note.clone().or(if on_behalf { Some("Phòng HCTH xác nhận thay (đã ký biên bản giấy)".to_string()) } else { None });
+        let dn = note.clone().or(if on_behalf { Some(format!("{phong} xác nhận thay (đã ký biên bản giấy)")) } else { None });
         upd(&mut tx, "ast_moves", mid, &mp(vec![("status", json!("done")), ("confirmed_by", json!(u.id)), ("confirmed_at", json!(now)), ("decided_note", json!(dn)), ("updated_at", json!(now))])).await?;
         for it in move_items(&svc, mid).await {
             let aid = i_of(&it, "asset_id").unwrap_or(0);
@@ -852,7 +858,7 @@ async fn move_confirm(Extension(svc): Svc, AuthUser(u): AuthUser, Path(mid): Pat
         }
         upd(&mut tx, "ast_moves", mid, &mp(vec![("status", json!("done")), ("confirmed_by", json!(u.id)), ("confirmed_at", json!(now)), ("decided_note", json!(note)), ("updated_at", json!(now))])).await?;
         tx.commit().await.map_err(|e| into_resp(db_err(e)))?;
-        notify_move(&svc, &m, &[i_of(&m, "created_by").unwrap_or(0)], &format!("Phòng HCTH đã xác nhận báo {} tài sản", if lost { "mất" } else { "hỏng" }), Some(&note.clone().unwrap_or_else(|| short(&list))), u.id).await;
+        notify_move(&svc, &m, &[i_of(&m, "created_by").unwrap_or(0)], &format!("{} đã xác nhận báo {} tài sản", platform_core::cau_hinh::phong_hc(&svc.db).await, if lost { "mất" } else { "hỏng" }), Some(&note.clone().unwrap_or_else(|| short(&list))), u.id).await;
         audit(&svc, u.id, "asset_move.report_confirm", "asset_move", Some(mid), &format!("Xác nhận báo {} {}: {}", if lost { "mất" } else { "hỏng" }, s_of(&m, "code"), short(&list)), Some(&json!({ "note": note }))).await;
         return ok(json!({ "ok": true }));
     }
@@ -894,7 +900,7 @@ async fn move_reject(Extension(svc): Svc, AuthUser(u): AuthUser, Path(mid): Path
             hist_c(&mut tx, i_of(&it, "asset_id").unwrap_or(0), u.id, "move.report.reject", &format!("không xác nhận báo {}: {note}", if s_of(&m, "report_kind") == "lost" { "mất" } else { "hỏng" }), mid).await?;
         }
         tx.commit().await.map_err(|e| into_resp(db_err(e)))?;
-        notify_move(&svc, &m, &[i_of(&m, "created_by").unwrap_or(0)], "Phòng HCTH không xác nhận báo cáo tài sản", Some(&note), u.id).await;
+        notify_move(&svc, &m, &[i_of(&m, "created_by").unwrap_or(0)], &format!("{} không xác nhận báo cáo tài sản", platform_core::cau_hinh::phong_hc(&svc.db).await), Some(&note), u.id).await;
         audit(&svc, u.id, "asset_move.report_reject", "asset_move", Some(mid), &format!("Không xác nhận báo cáo {}", s_of(&m, "code")), Some(&json!({ "note": note }))).await;
         return ok(json!({ "ok": true }));
     }

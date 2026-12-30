@@ -399,11 +399,12 @@ pub async fn balance_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMa
     });
     e(upsert_balance(&svc.0, uid, year, &row, u.id).await)?;
     let env2 = Env::load(&svc.0).await;
-    let note = opt_s(&row, "note").unwrap_or_else(|| "Phòng HCTH điều chỉnh".into());
+    let phong = platform_core::cau_hinh::phong_hc(&svc.0).await;
+    let note = opt_s(&row, "note").unwrap_or_else(|| format!("{phong} điều chỉnh"));
     e(ledger_adjust(&env2, uid, year, &json!({"base_override": before["base_override"], "carried_over": before["carried_over"], "adjustment": before["adjustment"]}), &row, u.id, &note).await)?;
     let after = env2.balance(uid, year, 0, false).await;
     audit(&svc.0, u.id, "timeoff.balance", "user", Some(uid), &format!("Điều chỉnh quỹ phép {year} của {}: tổng {} → {}", s_of(&ur, "full_name"), fmt_n(f_of(&before, "total")), fmt_n(f_of(&after, "total")))).await;
-    notify(&svc.0, &[uid], "timeoff.balance", &format!("Phòng HCTH cập nhật quỹ phép năm {year} của bạn"), &format!("Tổng: {} ngày, còn lại {} ngày", fmt_n(f_of(&after, "total")), fmt_n(f_of(&after, "remaining"))), 0, Some(u.id)).await;
+    notify(&svc.0, &[uid], "timeoff.balance", &format!("{phong} cập nhật quỹ phép năm {year} của bạn"), &format!("Tổng: {} ngày, còn lại {} ngày", fmt_n(f_of(&after, "total")), fmt_n(f_of(&after, "remaining"))), 0, Some(u.id)).await;
     ok(after)
 }
 
@@ -529,6 +530,7 @@ pub async fn balance_import(Extension(svc): Svc, AuthUser(u): AuthUser, h: Heade
     let valid: Vec<&Value> = out_rows.iter().filter(|x| truthy(x, "ok")).collect();
     if apply {
         if valid.is_empty() { return Err(into_resp(bad("Không có dòng hợp lệ để cập nhật"))); }
+        let phong = platform_core::cau_hinh::phong_hc(&svc.0).await;
         for x in &valid {
             let uid = i_of(x, "user_id").unwrap_or(0);
             e(upsert_balance(&svc.0, uid, year, &x["after"], u.id).await)?;
@@ -536,7 +538,7 @@ pub async fn balance_import(Extension(svc): Svc, AuthUser(u): AuthUser, h: Heade
             let note = format!("Nhập quỹ phép từ Excel{}", opt_s(&x["after"], "note").map(|n| format!(": {n}")).unwrap_or_default());
             e(ledger_adjust(&env2, uid, year, &x["before"], &x["after"], u.id, &note).await)?;
             let after = env2.balance(uid, year, 0, false).await;
-            notify(&svc.0, &[uid], "timeoff.balance", &format!("Phòng HCTH cập nhật quỹ phép năm {year} của bạn"), &format!("Tổng: {} ngày, còn lại {} ngày", fmt_n(f_of(&after, "total")), fmt_n(f_of(&after, "remaining"))), 0, Some(u.id)).await;
+            notify(&svc.0, &[uid], "timeoff.balance", &format!("{phong} cập nhật quỹ phép năm {year} của bạn"), &format!("Tổng: {} ngày, còn lại {} ngày", fmt_n(f_of(&after, "total")), fmt_n(f_of(&after, "remaining"))), 0, Some(u.id)).await;
         }
         audit(&svc.0, u.id, "timeoff.balance_import", "settings", None, &format!("Nhập quỹ phép năm {year} từ Excel: {}/{} dòng", valid.len(), out_rows.len())).await;
     }
@@ -696,8 +698,9 @@ pub async fn comp_add(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     let months = env.cfg.f("comp_expiry_months") as i64;
     let expires = if months > 0 { Some(add_months(&wd, months)) } else { None };
     let gid = e(exec(&svc.0, "INSERT INTO to_comp_grants (user_id, source_type, source_id, work_date, hours, days, expires_on, note, status, created_by, created_at, updated_at) VALUES (?, 'manual', NULL, ?, ?, ?, ?, ?, 'active', ?, ?, ?)", &tb![uid, &wd, rd(hours), days, expires.clone(), &note, u.id, now_str(), now_str()]).await)?;
-    e(env.ledger(&svc.0, LedgerEntry { user_id: uid, year: wd[..4].parse().ok(), fund: "comp", kind: "comp_grant", days, hours: Some(rd(hours)), grant_id: Some(gid), actor: Some(u.id), note: Some(format!("Phòng HCTH cộng nghỉ bù ngày {}: {}{}; {note}", fmt_d(&wd), fmt_h(hours), expires.as_ref().map(|x| format!(", hạn dùng đến {}", fmt_d(x))).unwrap_or_default())), ..Default::default() }).await)?;
-    notify(&svc.0, &[uid], "timeoff.balance", &format!("Phòng HCTH cộng {} nghỉ bù cho bạn", fmt_h(hours)), &note, 0, Some(u.id)).await;
+    let phong = platform_core::cau_hinh::phong_hc(&svc.0).await;
+    e(env.ledger(&svc.0, LedgerEntry { user_id: uid, year: wd[..4].parse().ok(), fund: "comp", kind: "comp_grant", days, hours: Some(rd(hours)), grant_id: Some(gid), actor: Some(u.id), note: Some(format!("{phong} cộng nghỉ bù ngày {}: {}{}; {note}", fmt_d(&wd), fmt_h(hours), expires.as_ref().map(|x| format!(", hạn dùng đến {}", fmt_d(x))).unwrap_or_default())), ..Default::default() }).await)?;
+    notify(&svc.0, &[uid], "timeoff.balance", &format!("{phong} cộng {} nghỉ bù cho bạn", fmt_h(hours)), &note, 0, Some(u.id)).await;
     audit(&svc.0, u.id, "timeoff.comp_add", "user", Some(uid), &format!("Cộng {} nghỉ bù cho {} (ngày {})", fmt_h(hours), s_of(&ur, "full_name"), fmt_d(&wd))).await;
     ok(json!({"ok": true, "id": gid, "days": days, "expires_on": expires}))
 }
@@ -715,7 +718,7 @@ pub async fn comp_revoke(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMa
         e(env.revoke_comp_grant(&st, sid.unwrap_or(0), Some(u.id), Some(reason.clone())).await)?
     };
     let uid = i_of(&g, "user_id").unwrap_or(0);
-    notify(&svc.0, &[uid], "timeoff.balance", "Phòng HCTH thu hồi một khoản nghỉ bù của bạn", &reason, 0, Some(u.id)).await;
+    notify(&svc.0, &[uid], "timeoff.balance", &format!("{} thu hồi một khoản nghỉ bù của bạn", platform_core::cau_hinh::phong_hc(&svc.0).await), &reason, 0, Some(u.id)).await;
     audit(&svc.0, u.id, "timeoff.comp_revoke", "user", Some(uid), &format!("Thu hồi khoản nghỉ bù #{gid} của {}: {} ngày còn lại", env.name_of(Some(uid)).await, fmt_n(left))).await;
     ok(json!({"ok": true, "revoked_days": left}))
 }

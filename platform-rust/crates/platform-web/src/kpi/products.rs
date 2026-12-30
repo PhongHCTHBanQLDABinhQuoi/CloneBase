@@ -515,7 +515,7 @@ impl KpiService {
             }
             "confirm" => {
                 if st != "submitted" || !self.can_confirm_sheet(u, &s).await {
-                    return Err(forbidden("Chỉ lãnh đạo trực tiếp hoặc Phòng HCTH xác nhận bảng đã nộp"));
+                    return Err(forbidden(&format!("Chỉ lãnh đạo trực tiếp hoặc {} xác nhận bảng đã nộp", platform_core::cau_hinh::phong_hc(&self.db).await)));
                 }
                 let note = opt_text(b, "note", 2000, "Ghi chú")?;
                 let c = self.calc_sheet(&s).await?;

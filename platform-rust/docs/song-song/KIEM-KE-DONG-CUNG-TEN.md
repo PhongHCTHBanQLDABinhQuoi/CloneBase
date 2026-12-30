@@ -31,7 +31,7 @@ Danh sách bên dưới là **ảnh chụp trước khi vá**, giữ để tra l
 đã bỏ khỏi bảng: đó là hằng `DIA_DANH_MAC_DINH`, tức chỗ **khai** giá trị mặc định, không phải chỗ
 đóng cứng cần gỡ (cũng vì vậy `cau_hinh` không nằm trong mảng phân hệ của phép quét).
 
-Phép quét `phan_he_da_go_khong_dong_cung_ten_co_quan` phủ 19 phân hệ. Nó chỉ chặn "Bình Quới",
+Phép quét `khong_dong_cung_ten_co_quan_dang_chuoi_doc_lap` phủ 19 phân hệ. Nó chỉ chặn "Bình Quới",
 "BÌNH QUỚI", "Chủ tịch UBND" và `"HCTH"`.
 
 ### Cố ý không gỡ ở đợt 3
@@ -54,11 +54,21 @@ Phép quét `phan_he_da_go_khong_dong_cung_ten_co_quan` phủ 19 phân hệ. Nó
 
 ### Còn nợ, ngoài kiểm kê (cơ quan khác vẫn thấy)
 
-- "Phòng HCTH" viết liền trong câu: 62 dòng (`kpi` 28, `timeoff` 16, `attendance` 12, còn lại 6).
 - Số quyết định của Ban trong căn cứ (`QĐ …/QĐ-BQLDA-HCTH`) ở `gpmb`, `attendance`, `timeoff`.
 - "Cần HCTH xác nhận" trong chú thích căn cứ pháp lý (`ipm`, `training`, `recruit`, `gpmb`).
 - "Ban Giám đốc" trong mẫu gieo `workflow/base-templates.json`, `requests/base_types.json`.
-- `org.leadership`, `automation.config` chưa đặt được từ màn hình quản trị.
+- `org.leadership`, `org.office_name`, `automation.config` chưa đặt được từ màn hình quản trị.
+- Giao diện `web/src` còn viết cứng "Phòng HCTH" ở các màn tài sản, chấm công, hồ sơ nhân sự, KPI, hội nhập.
+- "Lưu: VT, HCTH" trong mẫu trả lời đơn thư (`citizen/tpl.rs`), ký hiệu mặc định `BQLDA-HCTH`.
+
+## Đợt 4: thông báo "Phòng HCTH" (31/12/2026)
+
+Thông báo, lỗi, ghi chú lịch sử sinh lúc chạy lấy tên qua `cau_hinh::phong_hc`: `org.office_name` →
+"Bộ phận hành chính" nếu `org.name` đã đổi → "Phòng HCTH". Chưa đặt gì thì chữ như cũ. Chữ đã ghi vào
+CSDL trước đó giữ nguyên.
+
+Phép thử `khong_dong_cung_phong_hcth_giua_cau` chặn chữ "phòng HCTH" giữa câu; chỗ cố ý giữ và lý do
+nằm trong danh sách `GIU` ngay trên nó (`platform-core/src/cau_hinh.rs`).
 
 ## Chia việc theo phân hệ (để các tuyến không giẫm chân nhau)
 
