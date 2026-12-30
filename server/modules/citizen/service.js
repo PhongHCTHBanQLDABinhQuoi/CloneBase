@@ -13,6 +13,7 @@
 const crypto = require('crypto');
 const { badRequest, forbidden, notFound, now, today, unaccent } = require('../../core/http');
 const C = require('./constants');
+const diaDanh = require('../../lib/dia-danh');
 
 const { PERM } = C;
 const LOOKUP_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -144,6 +145,7 @@ function makeService(ctx) {
   function cfg() {
     const saved = settings.get('citizen.config', {}) || {};
     const out = { ...C.DEFAULT_CONFIG, ...saved, types: {} };
+    out.place = diaDanh(settings, saved.place);
     for (const [k, def] of Object.entries(C.DEFAULT_CONFIG.types)) out.types[k] = { ...def, ...((saved.types || {})[k] || {}) };
     if (!Array.isArray(out.authorities) || !out.authorities.length) out.authorities = C.DEFAULT_CONFIG.authorities;
     if (!Array.isArray(out.fields) || !out.fields.length) out.fields = C.DEFAULT_CONFIG.fields;

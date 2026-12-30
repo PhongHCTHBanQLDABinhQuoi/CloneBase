@@ -3,6 +3,7 @@
 use super::util::*;
 use super::*;
 use crate::AppState;
+use platform_core::cau_hinh::gop;
 use axum::extract::State;
 
 const POTENTIAL: [(&str, &str); 3] = [("1", "Thấp"), ("2", "Trung bình"), ("3", "Cao")];
@@ -51,13 +52,6 @@ fn config_notes() -> Value {
         "matrix": "Trục hiệu suất của ma trận 9 ô chia 3 mức theo điểm KPI kỳ chọn; trục tiềm năng do lãnh đạo đánh giá 3 mức theo năm (công cụ quản trị nhân sự nội bộ, không thay thế kết quả xếp loại).",
         "product": "HD 06-HD/BTCTU ngày 12/8/2026 (Phụ lục 4): Điểm thực hiện = Điểm chuẩn × (30% Tiến độ + 70% Kết quả); KPI = B/A × 70; điểm thưởng 5%/việc, tối đa 10% (07 điểm)."
     })
-}
-fn deep_merge(base: &Value, over: &Value) -> Value {
-    match base {
-        Value::Object(b) => Value::Object(b.iter().map(|(k, v)| (k.clone(), deep_merge(v, over.get(k).unwrap_or(&Value::Null)))).collect()),
-        Value::Array(_) => if over.is_array() { over.clone() } else { base.clone() },
-        _ => if over.is_null() { base.clone() } else { over.clone() },
-    }
 }
 pub(super) fn rank_by(score: Option<f64>, th: &Value) -> Option<&'static str> {
     let s = score?;
@@ -123,7 +117,7 @@ pub(super) struct YearOut {
 impl KpiService {
     pub(super) async fn config(&self) -> Value {
         let over = self.one("SELECT value FROM settings WHERE key = 'kpi.ext_config'", &[]).await.ok().flatten().and_then(|r| serde_json::from_str::<Value>(vs(&r, "value")).ok()).unwrap_or(Value::Null);
-        deep_merge(&default_config(), &over)
+        gop(&default_config(), &over)
     }
     async fn save_config(&self, u: &User, b: &Value) -> R<Value> {
         let mut next = self.config().await;

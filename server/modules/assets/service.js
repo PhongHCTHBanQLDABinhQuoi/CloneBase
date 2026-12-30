@@ -4,6 +4,7 @@
  * lịch sử tài sản, nạp dữ liệu có kèm tên danh mục.
  */
 const { badRequest, now, today, unaccent } = require('../../core/http');
+const diaDanh = require('../../lib/dia-danh');
 
 const PERM = { manage: 'assets.manage', viewAll: 'assets.view_all' };
 
@@ -110,6 +111,7 @@ const ASSET_SELECT = `SELECT a.*, c.name AS category_name, c.code AS category_co
 function makeService(ctx) {
   const { db, rbac, settings } = ctx;
   const cfg = (k) => {
+    if (k === 'place_name') return diaDanh(settings, settings.get('assets.place_name', ''));
     const v = settings.get(`assets.${k}`, DEFAULTS[k]);
     return v === undefined || v === null || v === '' ? DEFAULTS[k] : v;
   };

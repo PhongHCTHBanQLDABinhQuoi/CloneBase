@@ -734,6 +734,7 @@ pub(crate) fn set(m: &mut Map<String, Value>, k: &str, v: impl Into<Value>) {
 
 // ───────────────────────────── cấu hình, hạn ─────────────────────────────
 /// Cấu hình đã gộp mặc định + `settings['citizen.config']`.
+/// Không dùng `cau_hinh::gop`: cấu hình này phải giữ cả khoá không có trong mặc định.
 pub(crate) async fn cfg(db: &SqlitePool) -> Value {
     let mut out = default_config();
     let saved: Value = match one(db, "SELECT value FROM settings WHERE key = 'citizen.config'", &[]).await {
@@ -757,6 +758,8 @@ pub(crate) async fn cfg(db: &SqlitePool) -> Value {
             }
         }
     }
+    // Cơ quan chưa đặt địa danh riêng cho phân hệ này thì theo địa danh chung `org.place`.
+    out["place"] = Value::String(platform_core::cau_hinh::dia_danh(db, saved.get("place").and_then(Value::as_str)).await);
     let def = default_config();
     for k in ["authorities", "fields"] {
         if !out[k].as_array().is_some_and(|a| !a.is_empty()) {
