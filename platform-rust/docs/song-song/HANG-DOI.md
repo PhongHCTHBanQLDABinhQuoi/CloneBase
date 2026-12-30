@@ -4,6 +4,22 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## ✅ MỐC ĐO MỚI NHẤT: 34 bộ ĐẠT, **4749 phép**, trên `9247f09` (31/12, ~02h)
+
+Đo **sau** ba lần gộp đêm 30→31/12 (A7, gỡ đóng cứng đợt 3, đường ghi cấu hình đợt 1), trên bản
+`main` **đã dựng lại**. Số phép tăng 4709 → **4749**, đúng phần ba tuyến đó thêm vào.
+
+**34 bộ, 0 bộ có lỗi, 0 lỗi 5xx âm thầm.**
+
+> Cách đo, làm đúng bốn bước kẻo đo ra số vô nghĩa:
+> 1. **Dựng lại trước** — cổng chỉ chạy, không dựng (xem mục bên dưới).
+> 2. **Hỏi cổng danh sách bộ**, đừng gõ tay. Nhưng `--list` in cả mô tả, nên phải lọc theo dạng
+>    tên: `awk '{print $1}' | grep -E '^[a-z][a-z0-9-]*$'`. Lọc thô cho ra 81 "bộ" — đã sai một lần.
+> 3. **Truyền mảng PowerShell thật**, không phải chuỗi có dấu phẩy.
+> 4. **Đừng cắt đầu ra lúc phóng lệnh** — lọc tệp kết quả sau.
+
+---
+
 ## ✅ MỐC ĐO: toàn bộ 34 bộ kiểm ĐẠT trên `35bb66e` (30/12, 23h)
 
 **34 bộ, 0 bộ có lỗi, 4709 phép.** Đo sau 13 lần gộp trong ngày, trên `main` đã **dựng lại**.
