@@ -38,7 +38,8 @@ const config = {
   httpsKey: pick('HTTPS_KEY', 'httpsKey', ''),
   httpsCert: pick('HTTPS_CERT', 'httpsCert', ''),
   seedDemo: String(pick('SEED_DEMO', 'seedDemo', 'true')) === 'true',
-  defaultPassword: pick('DEFAULT_PASSWORD', 'defaultPassword', 'BinhQuoi@2026'),
+  // Không có giá trị dự phòng: để trống thì tài khoản mới không có mật khẩu, chỉ có liên kết đặt mật khẩu.
+  defaultPassword: pick('DEFAULT_PASSWORD', 'defaultPassword', ''),
   adminPassword: pick('ADMIN_PASSWORD', 'adminPassword', ''),
   disableJobs: ['true', '1', 'yes'].includes(String(pick('DISABLE_JOBS', 'disableJobs', 'false')).toLowerCase()),
   trustProxy: String(pick('TRUST_PROXY', 'trustProxy', 'false')) === 'true',
