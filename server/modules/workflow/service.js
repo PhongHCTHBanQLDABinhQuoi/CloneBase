@@ -188,6 +188,18 @@ function makeService(ctx) {
   function normStepConfig(cfg, fields, stepKeys, name, stepNo, keyOrder) {
     cfg = cfg && typeof cfg === 'object' ? cfg : {};
     const out = {};
+    // HỎNG-ĐÓNG cho chế độ duyệt song song. Hàm này dựng `out` từ đầu và KHÔNG chép `mode`
+    // sang, nên trước đây Node LẶNG LẼ VỨT BỎ cài đặt đó: người ta cấu hình “chờ đủ mọi
+    // người”, Node báo lưu thành công, rồi phiếu chạy tuần tự — một người duyệt là đi tiếp.
+    // Trong quy trình duyệt, đó là phiếu qua bước mà CHƯA ĐỦ NGƯỜI DUYỆT, tức vượt thẩm quyền.
+    // Bản Node chỉ có MỘT người giữ mỗi bước (defaultAssignee trả một id, không có bảng
+    // người-giữ), nên làm đúng chế độ này là đổi cả lược đồ. Thà từ chối lúc lưu còn hơn
+    // nhận rồi chạy khác điều người ta đặt. Cổng Rust CÓ làm đúng chế độ này.
+    if (cfg.mode === 'any' || cfg.mode === 'parallel') {
+      throw badRequest(`Bước “${name || stepNo}”: bản Node chưa làm được chế độ duyệt song song `
+        + `“${cfg.mode}” nên sẽ chạy tuần tự khác với điều bạn đặt. Hãy dùng cổng Rust cho `
+        + `quy trình này.`);
+    }
     const kind = ASSIGN_KINDS[cfg.assign_kind] ? cfg.assign_kind : 'default';
     if (kind !== 'default') out.assign_kind = kind;
     const pu = intList(cfg.pool_users).filter(userOk).slice(0, 200);

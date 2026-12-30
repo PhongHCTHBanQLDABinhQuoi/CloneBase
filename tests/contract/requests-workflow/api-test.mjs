@@ -8,6 +8,9 @@ const QRCode = require('qrcode');
 const { PDFDocument } = require('pdf-lib');
 
 const BASE = E.BASE;
+// Cổng Rust có khoá `sqlite` trong /health; bản Node thì không. Dùng để phân biệt vì chế độ
+// duyệt song song CHỈ cổng Rust làm được: bản Node từ chối thẳng lúc lưu mẫu (cố ý, hỏng-đóng).
+const laRust = await fetch(`${E.BASE}/health`).then((r) => r.json()).then((h) => h && 'sqlite' in h).catch(() => false);
 const ADMIN_PW = E.env.ADMIN_PW;
 const NEW_PW = E.env.TEST_PW;
 let pass = 0; let fail = 0; const fails = [];
@@ -567,9 +570,13 @@ if (oldTpl) {
     fields: [],
   };
   let r = await admin.post('/workflow/templates', tplSS);
-  ok(r.status === 200, 'tạo được mẫu có bước `any`', r.status);
+  // Node KHÔNG được nhận rồi chạy tuần tự: đó là phiếu qua bước chưa đủ người duyệt.
+  const tuChoiSS = (res) => res.status === 400 && /song song/.test(JSON.stringify(res.data || {}));
+  ok(laRust ? r.status === 200 : tuChoiSS(r),
+    laRust ? 'tạo được mẫu có bước `any`' : 'Node TỪ CHỐI mẫu có bước `any` thay vì lặng lẽ chạy tuần tự',
+    `${r.status} ${JSON.stringify(r.data)}`);
   const tid = r.data && r.data.id;
-  ok(!!tid, 'lấy được id của mẫu quy trình (hỏng thì mọi phép thử dưới đều bị bỏ qua)', r.data);
+  if (laRust) ok(!!tid, 'lấy được id của mẫu quy trình (hỏng thì mọi phép thử dưới đều bị bỏ qua)', r.data);
   if (tid) {
     r = await staff.post('/workflow/jobs', { template_id: tid, title: 'Phiếu thử song song', data: {} });
     const jid = r.data && r.data.id;
@@ -609,7 +616,10 @@ if (oldTpl) {
   };
   let r = await admin.post('/workflow/templates', tplP);
   const tid = r.data && r.data.id;
-  ok(r.status === 200 && tid, 'tạo được mẫu có bước `parallel`', r.data);
+  // Như bước `any`: trên Node phải TỪ CHỐI, không được nhận rồi chạy tuần tự.
+  ok(laRust ? (r.status === 200 && tid) : (r.status === 400 && /song song/.test(JSON.stringify(r.data || {}))),
+    laRust ? 'tạo được mẫu có bước `parallel`' : 'Node TỪ CHỐI mẫu có bước `parallel` thay vì lặng lẽ chạy tuần tự',
+    r.data);
   if (tid) {
     r = await staff.post('/workflow/jobs', { template_id: tid, title: 'Phiếu chờ đủ', data: {} });
     const jid = r.data && r.data.id;
