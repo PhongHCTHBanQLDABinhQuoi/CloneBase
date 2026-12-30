@@ -231,8 +231,20 @@ vẫn đạt — chưa ai truy.
 | **A4** đường ghi cấu hình phân hệ theo cơ quan | ✅ **gộp** `fa945db` | `apps` **55/0** (29+26) · `core` 404/0 · `admin` 94/0 |
 | **A3** vai trò cha + phạm vi quản lý | ✅ **gộp** `f2f739b` | `admin` **143/0** (94+49) · `core` 404/0 (Node 401/0) · `apps` 55/0 |
 | **B1+B2** nhân khuôn cấu hình | đang kiểm | lane báo: `nhan-khuon` 11/0 · `citizen` 206/0 · `kpi` 56/0 · `kpi-goals` 145/0 · `meetings` 55/0 |
-| Gộp hai bản động cơ công thức | chờ kiểm | lane báo: `requests` 129/0 · `requests-workflow` 174/0 |
+| Gộp hai bản động cơ công thức | ✅ **đã về đích** `5c95b00` | `main` đã có `formula_kit.rs`; nhánh `nen/gop-dong-co-cong-thuc` **thừa** (xem ghi chú dưới bảng) |
 | Thiết kế (Antigravity) | ✅ gộp nhiều lượt | 5 mockup + 4 tài liệu đo |
+
+> **Hàng đợi từng nói sai về chính mình — 31/12 ~05h.** Dòng "Gộp hai bản động cơ công thức" ghi
+> *chờ kiểm*, nên tôi định đo rồi gộp. Kiểm ra `main` **đã có** `formula_kit.rs` và đã có commit cùng
+> nội dung (`5c95b00`): việc này về đích qua nhánh khác từ trước. Nhánh `nen/gop-dong-co-cong-thuc`
+> còn **lạc hậu 239 tệp** so với `main`, gộp vào không thêm gì.
+>
+> Bài học: **một dòng trạng thái cũ sai nguy hiểm hơn một dòng trống** — nó sai khiến người sau làm
+> lại việc đã xong, hoặc tệ hơn, gộp một nhánh lạc hậu. Trước khi làm theo dòng "chờ kiểm" nào,
+> kiểm `main` đã có thứ đó chưa: `git cat-file -e main:<tệp>` và `git log --grep` theo tiêu đề commit.
+>
+> Tôi cũng suýt bỏ qua theo chiều ngược lại: đã tự nhủ "10 nhánh cũ chắc đã có quyết định giữ" mà
+> **chưa đọc** — một giả định y như 5 lần suýt sai khác trong đêm. Đọc mới biết dòng này nói *chờ kiểm*.
 
 **Hai lỗi bộ kiểm đã vá** (`c5cb489`, lane A3 phát hiện nhưng không sở hữu tệp):
 bộ `apps` làm **sập libuv** khi chạy đối chứng trên Node — nay ra `0/0 ĐẠT`; và
