@@ -47,6 +47,9 @@ async fn article(svc: &NewsService, id: i64) -> Result<Option<Value>, sqlx::Erro
 fn can_edit(svc: &NewsService, u: &User, a: &Value) -> bool {
     i(a, "author_id") == u.id || extra::is_kb_manager(svc, u)
 }
+const MSG_NO_PUBLISH: &str = "Chỉ người quản lý Kho tri thức được đăng bài tri thức, hãy gửi duyệt";
+const MSG_LIVE_EDIT: &str = "Bài đã đăng: muốn sửa nội dung thì gửi duyệt lại hoặc lưu nháp";
+
 async fn load(st: &AppState, u: &User, id: i64, edit: bool) -> Result<Value, E> {
     let a = article(&st.news, id).await?.ok_or_else(|| missing("Không tìm thấy bài tri thức"))?;
     if s(&a, "status") != "published" && !can_edit(&st.news, u, &a) {
@@ -155,8 +158,8 @@ pub async fn list(State(st): St, u: crate::auth::AuthUser, Query(q): Q) -> R {
     let mut w: Vec<&str> = vec!["a.deleted_at IS NULL"];
     let mut ps: Vec<P> = vec![];
     let manager = extra::is_kb_manager(&st.news, &u);
-    if get("status") == "draft" {
-        w.push("a.status = 'draft'");
+    if matches!(get("status"), "draft" | "review") {
+        w.push(if get("status") == "draft" { "a.status = 'draft'" } else { "a.status = 'review'" });
         if !manager {
             w.push("a.author_id = ?");
             ps.push(P::I(u.id));
@@ -244,7 +247,7 @@ async fn article_cols(st: &AppState, b: &Value) -> Result<Vec<(&'static str, P)>
 }
 fn status_of(b: &Value) -> Result<Option<String>, E> {
     Ok(match opt_str(b, "status", 20, "Trạng thái")?.filter(|x| !x.is_empty()) {
-        Some(v) if v == "draft" || v == "published" => Some(v),
+        Some(v) if v == "draft" || v == "review" || v == "published" => Some(v),
         Some(_) => return Err(bad("Trạng thái không hợp lệ")),
         None => None,
     })
@@ -253,7 +256,11 @@ fn status_of(b: &Value) -> Result<Option<String>, E> {
 pub async fn create(State(st): St, Mu(u): Mu, Body(b): Body) -> R {
     let title = req_str(&b, "title", 300, "Tiêu đề")?;
     let note = opt_str(&b, "note", 500, "Ghi chú phiên bản")?.filter(|x| !x.is_empty());
-    let status = status_of(&b)?.unwrap_or_else(|| "published".into());
+    let manager = extra::is_kb_manager(&st.news, &u);
+    let status = status_of(&b)?.unwrap_or_else(|| if manager { "published" } else { "review" }.into());
+    if !manager && status == "published" {
+        return Err(deny(MSG_NO_PUBLISH));
+    }
     let files = ids_of(b.get("file_ids"));
     posts::check_files(&st, &u, &files).await?;
     let t = now_str();
@@ -271,7 +278,14 @@ pub async fn create(State(st): St, Mu(u): Mu, Body(b): Body) -> R {
     save_version(&st.news, id, u.id, note.as_deref().unwrap_or("Tạo bài")).await?;
     posts::attach(&st, &u, &files, "news_kb", id).await?;
     extra::set_follow(&st.news, "kb", id, u.id, true).await?;
-    let verb = if status == "draft" { "Lưu nháp" } else { "Đăng" };
+    if status == "review" {
+        submit_for_review(&st.news, id, &u).await?;
+    }
+    let verb = match status.as_str() {
+        "draft" => "Lưu nháp",
+        "review" => "Gửi duyệt",
+        _ => "Đăng",
+    };
     st.news.audit(Some(u.id), "news.kb.create", "news_kb", id, &format!("{verb} bài tri thức: {title}")).await;
     ok(json!({ "id": id }))
 }
@@ -307,7 +321,11 @@ pub async fn detail(State(st): St, u: crate::auth::AuthUser, Path(kid): Path<i64
             &p![kid],
         )
         .await?);
-    a["perm"] = json!({ "edit": edit, "delete": edit });
+    // Ý kiến trả lại là trao đổi giữa tác giả và người quản lý, không đưa cho người đọc.
+    if !edit {
+        a["review_note"] = Value::Null;
+    }
+    a["perm"] = json!({ "edit": edit, "delete": edit, "manage": extra::is_kb_manager(&st.news, &u) });
     ok(a)
 }
 
@@ -326,6 +344,21 @@ pub async fn update(State(st): St, Mu(u): Mu, Path(kid): Path<i64>, Body(b): Bod
         };
         ["title", "body", "tags", "category_id"].contains(k) && new != s(&a, k)
     });
+    let manager = extra::is_kb_manager(&st.news, &u);
+    let old = s(&a, "status");
+    let next = status.as_deref();
+    if !manager && next == Some("published") {
+        return Err(deny(MSG_NO_PUBLISH));
+    }
+    if old == "review" && next == Some("published") {
+        return Err(bad("Bài đang chờ duyệt, người duyệt sẽ đăng khi duyệt"));
+    }
+    if !manager && old == "published" && (changed || !files.is_empty()) && !matches!(next, Some("draft" | "review")) {
+        return Err(deny(MSG_LIVE_EDIT));
+    }
+    if old == "review" && next == Some("draft") {
+        cols.push(("review_status", P::N));
+    }
     let mut published = false;
     if let Some(v) = &status {
         cols.push(("status", v.clone().into()));
@@ -342,6 +375,9 @@ pub async fn update(State(st): St, Mu(u): Mu, Path(kid): Path<i64>, Body(b): Bod
         version = save_version(&st.news, kid, u.id, note.as_deref().unwrap_or(def)).await?;
     }
     posts::attach(&st, &u, &files, "news_kb", kid).await?;
+    if status.as_deref() == Some("review") && old != "review" {
+        submit_for_review(&st.news, kid, &u).await?;
+    }
     let after = article(&st.news, kid).await?.ok_or_else(|| missing("Không tìm thấy bài tri thức"))?;
     if (changed || published) && s(&after, "status") == "published" {
         let kind = if published { "Bài tri thức mới" } else { "Bài tri thức được cập nhật" };
@@ -373,6 +409,9 @@ pub async fn version(State(st): St, u: crate::auth::AuthUser, Path((kid, vid)): 
 }
 pub async fn version_restore(State(st): St, Mu(u): Mu, Path((kid, vid)): Path<(i64, i64)>) -> R {
     let a = load(&st, &u, kid, true).await?;
+    if s(&a, "status") == "published" && !extra::is_kb_manager(&st.news, &u) {
+        return Err(deny(MSG_LIVE_EDIT));
+    }
     let v = load_version(&st, kid, vid).await?;
     let body = html::sanitize(&s(&v, "body"));
     let text: String = unaccent(&html::to_text(&body)).chars().take(200_000).collect();
@@ -387,6 +426,109 @@ pub async fn follow(State(st): St, Mu(u): Mu, Path(kid): Path<i64>, Body(b): Bod
     load(&st, &u, kid, false).await?;
     let (following, n) = extra::toggle_follow(&st.news, "kb", kid, u.id, &b).await?;
     ok(json!({ "following": following, "follower_count": n }))
+}
+
+// ══ Duyệt bài tri thức ═════════════════════════════════════════════════════════════════════
+async fn review_hist(svc: &NewsService, id: i64, uid: i64, action: &str, note: Option<String>) -> Result<(), sqlx::Error> {
+    svc.run("INSERT INTO news_kb_review_history (article_id, user_id, action, note, created_at) VALUES (?, ?, ?, ?, ?)", &p![id, uid, action, note, now_str()]).await?;
+    Ok(())
+}
+/// Chuyển bài sang chờ duyệt, báo người quản lý Kho tri thức.
+async fn submit_for_review(svc: &NewsService, id: i64, user: &User) -> Result<(), E> {
+    let t = now_str();
+    svc.update("news_kb_articles", id, vec![("status", "review".into()), ("review_status", "pending".into()), ("submitted_at", t.clone().into()), ("updated_at", t.into())]).await?;
+    review_hist(svc, id, user.id, "submit", None).await?;
+    let Some(a) = article(svc, id).await? else { return Ok(()) };
+    let mut ids = svc.users_with_perm(PERM_KB).await?;
+    ids.extend(svc.users_with_perm(PERM_MANAGE).await?);
+    let body = format!("{} gửi bài tri thức chờ duyệt trước khi đăng", svc.name_of(user.id).await);
+    svc.notify(&ids, "news.review", &format!("Bài tri thức chờ duyệt: {}", s(&a, "title")), Some(&body), &format!("/news/kb/{id}"), ("news_kb", id), Some(user.id)).await;
+    Ok(())
+}
+/// Người không quản lý nhận hàng chờ rỗng.
+async fn queue(svc: &NewsService, u: &User) -> Result<Vec<Value>, E> {
+    if !extra::is_kb_manager(svc, u) {
+        return Ok(vec![]);
+    }
+    let rows = svc
+        .all(
+            "SELECT a.id, a.title, a.body, a.author_id, a.submitted_at, u.full_name AS author_name, c.name AS category_name FROM news_kb_articles a \
+             LEFT JOIN users u ON u.id = a.author_id LEFT JOIN news_kb_categories c ON c.id = a.category_id \
+             WHERE a.deleted_at IS NULL AND a.status = 'review' ORDER BY a.submitted_at, a.id",
+            &[],
+        )
+        .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| {
+            let text = html::to_text(&s(&r, "body")).split_whitespace().collect::<Vec<_>>().join(" ");
+            json!({
+                "id": r["id"], "title": r["title"], "author_id": r["author_id"], "author_name": r["author_name"],
+                "category_name": r["category_name"], "submitted_at": r["submitted_at"], "excerpt": text.chars().take(240).collect::<String>(),
+            })
+        })
+        .collect())
+}
+pub async fn review_queue(State(st): St, u: crate::auth::AuthUser) -> R {
+    ok(Value::Array(queue(&st.news, &u.0).await?))
+}
+pub async fn review_count(State(st): St, u: crate::auth::AuthUser) -> R {
+    ok(json!({ "count": queue(&st.news, &u.0).await?.len() }))
+}
+pub async fn review(State(st): St, Mu(u): Mu, Path(kid): Path<i64>, Body(b): Body) -> R {
+    let a = article(&st.news, kid).await?.ok_or_else(|| missing("Không tìm thấy bài tri thức"))?;
+    require_kb(&st, &u)?;
+    if s(&a, "status") != "review" {
+        return Err(bad("Bài tri thức không ở trạng thái chờ duyệt"));
+    }
+    let action = s(&b, "action");
+    if action != "approve" && action != "return" {
+        return Err(bad("Thao tác không hợp lệ"));
+    }
+    let note = opt_str(&b, "note", 3000, "Ý kiến")?.filter(|x| !x.is_empty());
+    let approve = action == "approve";
+    if !approve && note.is_none() {
+        return Err(bad("Nhập ý kiến khi trả lại bài để tác giả chỉnh sửa"));
+    }
+    let t = now_str();
+    let first = approve && a["published_at"].is_null();
+    let mut upd: Vec<(&str, P)> = vec![
+        ("status", if approve { "published" } else { "draft" }.into()),
+        ("review_status", if approve { "approved" } else { "returned" }.into()),
+        ("review_note", note.clone().into()),
+        ("updated_at", t.clone().into()),
+    ];
+    if first {
+        upd.push(("published_at", t.into()));
+    }
+    st.news.update("news_kb_articles", kid, upd).await?;
+    let version = if first { save_version(&st.news, kid, u.id, "Đăng bài").await? } else { i(&a, "version") };
+    review_hist(&st.news, kid, u.id, &action, note.clone()).await?;
+    let name = st.news.name_of(u.id).await;
+    let title = s(&a, "title");
+    let link = format!("/news/kb/{kid}");
+    let (head, body) = if approve {
+        let note = note.map(|n| format!(". Ý kiến: {n}")).unwrap_or_default();
+        (format!("Bài tri thức đã được duyệt: {title}"), format!("{name} đã duyệt, bài đã được đăng{note}"))
+    } else {
+        (format!("Bài tri thức bị trả lại, cần chỉnh sửa: {title}"), format!("Ý kiến của {name}: {}", note.unwrap_or_default()))
+    };
+    st.news.notify(&[i(&a, "author_id")], "news.review_result", &head, Some(&body), &link, ("news_kb", kid), Some(u.id)).await;
+    if approve {
+        let kind = if first { "Bài tri thức mới" } else { "Bài tri thức được cập nhật" };
+        let followers = st.news.followers("kb", kid).await?;
+        st.news.notify(&followers, "news.kb", &format!("{kind} (phiên bản {version}): {title}"), None, &link, ("news_kb", kid), Some(u.id)).await;
+    }
+    let verb = if approve { "Duyệt" } else { "Trả lại" };
+    st.news.audit(Some(u.id), &format!("news.kb.review_{action}"), "news_kb", kid, &format!("{verb} bài tri thức: {title}")).await;
+    ok(json!({ "ok": true }))
+}
+pub async fn review_history(State(st): St, u: crate::auth::AuthUser, Path(kid): Path<i64>) -> R {
+    let a = load(&st, &u.0, kid, false).await?;
+    if !can_edit(&st.news, &u.0, &a) {
+        return Err(deny("Chỉ tác giả hoặc người quản lý Kho tri thức được xem lịch sử duyệt"));
+    }
+    ok(json!(st.news.all("SELECT h.*, u.full_name AS user_name FROM news_kb_review_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.article_id = ? ORDER BY h.id DESC", &p![kid]).await?))
 }
 
 // ══ Thư viện tài liệu ══════════════════════════════════════════════════════════════════════

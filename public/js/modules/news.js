@@ -980,11 +980,11 @@ async function kbPage(el, ctx) {
       <div class="grid side"><div>
       <div class="filters"><input type="search" data-f="q" value="${q.q || ''}" placeholder="Tìm trong tiêu đề, nhãn, toàn văn nội dung…">
         <select data-f="category_id"><option value="">Mọi chuyên mục</option>${cats.map((c) => html`<option value="${c.id}" ${sel(c.id, q.category_id)}>${c.name} (${c.article_count})</option>`)}</select>
-        <select data-f="status"><option value="">Đã đăng</option><option value="draft" ${sel('draft', q.status)}>Bản nháp</option></select>
+        <select data-f="status"><option value="">Đã đăng</option><option value="draft" ${sel('draft', q.status)}>Bản nháp</option><option value="review" ${sel('review', q.status)}>Chờ duyệt</option></select>
         <label class="check"><input type="checkbox" data-f="mine" ${q.mine === '1' ? raw('checked') : ''}> Bài của tôi</label>
         <label class="check"><input type="checkbox" data-f="following" ${q.following === '1' ? raw('checked') : ''}> Đang theo dõi</label>
         ${q.tag ? html`<span class="badge blue">Nhãn: ${q.tag} <a href="#/news/kb${qs({ ...q, tag: '' })}">bỏ lọc</a></span>` : ''}<span class="ml-auto small muted">${d.total} bài</span></div>
-      ${d.items.length ? d.items.map((a) => html`<div class="card card-body mb"><div class="row wrap mb">${a.category_name ? badge(a.category_name, 'violet') : ''}${a.status === 'draft' ? badge('Nháp', 'gray') : ''}${badge(`Phiên bản ${a.version}`, 'gray')}${a.tags.map((t) => html`<a class="badge blue" href="#/news/kb?tag=${encodeURIComponent(t)}">#${t}</a>`)}</div>
+      ${d.items.length ? d.items.map((a) => html`<div class="card card-body mb"><div class="row wrap mb">${a.category_name ? badge(a.category_name, 'violet') : ''}${a.status === 'draft' ? badge('Nháp', 'gray') : ''}${a.status === 'review' ? badge('Chờ duyệt', 'orange') : ''}${badge(`Phiên bản ${a.version}`, 'gray')}${a.tags.map((t) => html`<a class="badge blue" href="#/news/kb?tag=${encodeURIComponent(t)}">#${t}</a>`)}</div>
         <a href="#/news/kb/${a.id}" class="nws-title">${a.title}</a><div class="muted" style="margin-top:4px">${a.excerpt}</div>
         ${a.match ? html`<div class="small mt nws-match">Khớp nội dung: …${a.match}…</div>` : ''}
         <div class="row wrap small muted mt">${a.author_name || ''}, cập nhật ${relTime(a.updated_at)}<span class="ml-auto">${icon('eye', 'sm')} ${a.view_count}</span><span>${icon('users', 'sm')} ${a.follower_count} theo dõi</span>${a.file_count ? html`<span>${icon('paperclip', 'sm')} ${a.file_count}</span>` : ''}</div></div>`)
@@ -1056,13 +1056,16 @@ async function openKbCategories(onChanged) {
 /** Viết / sửa bài tri thức. */
 async function openKbForm(a, cats, done) {
   if (!cats) cats = await api.get('/news/kb/categories');
+  // Người không quản lý Kho tri thức chỉ lưu nháp hoặc gửi duyệt. Bài đang chờ duyệt thì chờ người duyệt đăng.
+  const manage = store.can('news.manage') || store.can('news.kb');
+  const live = a && a.status === 'review' ? { value: 'review', label: 'Chờ duyệt' } : manage ? { value: 'published', label: 'Đăng' } : { value: 'review', label: 'Gửi duyệt' };
   return openRichForm({
-    title: a ? `Sửa bài tri thức: ${a.title}` : 'Viết bài tri thức', submitText: a ? 'Lưu phiên bản mới' : 'Đăng bài',
-    values: a ? { title: a.title, body: a.body, category_id: a.category_id, tags: (a.tags || []).join(', '), status: a.status } : { status: 'published' },
+    title: a ? `Sửa bài tri thức: ${a.title}` : 'Viết bài tri thức', submitText: a ? 'Lưu phiên bản mới' : manage ? 'Đăng bài' : 'Lưu',
+    values: a ? { title: a.title, body: a.body, category_id: a.category_id, tags: (a.tags || []).join(', '), status: a.status === 'draft' ? 'draft' : live.value } : { status: live.value },
     extra: [
       { name: 'category_id', label: 'Chuyên mục', type: 'select', numeric: true, options: cats.map((c) => ({ value: c.id, label: c.name })), placeholder: '— Không chọn —' },
       { name: 'tags', label: 'Nhãn (cách nhau dấu phẩy)', placeholder: 'VD: thanh toán, tạm ứng, hồ sơ' },
-      { name: 'status', label: 'Trạng thái', type: 'select', required: true, options: [{ value: 'published', label: 'Đăng' }, { value: 'draft', label: 'Lưu nháp' }] },
+      { name: 'status', label: 'Trạng thái', type: 'select', required: true, options: [live, { value: 'draft', label: 'Lưu nháp' }] },
       a ? { name: 'note', label: 'Ghi chú thay đổi (lưu vào lịch sử phiên bản)', full: true, maxlength: 500 } : null,
       { name: 'file_ids', label: 'Tệp đính kèm', type: 'files' },
     ].filter(Boolean),
@@ -1108,24 +1111,35 @@ async function kbDetailPage(el, ctx) {
     crumbs: html`<a href="#/news/kb">Kho tri thức</a>${a.category_name ? html` › <a href="#/news/kb?category_id=${a.category_id}">${a.category_name}</a>` : ''}`, title: a.title,
     sub: `${a.author_name}, phiên bản ${a.version}, cập nhật ${fmtDateTime(a.updated_at)}`,
     actions: html`<button class="btn ${a.following ? 'primary' : ''}" data-follow>${icon('bell', 'sm')} ${a.following ? 'Đang theo dõi' : 'Theo dõi'} (${a.follower_count})</button>
-      ${a.perm.edit ? html`<button class="btn" data-edit>${icon('edit', 'sm')} Sửa</button>${a.status === 'draft' ? html`<button class="btn primary" data-publish>${icon('send', 'sm')} Đăng bài</button>` : ''}<button class="btn ghost" data-del title="Xóa">${icon('trash', 'sm')}</button>` : ''}`,
+      ${a.perm.manage && a.status === 'review' ? html`<button class="btn primary" data-approve>${icon('check', 'sm')} Duyệt</button><button class="btn" data-return>Trả lại</button>` : ''}
+      ${a.perm.edit ? html`<button class="btn" data-edit>${icon('edit', 'sm')} Sửa</button>${a.status === 'draft' ? html`<button class="btn primary" data-publish>${icon('send', 'sm')} ${a.perm.manage ? 'Đăng bài' : 'Gửi duyệt'}</button>` : ''}<button class="btn ghost" data-del title="Xóa">${icon('trash', 'sm')}</button>` : ''}`,
   })}
   <div class="grid side"><div class="stack"><div class="card card-body">
-    <div class="row wrap mb">${a.status === 'draft' ? badge('Bản nháp, chỉ tác giả và người quản lý thấy', 'gray') : ''}${a.tags.map((t) => html`<a class="badge blue" href="#/news/kb?tag=${encodeURIComponent(t)}">#${t}</a>`)}</div>
+    <div class="row wrap mb">${a.status === 'draft' ? badge('Bản nháp, chỉ tác giả và người quản lý thấy', 'gray') : ''}${a.status === 'review' ? badge('Chờ duyệt, chỉ tác giả và người quản lý thấy', 'orange') : ''}${a.tags.map((t) => html`<a class="badge blue" href="#/news/kb?tag=${encodeURIComponent(t)}">#${t}</a>`)}</div>
+    ${a.status === 'draft' && a.review_status === 'returned' && a.review_note ? html`<div class="card card-body nws-banner danger mb">${icon('alert', 'sm')} <div>Bài bị trả lại. Ý kiến: <b class="pre">${a.review_note}</b></div></div>` : ''}
     ${a.body ? richView(a.body) : empty('Chưa có nội dung')}
     ${a.source_post ? html`<div class="small muted mt">Đúc kết từ câu hỏi: <a href="#/news/${a.source_post.id}">${a.source_post.title}</a></div>` : ''}</div>
     <div class="card card-body" data-att></div>
     ${a.status === 'published' ? html`<div class="card card-body" data-comments></div>` : ''}</div>
   <div class="stack"><div class="card"><div class="card-head">${icon('clock', 'sm')}<h3>Lịch sử phiên bản</h3></div><div class="card-body tight"><div class="list">
     ${a.versions.map((v) => html`<div class="list-item" style="padding:8px 12px"><div class="grow"><div>${badge(`v${v.version}`, v.version === a.version ? 'green' : 'gray')} <span class="small">${v.note || ''}</span></div><div class="small muted">${v.created_by_name || ''}, ${fmtDateTime(v.created_at)}</div></div>
-      <button class="btn xs ghost" data-vv="${v.id}">${icon('eye', 'sm')}</button>${a.perm.edit && v.version !== a.version ? html`<button class="btn xs ghost" data-vr="${v.id}" title="Khôi phục">${icon('undo', 'sm')}</button>` : ''}</div>`)}</div></div></div>
+      <button class="btn xs ghost" data-vv="${v.id}">${icon('eye', 'sm')}</button>${a.perm.edit && (a.status !== 'published' || a.perm.manage) && v.version !== a.version ? html`<button class="btn xs ghost" data-vr="${v.id}" title="Khôi phục">${icon('undo', 'sm')}</button>` : ''}</div>`)}</div></div></div>
     <div class="card card-body small"><div class="detail-grid"><div class="k">Lượt xem</div><div>${a.view_count}</div><div class="k">Người theo dõi</div><div>${a.follower_count}</div><div class="k">Tác giả</div><div>${userCell(a.author_id)}</div></div></div></div></div>`);
   const { mountAttachments } = await import('../core/components.js');
-  mountAttachments($('[data-att]', el), { entity: 'news_kb', entityId: a.id, canUpload: a.perm.edit });
+  mountAttachments($('[data-att]', el), { entity: 'news_kb', entityId: a.id, canUpload: a.perm.edit && (a.status !== 'published' || a.perm.manage) });
   if (a.status === 'published') mountComments($('[data-comments]', el), { entity: 'news_kb', entityId: a.id, canComment: true });
   on(el, 'click', '[data-follow]', async () => { try { await api.post(`/news/kb/${a.id}/follow`, { follow: !a.following }); reload(); } catch (e) { toastError(e); } });
   on(el, 'click', '[data-edit]', () => openKbForm(a, null, reload));
-  on(el, 'click', '[data-publish]', async () => { try { await api.put(`/news/kb/${a.id}`, { status: 'published', note: 'Đăng bài' }); toast('Đã đăng bài tri thức', 'success'); reload(); } catch (e) { toastError(e); } });
+  on(el, 'click', '[data-publish]', async () => {
+    const status = a.perm.manage ? 'published' : 'review';
+    try { await api.put(`/news/kb/${a.id}`, { status, note: a.perm.manage ? 'Đăng bài' : 'Gửi duyệt' }); toast(a.perm.manage ? 'Đã đăng bài tri thức' : 'Đã gửi bài tới người duyệt', 'success'); reload(); } catch (e) { toastError(e); }
+  });
+  on(el, 'click', '[data-approve]', async () => { try { await api.post(`/news/kb/${a.id}/review`, { action: 'approve' }); toast('Đã duyệt bài', 'success'); reload(); } catch (e) { toastError(e); } });
+  on(el, 'click', '[data-return]', async () => {
+    const note = await promptDialog({ title: 'Trả lại bài tri thức', label: 'Ý kiến để tác giả chỉnh sửa', required: true, multiline: true, okText: 'Trả lại' });
+    if (!note) return;
+    try { await api.post(`/news/kb/${a.id}/review`, { action: 'return', note }); toast('Đã trả lại bài', 'success'); reload(); } catch (e) { toastError(e); }
+  });
   on(el, 'click', '[data-del]', async () => {
     if (!(await confirmDialog('Xóa bài tri thức (vào thùng rác 30 ngày)?', { danger: true, okText: 'Xóa' }))) return;
     try { await api.del(`/news/kb/${a.id}`); toast('Đã xóa', 'success'); ctx.navigate('/news/kb'); } catch (e) { toastError(e); }

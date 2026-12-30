@@ -187,6 +187,11 @@ impl Rules {
         vi(a, "author_id") == u.id || self.kb_manager(u)
     }
 
+    /// Thêm / xoá tệp là đổi nội dung: bài đã đăng thì chỉ người quản lý, khỏi lách bước duyệt.
+    fn kb_files(&self, u: &User, a: &Value) -> bool {
+        self.kb_manager(u) || (vi(a, "author_id") == u.id && vs(a, "status") != "published")
+    }
+
     /// Vai trò trong bảng của một bản ghi (`recTable` của Node: bản ghi không lọc xóa mềm, bảng thì có).
     /// Bản ghi nằm ngoài luật xem dòng của người này thì coi như không có vai trò.
     async fn table_role(&self, u: &User, record_id: i64) -> Option<&'static str> {
@@ -314,7 +319,7 @@ impl Rules {
             }),
             "hrm_decision" => self.hrm.get_decision(id).await.ok().flatten().is_some() && hrm::HrmService::can_manage(u),
             "hrm_template" => hrm::HrmService::can_manage(u),
-            "news_kb" => self.kb(id).await.is_some_and(|a| self.kb_edit(u, &a)),
+            "news_kb" => self.kb(id).await.is_some_and(|a| self.kb_files(u, &a)),
             "news_lib" => self.kb_manager(u),
             "user" | "timeoff_template" => true,
             "tables_record" => matches!(self.table_role(u, id).await, Some("manager" | "editor")),
@@ -372,7 +377,7 @@ impl Rules {
             "ipm_contract" | "ipm_package" => ipm::IpmService::can_values(u),
             "meeting" | "meeting_minutes" => self.meeting_manage(u, id).await,
             "meeting_template" => u.can(meetings::PERM_TEMPLATES),
-            "news_kb" => self.kb(id).await.is_some_and(|a| self.kb_edit(u, &a)),
+            "news_kb" => self.kb(id).await.is_some_and(|a| self.kb_files(u, &a)),
             "news_lib" => self.kb_manager(u),
             "news_post" => match self.news.get(id).await {
                 Ok(Some(p)) => self.news.can_edit(u, &p).await.unwrap_or(false),

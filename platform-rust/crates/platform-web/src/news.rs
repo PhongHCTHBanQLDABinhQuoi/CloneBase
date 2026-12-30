@@ -798,6 +798,11 @@ pub fn routes() -> Router<AppState> {
         .route("/api/news/kb/{kid}/acks", get(social::acks))
         .route("/api/news/kb/categories", get(kb::categories).post(kb::category_create))
         .route("/api/news/kb/categories/{tid}", put(kb::category_update).delete(kb::category_delete))
+        // Tuyến tĩnh khai trước {kid}.
+        .route("/api/news/kb/review/queue", get(kb::review_queue))
+        .route("/api/news/kb/review/count", get(kb::review_count))
+        .route("/api/news/kb/{kid}/review", post(kb::review))
+        .route("/api/news/kb/{kid}/review-history", get(kb::review_history))
         .route("/api/news/kb/{kid}", get(kb::detail).put(kb::update).delete(kb::remove))
         .route("/api/news/kb/{kid}/follow", post(kb::follow))
         .route("/api/news/kb/{kid}/versions/{vid}", get(kb::version))
