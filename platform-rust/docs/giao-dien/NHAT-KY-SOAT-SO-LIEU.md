@@ -210,3 +210,24 @@ khỏi phép đếm lặp lịch sử)*. Chuẩn đối chiếu ngày 30/12/2026
   chụp thời điểm Đợt 6–7 nên giữ nguyên để truy vết.
 - **Hai mâu thuẫn vẫn chờ quyết định (KHÔNG tự chọn bên):** **(1)** Cách C vs Cách A (**HCTH quyết**);
   **(2)** `workflow` `fail_reason` chuỗi tự do vs `template.fail_reasons[]` (**lane Backend quyết**).
+
+---
+
+## 12. Tự soát Đợt dài 8 — Việc 6
+
+Đã chạy kiểm tự động tổng hợp (`audit_s8_final.py`) trên **toàn bộ 46/46 tệp `mockups/*.html`**,
+`mockups/chung/tokens.css`, và **8/8 tài liệu** mới/sửa trong Đợt dài 8:
+
+| Hạng mục | Kết quả kiểm | Ghi chú |
+|---|---|---|
+| **46/46 tệp `mockups/*.html`** | **Đạt sạch toàn bộ tiêu chí (0 vi phạm)** | `tokens.css`, không lặp `:root`, không phông Google/URL ngoài, không tên thật, không `type="password"`, không `fetch/XHR`, không liên kết `./` gãy, không dấu nháy ngược, `:focus-visible` rõ (không `outline: none`), `0` `tabindex` dương, `0` `div onclick`, `0` `<th>` thiếu `scope`, có `viewport` |
+| **`mockups/chung/tokens.css`** | **Đạt 6/6 hạng mục** | Solid `:focus-visible` (`5.42–9.42:1`), riêng `.sidebar :focus-visible` (`#38bdf8`, `8.33:1`), `0` `outline: none`, nền di động `480px`, CSS trạng thái rỗng/tải/lỗi, nền `@media print` |
+| **8/8 mockup có trạng thái rỗng/đang tải/lỗi** | **Đạt sạch** | Đủ `.ui-state-bar`, 3 bảng `empty`/`loading`/`error`, nút `Thử lại`, `aria-live`, **0** chỗ ghi `"Không có dữ liệu"`, cân bằng thẻ `<div>`/`</div>` |
+| **14/14 mockup văn bản/báo cáo/biên bản** | **Đạt sạch `@media print`** | Đủ khối in A4 dọc/ngang; `KIEU-IN.md` phân loại đủ `14 + 32 = 46/46` |
+| **8/8 tài liệu Đợt 8** | **Không có liên kết gãy (`0/8`)** | Đã cập nhật **`34 bộ kiểm, 0 lỗi, 4.709 phép`** ở các tệp hiện hành; giữ nguyên lịch sử Đợt 6–7 trong §7/§9 |
+| **Tệp không có lỗi phát sinh thêm** | **Ghi thẳng không bịa** | Đợt dài 8 tự kiểm không phát sinh lỗi mới sau 5 việc sửa trước đó |
+
+**Giới hạn kiểm chứng (nói thẳng):** toàn bộ phép kiểm bàn phím, viewport 375px và `@media print`
+được thực hiện bằng **tính toán WCAG 2.1 thật + phân tích tĩnh HTML/CSS/JS**; chưa kiểm thao tác
+`Tab`, chụp ảnh 375px hay xuất PDF in thử trực tiếp trên Chromium/NVDA do môi trường hiện tại không
+chạy trình duyệt headless.
