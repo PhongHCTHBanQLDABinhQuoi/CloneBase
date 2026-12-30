@@ -107,6 +107,29 @@ phải kho chính) rồi mới gộp.
 
 ---
 
+## ⚠️ ĐIỂM MÙ CỦA CỔNG KIỂM — đọc trước khi tin một con số xanh
+
+`tests/contract/run.mjs:190`: bước có cờ `step.local` bị **bỏ qua** khi truyền `--base`. Cổng
+**luôn** truyền `--base`. Nên **7 bộ** có tệp thử chưa bao giờ chạy qua cổng:
+
+| Bộ | Cổng đếm | Tự dựng máy chủ đếm | Chênh |
+|---|---|---|---|
+| `payroll` | 150 | **304** | **+154** — hơn một nửa chưa từng chạy |
+| `core` | 404 | 420 | +16 |
+| `hrm` | 275 | 294 | +19 |
+| `requests-workflow` | 174 | 204 | +30 |
+| `tasks` | 225 | 241 | +16 |
+| `docs-esign` | 288 | 294 | +6 |
+| `meetings-booking` | 134 | 143 | +9 |
+
+Chạy chúng: `node tests/contract/run.mjs <bộ>` **không** `--base`, đặt `DATA_DIR` vào thư mục tạm.
+Đã chạy ngày 30/12: **1895 đạt / 5 lỗi**, và 5 lỗi ấy là **của bản Node**, không phải Rust —
+`api-test.mjs:623,632`, bước `parallel`. Bản Rust qua hết. Đây là **chỗ thứ sáu Rust đi trước Node**.
+Lưu ý thêm: `core` ghi nhật ký **lỗi 500** ở `POST /api/files` và `PUT /api/me/profile` dù phép thử
+vẫn đạt — chưa ai truy.
+
+---
+
 ## 🏃 ĐỢT 2 ĐANG CHẠY (30/12) — ĐỪNG LÀM TRÙNG
 
 | Tuyến | Nhánh | Worktree | Cổng | Sở hữu tệp |
