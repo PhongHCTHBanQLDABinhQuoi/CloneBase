@@ -390,18 +390,18 @@ thành **ba trường hợp tách bạch**:
 
 #### Đối chiếu với `tables` của CloneBase (sau khi thêm quyền dòng & quyền cột)
 
-> **Giới hạn kiểm chứng theo ranh giới lane:** tôi **không mở** `tests/contract/tables-quyen/` hay
-> mã `crates/` của `tables` để giữ cứng ranh giới chỉ chạm `platform-rust/docs/` và `mockups/`.
-> Thông tin quyền dòng/cột lấy từ tiêu đề commit `fc6c181` đã thấy trong lịch sử nhánh (*"tables:
-> quyen cap dong theo gia tri truong, va va 3 duong vong cua quyen cot"*).
+> **Nguồn kiểm chứng phía CloneBase:** đối chiếu trực tiếp bộ kiểm
+> [test-row-col.js](../../../tests/contract/tables-quyen/test-row-col.js) *(được phép đọc chỉ-đọc ở
+> Việc 1 đợt dài 2)* và [tables.md](tables.md); xem bản giao việc đầy đủ tại
+> [TABLES-BAT-KIP-BITABLE.md](TABLES-BAT-KIP-BITABLE.md).
 
 | Năng lực | Lark `bitable/v1` + `base/v2` | CloneBase `tables` |
 |---|---|---|
 | Tạo bảng / cột / biểu mẫu / view qua API | Đầy đủ (24/52 endpoint) | Có CRUD đầy đủ (26 tuyến — `DOI-CHIEU-API-TABLE.md`) |
 | Số loại trường/cột | **24** (`ui_type`) | **14** (12 `TYPES` + `lookup`/`rollup` — `DOI-CHIEU-LARK.md` §4.2) |
 | Công thức khi tạo cột | `property.formula_expression` | Có cột `formula`, 12 hàm + bí danh tiếng Việt (`DOI-CHIEU-LARK.md` §4.2) |
-| **Phân quyền mức dòng** | `rec_rule.conditions[]` (`v1`) + **`condition_groups[]` lồng nhau** (`base/v2`) | **Đã bổ sung ở commit `fc6c181`** *(chưa kiểm trực tiếp tệp kiểm/mã xem đã có `condition_groups` lồng nhau chưa)* |
-| **Phân quyền mức cột** | `field_perm: Record<string, number>` | **Đã bổ sung + vá 3 đường vòng ở commit `fc6c181`** *(chưa kiểm trực tiếp chi tiết)* |
+| **Phân quyền mức dòng** | `rec_rule.conditions[]` (`v1`) + **`condition_groups[]` lồng nhau** (`base/v2`) | **Backend đã xong & có test chống rò rỉ** (`PUT /api/tables/{id}/row-rules` phẳng `when[]` + `match: 'all'`, hỗ trợ `$my_dept`/`$me`/`_created_by`). Chưa có `condition_groups[]` lồng nhau và UI cấu hình. |
+| **Phân quyền mức cột** | `field_perm: Record<string, number>` | **Backend đã xong & vá đủ đường vòng** (`column.options.acl` `{ editor, viewer: 'read'|'hidden' }`, che cả `/search`, `/export`, `/summary`, tệp, và lịch sử cột ẩn đã xóa). Chưa có UI cấu hình. |
 | Liên kết 2 chiều (`DuplexLink`) | Có (`back_field_name`) | Chỉ 1 chiều `link` (`DOI-CHIEU-LARK.md` §4.3) |
 | View Gantt / Lịch | Có `gantt`, **không** có `calendar` trong enum API | Có `calendar`, **chưa** có `gantt` |
 | Nhóm trường / nhân bản cả Base / dashboard gắn trong bảng | Có (`field_groups`, `apps/:id/copy`, `dashboards`) | Chưa có |
@@ -463,19 +463,23 @@ thành **ba trường hợp tách bạch**:
 | 3 | `application` | **32** | Cấu hình hiển thị **allow/deny** (`check_white_black_list`) | **A2** (`org.apps_use_allow`/`block`) | **T1 (tham khảo)** |
 | | **TỔNG (19 nhóm)** | **980** | **6 chỗ mở CRUD khuôn/lược đồ: `bitable`+`base` (mạnh nhất), `task`, `vc`, `hire/eco_*`, `helpdesk`, `search` (+ `approval` tạo mẫu)** | | |
 
-**Tác động lên hướng đi 3 trụ:** Không nhóm nào trong 8 nhóm làm lung lay thứ tự **T1 → T2 → T3**
+**Tác động lên hướng đi 3 trụ:** Không nhóm nào trong **19 nhóm** làm lung lay thứ tự **T1 → T2 → T3**
 đã chốt trong [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §4 (nền đa cơ quan có admin tổng
-phân cấp và bật/tắt ứng dụng vẫn là rào chắn số 1 — không nhóm nào trong 8 nhóm chứa cơ chế admin
-đa-tenant). Tuy nhiên, kết quả đo **sửa trực tiếp 3 điểm** trong tài liệu cũ (xem §4).
+phân cấp và bật/tắt ứng dụng vẫn là rào chắn số 1 — không nhóm nào chứa cơ chế admin đa-tenant).
+Tuy nhiên, **phát hiện `bitable`+`base` (24/52 = 46,2% dựng khuôn) ĐÃ sửa lại nhận định trung tâm**
+*"các chỗ Lark chịu mở API đều là phần rẻ"* (xem §2.9 và §4).
 
 ---
 
 ## 4. Đính chính & phát hiện mới sau đợt đo này
 
 1. **Tinh chỉnh [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §1.2:** không phải mọi API Lark
-   đều chỉ đọc khuôn. Có **3 ngoại lệ rõ ràng** trong SDK (`task/v2/custom_fields`,
-   `vc/v1/reserve_configs/:id/form`, `hire/v1/eco_*_custom_fields`), bên cạnh 11 endpoint nội bộ
-   `GET`-only ở `hire/v1` xác nhận lại quy luật cũ đối với lược đồ lõi.
+   đều chỉ đọc khuôn. Có **6 chỗ mở CRUD khuôn/lược đồ** trong SDK: **`bitable`+`base` (24/52 =
+   46,2% — KHÔNG phải phần rẻ: bảng, 24 kiểu trường gồm `Formula` & `DuplexLink`, view, biểu mẫu,
+   phân quyền dòng/cột lồng nhau)**, `task/v2/custom_fields`, `vc/v1/reserve_configs/:id/form`,
+   `hire/v1/eco_*_custom_fields`, `helpdesk/v1/ticket_customized_fields`, `search/v2/schemas`
+   *(cộng `approval` tạo mẫu và `application` allow/deny)* — bên cạnh 11 endpoint nội bộ `GET`-only
+   ở `hire/v1` xác nhận lại quy luật cũ đối với lược đồ lõi.
 2. **Đính chính [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md):77 (`wiki`):** không phải *"Không có đối
    ứng"* — CloneBase đã có `news_kb_categories`, `news_kb_tree`, `news_kb_articles`,
    `news_kb_versions`, `news_kb_acks`, và `news_library` trong phân hệ `news`.
@@ -490,11 +494,12 @@ phân cấp và bật/tắt ứng dụng vẫn là rào chắn số 1 — không
 - **`sheets.ts`** trong `code-gen/projects/` chỉ chứa `v3` (27 endpoint), không có `v2` (nơi thường
   đặt đọc/ghi ô tính), nên mọi nhận định về `sheets` chỉ đúng trên phạm vi `v3` đã tải.
 - **Không đọc mã nguồn CloneBase** (`crates/`, `server/`) để giữ cứng ranh giới lane Thiết kế; toàn
-  bộ đối chiếu phía CloneBase dựa trên các tệp kiểm chứng trong `platform-rust/docs/`. Riêng danh sách
-  29 phân hệ được kiểm từ [DANH-SACH-TONG-HOAN-THANH.md](DANH-SACH-TONG-HOAN-THANH.md):58–86 thay vì
-  mở `admin.rs`.
-- **Chưa đo** các nhóm còn lại ngoài 8 nhóm được giao (như `calendar`, `meeting_room`, `minutes`,
-  `im` sâu, `workplace`, `helpdesk`, AI/security…).
+  bộ đối chiếu phía CloneBase dựa trên các tệp kiểm chứng trong `platform-rust/docs/` *(ngoại lệ
+  chỉ-đọc duy nhất theo đề bài đợt dài 2: `tests/contract/tables-quyen/test-row-col.js`)*. Riêng danh
+  sách 29 phân hệ được kiểm từ [DANH-SACH-TONG-HOAN-THANH.md](DANH-SACH-TONG-HOAN-THANH.md):58–86 thay
+  vì mở `admin.rs`.
+- **Chưa đo** các nhóm phụ còn lại ngoài 19 nhóm trên (như `meeting_room`, `workplace`, AI/security,
+  `mail` sâu…).
 
 ---
 
@@ -502,7 +507,9 @@ phân cấp và bật/tắt ứng dụng vẫn là rào chắn số 1 — không
 
 ```powershell
 $dir = "<thu-muc-tam>"
-@("hire","vc","mail","task","drive","sheets","docx","wiki") | ForEach-Object {
+@("hire","vc","mail","task","drive","sheets","docx","wiki",
+  "bitable","base",
+  "approval","okr","im","calendar","helpdesk","lingo","minutes","search","application") | ForEach-Object {
   Invoke-WebRequest `
     -Uri "https://raw.githubusercontent.com/larksuite/node-sdk/main/code-gen/projects/$_.ts" `
     -OutFile "$dir\$_.ts" -UseBasicParsing
@@ -510,7 +517,10 @@ $dir = "<thu-muc-tam>"
 # Dem cap (method, normalized_path) duy nhat bang regex:
 #   \$\{this\.domain\}(/open-apis/[^`]+)`[^}]*?method:\s*"([A-Z]+)"
 # roi chuan hoa :\w+ -> :id truoc khi loai trung.
-# Ket qua ngay 30/12/2026:
-#   hire=182 (v1=179, v2=3), vc=113, mail=107, task=80,
-#   drive=64, sheets=27, docx=19, wiki=16.
+# Ket qua kiem lai ngay 30/12/2026 (19 nhom = 980 endpoint):
+#   Dot 1 (8 = 608): hire=182 (v1=179, v2=3), vc=113, mail=107, task=80,
+#                    drive=64, sheets=27, docx=19, wiki=16.
+#   Dot 2 (2 = 52):  bitable=49, base=3.
+#   Dot 3 (9 = 320): approval=46, okr=37, im=74, calendar=44, helpdesk=50,
+#                    lingo=14, minutes=8, search=15, application=32.
 ```

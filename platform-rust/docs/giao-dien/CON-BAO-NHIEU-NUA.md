@@ -1,8 +1,8 @@
 # Trả lời dứt điểm: CloneBase còn bao nhiêu phần trăm nữa?
 
 > Lập ngày **30/12/2026**. Tổng hợp từ hai phép đo trực tiếp ngày 30/12 —
-> [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) (115 endpoint công khai của Base) và
-> [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) (608 endpoint ở 8 nhóm Lark) — cùng các tài
+> [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) (**176 endpoint thực / 182 mục thô** trên 27 phân hệ Base) và
+> [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) (**980 endpoint ở 19 nhóm Lark**) — cùng các tài
 > liệu kiểm chứng sẵn có trong `platform-rust/docs/`.  
 > **Phạm vi:** chỉ chạm `platform-rust/docs/`. Không đụng tới dân cư, giải phóng mặt bằng, nhân sự,
 > tiền lương, tuyển dụng (cả mã lẫn tài liệu). Không đăng nhập Base.
@@ -28,54 +28,54 @@ một thước đo **chưa đo được** một cách đáng tin:
 
 ---
 
-## 1. Thước đo 1 — Bề mặt API công khai (Base 115 · Lark 608)
+## 1. Thước đo 1 — Bề mặt API công khai (Base 176 thực · Lark 980)
 
 Con số này **chỉ đo độ mở của API công khai**, KHÔNG đo độ dày sản phẩm.
 
-### 1.1 Base (11 phân hệ đo trực tiếp từ Postman JSON, 30/12)
+### 1.1 Base (27 phân hệ đo trực tiếp từ Postman JSON, 30/12)
 
-Nguồn: [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) — 9 bộ sưu tập Postman công khai tải trực tiếp,
-không đăng nhập hệ thống thật.
+Nguồn: [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) — 13 tệp JSON Postman công khai tải trực tiếp
+(12 bộ trong phạm vi 27 phân hệ), không đăng nhập hệ thống thật.
 
-| Phân hệ Base | Đối ứng | Endpoint công khai | Tạo/sửa khuôn | Xóa dữ liệu | Ghi chú |
-|---|---|---:|---:|---:|---|
-| Table | `tables` | 3 | 0 | 0 | Không liệt kê bảng/cột |
-| Workflow | `workflow` | **14** | 0 | 0 | Sửa từ con số 12 cũ |
-| Request | `requests` | **10** | 0 | 0 | Sửa từ con số 9 cũ |
-| Wework | `tasks` | 33 | 0 *(3 tạo vật chứa)* | 1 (`dept`) | Không tạo trường tùy chỉnh |
-| Goal | `goals` | 23 | 0 *(tạo kỳ/mục tiêu/KR)* | 0 | Không có sửa/xóa |
-| Drive | `drive` | **0** | 0 | — | Không có Postman công khai |
-| Meeting | `meetings` | 3 | 0 | 0 | Chỉ đọc |
-| Booking | `booking` | 4 | 0 | 0 | Chỉ đọc |
-| Asset | `assets` | 17 | 0 | 0 | 14 đọc + 3 webhook ghi |
-| Inside | `news` | 8 | 0 | 0 | 2 ghi + 6 đọc |
-| Knowledge | `news` (`news_kb_*`) | **0** | 0 | — | Không có Postman công khai |
-| **Tổng** | | **115** | **0 / 115 (0%)** | | **2/11 không hở API** |
+| Đợt | Phân hệ Base | Endpoint công khai | Tạo/sửa khuôn | Ghi chú |
+|---|---|---:|---:|---|
+| 1 | Table (`tables`) | 3 | 0 | Không liệt kê bảng/cột |
+| 1 | Workflow (`workflow`) | **14** | 0 | Sửa từ con số 12 cũ |
+| 1 | Request (`requests`) | **10** | 0 | Sửa từ con số 9 cũ |
+| 1 | Wework (`tasks`) | 33 | 0 *(3 tạo vật chứa)* | Ghi 17 *(2 gỡ TV)* / Đọc 15 / Xóa 1 (`dept/remove`) |
+| 1 | Goal (`goals`) | 23 | 0 *(tạo kỳ/mục tiêu/KR)* | Ghi 12 / Đọc 11 / Xóa 0 |
+| 1 | Meeting (`meetings`) · Booking (`booking`) | 3 · 4 | 0 | 100% chỉ đọc |
+| 1 | Asset (`assets`) · Inside (`news`) | 17 · 8 | 0 | Asset: 14 đọc + 3 webhook; Inside: 2 ghi + 6 đọc |
+| 1 | Drive (`drive`) · Knowledge (`news_kb_*`) | **0 · 0** | 0 | Không có Postman công khai |
+| 2 | Expense · Finance · BankFeeds | 21 · 8 · 3 | 0 | Tài chính/chi phí (ngoài 29 phân hệ hiện tại) |
+| 2 | Square · Sign (`esign`) · Office (`docs`) | 4 · **1** · 2 | 0 | Sign **có API** (sửa doc cũ) |
+| 2 | Service (`requests`+`workflow`) | **22 thực** *(28 thô)* | 0 | Sửa từ con số 11 cũ; 4 mục Finance gọi `finance.base.com.vn` |
+| 2 | 9 phân hệ không có Postman (`Message`, `Reward`, `Referral`, `Test`, `Review`, `Process`, `Case`, `Run`, `Xspace`) | **0** | 0 | Không có API công khai |
+| | **Tổng (27 phân hệ)** | **176 thực** *(182 thô)* | **0 / 176 (0%)** | **11/27 không hở API** |
 
-### 1.2 Lark (8 nhóm mới + 3 nhóm cũ từ `larksuite/node-sdk`, 30/12)
+### 1.2 Lark (19 nhóm đo từ `larksuite/node-sdk`, 30/12)
 
 Nguồn: [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) và [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §0–§1.
 
-| Nhóm Lark | Endpoint | Tạo/sửa khuôn qua API? | Đối ứng CloneBase (ngoài 5 phân hệ cấm) |
-|---|---:|---|---|
-| `hire` | **182** (`v1`: 179, `v2`: 3) | **Ngoại lệ eco:** `eco_*_custom_fields` CRUD; **11 schema nội bộ 100% GET** | *(không phân tích chi tiết `recruit` theo ràng buộc)* |
-| `vc` | 113 *(34 AI)* | **Có:** `PATCH /reserve_configs/:id/form` (`custom_list[].conditions[]`) | `meetings`, `booking` (chưa có video call/AI) |
-| `mail` | 107 | CRUD mẫu/luật lọc hộp thư | Không có (ngoài phạm vi) |
-| `task` | 80 | **Có:** `task/v2/custom_fields` (8 endpoint, 6 kiểu) | `tasks` |
-| `drive` | 64 | Không (thuần lưu trữ/quyền/xuất-nhập) | `drive` |
-| `sheets` | 27 (`v3`) | Cấu trúc lọc/view (`filter_views`), không có `values` ở `v3` | `tables` (gần nhất, không phải Excel online) |
-| `docx` | 19 | Cây khối (59 loại khối/nhúng) | `drive_docs` (`docs` là công văn, lệch nghĩa) |
-| `wiki` | 16 | Không gian/cây nút (`spaces`, `nodes`) | **`news` (`news_kb_*` + `news_library`)** |
-| **Tổng 8 nhóm** | **608** | **3 ngoại lệ mở (phần rẻ)** | |
+| Đợt | Nhóm Lark | Endpoint | Tạo/sửa khuôn qua API? | Đối ứng CloneBase (ngoài vùng cấm) |
+|---|---|---:|---|---|
+| 1 | `hire` | **182** (`v1`: 179, `v2`: 3) | **Ngoại lệ eco:** `eco_*_custom_fields`; 11 schema nội bộ 100% GET | *(không phân tích chi tiết)* |
+| 1 | `vc` · `mail` | 113 *(34 AI)* · 107 | `vc`: `PATCH /reserve_configs/:id/form`; `mail`: mẫu/luật lọc | `meetings`/`booking` (chưa video/AI) · ngoài phạm vi |
+| 1 | `task` · `drive` · `sheets` · `docx` · `wiki` | 80 · 64 · 27 · 19 · 16 | `task`: **8 endpoint `custom_fields`**; 4 nhóm kia không tạo lược đồ lõi | `tasks`, `drive`, `tables`, `drive_docs`, `news` (`news_kb_*`) |
+| 2 | **`bitable` + `base`** | **49 + 3 = 52** | **24/52 = 46,2% tạo/sửa/xóa khuôn** *(24 `ui_type`, `Formula`, `DuplexLink`, `condition_groups`)* | **`tables`** *(đối thủ thật — xem [TABLES-BAT-KIP-BITABLE.md](TABLES-BAT-KIP-BITABLE.md))* |
+| 3 | `approval` · `okr` · `im` · `calendar` | 46 · 37 · 74 · 44 | `approval` tạo mẫu (không nhánh API); 3 nhóm kia dựng sẵn | `requests`+`workflow`, `goals`, `chat`, `meetings`+`booking` |
+| 3 | `helpdesk` · `search` · `application` | 50 · 15 · 32 | **CRUD `ticket_customized_fields`** · **CRUD `v2/schemas`** · **allow/deny `check_white_black_list`** | Ngoài phạm vi · `core_search` · **A2** |
+| 3 | `lingo` · `minutes` | 14 · 8 | Dựng sẵn | Ngoài phạm vi |
+| | **Tổng 19 nhóm** | **980** | **6 chỗ mở CRUD khuôn/lược đồ (`bitable`+`base` không phải phần rẻ)** | |
 
 ### 1.3 Vì sao thước đo 1 KHÔNG đổi thành "% hoàn thành sản phẩm"
 
 - Base hở ít endpoint không có nghĩa Base ít tính năng (`Drive`/`Knowledge` = 0 collection nhưng sản
   phẩm vẫn có đầy đủ trong tài liệu hướng dẫn; `Table` chỉ 3 endpoint).
-- Lark hở 608 endpoint ở riêng 8 nhóm nhưng **34 endpoint của `vc` là AI nội bộ (`my_ai_*`)**, `mail`
+- Lark hở **980 endpoint** ở 19 nhóm nhưng **34 endpoint của `vc` là AI nội bộ (`my_ai_*`)**, `mail`
   107 endpoint là cả một máy chủ thư điện tử mà cơ quan nhà nước không tự xây.
-- Do đó, trên thước đo 1, đáp án đúng là: **CloneBase không thua về số endpoint so với bề mặt API
-  công khai của Base, nhưng KHÔNG dùng tỷ lệ endpoint để chấm độ phủ sản phẩm.**
+- Do đó, trên thước đo 1, đáp án đúng là: **không dùng tỷ lệ endpoint để chấm độ phủ sản phẩm** —
+  thứ có ý nghĩa từ thước đo 1 là **so trục mở khuôn (`bitable`+`base` 24/52 vs Base 0/176)**.
 
 ---
 
@@ -116,7 +116,7 @@ và bảng đếm tổng [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):16–2
 
 | Phân hệ | Bằng chứng tài liệu | Mức sâu so với Base/Lark (rút gọn, **không bịa %**) |
 |---|---|---|
-| `tables` | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §4 · [DOI-CHIEU-API-TABLE.md](DOI-CHIEU-API-TABLE.md) | 14 loại cột (gồm `lookup`/`rollup`), 12 hàm công thức có bí danh Việt, 4 view, biểu mẫu công khai, lịch sử sửa. Còn thiếu so với Lark Bitable: phân quyền mức dòng/cột (đã có commit `fc6c181` gần đây — **chưa chấm lại ở đây**), liên kết 2 chiều, view Gantt, dashboard gắn trong bảng |
+| `tables` | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §4 · [TABLES-BAT-KIP-BITABLE.md](TABLES-BAT-KIP-BITABLE.md) · [test-row-col.js](../../../tests/contract/tables-quyen/test-row-col.js) | 14 loại cột (gồm `lookup`/`rollup`), 12 hàm công thức có bí danh Việt, 4 view, biểu mẫu công khai, lịch sử sửa. **Backend quyền dòng/cột đã xong & qua test chống rò rỉ** (`row-rules` phẳng, `options.acl`). Còn thiếu so với Lark Bitable: UI cấu hình quyền dòng/cột, liên kết 2 chiều (`DuplexLink`), view Gantt, nhóm trường, `condition_groups[]` lồng nhau, dashboard gắn trong bảng |
 | `requests` | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md) §2 · [DOI-CHIEU-API-REQUEST.md](DOI-CHIEU-API-REQUEST.md) | 15 loại trường, 8 loại người duyệt, rẽ nhánh qua API (hơn API Lark), ký số tại bước, SLA, xin ý kiến. Thiếu thật: đề xuất `direct` không cần loại, quyền `readable` ẩn trường theo nút duyệt, leo cấp N tầng |
 | `workflow` | [DOI-CHIEU-API-WORKFLOW.md](DOI-CHIEU-API-WORKFLOW.md) · [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md) | Động cơ điều kiện, trường tùy chỉnh, tự chuyển bước (`auto_jump`), hành động từ `automation` đã vá. Thiếu thật: lý do thất bại dạng danh mục, hạn tới giờ:phút khi chuyển bước, bài đăng cha 2 tầng |
 | `tasks` | [DOI-CHIEU-WEWORK.md](DOI-CHIEU-WEWORK.md) §4 · [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) §2.4 | 23 bảng, 13 kiểu trường (có điều kiện hiện), phụ thuộc 4 quan hệ `FS/SS/FF/SF` + chặn vòng + `block`/`warn`, gia hạn có duyệt, chấm điểm. Thiếu thật: trường dạng bảng/công thức, lag theo giờ & kéo sớm lại, trạng thái *Thất bại* có danh mục lý do, lặp theo ngày/ngày cuối tháng |

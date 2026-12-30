@@ -63,6 +63,6 @@ Rust — bộ kiểm tự bỏ qua khi chạy vào Node):
 ## 3. Ba mục chọn dựng mockup ở Việc 2
 
 Theo đúng bảng xếp hạng giá trị / công sức ở §1:
-1. **Hạng #1:** UI cấu hình **Quyền dòng (`row-rules`) & Quyền cột (`options.acl`)**
-2. **Hạng #2:** Thiết lập & xem trước **Liên kết hai chiều (`DuplexLink`)**
-3. **Hạng #3:** **Dạng xem Gantt** trong `TableWorkspace`
+1. **Hạng #1:** UI cấu hình **Quyền dòng (`row-rules`) & Quyền cột (`options.acl`)** — [tables-quyen-dong-cot.html](../../../mockups/tables-quyen-dong-cot.html)
+2. **Hạng #2:** Thiết lập & xem trước **Liên kết hai chiều (`DuplexLink`)** — [tables-lien-ket-hai-chieu.html](../../../mockups/tables-lien-ket-hai-chieu.html)
+3. **Hạng #3:** **Dạng xem Gantt** trong `TableWorkspace` — [tables-dang-xem-gantt.html](../../../mockups/tables-dang-xem-gantt.html)
