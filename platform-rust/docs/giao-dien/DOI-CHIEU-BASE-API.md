@@ -23,11 +23,11 @@
 | 1 | **Base Table** | `tables` | **3** | **0** | Ghi 2 / Xóa 0 | `1345096/2sB3QCSYsG` | Không có liệt kê bảng hay đọc cột; tài liệu chỉ cách mở F12 lấy ID |
 | 2 | **Base Workflow** | `workflow` | **14** | **0** | Ghi 5 / Xóa 0 | `1345096/SWE84Hd1` | **Đính chính:** tài liệu cũ ghi *12*, thực tế là **14** |
 | 3 | **Base Request** | `requests` | **10** | **0** | Ghi 3 / Xóa 0 | `1345096/SzzheyWQ` | **Đính chính:** tài liệu cũ ghi *9*, thực tế là **10** |
-| 4 | **Base Wework** | `tasks` | **33** | **0** *(3 tạo vật chứa)* | Ghi ~20 / Xóa 1 (`dept`) | `1345096/SztA68Az` | Không tạo trường tùy chỉnh, không xóa việc/dự án, không tạo việc con |
-| 5 | **Base Goal** | `goals` | **23** | **0** *(tạo kỳ/mục tiêu/KR)* | Ghi 13 / Xóa 0 | `11329832/TzecE5zg` | **0 endpoint sửa/xóa**; không hở metric hay công thức |
+| 4 | **Base Wework** | `tasks` | **33** | **0** *(3 tạo vật chứa)* | Ghi 17 *(gồm 2 gỡ TV)* / Đọc 15 / Xóa 1 (`dept/remove`) | `1345096/SztA68Az` | Không tạo trường tùy chỉnh, không xóa việc/dự án, không tạo việc con |
+| 5 | **Base Goal** | `goals` | **23** | **0** *(tạo kỳ/mục tiêu/KR)* | Ghi 12 / Đọc 11 / Xóa 0 | `11329832/TzecE5zg` | **0 endpoint sửa/xóa**; không hở metric hay công thức |
 | 6 | **Base Drive** | `drive` | **0** | **0** | — | *(không có collection)* | Không có bộ API công khai độc lập trong mục lục Base |
 | 7 | **Base Meeting** | `meetings` | **3** | **0** | Ghi 0 / Xóa 0 | `1345096/2sA3kbfy2n` | 100% chỉ đọc |
-| 8 | **Base Booking** | `booking` | **4** | **0** | Ghi 0 / Xóa 0 | `14010308/2s93K1oKD6` | 100% chỉ đọc; riêng `booking/list` dùng `access_token_v2` |
+| 8 | **Base Booking** | `booking` | **4** | **0** | Ghi 0 / Xóa 0 | `14010308/2s93K1oKD6` | 100% chỉ đọc; cả 4 endpoint dùng `access_token_v2` *(3 `GET` truyền qua query)* |
 | 9 | **Base Asset** | `assets` | **17** | **0** | Ghi 3 (webhook) / Xóa 0 | `26402107/2s9YsGiYxE` *(mục 5)* | Đọc 14 `extapi/v1` + ghi 3 `/webhook/asset/*` |
 | 10 | **Base Inside** | `news` (+ `chat` ngoài API) | **8** | **0** | Ghi 2 / Xóa 0 | `14010308/2s93CKPZyM` | `extapi/v2`; 2 `POST` tạo tin/bài + 6 `GET` đọc |
 | 11 | **Base Knowledge** | `news` (`news_kb_*` + `news_library`) | **0** | **0** | — | *(không có collection)* | Không có bộ API công khai độc lập trong mục lục Base |
@@ -66,8 +66,10 @@
    Sức mạnh thật của Base nằm trong **trình dựng khuôn trên giao diện quản trị**, không hở qua API.
 2. **Mâu thuẫn với cách hiểu cũ về trục "khuôn vs chạy trên khuôn":**  
    Ở [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) và [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §1.2
-   (đã sửa ngày 30/12), Lark vẫn mở **3 chỗ dựng khuôn qua API** (`task/v2/custom_fields`,
-   `vc/v1/reserve_configs/:id/form`, `hire/v1/eco_*_custom_fields`, chưa kể `bitable/v1`).  
+   (đã sửa ngày 30/12), sau khi đo đủ **19 nhóm (980 endpoint)**, Lark mở **6 chỗ dựng khuôn/lược đồ
+   qua API** — mạnh nhất là **`bitable`+`base` (24/52 = 46,2%, KHÔNG phải phần rẻ)**, cùng
+   `task/v2/custom_fields`, `vc/v1/reserve_configs/:id/form`, `hire/v1/eco_*_custom_fields`,
+   `helpdesk/v1/ticket_customized_fields`, `search/v2/schemas` (cộng `approval` tạo mẫu).  
    Còn ở **Base**, đo đủ 27 phân hệ công khai được **0 / 176 endpoint** tạo trường tùy chỉnh, tạo
    quy trình/giai đoạn, tạo biểu mẫu, tạo công thức, hay tạo hành động tùy chỉnh. **API công khai
    của Base còn ĐÓNG hơn cả Lark ở khâu dựng khuôn.**
@@ -104,9 +106,10 @@
 3. **CloneBase `tables` thiếu gì (chứng minh được):** Trên bề mặt API công khai đã đo của Base Table,
    **không có mục nào** mà `tables` thiếu (xem [DOI-CHIEU-API-TABLE.md](DOI-CHIEU-API-TABLE.md): `tables`
    có 7 bảng, 26 tuyến, 14 loại cột gồm `lookup`/`rollup`, view, biểu mẫu công khai, thùng rác,
-   nhập/xuất). Riêng **lọc bản ghi theo giá trị ô** không có trong `table/records` của Base lẫn
-   chưa kiểm tra lại ở `tbl_views` tại phiên này. Những năng lực giao diện khác không có trong tài
-   liệu API 3 endpoint: *không có trong tài liệu đã đo*.
+   nhập/xuất). Riêng **lọc bản ghi theo giá trị ô**: không có trong `table/records` của Base, còn ở
+   CloneBase đã được [test-row-col.js](../../../tests/contract/tables-quyen/test-row-col.js) xác nhận
+   `?filters=` (kể cả `match=any`) và `?q=` hoạt động kèm kiểm quyền dòng/cột. Những năng lực giao
+   diện khác không có trong tài liệu API 3 endpoint: *không có trong tài liệu đã đo*.
 
 ### 2.2 Base Workflow ↔ CloneBase `workflow`
 
@@ -211,8 +214,7 @@
 ### 2.8 Base Booking ↔ CloneBase `booking`
 
 1. **Số endpoint & nhóm (`14010308/2s93K1oKD6`):** **4 endpoint** (`/extapi/v1/*`, **100% chỉ đọc**):
-   - `POST booking/list` *(dùng `access_token_v2`)*
-   - `GET group/list`, `GET resource/list`, `GET purpose/list`
+   - `POST booking/list`, `GET group/list`, `GET resource/list`, `GET purpose/list` *(3 endpoint `GET` truyền `access_token_v2` trực tiếp trên query string; `POST booking/list` theo chuẩn token v2)*
 2. **Dựng khuôn vs chạy trên khuôn:** **0 dựng khuôn / 4 chỉ đọc.**
 3. **CloneBase `booking` thiếu gì (chứng minh được từ API + `DOI-CHIEU-BOOKING-MEETING.md` §5.1):**
    - **API xác nhận rõ:** **`purpose/list`** — *mục đích sử dụng* là thực thể riêng (và trường tùy
@@ -314,7 +316,7 @@
 1. **Số endpoint & nhóm:** *(`DOI-CHIEU-SERVICE-PROCESS.md` trước ghi 11; JSON đầy đủ có 28 mục — bỏ 5 mục nháp rỗng `"New Request"` và 1 đường nội bộ `/ajax/api/esign/request` còn **22 endpoint công khai thực**)*:
    - **Xử lý & thực thi phiếu (9):** `ticket/create`, `ticket/edit`, `ticket/edit.custom.fields`, `ticket/move.back`, `ticket/execute`, `ticket/assign`, `ticket/move.to.block`, `ticket/add.bulk.followers`, `/webhook/service/start/<key>` *(không chép khóa ví dụ thật!)*.
    - **Lấy thông tin (8):** `service/get.all`, `compound/get.all`, `group/get.all`, `service/get.stages`, `ticket/get.detail`, `ticket/get.all`, `ticket/get.activity.logs`, `ticket/get.possible.actions`.
-   - **Nhóm Finance gắn kèm (4):** `budget/create`, `budget/deactivate`, `budget/allocate`, `budget/update.followers`.
+   - **Nhóm Finance gắn kèm (4 — gọi sang `finance.base.com.vn`):** `budget/create`, `budget/deactivate`, `budget/allocate`, `budget/update.followers` *(3 mục trùng nghĩa với thư mục `1. Base Finance` ở `asset_fin.json`)* .
    - **Xóa hàng loạt (1):** `ticket/delete.bulk`.
 2. **Dựng khuôn vs chạy trên khuôn:** **0 dựng khuôn / 22 chạy & đọc.** Không tạo dịch vụ, đồ thị khối, dây nối hay trường tùy chỉnh qua API — chỉ gọi thực thi trên khối đã dựng.
 3. **CloneBase thiếu gì (`requests` + `workflow` + `automation`):** CloneBase chưa có **tầng đồ thị khối tổng quát** (nhánh song song, khối hợp nhất, dịch vụ lồng dịch vụ — `compound/get.all`, công thức trên dây nối) và **SLA/tự bỏ qua người duyệt quá hạn**.
@@ -335,13 +337,13 @@
 
 ## 3. So sánh nhanh trục "mở khuôn qua API": Base vs Lark
 
-| Tiêu chí | **Base (27 phân hệ đã đo)** | **Lark (8 nhóm mới + 3 nhóm cũ)** |
+| Tiêu chí | **Base (27 phân hệ đã đo)** | **Lark (19 nhóm đã đo + 3 nhóm cũ)** |
 |---|---|---|
-| Tổng endpoint trong phạm vi đo | **176 thực** *(182 mục thô; 16/27 có Postman)* | **608** (8 nhóm mới) + 339 (`corehr`/`apaas`/`performance`) |
-| Endpoint tạo/sửa **trường tùy chỉnh** qua API | **0** | **Có** (`task/v2/custom_fields`, `vc/v1/reserve_configs/:id/form`, `hire/v1/eco_*_custom_fields`, cộng `bitable/v1`) |
+| Tổng endpoint trong phạm vi đo | **176 thực** *(182 mục thô; 16/27 có Postman)* | **980** (19 nhóm mới) + 339 (`corehr`/`apaas`/`performance`) |
+| Endpoint tạo/sửa **trường tùy chỉnh** qua API | **0** | **Có — 6 chỗ** (`bitable`+`base` 24/52 = 46,2%, `task`, `vc`, `hire/eco_*`, `helpdesk`, `search`; cộng `approval` tạo mẫu) |
 | Endpoint tạo/sửa **mẫu quy trình / biểu mẫu lõi** | **0** | **Đóng** đối với lõi (`corehr`, `performance`, `apaas`, 11 schema nội bộ `hire`) |
 | Hợp đồng dữ liệu trả về trong tài liệu API | Nhiều bộ ghi *"No response body"* (Goal, Booking, Meeting, Wework, Service) | Khai báo TypeScript đầy đủ kiểu & enum trong `larksuite/node-sdk` |
-| Phân hệ không hở API công khai trong phạm vi đo | **11/27** (`Drive`, `Knowledge`, `Message`, `Reward`, `Referral`, `Test`, `Review`, `Process`, `Case`, `Run`, `Xspace`) | *(cả 8 nhóm mới đều có SDK đầy đủ)* |
+| Phân hệ không hở API công khai trong phạm vi đo | **11/27** (`Drive`, `Knowledge`, `Message`, `Reward`, `Referral`, `Test`, `Review`, `Process`, `Case`, `Run`, `Xspace`) | *(cả 19 nhóm đã đo đều có SDK đầy đủ)* |
 
 **Kết luận cho hướng đi CloneBase:** Các con số đo trực tiếp từ Postman xác nhận lại hướng **T1 → T2 → T3**
 trong [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md): **đừng đo mức "xong việc" bằng số endpoint
@@ -359,16 +361,22 @@ $dir = "<thu-muc-tam>"
 $colls = @{
   table="1345096/2sB3QCSYsG"; workflow="1345096/SWE84Hd1"; request="1345096/SzzheyWQ";
   wework="1345096/SztA68Az"; goal="11329832/TzecE5zg"; meeting="1345096/2sA3kbfy2n";
-  booking="14010308/2s93K1oKD6"; asset_fin="26402107/2s9YsGiYxE"; inside="14010308/2s93CKPZyM"
+  booking="14010308/2s93K1oKD6"; asset_fin="26402107/2s9YsGiYxE"; inside="14010308/2s93CKPZyM";
+  office="14010308/UUy4d5eu"; square="1345096/2sAXqs83S8"; service="24787730/2sB2cYcfdo";
+  sign="10632027/TzsWsUrj"
 }
 foreach ($k in $colls.Keys) {
   $url = "https://documenter.gw.postman.com/api/collections/$($colls[$k])?segregateAuth=true&versionTag=latest"
   Invoke-WebRequest -Uri $url -OutFile "$dir\$k.json" -UseBasicParsing
 }
-# Duyet de quy item[] trong tung JSON (rieng asset_fin chi lay thu muc "5. Base Asset").
+# Duyet de quy item[] trong tung JSON (rieng asset_fin loc thu muc 1=Finance, 3=Expense,
+# 4=BankFeeds, 5=Asset; service loc bo 5 muc nhap rong "New Request" + 1 duong /ajax/).
 # Ket qua ngay 30/12/2026:
-#   table=3, workflow=14, request=10, wework=33, goal=23, drive=0,
-#   meeting=3, booking=4, asset=17, inside=8, knowledge=0  (Tong = 115)
+#   Dot 1 (11): table=3, workflow=14, request=10, wework=33, goal=23, drive=0,
+#     meeting=3, booking=4, asset=17, inside=8, knowledge=0  (Tieu tong = 115)
+#   Dot 2 (16): expense=21, finance=8, bankfeeds=3, square=4, sign=1, office=2,
+#     service=22 thuc (28 tho), 9 phan he = 0  (Tieu tong = 61 thuc / 67 tho)
+#   Tong (27 phan he) = 176 thuc (182 tho)
 ```
 
 ---
@@ -379,5 +387,36 @@ foreach ($k in $colls.Keys) {
   tài liệu Postman công khai tải ngày 30/12/2026 và các tài liệu hướng dẫn đã tổng hợp sẵn trong kho.
 - **Không đọc mã nguồn CloneBase** (`crates/`, `server/`) để giữ cứng ranh giới lane Thiết kế; mọi
   nhận định phía CloneBase dẫn nguồn từ các tệp `DOI-CHIEU-*.md` đã có trong
-  `platform-rust/docs/giao-dien/`.
-- **Không chạm** `citizen`, `gpmb`, `hrm`, `payroll`, `recruit` (cả tài liệu lẫn mã).
+  `platform-rust/docs/giao-dien/`. *(Ngoại lệ duy nhất theo đề bài đợt dài 2: đọc chỉ-đọc
+  `tests/contract/tables-quyen/test-row-col.js`.)*
+- **Chưa đưa vào bảng 27 phân hệ:** trong `asset_fin.json` còn thư mục `2. Base Income` (26 mục) —
+  không nằm trong danh sách 27 phân hệ đã đối chiếu.
+- **Không chạm** `citizen`, `gpmb`, `hrm`, `attendance`/`timeoff`, `payroll`, bảo hiểm, `recruit`
+  (cả tài liệu lẫn mã).
+
+---
+
+## 6. Nhật ký tự soát ngày 30/12/2026 *(Việc 6 — đợt dài 2)*
+
+Đã soát lại cả 4 tài liệu đo viết trong ngày 30/12 bằng kịch bản kiểm đếm trực tiếp trên JSON Postman,
+tệp `.ts` trong `larksuite/node-sdk`, và `test-row-col.js`:
+
+| Tài liệu | Lỗi / mâu thuẫn **thật** đã tìm thấy | Đã sửa thành |
+|---|---|---|
+| `DOI-CHIEU-BASE-API.md` | §0 dòng `Base Wework` ghi ước lượng `Ghi ~20 / Xóa 1 (dept)` | Kiểm đếm chính xác 33 endpoint: **Ghi 17 *(gồm 2 gỡ TV)* / Đọc 15 / Xóa 1 (`dept/remove`)** |
+| `DOI-CHIEU-BASE-API.md` | §0 dòng `Base Goal` ghi `Ghi 13 / Xóa 0` (lệch +1) | Kiểm đếm chính xác 23 endpoint: **Ghi 12 / Đọc 11 / Xóa 0** |
+| `DOI-CHIEU-BASE-API.md` | §0 dòng `Base Booking` & §2.8 ghi *"riêng `booking/list` dùng `access_token_v2`"* | Cả 4 endpoint đều dùng `access_token_v2` *(3 `GET` truyền qua query string)* |
+| `DOI-CHIEU-BASE-API.md` | §2.18 `Base Service` chưa ghi rõ 4 mục `Finance` gọi sang `finance.base.com.vn` (3 trùng nghĩa với `Base Finance`) | Đã ghi rõ ngay dòng `Finance` ở §2.18 |
+| `DOI-CHIEU-BASE-API.md` | Đoạn mở đầu điểm 2 & §3 vẫn dùng số liệu Lark đợt 1 (`8 nhóm / 608 / 3 chỗ mở`) | Đồng bộ thành **19 nhóm = 980 endpoint** (+339 cũ) và **6 chỗ mở CRUD (`bitable`+`base` 24/52 không phải phần rẻ)** |
+| `DOI-CHIEU-BASE-API.md` | §2.1 ghi *"chưa kiểm tra lại lọc ô"* dù `test-row-col.js` đã kiểm `?filters=` và `?q=` | Cập nhật dẫn nguồn `test-row-col.js` |
+| `DOI-CHIEU-BASE-API.md` | §4 script tái lập thiếu 4 collection đợt 2 (`office`, `square`, `service`, `sign`), tổng ghi `115` | Bổ sung đủ 13 collection JSON (lọc 12 bộ theo phạm vi 27 phân hệ), tổng **176 thực / 182 thô**; §5 ghi rõ còn thư mục `2. Base Income` (26 mục) chưa đưa vào bảng |
+| `DOI-CHIEU-LARK-CON-LAI.md` | §2.9 vẫn ghi *"chưa mở `tests/contract/tables-quyen/`"* dù Việc 1 đợt dài 2 đã đọc trực tiếp `test-row-col.js` | Cập nhật dẫn nguồn `test-row-col.js` + liên kết [TABLES-BAT-KIP-BITABLE.md](TABLES-BAT-KIP-BITABLE.md) |
+| `DOI-CHIEU-LARK-CON-LAI.md` | §3 & §4 vẫn ghi *"8 nhóm / 3 ngoại lệ / không nhóm nào làm lung lay"* mâu thuẫn với §2.9 (`bitable` 24/52) và §2.10 (19 nhóm = 980) | Đồng bộ thành **19 nhóm = 980**, **6 chỗ mở CRUD** (`bitable`+`base` **không phải phần rẻ**), nêu rõ đã tinh chỉnh nhận định lõi ở `BANG-DOI-CHIEU-CUOI.md` |
+| `DOI-CHIEU-LARK-CON-LAI.md` | §5 vẫn ghi *"Chưa đo `calendar`, `minutes`, `im` sâu, `helpdesk`"* dù cả 4 đã đo ở §2.10 | Gỡ 4 nhóm đã đo khỏi danh sách chưa đo |
+| `DOI-CHIEU-LARK-CON-LAI.md` | §6 script tái lập chỉ có 8 nhóm đợt 1 | Mở rộng đủ **19 nhóm**, kiểm đếm lại ra đúng **980** |
+| `CON-BAO-NHIEU-NUA.md` | Mở đầu & toàn bộ §1 (§1.1–§1.3) vẫn để số liệu đợt 1 (`Base 115`, `Lark 608`, `3 ngoại lệ mở (phần rẻ)`), tự mâu thuẫn với §0 và §5 cùng tệp | Đồng bộ mở đầu + §1.1 (27 phân hệ = **176 thực / 182 thô**) + §1.2 (19 nhóm = **980**, 6 chỗ mở) + §1.3 |
+| `CON-BAO-NHIEU-NUA.md` | §3 dòng `tables` ghi *"chưa chấm lại commit `fc6c181`"* | Cập nhật theo `test-row-col.js` & liên kết [TABLES-BAT-KIP-BITABLE.md](TABLES-BAT-KIP-BITABLE.md) |
+| `TABLES-BAT-KIP-BITABLE.md` | **Không tìm thấy mâu thuẫn hay số liệu sai** *(đã kiểm chéo `view_type`, `auto_serial`, `currency`, `PUBLIC_FORM_TYPES`, 12 hàm, `test-row-col.js:111`)* | Không bịa lỗi; chỉ bổ sung liên kết tới 3 tệp mockup Việc 2 ở §3 |
+
+*(Mục còn chưa kiểm chứng được, ghi thẳng thay vì suy đoán: giao diện quản trị thực tế của Base/Lark,
+và mã nguồn `crates/`/`server/` + 5 phân hệ vùng cấm.)*

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cấu hình khuôn Kho tài liệu (Phase B) — Mockup tĩnh</title>
+  <link rel="stylesheet" href="./chung/tokens.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s5); border-right: 1px solid var(--brand-border); }
+    .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
+    .brand-mark { width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--brand-active); display: grid; place-items: center; flex-shrink: 0; }
+    .brand-title { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s2); }
+    .nav-list { display: flex; flex-direction: column; gap: var(--s1); }
+    .nav-item { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-left: 3px solid transparent; border-radius: var(--r-sm); color: var(--brand-ink-soft); text-decoration: none; font-size: 13px; font-weight: 500; }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); border-left-color: var(--accent-soft); font-weight: 600; }
+    .nav-tag { margin-left: auto; font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--brand-hover); color: var(--brand-ink); }
+    .sidebar-note { margin-top: auto; padding: var(--s3); border-radius: var(--r-sm); background: var(--brand-hover); border: 1px solid var(--brand-border); font-size: 12px; color: var(--brand-ink-soft); }
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: var(--s4) var(--s6); display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+    .breadcrumb { font-size: 12px; color: var(--ink-faint); }
+    .title-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: 2px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .content { padding: var(--s6); display: flex; flex-direction: column; gap: var(--s5); max-width: 1320px; width: 100%; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 32px; padding: 0 var(--s3); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { border-color: var(--border); background: transparent; color: var(--ink-soft); }
+    .rule-banner { background: var(--accent-soft); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--r); padding: var(--s4) var(--s5); font-size: 13px; color: var(--ink-soft); }
+    .rule-banner strong { color: var(--ink); }
+    .kpi-strip { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: var(--s4); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); }
+    .metric { padding: var(--s4); }
+    .metric-label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .metric-val { font-size: 24px; font-weight: 700; font-family: var(--mono); }
+    .workspace { display: grid; grid-template-columns: minmax(0,1fr) 360px; gap: var(--s5); align-items: start; }
+    .panel-head { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+    .panel-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { padding: 12px var(--s4); border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--surface-2); }
+    tr.is-override { background: var(--warn-soft); }
+    .cfg-key { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); }
+    .default-pill { display: inline-block; font-family: var(--mono); font-size: 12px; padding: 3px 8px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); color: var(--ink-soft); }
+    .input, .select { height: 34px; padding: 0 var(--s2); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; width: 100%; min-width: 140px; }
+    .code-box { margin: 0; padding: var(--s3); border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-x: auto; }
+    .panel-body { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+    .foot-note { font-size: 12px; color: var(--ink-faint); padding-bottom: var(--s4); }
+    @media (max-width: 1120px) { .workspace { grid-template-columns: 1fr; } .kpi-strip { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { padding: var(--s3); gap: var(--s3); }
+      .nav-list { flex-direction: row; overflow-x: auto; }
+      .nav-item { white-space: nowrap; min-height: 44px; border-left: 0; border-bottom: 3px solid transparent; }
+      .nav-item.active { border-left-color: transparent; border-bottom-color: var(--accent-soft); }
+      .sidebar-note { display: none; }
+      .topbar { padding: var(--s3) var(--s4); }
+      .content { padding: var(--s4); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng khuôn cấu hình Phase B">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Nhân khuôn — Phase B</div>
+          <div class="brand-sub">Cơ quan Thử Nghiệm A</div>
+        </div>
+      </div>
+      <div>
+        <div class="nav-label">Khuôn theo phân hệ</div>
+        <nav class="nav-list">
+          <a class="nav-item " href="./cau-hinh-khuon-tables.html"><span>Bảng dữ liệu</span><span class="nav-tag">tables</span></a>
+          <a class="nav-item " href="./cau-hinh-khuon-assets.html"><span>Tài sản</span><span class="nav-tag">assets</span></a>
+          <a class="nav-item " href="./cau-hinh-khuon-meetings.html"><span>Cuộc họp</span><span class="nav-tag">meetings</span></a>
+          <a class="nav-item " href="./cau-hinh-khuon-tasks.html"><span>Công việc</span><span class="nav-tag">tasks</span></a>
+          <a class="nav-item " href="./cau-hinh-khuon-goals.html"><span>Mục tiêu</span><span class="nav-tag">goals</span></a>
+          <a class="nav-item active" href="./cau-hinh-khuon-drive.html"><span>Kho tài liệu</span><span class="nav-tag">drive</span></a>
+          <a class="nav-item " href="./cau-hinh-khuon-portal.html"><span>Cổng nội bộ</span><span class="nav-tag">portal</span></a>
+        </nav>
+      </div>
+      <div>
+        <div class="nav-label">Mặt phẳng điều khiển</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="./danh-ba-co-quan.html"><span>Danh bạ cơ quan</span><span class="nav-tag">A4</span></a>
+          <a class="nav-item" href="./cau-hinh-phan-he-co-quan.html"><span>Bật/tắt phân hệ</span><span class="nav-tag">A2</span></a>
+        </nav>
+      </div>
+      <div class="sidebar-note">
+        <strong>Nguyên lý khuôn:</strong> giá trị chạy = <code>deep_merge(default_config(), settings['drive.config'])</code>.
+        Cơ quan chỉ cần lưu <strong>phần ghi đè</strong>; xóa ghi đè sẽ quay về mặc định hệ thống.
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">Cơ quan Thử Nghiệm A / Cấu hình khuôn / drive</div>
+          <div class="title-row">
+            <h1>Cấu hình phân hệ Kho tài liệu (drive)</h1>
+            <span class="badge accent">Phase B · Mockup tĩnh</span>
+            <span class="badge neutral">Khóa: drive.config</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false">
+          <span id="theme-label">Giao diện tối</span>
+        </button>
+      </header>
+
+      <main class="content">
+        <div class="rule-banner" role="note">
+          <strong>Mặc định hệ thống vs Cơ quan tự sửa:</strong>
+          Mỗi khóa bên dưới có giá trị <strong>mặc định dùng chung</strong> do <code>default_config()</code>
+          cung cấp (không sửa trực tiếp). Khi <em>Cơ quan Thử Nghiệm A</em> chỉnh sửa, hệ thống chỉ ghi
+          <strong>phần khác biệt</strong> vào khóa <code>settings['drive.config']</code> trong CSDL
+          riêng của cơ quan đó.
+        </div>
+
+        <section class="kpi-strip">
+          <div class="card metric"><div class="metric-label">Tổng số khóa cấu hình</div><div class="metric-val" id="m-total">0</div></div>
+          <div class="card metric"><div class="metric-label">Dùng mặc định hệ thống</div><div class="metric-val" id="m-default">0</div></div>
+          <div class="card metric"><div class="metric-label">Cơ quan đã ghi đè</div><div class="metric-val" id="m-override">0</div></div>
+        </section>
+
+        <div class="workspace">
+          <section class="card">
+            <div class="panel-head">
+              <h2>Bảng khóa cấu hình — Kho tài liệu</h2>
+              <button type="button" class="btn btn-ghost" id="btn-reset-all">Đưa tất cả về mặc định</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Khóa &amp; ý nghĩa</th>
+                    <th scope="col">Mặc định hệ thống</th>
+                    <th scope="col">Cơ quan tự sửa</th>
+                    <th scope="col">Nguồn hiệu lực</th>
+                    <th scope="col" style="text-align:right;">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="cfg-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <aside style="display:flex;flex-direction:column;gap:var(--s4);">
+            <section class="card">
+              <div class="panel-head"><h2>Ghi đè lưu ở CSDL cơ quan</h2><span class="badge warn">drive.config</span></div>
+              <div class="panel-body">
+                <div style="font-size:12px;color:var(--ink-soft);">Chỉ lưu các khóa cơ quan tự sửa; để trống = dùng 100% mặc định.</div>
+                <pre class="code-box" id="json-override"></pre>
+              </div>
+            </section>
+            <section class="card">
+              <div class="panel-head"><h2>Hiệu lực sau deep_merge()</h2><span class="badge ok">Runtime</span></div>
+              <div class="panel-body">
+                <pre class="code-box" id="json-effective"></pre>
+              </div>
+            </section>
+          </aside>
+        </div>
+
+        <footer class="foot-note">
+          Mockup HTML/CSS/JS tĩnh, không gọi mạng, không dữ liệu thật. <em>Cơ quan Thử Nghiệm A</em> chỉ là nhãn minh họa.
+          Khóa cấu hình tham khảo mô hình khuôn <code>default_config()</code> + <code>deep_merge</code> trong <code>BANG-DOI-CHIEU-CUOI.md</code> §3.
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SCHEMA = [{"key": "default_quota_mb", "label": "Hạn mức dung lượng / người (MB)", "type": "number", "defaultVal": 5120, "note": "Dùng cho bảng drive_quotas"}, {"key": "allow_public_link", "label": "Cho phép liên kết ngoài cơ quan", "type": "bool", "defaultVal": false, "note": "Mặc định tắt để chống rò tài liệu"}, {"key": "default_space", "label": "Không gian mở mặc định", "type": "select", "defaultVal": "my", "options": ["my", "dept", "org"], "note": "Không gian đầu tiên khi mở Drive"}, {"key": "enable_doc_versions", "label": "Lưu lịch sử phiên bản tài liệu", "type": "bool", "defaultVal": true, "note": "Phục vụ drive_doc_versions"}, {"key": "allow_send_to_esign", "label": "Bật nút gửi sang trình ký", "type": "bool", "defaultVal": true, "note": "Liên kết drive_sign_links"}, {"key": "max_upload_mb", "label": "Cỡ tệp tải lên tối đa (MB)", "type": "number", "defaultVal": 50, "note": "Kiểm ở máy chủ"}];
+      const overrides = {"default_quota_mb": 10240, "max_upload_mb": 100};
+
+      const tbody = document.getElementById("cfg-tbody");
+      function isEqual(a, b) { return String(a) === String(b); }
+      function fmt(v) { return typeof v === "boolean" ? (v ? "true" : "false") : JSON.stringify(v); }
+
+      function render() {
+        tbody.innerHTML = "";
+        let ovCount = 0;
+        const effective = {};
+        for (const item of SCHEMA) {
+          const hasOv = Object.prototype.hasOwnProperty.call(overrides, item.key);
+          const curVal = hasOv ? overrides[item.key] : item.defaultVal;
+          effective[item.key] = curVal;
+          if (hasOv) ovCount++;
+
+          const tr = document.createElement("tr");
+          if (hasOv) tr.className = "is-override";
+
+          const tdK = document.createElement("td");
+          const nm = document.createElement("div"); nm.style.fontWeight = "600"; nm.textContent = item.label;
+          const ky = document.createElement("div"); ky.className = "cfg-key"; ky.textContent = item.key + (item.note ? " — " + item.note : "");
+          tdK.append(nm, ky);
+
+          const tdD = document.createElement("td");
+          const dp = document.createElement("span"); dp.className = "default-pill"; dp.textContent = fmt(item.defaultVal);
+          tdD.appendChild(dp);
+
+          const tdE = document.createElement("td");
+          let inp;
+          if (item.type === "bool") {
+            inp = document.createElement("select"); inp.className = "select";
+            [["true", "true (Bật)"], ["false", "false (Tắt)"]].forEach(([v, l]) => {
+              const o = document.createElement("option"); o.value = v; o.textContent = l; inp.appendChild(o);
+            });
+            inp.value = curVal ? "true" : "false";
+            inp.addEventListener("change", () => {
+              const nv = inp.value === "true";
+              if (nv === item.defaultVal) delete overrides[item.key]; else overrides[item.key] = nv;
+              render();
+            });
+          } else if (item.type === "select") {
+            inp = document.createElement("select"); inp.className = "select";
+            item.options.forEach(opt => {
+              const o = document.createElement("option"); o.value = opt; o.textContent = opt; inp.appendChild(o);
+            });
+            inp.value = curVal;
+            inp.addEventListener("change", () => {
+              if (isEqual(inp.value, item.defaultVal)) delete overrides[item.key]; else overrides[item.key] = inp.value;
+              render();
+            });
+          } else if (item.type === "number") {
+            inp = document.createElement("input"); inp.type = "number"; inp.className = "input"; inp.value = String(curVal);
+            inp.addEventListener("change", () => {
+              const nv = Number(inp.value);
+              if (Number.isNaN(nv) || nv === item.defaultVal) delete overrides[item.key]; else overrides[item.key] = nv;
+              render();
+            });
+          } else {
+            inp = document.createElement("input"); inp.type = "text"; inp.className = "input"; inp.value = String(curVal);
+            inp.addEventListener("change", () => {
+              const nv = inp.value;
+              if (nv === item.defaultVal) delete overrides[item.key]; else overrides[item.key] = nv;
+              render();
+            });
+          }
+          inp.setAttribute("aria-label", item.label);
+          tdE.appendChild(inp);
+
+          const tdS = document.createElement("td");
+          const b = document.createElement("span");
+          b.className = "badge " + (hasOv ? "warn" : "ok");
+          b.textContent = hasOv ? "Cơ quan ghi đè" : "Mặc định hệ thống";
+          tdS.appendChild(b);
+
+          const tdA = document.createElement("td");
+          tdA.style.textAlign = "right";
+          if (hasOv) {
+            const btn = document.createElement("button");
+            btn.type = "button"; btn.className = "btn btn-ghost"; btn.textContent = "Về mặc định";
+            btn.addEventListener("click", () => { delete overrides[item.key]; render(); });
+            tdA.appendChild(btn);
+          } else {
+            const muted = document.createElement("span");
+            muted.style.fontSize = "12px"; muted.style.color = "var(--ink-faint)"; muted.textContent = "—";
+            tdA.appendChild(muted);
+          }
+
+          tr.append(tdK, tdD, tdE, tdS, tdA);
+          tbody.appendChild(tr);
+        }
+
+        document.getElementById("m-total").textContent = String(SCHEMA.length);
+        document.getElementById("m-override").textContent = String(ovCount);
+        document.getElementById("m-default").textContent = String(SCHEMA.length - ovCount);
+        document.getElementById("json-override").textContent = JSON.stringify(overrides, null, 2);
+        document.getElementById("json-effective").textContent = JSON.stringify(effective, null, 2);
+      }
+
+      document.getElementById("btn-reset-all").addEventListener("click", () => {
+        for (const k of Object.keys(overrides)) delete overrides[k];
+        render();
+      });
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        const btn = document.getElementById("btn-theme");
+        const lbl = document.getElementById("theme-label");
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme"); btn.setAttribute("aria-pressed", "false"); lbl.textContent = "Giao diện tối";
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark"); btn.setAttribute("aria-pressed", "true"); lbl.textContent = "Giao diện sáng";
+        }
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

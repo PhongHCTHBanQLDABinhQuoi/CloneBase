@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tables #3 — Dạng xem Gantt — Mockup tĩnh</title>
+  <link rel="stylesheet" href="./chung/tokens.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s5); border-right: 1px solid var(--brand-border); }
+    .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
+    .brand-mark { width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--brand-active); display: grid; place-items: center; flex-shrink: 0; }
+    .brand-title { font-size: 14px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s2); }
+    .nav-list { display: flex; flex-direction: column; gap: var(--s1); }
+    .nav-item { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-left: 3px solid transparent; border-radius: var(--r-sm); color: var(--brand-ink-soft); text-decoration: none; font-size: 13px; font-weight: 500; }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); border-left-color: var(--accent-soft); font-weight: 600; }
+    .nav-tag { margin-left: auto; font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--brand-hover); color: var(--brand-ink); }
+    .sidebar-note { margin-top: auto; padding: var(--s3); border-radius: var(--r-sm); background: var(--brand-hover); border: 1px solid var(--brand-border); font-size: 12px; color: var(--brand-ink-soft); }
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: var(--s4) var(--s6); display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+    .breadcrumb { font-size: 12px; color: var(--ink-faint); }
+    .title-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: 2px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .content { padding: var(--s6); display: flex; flex-direction: column; gap: var(--s5); max-width: 1320px; width: 100%; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 34px; padding: 0 var(--s3); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { border-color: var(--border); background: transparent; color: var(--ink-soft); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); }
+    .panel-head { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+    .panel-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .panel-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+    .rule-banner { background: var(--accent-soft); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--r); padding: var(--s4) var(--s5); font-size: 13px; color: var(--ink-soft); }
+    .rule-banner strong { color: var(--ink); }
+    .input, .select { height: 34px; padding: 0 var(--s2); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 620px; }
+    th, td { padding: 10px var(--s4); border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--surface-2); }
+    .code-box { margin: 0; padding: var(--s3); border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-x: auto; }
+    .foot-note { font-size: 12px; color: var(--ink-faint); padding-bottom: var(--s4); }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { padding: var(--s3); gap: var(--s3); }
+      .nav-list { flex-direction: row; overflow-x: auto; }
+      .nav-item { white-space: nowrap; min-height: 44px; border-left: 0; border-bottom: 3px solid transparent; }
+      .nav-item.active { border-left-color: transparent; border-bottom-color: var(--accent-soft); }
+      .sidebar-note { display: none; }
+      .topbar { padding: var(--s3) var(--s4); }
+      .content { padding: var(--s4); }
+    }
+    .gantt-toolbar { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: end; }
+    .gantt-wrap { overflow-x: auto; }
+    .gantt-table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    .gantt-table th, .gantt-table td { border-bottom: 1px solid var(--border); padding: 10px 8px; }
+    .gantt-name { width: 220px; font-weight: 600; background: var(--surface); position: sticky; left: 0; border-right: 1px solid var(--border); }
+    .track { position: relative; height: 28px; background: var(--surface-2); border-radius: var(--r-sm); }
+    .bar { position: absolute; top: 4px; height: 20px; border-radius: var(--r-sm); color: #fff; font-size: 11px; font-weight: 600; padding: 0 8px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; cursor: pointer; }
+    .bar.accent { background: var(--accent); }
+    .bar.ok { background: var(--ok); }
+    .bar.warn { background: var(--warn); }
+    .bar.danger { background: var(--danger); }
+    .edit-row { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: end; padding: var(--s4) var(--s5); border-top: 1px solid var(--border); background: var(--surface-2); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng tables bắt kịp bitable">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Bảng dữ liệu (tables)</div>
+          <div class="brand-sub">3 mục ưu tiên vs bitable</div>
+        </div>
+      </div>
+      <div>
+        <div class="nav-label">Ưu tiên #1 – #3</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="./tables-quyen-dong-cot.html"><span>Quyền dòng &amp; cột</span><span class="nav-tag">#1</span></a>
+          <a class="nav-item" href="./tables-lien-ket-hai-chieu.html"><span>Liên kết 2 chiều</span><span class="nav-tag">#2</span></a>
+          <a class="nav-item active" href="./tables-dang-xem-gantt.html"><span>Dạng xem Gantt</span><span class="nav-tag">#3</span></a>
+        </nav>
+      </div>
+      <div>
+        <div class="nav-label">Liên quan</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="./cau-hinh-khuon-tables.html"><span>Khuôn tables</span><span class="nav-tag">B</span></a>
+          <a class="nav-item" href="./danh-ba-co-quan.html"><span>Danh bạ cơ quan</span><span class="nav-tag">A4</span></a>
+        </nav>
+      </div>
+      <div class="sidebar-note">Mockup tĩnh tự chứa, không gọi mạng, không dữ liệu thật.</div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">tables / Bảng Kế Hoạch Mẫu / Chế độ xem: Gantt</div>
+          <div class="title-row">
+            <h1>Dạng xem Gantt (<code>config.mode = "gantt"</code>)</h1>
+            <span class="badge accent">Hạng #3</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false"><span id="theme-label">Giao diện tối</span></button>
+      </header>
+      <main class="content">
+        <div class="rule-banner">
+          Tương ứng <code>view_type: "gantt"</code> của Lark <code>bitable</code>. Dùng lại chính <strong>tbl_views</strong>
+          (chỉ thêm <code>start_col</code>, <code>end_col</code>, <code>color_col</code>) và lưu cập nhật ngày qua
+          <code>PUT /api/tables/{id}/records/{rid}</code>.
+        </div>
+
+        <section class="card">
+          <div class="panel-head">
+            <h2>Cấu hình ánh xạ cột thời gian</h2>
+            <div class="gantt-toolbar">
+              <div style="display:flex;flex-direction:column;gap:2px;">
+                <label for="s-col" style="font-size:11px;font-weight:600;color:var(--ink-soft);">Cột bắt đầu</label>
+                <select id="s-col" class="select"><option>Ngày bắt đầu (date)</option></select>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:2px;">
+                <label for="e-col" style="font-size:11px;font-weight:600;color:var(--ink-soft);">Cột kết thúc</label>
+                <select id="e-col" class="select"><option>Ngày hoàn thành (date)</option></select>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:2px;">
+                <label for="c-col" style="font-size:11px;font-weight:600;color:var(--ink-soft);">Tô màu theo</label>
+                <select id="c-col" class="select"><option>Trạng thái (select)</option></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="gantt-wrap">
+            <table class="gantt-table">
+              <thead>
+                <tr>
+                  <th class="gantt-name">Hạng mục mẫu</th>
+                  <th colspan="8" style="text-align:center;">Trục thời gian minh họa (Tuần 1 → Tuần 8)</th>
+                </tr>
+              </thead>
+              <tbody id="gantt-body"></tbody>
+            </table>
+          </div>
+
+          <div class="edit-row">
+            <div style="font-weight:700;font-size:13px;" id="ed-label">Chọn 1 thanh để chỉnh:</div>
+            <div style="display:flex;flex-direction:column;gap:2px;">
+              <label for="ed-start" style="font-size:11px;font-weight:600;color:var(--ink-soft);">Tuần bắt đầu (1–8)</label>
+              <input id="ed-start" type="number" min="1" max="8" class="input" style="width:96px;" />
+            </div>
+            <div style="display:flex;flex-direction:column;gap:2px;">
+              <label for="ed-end" style="font-size:11px;font-weight:600;color:var(--ink-soft);">Tuần kết thúc (1–8)</label>
+              <input id="ed-end" type="number" min="1" max="8" class="input" style="width:96px;" />
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-apply">Cập nhật thanh</button>
+          </div>
+        </section>
+
+        <footer class="foot-note">Bấm vào từng thanh màu để chọn và thử chỉnh mốc tuần bắt đầu/kết thúc. Dữ liệu minh họa, không gọi API.</footer>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function(){
+      const ITEMS = [
+        { id: 1, name: "Hạng mục mẫu 1", status: "Hoàn thành", cls: "ok", start: 1, end: 2 },
+        { id: 2, name: "Hạng mục mẫu 2", status: "Đang làm", cls: "accent", start: 2, end: 5 },
+        { id: 3, name: "Hạng mục mẫu 3", status: "Chờ rà soát", cls: "warn", start: 4, end: 6 },
+        { id: 4, name: "Hạng mục mẫu 4", status: "Có rủi ro chậm", cls: "danger", start: 5, end: 8 },
+        { id: 5, name: "Hạng mục mẫu 5", status: "Đang làm", cls: "accent", start: 3, end: 7 }
+      ];
+      let selId = 2;
+      function render(){
+        const tb = document.getElementById("gantt-body"); tb.innerHTML = "";
+        ITEMS.forEach(it=>{
+          const tr = document.createElement("tr");
+          const tdN = document.createElement("td"); tdN.className = "gantt-name";
+          tdN.innerHTML = it.name + "<div style='font-size:11px;font-weight:400;color:var(--ink-faint);'>"+it.status+" (T"+it.start+"–T"+it.end+")</div>";
+          const tdT = document.createElement("td"); tdT.colSpan = 8;
+          const track = document.createElement("div"); track.className = "track";
+          const bar = document.createElement("div"); bar.className = "bar " + it.cls;
+          const left = ((it.start - 1) / 8) * 100;
+          const width = ((it.end - it.start + 1) / 8) * 100;
+          bar.style.left = left + "%"; bar.style.width = width + "%";
+          bar.textContent = "T" + it.start + "–T" + it.end;
+          if (it.id === selId) bar.style.outline = "2px solid var(--ink)";
+          bar.addEventListener("click", ()=>{ selId = it.id; syncEditor(); render(); });
+          track.appendChild(bar); tdT.appendChild(track);
+          tr.append(tdN, tdT); tb.appendChild(tr);
+        });
+      }
+      function syncEditor(){
+        const it = ITEMS.find(x=>x.id===selId);
+        document.getElementById("ed-label").textContent = "Đang chọn: " + it.name;
+        document.getElementById("ed-start").value = String(it.start);
+        document.getElementById("ed-end").value = String(it.end);
+      }
+      document.getElementById("btn-apply").addEventListener("click", ()=>{
+        const it = ITEMS.find(x=>x.id===selId);
+        const s = Math.max(1, Math.min(8, Number(document.getElementById("ed-start").value) || 1));
+        const e = Math.max(s, Math.min(8, Number(document.getElementById("ed-end").value) || s));
+        it.start = s; it.end = e;
+        render(); syncEditor();
+      });
+      syncEditor(); render();
+      document.getElementById("btn-theme").addEventListener("click",()=>{const b=document.getElementById("btn-theme"),l=document.getElementById("theme-label"),d=document.documentElement.getAttribute("data-theme")==="dark";if(d){document.documentElement.removeAttribute("data-theme");b.setAttribute("aria-pressed","false");l.textContent="Giao diện tối";}else{document.documentElement.setAttribute("data-theme","dark");b.setAttribute("aria-pressed","true");l.textContent="Giao diện sáng";}});
+    })();
+  </script>
+</body>
+</html>
