@@ -42,6 +42,7 @@
 //! Sau đó: 0704_goi9_payroll_sla.sql (gói 9: hạn xử lý cho người duyệt bảng lương).
 //! Gói 2 (phê duyệt – quy trình): 0121, 0122, 0123, 0124.
 //! Sau đó: 0801_tables_row_rules.sql (bảng dữ liệu: luật xem dòng theo giá trị trường).
+//! Sau đó: 0901_role_hierarchy.sql (vai trò cha, phạm vi quản lý theo vai trò).
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 
