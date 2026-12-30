@@ -231,3 +231,19 @@ khỏi phép đếm lặp lịch sử)*. Chuẩn đối chiếu ngày 30/12/2026
 được thực hiện bằng **tính toán WCAG 2.1 thật + phân tích tĩnh HTML/CSS/JS**; chưa kiểm thao tác
 `Tab`, chụp ảnh 375px hay xuất PDF in thử trực tiếp trên Chromium/NVDA do môi trường hiện tại không
 chạy trình duyệt headless.
+
+---
+
+## 13. Tự soát Đợt dài 9 — Việc 5
+
+Phạm vi: **129 tệp `.md` được phép** trong `platform-rust/docs/giao-dien/` (`96` tệp trực tiếp ở
+thư mục gốc, `144` tính cả thư mục con; **bỏ qua `15` tệp vùng cấm**), cùng các tài liệu tổng hợp
+liên quan (`15/15` tệp tạo/sửa trong Đợt 9).
+
+| Hạng mục | Số lượng thực tế | Ghi chú |
+|---|---:|---|
+| **Mâu thuẫn / lệch số tìm được** (`MAU-THUAN-GIUA-CAC-BAN-DOI-CHIEU.md`) | **13** | Ghi cả hai bên, ngày mỗi tệp, ai cần quyết; **0** chỗ lấy trung bình hay tự hòa giải *(cộng 2 chỗ đã có đính chính sẵn: Base `Sign` API và Lark `"phần rẻ"`)* |
+| **Con số gắn nhãn `[ĐO]` / `[ƯỚC]`** (`NHAN-DO-UOC-SO-LIEU.md`) | **20 dòng** | Đã gắn nhãn trực tiếp ngay tại 6 tệp cũ dễ hiểu nhầm (`assets.md:150`, `GIAO-VIEC-HOAN-THIEN-UI.md:5`, `DANH-SACH-TONG-HOAN-THANH.md:13,18`, `CON-THIEU.md:7`, `DOI-CHIEU-API-TABLE.md:53–54`, `DOI-CHIEU-SERVICE-PROCESS.md:373`) |
+| **Số cũ đã cập nhật theo `origin/main` sáng 31/12** | **6 tệp** | Cập nhật **A7 (`b1248f8`)**, **gỡ đóng cứng đợt 3 (`0163262`: `22+24+13=59`, chênh `12` cần đối chiếu; còn `~76` `"Phòng HCTH"` trong `88` dòng mã)**, **đường ghi đợt 1 (`a233494`: `PUT settings/mail` đã sang Rust, `web` `455 → 466`)**, và gắn nhãn mốc **`34 bộ / 4.709 phép` (`2208b03`) là ĐÃ CŨ — cần đo lại** |
+| **`CON-BAO-NHIEU-NUA.md`** | **81 dòng (1 trang)** | Viết cho người không đọc mã; **0** con số `%` chung cho cả sản phẩm *(chỉ trích dẫn đúng `assets ≈ 92% [ƯỚC]` ở mục cần HCTH quyết)* |
+| **Liên kết gãy trên 15 tệp Đợt 9** | **0 / 15** | Kiểm bằng `audit_s9_final.py` |
