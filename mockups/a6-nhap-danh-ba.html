@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A6 — Nhập danh bạ hàng loạt CSV/TSV (Mockup tĩnh)</title>
+  <link rel="stylesheet" href="./chung/tokens.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: var(--font); font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--ink); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { background: var(--brand); color: var(--brand-ink); padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s4); border-right: 1px solid var(--brand-border); }
+    .brand-block { display: flex; align-items: center; gap: var(--s3); padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border); }
+    .brand-mark { width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--brand-active); display: grid; place-items: center; flex-shrink: 0; }
+    .brand-title { font-size: 14px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); }
+    .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s2); }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item { display: flex; align-items: center; gap: var(--s2); padding: 8px var(--s3); border-left: 3px solid transparent; border-radius: var(--r-sm); color: var(--brand-ink-soft); text-decoration: none; font-size: 13px; font-weight: 500; }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active { background: var(--brand-active); color: var(--brand-ink); border-left-color: var(--accent-soft); font-weight: 600; }
+    .nav-tag { margin-left: auto; font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--brand-hover); color: var(--brand-ink); }
+    .sidebar-note { margin-top: auto; padding: var(--s3); border-radius: var(--r-sm); background: var(--brand-hover); border: 1px solid var(--brand-border); font-size: 12px; color: var(--brand-ink-soft); }
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: var(--s4) var(--s6); display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+    .breadcrumb { font-size: 12px; color: var(--ink-faint); }
+    h1 { margin: 2px 0 0; font-size: 20px; font-weight: 700; }
+    .title-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+    .content { padding: var(--s6); display: flex; flex-direction: column; gap: var(--s5); max-width: 1280px; width: 100%; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sh-1); }
+    .metric { padding: var(--s4); }
+    .metric-label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+    .metric-val { font-size: 24px; font-weight: 700; font-family: var(--mono); }
+    .card-head { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
+    .card-head h2 { margin: 0; font-size: 15px; }
+    .card-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+    textarea { width: 100%; min-height: 150px; padding: var(--s3); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 34px; padding: 0 var(--s3); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { border-color: var(--border); background: transparent; color: var(--ink-soft); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    th, td { padding: 10px var(--s4); border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--surface-2); }
+    tr.is-err { background: var(--danger-soft); }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .toast { display: none; padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--ok-soft); color: var(--ok); font-size: 13px; font-weight: 600; border: 1px solid var(--border); }
+    .toast.show { display: block; }
+    .foot-note { font-size: 12px; color: var(--ink-faint); padding-bottom: var(--s4); }
+    @media (max-width: 960px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { padding: var(--s3); gap: var(--s3); }
+      .nav-list { flex-direction: row; overflow-x: auto; }
+      .nav-item { white-space: nowrap; min-height: 44px; border-left: 0; border-bottom: 3px solid transparent; }
+      .nav-item.active { border-left-color: transparent; border-bottom-color: var(--accent-soft); }
+      .sidebar-note { display: none; }
+      .topbar { padding: var(--s3) var(--s4); }
+      .content { padding: var(--s4); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng nhóm màn A6">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Thiết lập cơ quan mới</div>
+          <div class="brand-sub">Bộ màn hình A6</div>
+        </div>
+      </div>
+      <div>
+        <div class="nav-label">Ba màn còn thiếu (A6)</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="./a6-moi-admin-dau-tien.html"><span>Mời admin đầu tiên</span><span class="nav-tag">Email</span></a>
+          <a class="nav-item active" href="./a6-nhap-danh-ba.html"><span>Nhập danh bạ hàng loạt</span><span class="nav-tag">CSV</span></a>
+          <a class="nav-item" href="./a6-khai-ngay-nghi-le.html"><span>Khai ngày nghỉ lễ</span><span class="nav-tag">Lịch</span></a>
+        </nav>
+      </div>
+      <div>
+        <div class="nav-label">Trình tự tổng thể</div>
+        <nav class="nav-list">
+          <a class="nav-item" href="./trinh-tu-tao-co-quan.html"><span>Trình tự 12 bước</span><span class="nav-tag">12</span></a>
+          <a class="nav-item" href="./dieu-khien-danh-sach-co-quan.html"><span>Mặt phẳng điều khiển</span><span class="nav-tag">Admin</span></a>
+        </nav>
+      </div>
+      <div class="sidebar-note">
+        Khớp cột với <code>POST /api/admin/users/import</code> trong <code>admin.md</code>:44. Phải tạo xong phòng ban &amp; chức danh ở bước 8 trước.
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">Cơ quan Thử Nghiệm C / Thiết lập A6 / Bước 10</div>
+          <div class="title-row">
+            <h1>Nhập danh bạ người dùng hàng loạt</h1>
+            <span class="badge accent">Đợt 4 · Mockup tĩnh</span>
+            <span class="badge neutral">CSV / TSV</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false"><span id="theme-label">Giao diện tối</span></button>
+      </header>
+
+      <main class="content">
+        <section class="kpi-grid">
+          <div class="card metric"><div class="metric-label">Tổng dòng đọc được</div><div class="metric-val" id="k-total">0</div></div>
+          <div class="card metric"><div class="metric-label">Hợp lệ</div><div class="metric-val" id="k-ok" style="color:var(--ok);">0</div></div>
+          <div class="card metric"><div class="metric-label">Thiếu / lỗi</div><div class="metric-val" id="k-err" style="color:var(--danger);">0</div></div>
+          <div class="card metric"><div class="metric-label">Phòng ban tham chiếu</div><div class="metric-val" style="font-size:16px;padding-top:6px;">PM-A, PM-B</div></div>
+        </section>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Dán dữ liệu CSV hoặc TSV (cách bởi dấu phẩy hoặc Tab)</h2>
+            <span class="badge neutral mono">username,full_name,department,position,manager,email</span>
+          </div>
+          <div class="card-body">
+            <textarea id="csv-input" aria-label="Nội dung danh bạ CSV/TSV">username,full_name,department,position,manager,email
+nguyenvana,Nguyễn Văn A,PM-A,TP,,nguyenvana@example.vn
+tranvanb,Trần Văn B,PM-A,CV,nguyenvana,tranvanb@example.vn
+lethic,Lê Thị C,PM-B,TP,,lethic@example.vn
+phamvand,Phạm Văn D,PHONG-LA,CV,lethic,phamvand@example.vn</textarea>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;">
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+                <input type="checkbox" id="chk-update" checked />
+                Cập nhật tài khoản đã tồn tại (<code>update_existing</code>)
+              </label>
+              <div style="display:flex;gap:var(--s2);flex-wrap:wrap;">
+                <button type="button" class="btn" id="btn-parse">Kiểm tra thử</button>
+                <button type="button" class="btn btn-primary" id="btn-import">Nhập các dòng hợp lệ (mô phỏng)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>Xem trước kết quả kiểm tra</h2><span class="badge info">Không gửi mật khẩu trong CSV</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Tài khoản</th>
+                  <th scope="col">Họ và tên</th>
+                  <th scope="col">Phòng ban</th>
+                  <th scope="col">Chức danh</th>
+                  <th scope="col">Quản lý</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="pv-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer class="foot-note">
+          Mockup HTML/CSS/JS tĩnh, tự chứa (<code>./chung/tokens.css</code>, không nạp phông Google, không gọi mạng). Dữ liệu hoàn toàn minh họa.
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const VALID_DEPTS = new Set(["PM-A", "PM-B"]);
+      const input = document.getElementById("csv-input");
+      const body = document.getElementById("pv-body");
+      const toast = document.getElementById("toast");
+
+      function esc(s) { return String(s || "").replace(/[&<>"']/g, function(c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+      function parse() {
+        const lines = input.value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        let start = 0;
+        if (lines.length && lines[0].toLowerCase().startsWith("username")) start = 1;
+        const rows = [];
+        let ok = 0, err = 0;
+
+        for (let i = start; i < lines.length; i++) {
+          const sep = lines[i].includes("\t") ? "\t" : ",";
+          const parts = lines[i].split(sep).map(function (x) { return x.trim(); });
+          const r = { u: parts[0] || "", name: parts[1] || "", dept: parts[2] || "", pos: parts[3] || "", mgr: parts[4] || "", email: parts[5] || "" };
+          const issues = [];
+          if (!r.u) issues.push("Thiếu username");
+          if (!r.name) issues.push("Thiếu họ tên");
+          if (!VALID_DEPTS.has(r.dept)) issues.push("Mã phòng không tồn tại");
+          if (r.email && !r.email.includes("@")) issues.push("Email sai định dạng");
+          r.issues = issues;
+          if (issues.length) err++; else ok++;
+          rows.push(r);
+        }
+
+        document.getElementById("k-total").textContent = String(rows.length);
+        document.getElementById("k-ok").textContent = String(ok);
+        document.getElementById("k-err").textContent = String(err);
+
+        body.innerHTML = rows.map(function (r) {
+          const bad = r.issues.length > 0;
+          const badge = bad
+            ? '<span class="badge danger">' + esc(r.issues.join("; ")) + '</span>'
+            : '<span class="badge ok">Hợp lệ</span>';
+          return '<tr class="' + (bad ? "is-err" : "") + '">'
+            + '<td class="mono">' + esc(r.u) + '</td>'
+            + '<td>' + esc(r.name) + '</td>'
+            + '<td class="mono">' + esc(r.dept) + '</td>'
+            + '<td class="mono">' + esc(r.pos) + '</td>'
+            + '<td class="mono">' + esc(r.mgr || "—") + '</td>'
+            + '<td class="mono">' + esc(r.email || "—") + '</td>'
+            + '<td>' + badge + '</td></tr>';
+        }).join("");
+        return { ok: ok, err: err };
+      }
+
+      document.getElementById("btn-parse").addEventListener("click", function () {
+        const res = parse();
+        toast.textContent = "Kiểm tra thử xong: " + res.ok + " hợp lệ, " + res.err + " lỗi.";
+        toast.classList.add("show");
+      });
+      document.getElementById("btn-import").addEventListener("click", function () {
+        const res = parse();
+        const upd = document.getElementById("chk-update").checked ? "bật cập nhật tài khoản cũ" : "bỏ qua tài khoản trùng";
+        toast.textContent = "Mô phỏng: đã nhập " + res.ok + " tài khoản hợp lệ (" + upd + "), bỏ qua " + res.err + " dòng lỗi.";
+        toast.classList.add("show");
+      });
+
+      const themeBtn = document.getElementById("btn-theme");
+      const themeLabel = document.getElementById("theme-label");
+      themeBtn.addEventListener("click", function () {
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (dark) { document.documentElement.removeAttribute("data-theme"); themeBtn.setAttribute("aria-pressed", "false"); themeLabel.textContent = "Giao diện tối"; }
+        else { document.documentElement.setAttribute("data-theme", "dark"); themeBtn.setAttribute("aria-pressed", "true"); themeLabel.textContent = "Giao diện sáng"; }
+      });
+
+      parse();
+    })();
+  </script>
+</body>
+</html>
