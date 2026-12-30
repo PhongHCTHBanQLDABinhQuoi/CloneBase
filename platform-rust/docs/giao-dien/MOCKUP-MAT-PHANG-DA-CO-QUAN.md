@@ -47,3 +47,20 @@
   2. Thời hạn hiệu lực của liên kết đặt mật khẩu admin đầu tiên và số lần được phép gửi lại.
   3. Bộ danh mục mẫu mặc định (địa bàn, phòng ban, chức danh) có tách thành nhiều gói mẫu theo loại
      cơ quan (sở/ban/phường/đơn vị sự nghiệp) hay chỉ một mẫu trống chung.
+
+---
+
+## 3. Cây vai trò phân cấp (A3) — `mockups/cay-vai-tro-phan-cap.html`
+
+- **Phục vụ việc nào:** **A3 — Vai trò quản trị phân cấp** (`parent_role_id`, quyền chia tiếp vai
+  trò con, và `management_scope` theo phòng/đơn vị). Cây thể hiện rõ quan hệ cha → con → cháu; khi
+  chọn vai trò con, các phòng/đơn vị nằm ngoài phạm vi của vai trò cha bị **khóa cứng** và gắn nhãn
+  *"Ngoài phạm vi cha — bị khóa"*. Có nút **Thử cấp vượt phạm vi cha** để kiểm chứng thông báo chặn,
+  và khi thu hẹp phạm vi ở cha thì phạm vi ở các vai trò con tự thu hẹp theo
+  (`phạm_vi(con) ⊆ phạm_vi(cha)`).
+- **Chờ HCTH quyết:**
+  1. Giới hạn độ sâu tối đa của cây vai trò (2 tầng hay nhiều tầng tùy ý).
+  2. Khi thu hẹp phạm vi của vai trò cha: **tự động thu hẹp** phạm vi con (như mockup đang mô phỏng)
+     hay **chặn sửa cha** cho đến khi quản trị tự gỡ ở các vai trò con trước.
+  3. Ngoài phạm vi theo **phòng/đơn vị**, có cần thêm phạm vi theo **địa bàn** hoặc **nhóm ứng dụng**
+     ngay ở đợt A3 hay để đợt sau.

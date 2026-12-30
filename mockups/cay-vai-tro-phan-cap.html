@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cây vai trò phân cấp (A3) — Mockup tĩnh</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --brand: #0f172a;
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+
+      --r-sm: 6px;
+      --r: 10px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, 0.08);
+
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, 0.16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.3);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+      background: var(--bg); color: var(--ink);
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+    :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--brand); color: var(--brand-ink);
+      padding: var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s5);
+      border-right: 1px solid var(--brand-border);
+    }
+    .brand-block {
+      display: flex; align-items: center; gap: var(--s3);
+      padding-bottom: var(--s4); border-bottom: 1px solid var(--brand-border);
+    }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: var(--r-sm);
+      background: var(--brand-active); display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-title { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .brand-sub { font-size: 12px; color: var(--brand-ink-soft); }
+    .nav-label {
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--brand-ink-soft); padding: 0 var(--s2); margin-bottom: var(--s2);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: var(--s1); }
+    .nav-item {
+      display: flex; align-items: center; gap: var(--s2); width: 100%;
+      padding: var(--s2) var(--s3); border: 0; border-left: 3px solid transparent;
+      border-radius: var(--r-sm); background: transparent; color: var(--brand-ink-soft);
+      font-family: inherit; font-size: 13px; font-weight: 500; text-decoration: none; cursor: pointer;
+    }
+    .nav-item:hover { background: var(--brand-hover); color: var(--brand-ink); }
+    .nav-item.active {
+      background: var(--brand-active); color: var(--brand-ink);
+      border-left-color: var(--accent-soft); font-weight: 600;
+    }
+    .nav-tag {
+      margin-left: auto; font-family: var(--mono); font-size: 11px;
+      padding: 1px 6px; border-radius: var(--r-pill);
+      background: var(--brand-hover); color: var(--brand-ink);
+    }
+    .sidebar-note {
+      margin-top: auto; padding: var(--s3); border-radius: var(--r-sm);
+      background: var(--brand-hover); border: 1px solid var(--brand-border);
+      font-size: 12px; color: var(--brand-ink-soft);
+    }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: var(--s4) var(--s6); display: flex; align-items: center;
+      justify-content: space-between; gap: var(--s4); flex-wrap: wrap;
+    }
+    .breadcrumb { font-size: 12px; color: var(--ink-faint); display: flex; gap: var(--s1); align-items: center; }
+    .page-title-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: 2px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+    .topbar-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+
+    .content {
+      padding: var(--s6); display: flex; flex-direction: column; gap: var(--s5);
+      max-width: 1280px; width: 100%;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 2px 10px; border-radius: var(--r-pill);
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.ok     { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn   { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.info   { background: var(--info-soft); color: var(--info); }
+    .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border-color: var(--border); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+      min-height: 36px; padding: 0 var(--s4); border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      font-family: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-ghost { border-color: var(--border); background: transparent; color: var(--ink-soft); }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--ink); }
+    .btn-danger-outline { border-color: var(--danger); color: var(--danger); background: var(--surface); }
+    .btn-danger-outline:hover { background: var(--danger-soft); }
+
+    .rule-banner {
+      background: var(--accent-soft); border: 1px solid var(--border);
+      border-left: 4px solid var(--accent); border-radius: var(--r);
+      padding: var(--s4) var(--s5); font-size: 13px; color: var(--ink-soft);
+    }
+    .rule-banner strong { color: var(--ink); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); box-shadow: var(--sh-1);
+    }
+    .panel-head {
+      padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap;
+    }
+    .panel-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .panel-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
+
+    .split-grid {
+      display: grid; grid-template-columns: 400px minmax(0, 1fr);
+      gap: var(--s5); align-items: start;
+    }
+
+    /* Cây vai trò */
+    .tree-root { display: flex; flex-direction: column; gap: var(--s2); }
+    .tree-node {
+      display: flex; flex-direction: column; gap: 4px;
+      width: 100%; padding: var(--s3) var(--s4);
+      border: 1px solid var(--border); border-radius: var(--r-sm);
+      background: var(--surface); color: var(--ink);
+      text-align: left; font-family: inherit; cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .tree-node:hover { background: var(--surface-2); }
+    .tree-node.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .tree-node-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+    .tree-node-name { font-weight: 700; font-size: 14px; }
+    .tree-node-meta { font-size: 12px; color: var(--ink-soft); display: flex; gap: var(--s2); flex-wrap: wrap; }
+    .tree-code { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); }
+    .tree-children {
+      margin-left: 20px; padding-left: 16px;
+      border-left: 2px solid var(--border-strong);
+      display: flex; flex-direction: column; gap: var(--s2);
+    }
+
+    /* Bảng phạm vi quản lý */
+    .scope-list { display: flex; flex-direction: column; gap: var(--s2); }
+    .scope-row {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+      padding: var(--s3) var(--s4);
+      border: 1px solid var(--border); border-radius: var(--r-sm);
+      background: var(--surface);
+    }
+    .scope-row.locked {
+      background: var(--surface-2);
+      border-style: dashed;
+      opacity: 0.78;
+    }
+    .scope-left { display: flex; align-items: center; gap: var(--s3); }
+    .scope-left input[type="checkbox"] {
+      width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer;
+    }
+    .scope-left input[type="checkbox"]:disabled { cursor: not-allowed; }
+    .scope-name { font-weight: 600; color: var(--ink); }
+    .scope-desc { font-size: 12px; color: var(--ink-faint); }
+
+    .alert-box {
+      padding: var(--s3) var(--s4);
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      font-size: 13px; font-weight: 500;
+    }
+    .alert-box.danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+    .alert-box.warn   { background: var(--warn-soft); color: var(--warn); }
+    .alert-box.ok     { background: var(--ok-soft); color: var(--ok); }
+
+    .code-box {
+      margin: 0; padding: var(--s3); border-radius: var(--r-sm);
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 12px; line-height: 1.5;
+      white-space: pre-wrap; overflow-x: auto;
+    }
+
+    .foot-note { font-size: 12px; color: var(--ink-faint); padding-bottom: var(--s4); }
+
+    @media (max-width: 1080px) {
+      .split-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { padding: var(--s3); gap: var(--s3); }
+      .nav-list { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
+      .nav-item { width: auto; min-height: 44px; border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
+      .nav-item.active { border-left-color: transparent; border-bottom-color: var(--accent-soft); }
+      .sidebar-note { display: none; }
+      .topbar { padding: var(--s3) var(--s4); }
+      .content { padding: var(--s4); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng mặt phẳng điều khiển">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Mặt phẳng điều khiển</div>
+          <div class="brand-sub">Admin tổng · Mockup</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-label">Bộ màn hình A2–A6</div>
+        <nav class="nav-list" aria-label="Chọn màn hình">
+          <a class="nav-item" href="./danh-ba-co-quan.html"><span>Danh bạ cơ quan</span><span class="nav-tag">A4</span></a>
+          <a class="nav-item" href="./tao-co-quan-moi.html"><span>Tạo cơ quan mới</span><span class="nav-tag">A6</span></a>
+          <a class="nav-item active" href="./cay-vai-tro-phan-cap.html" aria-current="page"><span>Cây vai trò phân cấp</span><span class="nav-tag">A3</span></a>
+          <a class="nav-item" href="./ten-mien-co-quan.html"><span>Tên miền → cơ quan</span><span class="nav-tag">A5</span></a>
+          <a class="nav-item" href="./cau-hinh-phan-he-co-quan.html"><span>Bật/tắt phân hệ</span><span class="nav-tag">A2</span></a>
+        </nav>
+      </div>
+
+      <div class="sidebar-note">
+        <strong>Ràng buộc cốt lõi:</strong> phạm vi quản lý của vai trò con luôn là tập con của vai trò cha
+        (<code>phạm_vi(con) ⊆ phạm_vi(cha)</code>).
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="breadcrumb">
+            <a href="./danh-ba-co-quan.html" style="color:inherit;text-decoration:none;">Cơ quan Thử Nghiệm A</a>
+            <span aria-hidden="true">/</span>
+            <span>Cây vai trò phân cấp</span>
+          </div>
+          <div class="page-title-row">
+            <h1>Cây vai trò phân cấp — Cơ quan Thử Nghiệm A</h1>
+            <span class="badge accent">Màn hình A3</span>
+            <span class="badge neutral">Dữ liệu minh họa</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false">
+            <span id="theme-label">Giao diện tối</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="rule-banner" role="note">
+          <strong>Quy tắc kế thừa phạm vi:</strong> Mỗi vai trò quản trị có một vai trò cha (trừ vai trò gốc)
+          và một tập phòng/đơn vị trong <strong>phạm vi quản lý</strong>. Hệ thống khóa mọi phòng/đơn vị nằm
+          ngoài phạm vi của cha — <strong>vai trò con tuyệt đối không vượt được phạm vi của cha</strong>.
+          Nếu thu hẹp phạm vi cha, phạm vi con tự động thu hẹp theo.
+        </div>
+
+        <div class="split-grid">
+          <!-- Cột trái: cây vai trò cha -> con -->
+          <section class="card" aria-label="Cây vai trò quản trị">
+            <div class="panel-head">
+              <h2>Cây vai trò (cha → con)</h2>
+              <span class="badge neutral">4 vai trò minh họa</span>
+            </div>
+            <div class="panel-body">
+              <div id="role-tree" class="tree-root"></div>
+            </div>
+          </section>
+
+          <!-- Cột phải: chi tiết & phạm vi quản lý -->
+          <section class="card" aria-label="Phạm vi quản lý của vai trò đang chọn">
+            <div class="panel-head">
+              <div>
+                <h2 id="detail-title">Phạm vi quản lý</h2>
+                <div class="tree-code" id="detail-sub"></div>
+              </div>
+              <span class="badge info" id="detail-parent-badge">Vai trò gốc</span>
+            </div>
+            <div class="panel-body">
+              <div id="detail-meta" style="font-size:13px;color:var(--ink-soft);"></div>
+
+              <div>
+                <div style="font-size:13px;font-weight:700;margin-bottom:var(--s2);">
+                  Các phòng/đơn vị trong phạm vi quản lý (Cơ quan Thử Nghiệm A)
+                </div>
+                <div id="scope-list" class="scope-list"></div>
+              </div>
+
+              <div style="display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center;">
+                <button type="button" class="btn btn-danger-outline" id="btn-test-exceed">
+                  Thử cấp vượt phạm vi cha
+                </button>
+                <button type="button" class="btn btn-ghost" id="btn-reset">
+                  Khôi phục mẫu ban đầu
+                </button>
+              </div>
+
+              <div id="feedback-box" class="alert-box ok" hidden role="status" aria-live="polite"></div>
+
+              <div>
+                <div style="font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:var(--s2);">
+                  Xem trước cấu trúc ràng buộc của vai trò đang chọn
+                </div>
+                <pre class="code-box" id="json-preview"></pre>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="foot-note">
+          Nhãn minh họa: <em>Cơ quan Thử Nghiệm A</em>, các phòng/đơn vị mẫu và người phụ trách
+          (<em>Nguyễn Văn A</em>, <em>Trần Thị B</em>, <em>Lê Văn C</em>, <em>Phạm Thị D</em>).
+          Màn hình này chỉ minh họa cây vai trò quản trị & phạm vi phòng/đơn vị (A3), không gọi API thật.
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const UNITS = [
+        { id: "khoi_th", name: "Khối Tổng hợp Mẫu", desc: "Phối hợp kế hoạch và báo cáo chung" },
+        { id: "p_hc", name: "Phòng Hành chính Mẫu", desc: "Văn thư, hậu cần, điều phối nội bộ" },
+        { id: "p_kh", name: "Phòng Kế hoạch Mẫu", desc: "Theo dõi tiến độ và chỉ tiêu" },
+        { id: "p_kt", name: "Phòng Kỹ thuật Mẫu", desc: "Chuyên môn nghiệp vụ kỹ thuật" },
+        { id: "bp_tv", name: "Bộ phận Tài vụ Mẫu", desc: "Theo dõi dự toán và chứng từ" }
+      ];
+
+      function initialRoles() {
+        return [
+          {
+            id: "admin_cq_a",
+            name: "Admin Cơ quan Thử Nghiệm A",
+            parentId: null,
+            holder: "Nguyễn Văn A",
+            canDelegate: true,
+            scopes: ["khoi_th", "p_hc", "p_kh", "p_kt", "bp_tv"]
+          },
+          {
+            id: "ql_dieu_hanh",
+            name: "Quản lý Khối Điều hành",
+            parentId: "admin_cq_a",
+            holder: "Trần Thị B",
+            canDelegate: true,
+            scopes: ["khoi_th", "p_hc", "p_kh"]
+          },
+          {
+            id: "pt_hanh_chinh",
+            name: "Phụ trách Hành chính",
+            parentId: "ql_dieu_hanh",
+            holder: "Lê Văn C",
+            canDelegate: false,
+            scopes: ["p_hc"]
+          },
+          {
+            id: "ql_ky_thuat",
+            name: "Quản lý Khối Kỹ thuật",
+            parentId: "admin_cq_a",
+            holder: "Phạm Thị D",
+            canDelegate: false,
+            scopes: ["p_kt"]
+          }
+        ];
+      }
+
+      let roles = initialRoles();
+      let selectedId = "pt_hanh_chinh";
+
+      const treeEl = document.getElementById("role-tree");
+      const scopeEl = document.getElementById("scope-list");
+      const feedbackEl = document.getElementById("feedback-box");
+      const btnExceed = document.getElementById("btn-test-exceed");
+
+      function getRole(id) {
+        return roles.find(r => r.id === id) || null;
+      }
+
+      function unitName(id) {
+        const u = UNITS.find(x => x.id === id);
+        return u ? u.name : id;
+      }
+
+      function showFeedback(cls, text) {
+        feedbackEl.hidden = false;
+        feedbackEl.className = "alert-box " + cls;
+        feedbackEl.textContent = text;
+      }
+
+      function trimDescendants(parentId) {
+        const parent = getRole(parentId);
+        if (!parent) return 0;
+        let removed = 0;
+        for (const child of roles.filter(r => r.parentId === parentId)) {
+          const before = child.scopes.length;
+          child.scopes = child.scopes.filter(s => parent.scopes.includes(s));
+          removed += before - child.scopes.length;
+          removed += trimDescendants(child.id);
+        }
+        return removed;
+      }
+
+      function buildTreeBranch(parentId) {
+        const children = roles.filter(r => r.parentId === parentId);
+        const container = document.createElement("div");
+        container.className = parentId === null ? "tree-root" : "tree-children";
+
+        for (const role of children) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tree-node" + (role.id === selectedId ? " selected" : "");
+
+          const top = document.createElement("div");
+          top.className = "tree-node-top";
+          const nm = document.createElement("span");
+          nm.className = "tree-node-name";
+          nm.textContent = role.name;
+          const cnt = document.createElement("span");
+          cnt.className = "badge " + (role.parentId ? "info" : "ok");
+          cnt.textContent = role.scopes.length + " / " + UNITS.length + " đơn vị";
+          top.append(nm, cnt);
+
+          const meta = document.createElement("div");
+          meta.className = "tree-node-meta";
+          const code = document.createElement("span");
+          code.className = "tree-code";
+          code.textContent = role.id;
+          const holder = document.createElement("span");
+          holder.textContent = "Phụ trách: " + role.holder;
+          const del = document.createElement("span");
+          del.textContent = role.canDelegate ? "Được tạo vai trò con" : "Không tạo vai trò con";
+          meta.append(code, holder, del);
+
+          btn.append(top, meta);
+          btn.addEventListener("click", () => {
+            selectedId = role.id;
+            feedbackEl.hidden = true;
+            render();
+          });
+
+          container.appendChild(btn);
+          const sub = roles.filter(r => r.parentId === role.id);
+          if (sub.length > 0) container.appendChild(buildTreeBranch(role.id));
+        }
+        return container;
+      }
+
+      function renderDetail() {
+        const role = getRole(selectedId);
+        const parent = role.parentId ? getRole(role.parentId) : null;
+        const allowedByParent = parent ? parent.scopes : UNITS.map(u => u.id);
+
+        document.getElementById("detail-title").textContent = role.name;
+        document.getElementById("detail-sub").textContent = "Mã vai trò: " + role.id;
+
+        const pb = document.getElementById("detail-parent-badge");
+        if (parent) {
+          pb.className = "badge info";
+          pb.textContent = "Cha: " + parent.name;
+        } else {
+          pb.className = "badge ok";
+          pb.textContent = "Vai trò gốc cơ quan";
+        }
+
+        document.getElementById("detail-meta").textContent =
+          "Người giữ minh họa: " + role.holder + " · Phạm vi hiện tại: " +
+          role.scopes.length + " đơn vị · Trần tối đa theo vai trò cha: " + allowedByParent.length + " đơn vị.";
+
+        btnExceed.disabled = !parent || allowedByParent.length === UNITS.length;
+
+        scopeEl.innerHTML = "";
+        for (const u of UNITS) {
+          const inParent = allowedByParent.includes(u.id);
+          const checked = role.scopes.includes(u.id);
+
+          const row = document.createElement("div");
+          row.className = "scope-row" + (!inParent ? " locked" : "");
+
+          const left = document.createElement("label");
+          left.className = "scope-left";
+          left.style.cursor = inParent ? "pointer" : "not-allowed";
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = checked;
+          cb.disabled = !inParent;
+          cb.addEventListener("change", () => {
+            if (!inParent) return;
+            if (cb.checked) {
+              if (!role.scopes.includes(u.id)) role.scopes.push(u.id);
+              showFeedback("ok", "Đã thêm '" + u.name + "' (nằm trong phạm vi cho phép của vai trò cha).");
+            } else {
+              role.scopes = role.scopes.filter(x => x !== u.id);
+              const trimmed = trimDescendants(role.id);
+              if (trimmed > 0) {
+                showFeedback("warn", "Đã gỡ '" + u.name + "' khỏi vai trò này và tự động gỡ " + trimmed + " quyền phạm vi tương ứng ở vai trò con.");
+              } else {
+                showFeedback("ok", "Đã gỡ '" + u.name + "' khỏi phạm vi quản lý.");
+              }
+            }
+            render();
+          });
+
+          const textWrap = document.createElement("div");
+          const nm = document.createElement("div");
+          nm.className = "scope-name";
+          nm.textContent = u.name;
+          const ds = document.createElement("div");
+          ds.className = "scope-desc";
+          ds.textContent = u.desc;
+          textWrap.append(nm, ds);
+          left.append(cb, textWrap);
+
+          const badge = document.createElement("span");
+          if (!inParent) {
+            badge.className = "badge danger";
+            badge.textContent = "Ngoài phạm vi cha — bị khóa";
+          } else if (checked) {
+            badge.className = "badge ok";
+            badge.textContent = "Đang quản lý";
+          } else {
+            badge.className = "badge neutral";
+            badge.textContent = "Trong phạm vi cha (chưa cấp)";
+          }
+
+          row.append(left, badge);
+          scopeEl.appendChild(row);
+        }
+
+        document.getElementById("json-preview").textContent = JSON.stringify({
+          role_id: role.id,
+          parent_role_id: role.parentId,
+          allow_delegate: role.canDelegate,
+          parent_scope_ceiling: allowedByParent,
+          management_scope: role.scopes,
+          invariant_satisfied: role.scopes.every(s => allowedByParent.includes(s))
+        }, null, 2);
+      }
+
+      function render() {
+        treeEl.innerHTML = "";
+        treeEl.appendChild(buildTreeBranch(null));
+        renderDetail();
+      }
+
+      btnExceed.addEventListener("click", () => {
+        const role = getRole(selectedId);
+        const parent = role.parentId ? getRole(role.parentId) : null;
+        if (!parent) return;
+        const outside = UNITS.find(u => !parent.scopes.includes(u.id));
+        if (!outside) return;
+        showFeedback(
+          "danger",
+          "Bị từ chối: không thể cấp '" + outside.name + "' cho '" + role.name +
+          "' vì vai trò cha '" + parent.name + "' không có đơn vị này trong phạm vi quản lý."
+        );
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        roles = initialRoles();
+        feedbackEl.hidden = true;
+        render();
+      });
+
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        const btn = document.getElementById("btn-theme");
+        const lbl = document.getElementById("theme-label");
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          btn.setAttribute("aria-pressed", "false");
+          lbl.textContent = "Giao diện tối";
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          btn.setAttribute("aria-pressed", "true");
+          lbl.textContent = "Giao diện sáng";
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
