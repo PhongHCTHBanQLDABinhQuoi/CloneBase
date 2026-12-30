@@ -141,96 +141,44 @@ vẫn đạt — chưa ai truy.
 
 ---
 
-## 🏃 ĐỢT 2 ĐANG CHẠY (30/12) — ĐỪNG LÀM TRÙNG
+## ✅ ĐỢT 2 (30/12) — bốn lane đã xong, hai đã gộp
 
-| Tuyến | Nhánh | Worktree | Cổng | Sở hữu tệp |
-|---|---|---|---|---|
-| **A3** vai trò phân cấp (`parent_role_id` + phạm vi quản lý) | `nen/a3-vai-tro-phan-cap` | `wt\a3-vai-tro` | 7601/7602 | `rbac.rs`, phần vai trò của `admin.rs` |
-| **B1+B2** nhân khuôn cấu hình ra các phân hệ | `nen/nhan-khuon-cau-hinh` | `wt\nhan-khuon` | 7611/7612 | `platform-core`, `kpi/annual.rs`, `citizen/consts.rs` |
-| Gộp hai bản động cơ công thức | `nen/gop-dong-co-cong-thuc` | `wt\gop-cong-thuc` | 7621/7622 | `requests/fields.rs`, `workflow/kit.rs` |
-| **A4** đường ghi cấu hình ứng dụng | `nen/a4-duong-ghi-cau-hinh` | `wt\a4-mat-phang` | 7631/7632 | `apps.rs`, `admin/platform.rs`, `web/` |
-| Thiết kế: đo nốt Lark + mockup | `thiet-ke/lark-con-lai` | `wt\thiet-ke` | — | `docs/`, `mockups/` |
+| Tuyến | Trạng thái | Số đã kiểm lại (độc lập, `-Repo` trỏ worktree) |
+|---|---|---|
+| **A4** đường ghi cấu hình phân hệ theo cơ quan | ✅ **gộp** `fa945db` | `apps` **55/0** (29+26) · `core` 404/0 · `admin` 94/0 |
+| **A3** vai trò cha + phạm vi quản lý | ✅ **gộp** `f2f739b` | `admin` **143/0** (94+49) · `core` 404/0 (Node 401/0) · `apps` 55/0 |
+| **B1+B2** nhân khuôn cấu hình | đang kiểm | lane báo: `nhan-khuon` 11/0 · `citizen` 206/0 · `kpi` 56/0 · `kpi-goals` 145/0 · `meetings` 55/0 |
+| Gộp hai bản động cơ công thức | chờ kiểm | lane báo: `requests` 129/0 · `requests-workflow` 174/0 |
+| Thiết kế (Antigravity) | ✅ gộp nhiều lượt | 5 mockup + 4 tài liệu đo |
 
-> ⚠️ **Nhận một trong năm tuyến trên thì DỪNG** — đã có phiên làm rồi. Lấy việc khác.
-
-**Dọn worktree — CHỈ sau khi đã gộp xong:**
-
-> ⛔ Đừng chạy khi tuyến còn đang làm. Kiểm `git worktree list` và `git -C <worktree> status` trước.
-> Worktree đang bẩn thì git **từ chối** xoá — nhưng `--force` thì xoá thật, **mất hết công chưa commit**.
->
-> Lệnh phải chạy **bên trong kho**, hoặc dùng `-C`. Đứng ở `D:\code banqlda` mà gõ thì ra
-> *"fatal: not a git repository"*.
-
-```powershell
-git -C "D:\code banqlda\CloneBase" worktree remove "D:\code banqlda\wt\a3-vai-tro"
-```
+**Hai lỗi bộ kiểm đã vá** (`c5cb489`, lane A3 phát hiện nhưng không sở hữu tệp):
+bộ `apps` làm **sập libuv** khi chạy đối chứng trên Node — nay ra `0/0 ĐẠT`; và
+`notifications.mjs` **chập chờn** vì đo trước khi thông báo kịp ghi — nay `mention()` chờ.
 
 ---
 
-### 📐 Phase B — NHÂN KHUÔN (sau A)
+## 🏃 ĐỢT 3 ĐANG CHẠY (30/12) — ĐỪNG LÀM TRÙNG
 
-Phát hiện quyết định hướng đi, đo bằng mã 29/12: **khuôn đúng ta đã có, mới nhân ra 2/29 phân hệ.**
+| Tuyến | Nhánh | Worktree | Cổng |
+|---|---|---|---|
+| **A5** tên miền nào → CSDL nào | `nen/a5-dinh-tuyen-ten-mien` | `wt\a5-ten-mien` | 7601/7602 |
+| Cổng duyệt bài tri thức (`news_kb`) | `module/kb-cong-duyet` | `wt\kb-duyet` | 7671/7672 |
+| Thiết kế: đo nốt Base + `bitable` của Lark | `thiet-ke/lark-con-lai` | `wt\thiet-ke` | — |
 
-| Đo | Kết quả |
-|---|---|
-| Phân hệ có `default_config()` | **2** — `citizen/consts.rs`, `kpi/annual.rs` |
-| Tệp dùng `deep_merge` | **1** — `kpi/annual.rs:55`, hàm **riêng tư**, không chia sẻ |
-| Thiết lập `org.*` | 13 khoá, dùng **77 chỗ** |
+> **A6 (tạo cơ quan mới) phụ thuộc A5** — đừng bắt đầu khi A5 chưa gộp.
+> Bản giao việc: `D:\code banqlda\giao-viec-terminal\11-A6-TAO-CO-QUAN-MOI.md`.
 
-- [ ] **B1. Nâng `default_config()` + `deep_merge` lên tầng lõi dùng chung.** Hai phân hệ đang cài
-      **độc lập nhau**. Với cách C, mỗi cơ quan có `settings` riêng ⇒ cấu hình theo cơ quan **tự
-      khắc có**, không phải làm thêm.
-- [ ] **B2. Nhân khuôn ra phân hệ có cấu hình theo cơ quan** — danh mục địa bàn, cơ cấu phòng ban,
-      tên chức danh. Chỗ cơ quan A và B **chắc chắn khác nhau** thì **phải là khuôn**.
-- [ ] **B3. Phân quyền mức dòng và mức cột cho `tables`.** Chặn việc một bảng dùng chung nhiều
-      phòng. Lark Bitable có cả hai; `apaas` coi `record_permissions` là **nguyên hàm nền tảng**.
+### Hai phát hiện đổi hẳn bản giao việc, đọc trước khi nhận A5/A6
 
-> ✅ **ĐÍNH CHÍNH 29/12:** `citizen/consts.rs` **KHÔNG đóng cứng** như `CAI-BAN-DA-DON-VI.md` ghi.
-> `citizen/mod.rs:736` gộp mặc định + `settings['citizen.config']` — chuỗi "Bình Quới" ở
-> `consts.rs:156` là **mặc định ghi đè được**. Cơ quan khác chỉ cần ghi `citizen.config`.
-> Cũng **đừng** gỡ `kpi_data.json` khỏi `include_str!`: mặc định-trong-mã + ghi-đè-qua-`settings`
-> **chính là khuôn đúng**; Lark `performance` làm y vậy (`formula_id`, API chỉ đọc).
+1. **A5 có ba cách, không phải hai.** `st.pg` dùng **599 lần** trong 28 tệp, **569 handler** nhận
+   `State(st)` ⇒ cách "một pool chọn theo yêu cầu" đòi sửa 599 chỗ, quên một chỗ là **rò sang cơ
+   quan khác**. Nhưng router dựng nội tuyến ở `main.rs:410–577` rồi `.with_state(state)`: tách khối
+   đó thành hàm là được **mỗi cơ quan một Router riêng trong cùng tiến trình**, handler **không sửa
+   dòng nào**. Đo rồi mới chốt.
+2. **A6 vướng con gà–quả trứng:** cơ quan vừa tạo **chưa có SMTP** nên không gửi nổi liên kết đặt
+   mật khẩu cho chính admin đầu tiên của nó. Lane thiết kế phát hiện khi dựng mockup. Ba đường xử
+   lý đã ghi trong bản giao việc A6.
 
-### 📋 Việc lẻ còn lại trong lane Nền (làm xen được với Phase A)
-
-- [x] ~~**SLA để GIAO việc**~~ — XONG `85bffdc`. Cột `wf_jobs.assign_due_at`, tuỳ chọn bước
-      `assign_sla_days`, đặt khi vào bước / xoá khi phân công lại. Đơn vị NGÀY làm việc (Base dùng
-      giờ) — `Db` bọc transaction nên không gọi được `add_working_hours`; chọn khớp đơn vị cả phân
-      hệ thay vì nhân bản phép tính. gate workflow 150/0.
-- [x] ~~**Lý do lưu trữ nhiệm vụ**~~ — XONG `a2a15c9`. gate workflow 150/0.
-- [x] ~~**Vai trò cấu hình được**~~ — **ĐÃ CÓ SẴN**, tôi ghi nhầm là việc phải làm. Kiểm 29/12:
-      `POST/PUT/DELETE /api/admin/roles`, mã tự đặt `^[a-z0-9_]+$`, gán quyền cùng transaction,
-      có cả xem tác động trước khi đổi (`role_impact.rs`).
-
-> ⚠️ **ĐỌC MÃ TRƯỚC KHI GHI VÀO DANH SÁCH THIẾU.** Ngày 29/12 có **bốn** lần tôi nói thiếu một
-> thứ mà hoá ra đã có: rẽ nhánh, khối song song, lưu trữ nhiệm vụ, vai trò. Một dòng sai trong
-> tệp này làm phiên sau dựng lại thứ đang chạy.
-
-- [ ] **Chế độ bước song song cho Quy trình.** Đề xuất đã có (`requests/flow.rs` STEP_MODES:
-      sequential / parallel / any). Quy trình chưa — `wf_jobs` chỉ giữ MỘT `current_visit_id` +
-      `assignee_id`, nên là **sửa lõi động cơ**, không phải thêm cột. Việc lớn, làm riêng.
-- [ ] Danh mục địa bàn trong `gpmb/config.rs` (`quarters`, `wards`) còn là địa bàn của Ban.
-      **KHÔNG xoá vội**: `Cats::get` rơi về mặc định khi cơ quan chưa lưu danh mục riêng, xoá có
-      thể làm tên khu phố trên bản đang chạy hiện thành mã. Thuộc bước "tạo cơ quan mới".
-- [ ] 45 chỗ còn trong mốc bộ kiểm, nhiều nhất `esign/pdf.rs` 6, `timeoff/plan.rs` 5.
-
-### 🔎 Đã đo bên Base thật (29/12, trình duyệt Chrome của HCTH)
-
-`docs/giao-dien/LOP-CAU-HINH-BASE.md` — 8 nhóm tuỳ chọn cấp quy trình, 6 nhóm cấp giai đoạn.
-
-**Ba lần tưởng thiếu mà hoá ra đã có** — đọc mã TRƯỚC khi lên kế hoạch:
-- Rẽ nhánh: `WfStepEditor.vue` đã có `jumps` (điều kiện → chuyển bước), `assign_rules`,
-  `sla_rules`; `WfCondEditor` còn hỗ trợ **nhiều nhóm điều kiện** — rộng hơn Base.
-- Khối song song: `requests/flow.rs` đã có.
-- Lưu trữ nhiệm vụ: `auto_archive` + endpoint thủ công đã có (chỉ thiếu lý do → đã làm).
-
-Loại trường: CloneBase có 12 loại gồm `table` và `formula` — đủ so với Base, thêm `money` và
-`user` mà Base không tách.
-
-**ĐÍNH CHÍNH (lần thứ năm trong ngày):** đếm lại từ `workflow/fields.rs:12` thì CloneBase có
-**20 loại trường**, không phải 12 — và **`table_ref` chính là lookup sang Bảng dữ liệu**, đã cài
-đặt thật (19 chỗ Rust, 9 chỗ giao diện). **Lớp loại trường không thiếu gì so với Base.**
-Con số 12 của tôi là đếm chuỗi bằng grep trong một phần tệp, không phải đọc `field_types()`.
 
 ## ✅ DỌN 14 LỖI CONTRACT "CÓ SẴN" VỀ 0 (25/12, nhánh `fix/loi-co-san`)
 > **Mốc mới:** `node tests/contract/run.mjs -j 2` — **29 bộ: 4289 đạt / 0 lỗi** (trước: 4273/14). Mốc trở lại
