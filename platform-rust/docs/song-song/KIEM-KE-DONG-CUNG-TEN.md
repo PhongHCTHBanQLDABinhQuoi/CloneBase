@@ -26,7 +26,7 @@ Danh sách bên dưới là **ảnh chụp trước khi vá**, giữ để tra l
 đã bỏ khỏi bảng: đó là hằng `DIA_DANH_MAC_DINH`, tức chỗ **khai** giá trị mặc định, không phải chỗ
 đóng cứng cần gỡ (cũng vì vậy `cau_hinh` không nằm trong mảng phân hệ của phép quét).
 
-Phép quét `phan_he_da_go_khong_dong_cung_ten_co_quan` phủ 19 phân hệ. Nó chỉ chặn "Bình Quới",
+Phép quét `khong_dong_cung_ten_co_quan_dang_chuoi_doc_lap` phủ 19 phân hệ. Nó chỉ chặn "Bình Quới",
 "BÌNH QUỚI", "Chủ tịch UBND" và `"HCTH"`.
 
 ### Cố ý không gỡ ở đợt 3

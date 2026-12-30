@@ -124,8 +124,11 @@ mod tests {
     }
 
     /// Phân hệ đã gỡ đóng cứng: mã sản phẩm không được viết lại tên cơ quan (đợt sau thì thêm vào danh sách).
+    ///
+    /// Phạm vi HẸP: với mã phòng chỉ bắt chuỗi đứng một mình (`"HCTH"`). Chữ nằm giữa câu, ví dụ
+    /// `"Liên hệ Phòng HCTH."`, phép thử này KHÔNG bắt, nên nó xanh không có nghĩa là đã sạch.
     #[test]
-    fn phan_he_da_go_khong_dong_cung_ten_co_quan() {
+    fn khong_dong_cung_ten_co_quan_dang_chuoi_doc_lap() {
         fn quet(p: &std::path::Path, loi: &mut Vec<String>) {
             if p.is_dir() {
                 for e in std::fs::read_dir(p).unwrap() {
