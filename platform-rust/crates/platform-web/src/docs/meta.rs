@@ -31,6 +31,11 @@ pub(super) fn label(list: &[(&str, &str)], code: &str) -> String {
     list.iter().find(|x| x.0 == code).map(|x| x.1.to_string()).unwrap_or_default()
 }
 
+/// Nhãn hình thức ký, ghi đúng mã phòng ký thừa lệnh đang cấu hình.
+pub(super) fn sign_label(mode: &str, ma_phong: &str) -> String {
+    label(SIGN_MODE, mode).replace(platform_core::cau_hinh::MA_PHONG_TL_MAC_DINH, ma_phong)
+}
+
 /// Văn thư hoặc quản trị cấu hình: danh bạ nơi nhận, mẫu in, danh mục dùng chung.
 pub(super) fn can_setup(u: &User) -> bool {
     ["admin.settings.manage", PERM_IN_MANAGE, PERM_OUT_ISSUE, PERM_INT_ISSUE].iter().any(|x| u.can(x))
@@ -38,7 +43,7 @@ pub(super) fn can_setup(u: &User) -> bool {
 
 async fn meta(State(svc): State<DocsService>, AuthUser(u): AuthUser) -> Res {
     let cfg = super::numbers::config(&svc).await;
-    let tl_code = svc.setting("docs.tl_dept_code").await.and_then(|v| v.as_str().map(str::to_string)).filter(|x| !x.is_empty()).unwrap_or_else(|| "HCTH".into());
+    let tl_code = svc.ma_phong_tl().await;
     let due_days = svc.setting("docs.due_days").await.and_then(|v| v.as_i64()).filter(|x| *x != 0).unwrap_or(7);
     let separate = svc.setting("docs.separate_series").await.unwrap_or_else(|| json!([]));
     let secret_series = svc.setting("docs.secret_series").await != Some(Value::Bool(false));
@@ -108,7 +113,7 @@ async fn meta(State(svc): State<DocsService>, AuthUser(u): AuthUser) -> Res {
         "outStatus",
         labels(&[("draft", "Dự thảo"), ("reviewing", "Chờ ký nháy"), ("signing", "Chờ ký"), ("signed", "Đã ký – chờ cấp số, phát hành"), ("issued", "Đã phát hành"), ("returned", "Bị trả lại")]),
     );
-    put("signModes", labels(SIGN_MODE));
+    put("signModes", Value::Object(SIGN_MODE.iter().map(|x| (x.0.to_string(), json!(sign_label(x.0, &tl_code)))).collect()));
     put("roles", labels(&[("main", "Chủ trì"), ("collab", "Phối hợp"), ("handler", "Cá nhân giải quyết"), ("info", "Để biết")]));
     put("orgCode", json!(cfg.org));
     put("tlDeptCode", json!(tl_code));

@@ -3,6 +3,7 @@
 
 use super::*;
 use time::{Date, Month};
+use platform_core::cau_hinh::{CO_QUAN_CHU_QUAN_MAC_DINH, TEN_CO_QUAN_MAC_DINH};
 
 pub(super) const DEFAULT_WORK: &str = "07:30-11:30,13:00-17:00";
 const SLA_DEFAULT_HOURS: f64 = 24.0;
@@ -322,8 +323,13 @@ pub(super) async fn number_users(svc: &EsignService) -> Vec<i64> {
     }
     out
 }
+/// (cơ quan chủ quản, tên cơ quan) ghi trên biên bản và trang xác nhận ký.
+/// Đặt chuỗi rỗng thì giữ rỗng (cơ quan không có chủ quản).
+pub(super) async fn org_names(svc: &EsignService) -> (String, String) {
+    (setting_str(svc, "org.parent", CO_QUAN_CHU_QUAN_MAC_DINH).await, setting_str(svc, "org.name", TEN_CO_QUAN_MAC_DINH).await)
+}
 pub(super) async fn disclaimer(svc: &EsignService) -> String {
-    let org = setting_str(svc, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await;
+    let org = org_names(svc).await.1;
     format!("Đây là chữ ký điện tử NỘI BỘ của {org}, được xác thực bằng mật khẩu đăng nhập hệ thống, ảnh chữ ký, dấu thời gian của máy chủ và mã băm SHA-256; chỉ có giá trị ghi nhận ý kiến, phê duyệt trong nội bộ cơ quan. Chữ ký điện tử nội bộ KHÔNG thay thế chữ ký số sử dụng chứng thư số do tổ chức cung cấp dịch vụ chứng thực chữ ký số (CA) cấp (như MISA eSign) đối với văn bản phát hành ra bên ngoài cơ quan.")
 }
 async fn font_info(svc: &EsignService) -> Value {
@@ -714,9 +720,10 @@ pub(super) async fn record_info(svc: &EsignService, u: &User, core: &Core, h: &H
     }).collect();
     let events: Vec<Value> = events.iter().map(|x| json!({"time": fmt_full(&s_of(x, "created_at")), "user": s_of(x, "user_name"), "text": x["text"], "ip": x["ip"]})).collect();
     let (name, title) = (s_of(&creator, "full_name"), s_of(&creator, "title"));
+    let (org_parent, org_name) = org_names(svc).await;
     Ok(json!({
-        "orgParent": setting_str(svc, "org.parent", "Ủy ban nhân dân phường Bình Quới").await,
-        "orgName": setting_str(svc, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await,
+        "orgParent": org_parent,
+        "orgName": org_name,
         "code": d["code"], "title": d["title"], "status": lbl(&STATUS, &s_of(&d, "status")), "status_code": d["status"],
         "creator": if title.is_empty() { name } else { format!("{name} – {title}") },
         "createdAt": fmt_full(&s_of(&d, "created_at")), "completedAt": fmt_full(&s_of(&d, "completed_at")),
@@ -760,9 +767,10 @@ pub(super) async fn build_certificate(svc: &EsignService, host: Option<&str>, pr
     let (cname, ctitle) = (s_of(&creator, "full_name"), opt_s(&creator, "title").filter(|x| !x.is_empty()).unwrap_or_else(|| s_of(&creator, "position_name")));
     let font_path = setting_str(svc, "esign.font_path", "").await;
     let mut fonts = crate::esign::pdf::Fonts::resolve(&font_path);
+    let (org_parent, org_name) = org_names(svc).await;
     let info = json!({
-        "orgParent": setting_str(svc, "org.parent", "Ủy ban nhân dân phường Bình Quới").await,
-        "orgName": setting_str(svc, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await,
+        "orgParent": org_parent,
+        "orgName": org_name,
         "code": d["code"], "title": d["title"],
         "creator": if ctitle.is_empty() { cname } else { format!("{cname} – {ctitle}") },
         "createdAt": fmt_full(&s_of(d, "created_at")), "completedAt": fmt_full(completed_at),

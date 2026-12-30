@@ -7,6 +7,16 @@ use serde_json::Value;
 
 /// Địa danh ghi trên văn bản khi cơ quan chưa đặt `settings['org.place']`.
 pub const DIA_DANH_MAC_DINH: &str = "Bình Quới";
+/// Tên cơ quan khi chưa đặt `settings['org.name']`.
+pub const TEN_CO_QUAN_MAC_DINH: &str = "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới";
+/// Cơ quan chủ quản khi chưa đặt `settings['org.parent']`.
+pub const CO_QUAN_CHU_QUAN_MAC_DINH: &str = "Ủy ban nhân dân phường Bình Quới";
+/// Tên ngắn khi chưa đặt `settings['org.short_name']`.
+pub const TEN_NGAN_MAC_DINH: &str = "Ban QLDA Bình Quới";
+/// Người đứng đầu cấp trên, cách ghi ngắn khi chưa đặt gì.
+pub const THU_TRUONG_CAP_TREN_MAC_DINH: &str = "Chủ tịch UBND phường";
+/// Mã phòng ký thừa lệnh khi chưa đặt `settings['docs.tl_dept_code']`.
+pub const MA_PHONG_TL_MAC_DINH: &str = "HCTH";
 
 /// Gộp sâu `over` lên `base` — khớp `deepMerge` của `server/modules/kpi/ext.js`.
 ///
@@ -33,17 +43,36 @@ pub async fn doc_khoa(db: &PgPool, khoa: &str) -> Value {
     tho(db, khoa).await.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null)
 }
 
+/// Giá trị chữ của `settings[khoa]`; `None` khi thiếu hoặc trống.
+/// Chuỗi trần (không bọc JSON) vẫn nhận, như `settings.get` của Node.
+pub async fn chuoi(db: &PgPool, khoa: &str) -> Option<String> {
+    let t = tho(db, khoa).await.map(|t| match serde_json::from_str::<Value>(&t) {
+        Ok(v) => v.as_str().unwrap_or("").to_string(),
+        Err(_) => t,
+    });
+    t.map(|c| c.trim().to_string()).filter(|c| !c.is_empty())
+}
+
+/// Như [`chuoi`] nhưng coi giá trị trùng mặc định là chưa đổi.
+pub async fn da_doi(db: &PgPool, khoa: &str, mac_dinh: &str) -> Option<String> {
+    chuoi(db, khoa).await.filter(|v| v != mac_dinh)
+}
+
+/// Tên ngắn người quản trị đã đặt: `org.short_name`, không có thì `org.name` của cơ quan khác.
+/// `None` = dùng mặc định của nơi gọi.
+pub async fn ten_ngan_rieng(db: &PgPool) -> Option<String> {
+    match chuoi(db, "org.short_name").await {
+        Some(s) => Some(s),
+        None => da_doi(db, "org.name", TEN_CO_QUAN_MAC_DINH).await,
+    }
+}
+
 /// Địa danh theo thứ tự: giá trị riêng của phân hệ → `org.place` → [`DIA_DANH_MAC_DINH`].
 pub async fn dia_danh(db: &PgPool, rieng: Option<&str>) -> String {
     if let Some(r) = rieng.map(str::trim).filter(|r| !r.is_empty()) {
         return r.to_string();
     }
-    // Chuỗi trần (không bọc JSON) vẫn nhận, như `settings.get` của Node.
-    let chung = tho(db, "org.place").await.map(|t| match serde_json::from_str::<Value>(&t) {
-        Ok(v) => v.as_str().unwrap_or("").to_string(),
-        Err(_) => t,
-    });
-    chung.map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).unwrap_or_else(|| DIA_DANH_MAC_DINH.to_string())
+    chuoi(db, "org.place").await.unwrap_or_else(|| DIA_DANH_MAC_DINH.to_string())
 }
 
 #[cfg(test)]
@@ -61,6 +90,55 @@ mod tests {
         );
         // Sai kiểu ở đối tượng hoặc mảng thì giữ mặc định.
         assert_eq!(gop(&base, &json!({"a": 5, "m": "x"})), base);
+    }
+
+    #[tokio::test]
+    async fn ten_ngan_theo_thu_tu_uu_tien() {
+        let db = PgPool::connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        let dat = |k: &'static str, v: &'static str| sqlx::query("INSERT OR REPLACE INTO settings VALUES (?, ?)").bind(k).bind(v).execute(&db);
+        assert_eq!(ten_ngan_rieng(&db).await, None);
+        dat("org.name", TEN_CO_QUAN_MAC_DINH).await.unwrap();
+        assert_eq!(ten_ngan_rieng(&db).await, None, "tên đầy đủ mặc định không được thay tên ngắn");
+        dat("org.name", "\"Cơ quan Thử\"").await.unwrap();
+        assert_eq!(ten_ngan_rieng(&db).await.as_deref(), Some("Cơ quan Thử"));
+        dat("org.short_name", "\"CQT\"").await.unwrap();
+        assert_eq!(ten_ngan_rieng(&db).await.as_deref(), Some("CQT"));
+    }
+
+    /// Phân hệ đã gỡ đóng cứng: mã sản phẩm không được viết lại tên cơ quan (đợt sau thì thêm vào danh sách).
+    #[test]
+    fn phan_he_da_go_khong_dong_cung_ten_co_quan() {
+        fn quet(p: &std::path::Path, loi: &mut Vec<String>) {
+            if p.is_dir() {
+                for e in std::fs::read_dir(p).unwrap() {
+                    quet(&e.unwrap().path(), loi);
+                }
+                return;
+            }
+            if p.extension().is_none_or(|x| x != "rs") || p.file_name().is_some_and(|n| n == "tests.rs") {
+                return;
+            }
+            let s = std::fs::read_to_string(p).unwrap().replace('\r', "");
+            let dong: Vec<&str> = s.lines().collect();
+            for (i, d) in dong.iter().enumerate() {
+                // Khối kiểm thử luôn nằm cuối tệp.
+                if d.trim() == "#[cfg(test)]" && dong.get(i + 1).is_some_and(|k| k.contains("mod ") && k.contains('{')) {
+                    break;
+                }
+                let t = d.trim_start();
+                if !t.starts_with("//") && ["Bình Quới", "Chủ tịch UBND", "\"HCTH\""].iter().any(|c| t.contains(c)) {
+                    loi.push(format!("{}:{}", p.display(), i + 1));
+                }
+            }
+        }
+        let goc = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../platform-web/src");
+        let mut loi = vec![];
+        for m in ["docs", "esign", "kpi"] {
+            quet(&goc.join(m), &mut loi);
+            quet(&goc.join(format!("{m}.rs")), &mut loi);
+        }
+        assert!(loi.is_empty(), "còn đóng cứng tên cơ quan: {loi:#?}");
     }
 
     #[tokio::test]

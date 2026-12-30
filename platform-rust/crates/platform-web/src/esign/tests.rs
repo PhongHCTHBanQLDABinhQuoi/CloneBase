@@ -530,3 +530,18 @@ async fn ban_nhap_ban_giao_va_khung_tren_trang() {
         assert_eq!(qn(&db, &format!("SELECT COUNT(*) FROM esign_docs d WHERE {w}"), &ps).await.unwrap(), expected, "{role}");
     }
 }
+
+#[tokio::test]
+async fn ten_co_quan_theo_cau_hinh() {
+    let (db, dir) = setup().await;
+    let svc = EsignService::new(db.clone(), dir);
+    let goc = ("Ủy ban nhân dân phường Bình Quới".to_string(), "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới".to_string());
+    assert_eq!(ext::org_names(&svc).await, goc);
+    assert!(ext::disclaimer(&svc).await.starts_with("Đây là chữ ký điện tử NỘI BỘ của Ban Quản lý dự án đầu tư xây dựng phường Bình Quới, "));
+    for (k, v) in [("org.parent", "\"\""), ("org.name", "\"Ban Thử Nghiệm\"")] {
+        sqlx::query("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)").bind(k).bind(v).execute(&db).await.unwrap();
+    }
+    assert_eq!(ext::org_names(&svc).await, (String::new(), "Ban Thử Nghiệm".into()));
+    let d = ext::disclaimer(&svc).await;
+    assert!(d.contains("của Ban Thử Nghiệm, ") && !d.contains("Bình Quới"), "{d}");
+}

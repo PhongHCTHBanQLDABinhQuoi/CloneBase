@@ -208,7 +208,7 @@ impl KpiService {
                 return Err(bad("Xếp loại quyết định không hợp lệ"));
             }
             if vi(&row, "user_id") == u.id || Some(vi(&row, "user_id")) == dir {
-                return Err(bad("Kết quả của Giám đốc do Chủ tịch UBND phường quyết định — không điều chỉnh tại đây"));
+                return Err(bad(format!("Kết quả của Giám đốc do {} quyết định — không điều chỉnh tại đây", self.tham_quyen().await.chu_tich)));
             }
             let reason = txt(&o, "reason").unwrap_or_default();
             if reason.is_empty() {
@@ -722,13 +722,14 @@ async fn period_export(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<
         }
         let evs = s.all("SELECT e.*, u.full_name, d.name AS department_name FROM kpi_evaluations e JOIN users u ON u.id = e.user_id LEFT JOIN departments d ON d.id = e.department_id \
                          WHERE e.period_id = ? AND e.deleted_at IS NULL ORDER BY COALESCE(d.sort_order, 99), u.sort_order, u.full_name", &a![id]).await?;
+        let chu_tich = s.tham_quyen().await.chu_tich;
         let mut rows = vec![];
         for e in evs.into_iter().filter(|e| all || vopt(e, "department_id").map(|d| u.managed_dept_ids.contains(&d)).unwrap_or(false)) {
             let q = s.quick_result(&e, &p).await;
             let lb = |k: &str| json!(rank_label(q[k].as_str().unwrap_or("")));
             let mut note = if q["provisional"].as_bool().unwrap_or(false) { "Tạm tính — chưa được Giám đốc phê duyệt".to_string() } else { String::new() };
             if vi(&e, "is_director") != 0 {
-                note.push_str(" Thẩm quyền đánh giá: Chủ tịch UBND phường");
+                note.push_str(&format!(" Thẩm quyền đánh giá: {chu_tich}"));
             }
             let title = if vs(&e, "title").is_empty() { e["position_name"].clone() } else { e["title"].clone() };
             rows.push(vec![json!(rows.len() + 1), e["full_name"].clone(), title, e["department_name"].clone(), json!(form_short(vs(&e, "form_code"))), json!(status_label(vs(&e, "status"))),
@@ -775,6 +776,7 @@ async fn quarter_export(Extension(s): Svc, AuthUser(u): AuthUser, Query(q): Qs) 
         let approved = qp.as_ref().map(|p| !is_null(p, "approved_at")).unwrap_or(false);
         let dir = s.director_id().await;
         let months: Vec<i64> = (0..3).map(|i| (quarter - 1) * 3 + 1 + i).collect();
+        let chu_tich = s.tham_quyen().await.chu_tich;
         let heads: Vec<String> = months.iter().map(|m| format!("Điểm tháng {m}")).collect();
         let rows: Vec<Vec<Value>> = data.iter().enumerate().map(|(i, x)| {
             let score = |m: i64| json!(x["months"].as_array().and_then(|a| a.iter().find(|k| vi(k, "month") == m)).and_then(|k| k["score"].as_f64()).map(fmt_num));
@@ -782,7 +784,7 @@ async fn quarter_export(Extension(s): Svc, AuthUser(u): AuthUser, Query(q): Qs) 
             let join = |k: &str| x[k].as_array().map(|a| a.iter().filter_map(|y| y.as_str()).collect::<Vec<_>>().join("; ")).unwrap_or_default();
             let mut notes = join("notes");
             if Some(vi(x, "user_id")) == dir {
-                notes.push_str("; Thẩm quyền đánh giá: Chủ tịch UBND phường (Quy chế Điều 5)");
+                notes.push_str(&format!("; Thẩm quyền đánh giá: {chu_tich} (Quy chế Điều 5)"));
             }
             if !approved {
                 notes.push_str("; Chưa được Giám đốc phê duyệt");

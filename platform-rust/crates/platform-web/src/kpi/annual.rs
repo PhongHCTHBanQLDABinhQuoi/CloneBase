@@ -561,10 +561,11 @@ impl KpiService {
             leaders.push(json!({"id": l, "full_name": self.name_of(Some(l)).await}));
         }
         let history = self.all("SELECT h.*, u.full_name AS user_name FROM kpi_annual_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.annual_id = ? ORDER BY h.id DESC", &a![id]).await?;
+        let ghi_chu = if vi(&row, "is_director") != 0 { json!(self.tham_quyen().await.ghi_chu) } else { Value::Null };
         Ok(json!({"annual": Self::annual_payload(&row), "actions": self.annual_actions(u, &row).await, "user": user, "statuses": statuses_json(), "leaders": leaders,
             "people": {"leader": self.name_of(vopt(&row, "leader_id")).await, "approver": self.name_of(vopt(&row, "approver_id")).await, "returned_by": self.name_of(vopt(&row, "returned_by")).await},
             "history": history, "directorName": self.name_of(self.director_id().await).await,
-            "authorityNote": if vi(&row, "is_director") != 0 { json!(AUTHORITY_NOTE_DIRECTOR) } else { Value::Null }}))
+            "authorityNote": ghi_chu}))
     }
     /// Các bước trên một phiếu năm: self | review | approve | return | revoke | recompute. Trả (kết quả, tên sự kiện).
     async fn annual_step(&self, u: &User, id: i64, step: &str, b: &Value) -> R<(Value, &'static str)> {
@@ -598,8 +599,8 @@ impl KpiService {
                 if submit {
                     self.exec("UPDATE kpi_annual SET status = 'self_submitted', self_submitted_at = ?, return_note = NULL WHERE id = ?", &a![t, id]).await?;
                     let to = if vi(&row, "is_director") != 0 { self.perm_users(PERM_MANAGE).await } else { self.leader_ids_of(&row).await };
-                    self.notify(&to, "kpi.annual", &format!("{name} đã nộp phiếu tự đánh giá năm {year}"),
-                        if vi(&row, "is_director") != 0 { "Phòng HCTH tổng hợp hồ sơ, ghi nhận kết quả do Chủ tịch UBND phường đánh giá." } else { "Đề nghị lãnh đạo trực tiếp nhận xét, đề xuất xếp loại." }, &link, None, u.id).await;
+                    let nhac = if vi(&row, "is_director") != 0 { format!("Phòng HCTH tổng hợp hồ sơ, ghi nhận kết quả do {} đánh giá.", self.tham_quyen().await.chu_tich) } else { "Đề nghị lãnh đạo trực tiếp nhận xét, đề xuất xếp loại.".into() };
+                    self.notify(&to, "kpi.annual", &format!("{name} đã nộp phiếu tự đánh giá năm {year}"), &nhac, &link, None, u.id).await;
                 }
                 self.ahist(id, u.id, if submit { "submit" } else { "self" }, &if submit { format!("nộp phiếu tự đánh giá năm, tự xếp loại: {}", rank_label(&rank)) } else { "lưu nháp tự đánh giá".into() }).await?;
                 self.audit(u.id, if submit { "kpi.annual.submit" } else { "kpi.annual.self" }, "kpi_annual", id, &format!("Tự đánh giá năm {year}")).await;
@@ -620,7 +621,8 @@ impl KpiService {
             }
             "approve" => {
                 if !can("approve") {
-                    return Err(forbidden(if vi(&row, "is_director") != 0 { "Phòng HCTH ghi nhận kết quả của Giám đốc do Chủ tịch UBND phường quyết định" } else { "Chỉ Giám đốc phê duyệt xếp loại năm" }));
+                    let loi = if vi(&row, "is_director") != 0 { format!("Phòng HCTH ghi nhận kết quả của Giám đốc do {} quyết định", self.tham_quyen().await.chu_tich) } else { "Chỉ Giám đốc phê duyệt xếp loại năm".into() };
+                    return Err(forbidden(&loi));
                 }
                 let rank = rank_of("final_rank", "Xếp loại chất lượng năm")?.ok_or_else(|| bad("Xếp loại chất lượng năm là bắt buộc"))?;
                 let note = opt_text(b, "note", 4000, "Căn cứ")?.unwrap_or_default();
@@ -969,13 +971,14 @@ async fn annual_export(Extension(s): Svc, AuthUser(u): AuthUser, Query(q): Qs) -
         if !scoped_all(&u) && u.managed_dept_ids.is_empty() {
             return Err(forbidden("Bạn không có quyền xuất danh sách năm"));
         }
+        let chu_tich = s.tham_quyen().await.chu_tich;
         let rows = s.annual_rows(&u, year, &q).await?.iter().enumerate().map(|(i, r)| {
             let lb = |k: &str| json!(rank_label(vs(r, k)));
             let qs = |n: i64| r["quarters"].as_array().and_then(|a| a.iter().find(|k| vi(k, "quarter") == n)).map(|k| k["score"].clone()).unwrap_or(Value::Null);
             let join = |k: &str| r[k].as_array().map(|a| a.iter().filter_map(|y| y.as_str()).collect::<Vec<_>>().join("; ")).unwrap_or_default();
             let mut notes = join("notes");
             if vi(r, "is_director") != 0 {
-                notes.push_str("; Thẩm quyền đánh giá: Chủ tịch UBND phường");
+                notes.push_str(&format!("; Thẩm quyền đánh giá: {chu_tich}"));
             }
             let title = if vs(r, "title").is_empty() { r["position_name"].clone() } else { r["title"].clone() };
             vec![json!(i + 1), r["full_name"].clone(), title, r["department_name"].clone(), qs(1), qs(2), qs(3), qs(4), r["score"].clone(), lb("base_rank"), json!(join("reasons")), lb("computed_rank"),

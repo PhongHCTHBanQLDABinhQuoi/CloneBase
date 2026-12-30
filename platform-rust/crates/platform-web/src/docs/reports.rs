@@ -337,14 +337,14 @@ pub(super) async fn stats(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) 
         "by_urgency": group(inc.iter(), |x| Some(urgency_label(&db::s(x, "urgency"))).filter(|v| !v.is_empty()).unwrap_or("Thường").to_string()),
         "by_issuer": by_issuer,
     });
+    let tl_code = svc.ma_phong_tl().await;
     let outgoing = json!({
         "total": out.len(),
         "by_type": group(out.iter(), |x| type_name(&db::s(x, "type_code")).to_string()),
         "by_dept": group(out.iter(), |x| db::s(x, "dept_name")),
-        "by_sign": group(out.iter(), |x| match db::s(x, "sign_mode").as_str() {
-            "kt" => "KT. Giám đốc – Phó Giám đốc ký thay".into(),
-            "tl" => "TL. Giám đốc – Trưởng phòng HCTH ký thừa lệnh".into(),
-            _ => "Giám đốc ký".into(),
+        "by_sign": group(out.iter(), |x| {
+            let mode = db::s(x, "sign_mode");
+            super::meta::sign_label(if mode == "kt" || mode == "tl" { &mode } else { "gd" }, &tl_code)
         }),
         "pending": pending,
     });
@@ -352,7 +352,7 @@ pub(super) async fn stats(State(svc): Svc, AuthUser(u): AuthUser, Query(q): Qs) 
 }
 
 async fn current_settings(svc: &DocsService) -> Value {
-    let tl = svc.setting("docs.tl_dept_code").await.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_else(|| "HCTH".into());
+    let tl = svc.setting("docs.tl_dept_code").await.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_else(|| platform_core::cau_hinh::MA_PHONG_TL_MAC_DINH.into());
     json!({
         "orgCode": svc.org_code().await, "tlDeptCode": tl,
         "separateSeries": svc.setting("docs.separate_series").await.unwrap_or_else(|| json!([])),

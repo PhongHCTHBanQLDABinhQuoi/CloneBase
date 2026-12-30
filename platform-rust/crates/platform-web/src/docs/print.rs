@@ -1,10 +1,11 @@
 //! In mẫu Word (port `routes-print.js`): quản lý mẫu, phiếu giải quyết, phiếu trình, sổ đăng ký.
 
 use super::db::{self, p, P};
-use super::meta::{can_setup, label, SECRECY, SIGN_MODE, URGENCY};
+use super::meta::{can_setup, label, sign_label, SECRECY, URGENCY};
 use super::{bad, deny, docx, fmt_d, ise, missing, now_str, reply, require_csrf, templates, today_str, type_name, DocsService, Res};
 use super::{PERM_INT_ISSUE, PERM_IN_MANAGE, PERM_OUT_ISSUE, PERM_VIEW_ALL};
 use crate::auth::AuthUser;
+use platform_core::cau_hinh::{CO_QUAN_CHU_QUAN_MAC_DINH, TEN_CO_QUAN_MAC_DINH};
 use crate::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap};
@@ -167,13 +168,13 @@ async fn reset(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(tpl): 
     reply(json!({ "ok": true }))
 }
 
-async fn org(svc: &DocsService) -> Value {
+pub(super) async fn org(svc: &DocsService) -> Value {
     let get = |v: Option<Value>, d: &str| v.and_then(|v| v.as_str().map(str::to_string)).filter(|x| !x.is_empty()).unwrap_or_else(|| d.to_string());
     let rieng = svc.setting("docs.place_name").await;
     let dia_danh = platform_core::cau_hinh::dia_danh(&svc.pg, rieng.as_ref().and_then(Value::as_str)).await;
     json!({
-        "co_quan_chu_quan": get(svc.setting("org.parent").await, "Ủy ban nhân dân phường Bình Quới").to_uppercase(),
-        "co_quan": get(svc.setting("org.name").await, "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").to_uppercase(),
+        "co_quan_chu_quan": get(svc.setting("org.parent").await, CO_QUAN_CHU_QUAN_MAC_DINH).to_uppercase(),
+        "co_quan": get(svc.setting("org.name").await, TEN_CO_QUAN_MAC_DINH).to_uppercase(),
         "dia_danh": dia_danh,
     })
 }
@@ -331,7 +332,7 @@ async fn outgoing(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -
         "so_ky_hieu": symbol, "don_vi_soan": dept.map(|x| db::s(&x, "name")).unwrap_or_default(), "nguoi_soan": name_by(&svc, &d, "drafter_id").await,
         "nguoi_ky_nhay": if db::id_of(&d, "reviewer_id").is_some() { name_by(&svc, &d, "reviewer_id").await } else { "Không qua ký nháy".into() },
         "nguoi_ky": if title.is_empty() { signer.clone() } else { format!("{signer} – {title}") },
-        "hinh_thuc_ky": label(SIGN_MODE, &mode), "do_khan": label(URGENCY, &db::s(&d, "urgency")), "do_mat": label(SECRECY, &db::s(&d, "secrecy")),
+        "hinh_thuc_ky": sign_label(&mode, &svc.ma_phong_tl().await), "do_khan": label(URGENCY, &db::s(&d, "urgency")), "do_mat": label(SECRECY, &db::s(&d, "secrecy")),
         "noi_nhan": db::s(&d, "recipients"), "so_ban": db::s(&d, "copies"), "tra_loi_van_ban": reply_to,
         "tai_lieu_kem": if files.is_empty() { "Không".to_string() } else { files },
         "noi_dung_trinh": Some(db::s(&d, "note")).filter(|x| !x.is_empty()).unwrap_or_else(|| format!(

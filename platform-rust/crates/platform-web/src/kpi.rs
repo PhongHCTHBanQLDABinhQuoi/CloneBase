@@ -22,6 +22,7 @@ use axum::http::HeaderMap;
 use axum::response::IntoResponse;
 use axum::routing::{get, post, put};
 use axum::{Extension, Json, Router};
+use platform_core::cau_hinh;
 use platform_core::entity::EntityAccess;
 use platform_core::User;
 use serde::Deserialize;
@@ -37,8 +38,13 @@ pub const PERM_VIEW_ALL: &str = "kpi.view_all";
 pub const PERM_RECORD: &str = "kpi.violations.record";
 
 const STEPS: [&str; 5] = ["draft", "submitted", "dept_reviewed", "hr_reviewed", "approved"];
-/// Ghi chú thẩm quyền đối với phiếu của Giám đốc (khớp `AUTHORITY_NOTE_DIRECTOR` của Node).
-const AUTHORITY_NOTE_DIRECTOR: &str = "Thẩm quyền đánh giá, xếp loại đối với Giám đốc Ban QLDA: Chủ tịch UBND phường Bình Quới (Quy chế Điều 5 khoản 1). Phiếu do Giám đốc tự đánh giá; Phòng HCTH tổng hợp hồ sơ, ghi nhận kết quả theo quyết định của Chủ tịch UBND phường.";
+/// Người có thẩm quyền đánh giá phiếu của Giám đốc.
+pub(crate) struct ThamQuyen {
+    /// Cách ghi ngắn trong câu thông báo.
+    pub chu_tich: String,
+    /// Ghi chú trên phiếu (mặc định khớp `AUTHORITY_NOTE_DIRECTOR` của Node).
+    pub ghi_chu: String,
+}
 const ROMAN: [&str; 5] = ["", "I", "II", "III", "IV"];
 
 pub fn status_label(s: &str) -> &'static str {
@@ -778,6 +784,22 @@ impl KpiService {
             _ => false,
         }
     }
+    /// Thứ tự: `kpi.director_authority` → suy từ `org.parent` → mặc định.
+    pub(crate) async fn tham_quyen(&self) -> ThamQuyen {
+        let db = &self.db;
+        let rieng = cau_hinh::chuoi(db, "kpi.director_authority").await;
+        let cap_tren = cau_hinh::da_doi(db, "org.parent", cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await;
+        let chua_doi = rieng.is_none() && cap_tren.is_none() && cau_hinh::da_doi(db, "org.name", cau_hinh::TEN_CO_QUAN_MAC_DINH).await.is_none();
+        let chu_tich = rieng.unwrap_or_else(|| match cap_tren {
+            Some(p) if p.starts_with("Ủy ban nhân dân") || p.starts_with("UBND") => format!("Chủ tịch {}", p.replacen("Ủy ban nhân dân", "UBND", 1)),
+            Some(p) => format!("Thủ trưởng {p}"),
+            None => cau_hinh::THU_TRUONG_CAP_TREN_MAC_DINH.into(),
+        });
+        let day_du = if chua_doi { format!("{chu_tich} {}", cau_hinh::DIA_DANH_MAC_DINH) } else { chu_tich.clone() };
+        let don_vi = cau_hinh::ten_ngan_rieng(db).await.filter(|s| s != cau_hinh::TEN_NGAN_MAC_DINH).unwrap_or_else(|| "Ban QLDA".into());
+        let ghi_chu = format!("Thẩm quyền đánh giá, xếp loại đối với Giám đốc {don_vi}: {day_du} (Quy chế Điều 5 khoản 1). Phiếu do Giám đốc tự đánh giá; Phòng HCTH tổng hợp hồ sơ, ghi nhận kết quả theo quyết định của {chu_tich}.");
+        ThamQuyen { chu_tich, ghi_chu }
+    }
     pub async fn director_id(&self) -> Option<i64> {
         if let Ok(Some(s)) = self.one("SELECT value FROM settings WHERE key = 'org.director_user_id'", &[]).await {
             if let Ok(n) = vs(&s, "value").trim_matches('"').parse::<i64>() {
@@ -1356,7 +1378,8 @@ impl KpiService {
                 Self::require_complete(f, &scores, "Phòng HCTH tổng hợp")?;
                 self.exec("UPDATE kpi_evaluations SET status = 'hr_reviewed', hr_scores = ?, hr_reviewer_id = ?, hr_reviewed_at = ?, return_note = NULL, returned_at = NULL, returned_by = NULL, returned_from = NULL, updated_at = ? WHERE id = ?",
                     &a![jstr(&scores), u.id, t.clone(), t, id]).await?;
-                self.hist(id, u.id, "hr_review", &format!("rà soát, tổng hợp; trình {}", if vi(&ev, "is_director") != 0 { "ghi nhận kết quả của Chủ tịch UBND phường" } else { "Giám đốc phê duyệt" })).await?;
+                let trinh = if vi(&ev, "is_director") != 0 { format!("ghi nhận kết quả của {}", self.tham_quyen().await.chu_tich) } else { "Giám đốc phê duyệt".into() };
+                self.hist(id, u.id, "hr_review", &format!("rà soát, tổng hợp; trình {trinh}")).await?;
                 Ok(json!({"ok": true, "status": "hr_reviewed"}))
             }
             _ => Err(bad("Phiếu không ở bước có thể chuyển tiếp")),
@@ -1412,13 +1435,15 @@ impl KpiService {
               Arg::F(vf(&sug, "workDays")), Arg::F(vf(&sug, "actualDays")), Arg::S(snapshot.to_string()), Arg::S(t), Arg::I(vi(ev, "id"))],
         )
         .await?;
-        self.hist(vi(ev, "id"), u.id, "approve", &format!("{}: {} điểm — {}", if vi(ev, "is_director") != 0 { "ghi nhận kết quả đánh giá của Chủ tịch UBND phường" } else { "phê duyệt" }, fmt_num(vf(&col, "official")), rank_label(&rank))).await?;
+        let viec = if vi(ev, "is_director") != 0 { format!("ghi nhận kết quả đánh giá của {}", self.tham_quyen().await.chu_tich) } else { "phê duyệt".into() };
+        self.hist(vi(ev, "id"), u.id, "approve", &format!("{viec}: {} điểm — {}", fmt_num(vf(&col, "official")), rank_label(&rank))).await?;
         Ok(json!({"official": col["official"], "rank": rank}))
     }
     pub async fn approve(&self, u: &User, id: i64, body: &Value) -> R<Value> {
         let (ev, period) = self.load_eval(u, id).await?;
         if !self.actions_for(u, &ev, &period).await["approve"].as_bool().unwrap_or(false) {
-            return Err(forbidden(if vi(&ev, "is_director") != 0 { "Phiếu của Giám đốc do Phòng HCTH ghi nhận kết quả theo quyết định của Chủ tịch UBND phường" } else { "Chỉ Giám đốc (người có thẩm quyền) phê duyệt phiếu đang chờ phê duyệt" }));
+            let loi = if vi(&ev, "is_director") != 0 { format!("Phiếu của Giám đốc do Phòng HCTH ghi nhận kết quả theo quyết định của {}", self.tham_quyen().await.chu_tich) } else { "Chỉ Giám đốc (người có thẩm quyền) phê duyệt phiếu đang chờ phê duyệt".into() };
+            return Err(forbidden(&loi));
         }
         let mut r = self.approve_one(u, &ev, &period, body).await?;
         r["ok"] = json!(true);
@@ -1720,10 +1745,11 @@ impl KpiService {
         }
         let form = raw_json()["forms"][vs(&ev, "form_code")].clone();
         let peer = if actions["viewPeer"].as_bool().unwrap_or(false) { self.peer_summary(&ev).await? } else { Value::Null };
+        let ghi_chu = if vi(&ev, "is_director") != 0 { Some(self.tham_quyen().await.ghi_chu) } else { None };
         Ok(json!({"evaluation": e, "period": period, "form": form, "calc": calc, "suggestions": suggestions, "actions": actions, "peer": peer, "appeals": appeals, "history": history,
             "people": {"dept_reviewer": self.name_of(vopt(&ev, "dept_reviewer_id")).await, "hr_reviewer": self.name_of(vopt(&ev, "hr_reviewer_id")).await,
                        "approver": self.name_of(vopt(&ev, "approver_id")).await, "returned_by": self.name_of(vopt(&ev, "returned_by")).await},
-            "deptReviewers": dr, "authorityNote": if vi(&ev, "is_director") != 0 { Some(AUTHORITY_NOTE_DIRECTOR) } else { None }, "directorName": self.name_of(self.director_id().await).await}))
+            "deptReviewers": dr, "authorityNote": ghi_chu, "directorName": self.name_of(self.director_id().await).await}))
     }
 
     // ── Sổ vi phạm: ghi/sửa/xóa ──
@@ -2279,6 +2305,31 @@ mod tests {
     }
 
     use super::*;
+
+    #[tokio::test]
+    async fn tham_quyen_mac_dinh_giu_nguyen_va_theo_cau_hinh() {
+        let db = SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        let dat = |k: &'static str, v: &'static str| sqlx::query("INSERT OR REPLACE INTO settings VALUES (?, ?)").bind(k).bind(v).execute(&db);
+        let s = KpiService::new(db.clone());
+        let goc = "Thẩm quyền đánh giá, xếp loại đối với Giám đốc Ban QLDA: Chủ tịch UBND phường Bình Quới (Quy chế Điều 5 khoản 1). Phiếu do Giám đốc tự đánh giá; Phòng HCTH tổng hợp hồ sơ, ghi nhận kết quả theo quyết định của Chủ tịch UBND phường.";
+        let t = s.tham_quyen().await;
+        assert_eq!((t.chu_tich.as_str(), t.ghi_chu.as_str()), ("Chủ tịch UBND phường", goc));
+        // Ghi đúng giá trị mặc định vào org.* cũng không đổi chữ.
+        dat("org.parent", "\"Ủy ban nhân dân phường Bình Quới\"").await.unwrap();
+        dat("org.short_name", "\"Ban QLDA Bình Quới\"").await.unwrap();
+        assert_eq!(s.tham_quyen().await.ghi_chu, goc);
+
+        dat("org.parent", "\"Ủy ban nhân dân xã Thử\"").await.unwrap();
+        dat("org.short_name", "\"Ban Thử\"").await.unwrap();
+        let t = s.tham_quyen().await;
+        assert_eq!(t.chu_tich, "Chủ tịch UBND xã Thử");
+        assert!(t.ghi_chu.contains("Giám đốc Ban Thử: Chủ tịch UBND xã Thử (") && !t.ghi_chu.contains("Bình Quới"), "{}", t.ghi_chu);
+        dat("org.parent", "\"Sở Thử\"").await.unwrap();
+        assert_eq!(s.tham_quyen().await.chu_tich, "Thủ trưởng Sở Thử");
+        dat("kpi.director_authority", "\"Giám đốc Sở Thử\"").await.unwrap();
+        assert_eq!(s.tham_quyen().await.chu_tich, "Giám đốc Sở Thử");
+    }
 
     fn crit(key: &str, group: &str, max: f64) -> Crit {
         Crit { key: key.into(), group: group.into(), no: "1".into(), max, ctype: "score".into(), levels: vec![], auto: None }
