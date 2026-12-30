@@ -10,7 +10,7 @@ use time::{util::days_in_month, Date, Duration, Month};
 
 pub const HORIZON_DAYS: i64 = 56;
 pub const SERIES_ROLES: &[(&str, &str)] = &[
-    ("director", "Ban Giám đốc"),
+    ("director", platform_core::cau_hinh::BAN_LANH_DAO_MAC_DINH),
     ("manager", "Trưởng/Phó phòng, tổ trưởng"),
     ("hr", "Tổ chức – Nhân sự"),
     ("clerk", "Văn thư"),

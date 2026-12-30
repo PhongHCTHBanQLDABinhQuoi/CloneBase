@@ -4,6 +4,7 @@ use super::fund::{DayPlan, Env};
 use super::util::*;
 use crate::meetings::{bad, conflict};
 use crate::tb;
+use platform_core::cau_hinh;
 use serde_json::{json, Value};
 
 pub struct Approver {
@@ -116,7 +117,8 @@ impl Env {
             }
         }
         if director == Some(uid) {
-            return Ok(Approver { id: uid, level: "self", basis: "Đơn của Giám đốc: tự đăng ký, ghi nhận để báo cáo UBND phường Bình Quới".into(), self_approve: true });
+            let cap_tren = cau_hinh::chu_quan_ngan_rieng(&self.db).await.unwrap_or_else(|| format!("UBND phường {}", cau_hinh::DIA_DANH_MAC_DINH));
+            return Ok(Approver { id: uid, level: "self", basis: format!("Đơn của Giám đốc: tự đăng ký, ghi nhận để báo cáo {cap_tren}"), self_approve: true });
         }
         Err(bad("Chưa xác định được người duyệt (thiếu cấu hình phụ trách phòng / lãnh đạo phụ trách / Giám đốc). Liên hệ quản trị hệ thống."))
     }

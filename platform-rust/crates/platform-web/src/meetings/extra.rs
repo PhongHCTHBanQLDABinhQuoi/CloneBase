@@ -564,12 +564,13 @@ impl MeetingService {
         // Đã chỉ rõ mã phòng thì chỉ tìm đúng mã; chưa thì dò phòng hành chính như trước.
         let hcth: Option<(Option<i64>, String)> = sqlx::query_as(
             "SELECT head_user_id, name FROM departments WHERE deleted_at IS NULL \
-             AND (code = ?1 OR (?1 = '' AND (name LIKE '%Hành chính%' OR code = 'HCTH'))) ORDER BY id LIMIT 1",
+             AND (code = ?1 OR (?1 = '' AND (name LIKE '%Hành chính%' OR code = ?2))) ORDER BY id LIMIT 1",
         )
         .bind(&office)
+        .bind(cau_hinh::MA_PHONG_TL_MAC_DINH)
         .fetch_optional(&self.db)
         .await?;
-        let office = if office.is_empty() { "HCTH".to_string() } else { office };
+        let office = if office.is_empty() { cau_hinh::MA_PHONG_TL_MAC_DINH.to_string() } else { office };
         let director_title = Some(cfg_str("director_title").to_uppercase()).filter(|x| !x.is_empty()).unwrap_or_else(|| "GIÁM ĐỐC".into());
         let hcth_head = match &hcth {
             Some(h) => self.name_of(h.0).await,
@@ -580,8 +581,8 @@ impl MeetingService {
         let code = Some(self.setting("docs.org_code", "BQLDA").await).filter(|x| !x.is_empty()).unwrap_or_else(|| "BQLDA".into());
         let place_name = cau_hinh::dia_danh(&self.db, Some(&cfg_str("place"))).await;
         let org = json!({
-            "parent": self.setting("org.parent", "Ủy ban nhân dân phường Bình Quới").await,
-            "name": self.setting("org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await,
+            "parent": self.setting("org.parent", cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await,
+            "name": self.setting("org.name", cau_hinh::TEN_CO_QUAN_MAC_DINH).await,
             "short": self.setting("org.short_name", "").await, "address": self.setting("org.address", "").await,
             "phone": self.setting("org.phone", "").await, "email": self.setting("org.email", "").await,
             "code": code, "place": place_name, "director_name": self.name_of(director).await, "hcth_head_name": hcth_head, "hcth_name": hcth_name,
@@ -634,8 +635,9 @@ impl MeetingService {
             },
             _ => "THÔNG BÁO",
         };
+        let lanh_dao = cau_hinh::ban_lanh_dao(&self.db).await;
         let subtitle = match doc {
-            "notice" if m.kind == "weekly_briefing" => format!("Kết luận chỉ đạo của Ban Giám đốc tại cuộc họp giao ban {}", long(&m.start_at)),
+            "notice" if m.kind == "weekly_briefing" => format!("Kết luận chỉ đạo của {lanh_dao} tại cuộc họp giao ban {}", long(&m.start_at)),
             "notice" => {
                 let ct = if chair_title.is_empty() { String::new() } else { format!("{chair_title} ") };
                 format!("Kết luận của {ct}{chair} tại {} “{}”", kind.to_lowercase(), m.title)
@@ -663,9 +665,10 @@ impl MeetingService {
             }
         };
         let archive = format!("Lưu: VT, {office}.");
+        let bao_cao = format!("{lanh_dao} (để b/c);");
         let recipients: Vec<&str> = match doc {
             "invite" => vec!["Như thành phần mời;", &archive],
-            "notice" if m.kind == "weekly_briefing" => vec!["Ban Giám đốc (để b/c);", "Các phòng chuyên môn (để th/h);", &archive],
+            "notice" if m.kind == "weekly_briefing" => vec![&bao_cao, "Các phòng chuyên môn (để th/h);", &archive],
             "notice" => vec!["Thành phần dự họp;", "Các phòng, cá nhân liên quan (để th/h);", &archive],
             _ => vec![],
         };
@@ -949,4 +952,37 @@ where
     Router::new()
         .route("/api/meetings/stats", get(stats))
         .route("/api/meetings/templates", get(templates).post(template_create))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn ban_in_theo_cau_hinh_co_quan() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        for s in [
+            "INSERT INTO users (id, username, password_hash, full_name, status) VALUES (901,'u901','x','Người A','active')",
+            "INSERT INTO mt_meetings (id, title, kind, start_at, end_at, chair_id, created_by, updated_at) VALUES (1,'Giao ban','weekly_briefing','2026-12-07 07:30:00','2026-12-07 09:00:00',901,901,'2026-12-07 09:00:00')",
+        ] {
+            sqlx::query(s).execute(&db).await.unwrap();
+        }
+        let svc = MeetingService::new(db.clone());
+        let u = User { id: 901, username: "u901".into(), perms: vec![], is_admin: false, department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] };
+        let m = load(&svc, &u, 1).await.unwrap();
+        let v = svc.print_data(&u, &m, "notice").await.unwrap();
+        assert_eq!(v["org"]["parent"], "Ủy ban nhân dân phường Bình Quới");
+        assert_eq!(v["org"]["name"], "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới");
+        assert_eq!(v["recipients"], json!(["Ban Giám đốc (để b/c);", "Các phòng chuyên môn (để th/h);", "Lưu: VT, HCTH."]));
+        assert!(v["subtitle"].as_str().unwrap().starts_with("Kết luận chỉ đạo của Ban Giám đốc tại"), "{v}");
+        for (k, x) in [("org.parent", "Sở Thử"), ("org.name", "Trung tâm Thử"), ("org.leadership", "Ban Lãnh đạo Trung tâm")] {
+            sqlx::query("INSERT INTO settings VALUES (?, ?)").bind(k).bind(x).execute(&db).await.unwrap();
+        }
+        let v = svc.print_data(&u, &m, "notice").await.unwrap();
+        assert_eq!((v["org"]["parent"].as_str(), v["org"]["name"].as_str()), (Some("Sở Thử"), Some("Trung tâm Thử")));
+        assert_eq!(v["recipients"][0], "Ban Lãnh đạo Trung tâm (để b/c);");
+        assert!(v["subtitle"].as_str().unwrap().starts_with("Kết luận chỉ đạo của Ban Lãnh đạo Trung tâm tại"), "{v}");
+    }
 }

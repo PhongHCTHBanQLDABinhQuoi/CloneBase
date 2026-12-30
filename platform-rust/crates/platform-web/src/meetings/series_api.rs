@@ -6,6 +6,7 @@
 use super::series::{normalize_rule, rule_dates, rule_text, Calendar, Rule, HORIZON_DAYS, SERIES_ROLES};
 use super::*;
 use crate::goals::row_json;
+use platform_core::cau_hinh;
 use sqlx::SqliteConnection;
 use std::collections::HashSet;
 
@@ -1166,10 +1167,17 @@ impl MeetingService {
 }
 
 // ═══════════════════════════════════════ API /api/meetings/series… ═══════════════════════════════
+/// Nhãn vai trò, riêng vai lãnh đạo theo `org.leadership`.
+async fn roles_json(db: &SqlitePool) -> Value {
+    let mut m: Map<String, Value> = SERIES_ROLES.iter().map(|(k, v)| (k.to_string(), json!(v))).collect();
+    m.insert("director".into(), json!(cau_hinh::ban_lanh_dao(db).await));
+    Value::Object(m)
+}
+
 /// Khối `series` của `/meta`.
 pub(super) async fn meta(svc: &MeetingService) -> Value {
     let obj = |t: &[(&str, &str)]| Value::Object(t.iter().map(|(k, v)| (k.to_string(), json!(v))).collect());
-    json!({"horizonDays": svc.horizon().await, "roles": obj(SERIES_ROLES), "statuses": obj(STATUS), "freqs": obj(FREQ)})
+    json!({"horizonDays": svc.horizon().await, "roles": roles_json(&svc.db).await, "statuses": obj(STATUS), "freqs": obj(FREQ)})
 }
 
 fn hhmm_ok(s: &str) -> bool {
@@ -1545,7 +1553,8 @@ async fn series_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(sid): Path<
     let mut s = decorate_series(row_json(&row), &u);
     s["created_by_name"] = json!(svc.name_of(gi(&s0, "created_by")).await);
     s["member_count"] = json!(q(svc.series_members(&s0).await)?.len());
-    s["role_names"] = json!(strs(&s0, "member_roles").iter().filter_map(|r| lookup(SERIES_ROLES, r)).collect::<Vec<_>>());
+    let roles = roles_json(&svc.db).await;
+    s["role_names"] = json!(strs(&s0, "member_roles").iter().filter_map(|r| roles[r.as_str()].as_str()).collect::<Vec<_>>());
     let depts = ids(&s0, "member_dept_ids");
     let mut names: Vec<String> = vec![];
     if !depts.is_empty() {
@@ -1732,7 +1741,12 @@ async fn series_fixed(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
     }
     let sec = sec.unwrap_or(u.id);
     let director = svc.director_id().await;
-    let hcth: Option<i64> = q(sqlx::query_scalar("SELECT id FROM departments WHERE code = 'HCTH' AND deleted_at IS NULL").fetch_optional(&svc.db).await)?;
+    // Phòng đầu mối của lịch cố định: `meetings.config.office_dept_code`, mặc định như cũ; không có thì để trống.
+    let cfg = cau_hinh::doc_khoa(&svc.db, "meetings.config").await;
+    let office = cfg["office_dept_code"].as_str().map(str::trim).filter(|x| !x.is_empty()).unwrap_or(cau_hinh::MA_PHONG_TL_MAC_DINH);
+    let hcth: Option<i64> = q(sqlx::query_scalar("SELECT id FROM departments WHERE code = ? AND deleted_at IS NULL").bind(office).fetch_optional(&svc.db).await)?;
+    let lanh_dao = cau_hinh::ban_lanh_dao(&svc.db).await;
+    let thay = |t: &str| t.replace(cau_hinh::BAN_LANH_DAO_MAC_DINH, &lanh_dao);
     let key = |x: &str| x.to_lowercase().split_whitespace().collect::<Vec<_>>().join(" ");
     let existing: Vec<(i64, String)> = q(sqlx::query_as("SELECT id, title FROM mt_series WHERE deleted_at IS NULL AND status <> 'ended'").fetch_all(&svc.db).await)?;
     let name = svc.name_of(Some(sec)).await;
@@ -1752,7 +1766,7 @@ async fn series_fixed(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, 
         let data = json!({
             "title": f.0, "kind": f.1, "start_time": f.2, "end_time": f.3, "room_id": room, "location": if room.is_some() { Value::Null } else { json!("Trụ sở Ban QLDA") },
             "chair_id": director, "chair_text": if director.is_some() { Value::Null } else { json!("Giám đốc Ban") }, "secretary_id": sec, "department_id": hcth,
-            "agenda": f.8, "participants_text": f.7, "in_week_schedule": 1, "all_staff": f.4 as i64, "member_ids": [], "member_dept_ids": [], "member_roles": f.5,
+            "agenda": thay(f.8), "participants_text": f.7.map(&thay), "in_week_schedule": 1, "all_staff": f.4 as i64, "member_ids": [], "member_dept_ids": [], "member_roles": f.5,
             "freq": "weekly", "interval_n": 1, "weekdays": [1], "start_date": today_str(), "end_mode": "never", "skip_holidays": 1, "created_by": sec,
         });
         let Value::Object(data) = data else { continue };
@@ -1805,4 +1819,43 @@ where
     Gateway: FromRef<S>,
 {
     Router::new().route("/api/meetings/series", get(series_list).post(series_create))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn lich_co_dinh_va_nhan_vai_tro_theo_cau_hinh() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        for s in [
+            "INSERT INTO departments (id, name, code) VALUES (1,'Phòng HC','HCTH'), (2,'Văn phòng','VP')",
+            "INSERT INTO users (id, username, password_hash, full_name, status) VALUES (901,'admin','x','Quản trị','active')",
+        ] {
+            sqlx::query(s).execute(&db).await.unwrap();
+        }
+        assert_eq!(roles_json(&db).await["director"], "Ban Giám đốc");
+        let svc = MeetingService::new(db.clone());
+        let u = User { id: 901, username: "admin".into(), perms: vec!["*".into()], is_admin: true, department_id: None, is_manager: false, managed_dept_ids: vec![], direct_report_ids: vec![] };
+        let mut h = HeaderMap::new();
+        h.insert("x-requested-with", "qtdh".parse().unwrap());
+        let doc = "SELECT department_id, participants_text, agenda FROM mt_series WHERE title = 'Họp cán bộ quản lý' AND deleted_at IS NULL ORDER BY id DESC LIMIT 1";
+        for (phong, lanh_dao) in [(1i64, "Ban Giám đốc"), (2, "Ban Lãnh đạo Sở")] {
+            if phong == 2 {
+                for (k, x) in [("org.leadership", lanh_dao), ("meetings.config", r#"{"office_dept_code":"VP"}"#)] {
+                    sqlx::query("INSERT INTO settings VALUES (?, ?)").bind(k).bind(x).execute(&db).await.unwrap();
+                }
+                sqlx::query("UPDATE mt_series SET deleted_at = '2026-12-01 00:00:00'").execute(&db).await.unwrap();
+            }
+            let r = series_fixed(Extension(svc.clone()), AuthUser(u.clone()), h.clone(), Some(Json(json!({"notify": false})))).await;
+            assert!(r.is_ok());
+            let (d, tp, nd): (i64, String, String) = sqlx::query_as(doc).fetch_one(&db).await.unwrap();
+            assert_eq!(d, phong);
+            assert_eq!(tp, format!("{lanh_dao}; Trưởng phòng, Tổ trưởng (phụ trách) các phòng, tổ"));
+            assert!(nd.starts_with(&format!("{lanh_dao} họp với cán bộ quản lý")), "{nd}");
+        }
+        assert_eq!(roles_json(&db).await["director"], "Ban Lãnh đạo Sở");
+    }
 }

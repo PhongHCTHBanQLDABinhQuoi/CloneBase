@@ -19,6 +19,7 @@ use axum::http::header;
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
 use axum::Extension;
+use platform_core::cau_hinh;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -104,9 +105,9 @@ const VARS: &[(&str, &str, &str)] = &[
     ("ngay_thang_nam", "Ngày làm đơn dạng “ngày … tháng … năm …”", "ngày 10 tháng 12 năm 2026"),
     ("dia_danh", "Địa danh ghi ngày tháng", "Thành phố Hồ Chí Minh"),
     ("co_quan", "Tên cơ quan", "Tên cơ quan (lấy từ thiết lập org.name)"),
-    ("co_quan_in_hoa", "Tên cơ quan (in hoa)", "BAN QUẢN LÝ DỰ ÁN ĐẦU TƯ XÂY DỰNG PHƯỜNG BÌNH QUỚI"),
+    ("co_quan_in_hoa", "Tên cơ quan (in hoa)", ""),
     ("co_quan_chu_quan", "Cơ quan chủ quản", "Cơ quan chủ quản (lấy từ thiết lập org.parent)"),
-    ("co_quan_chu_quan_in_hoa", "Cơ quan chủ quản (in hoa)", "ỦY BAN NHÂN DÂN PHƯỜNG BÌNH QUỚI"),
+    ("co_quan_chu_quan_in_hoa", "Cơ quan chủ quản (in hoa)", ""),
     ("phep_nam_tong", "Tổng số ngày phép năm được nghỉ trong năm", "12"),
     ("phep_nam_da_nghi", "Số ngày phép năm đã nghỉ (đã duyệt)", "3"),
     ("phep_nam_con_lai", "Số ngày phép năm còn lại", "9"),
@@ -161,8 +162,8 @@ async fn build_data(env: &Env, x: &Value) -> Value {
     let rid = i_of(x, "id").unwrap_or(0);
     let days = rows(db, "SELECT date, part, portion, from_time, to_time, hours FROM to_request_days WHERE request_id = ? ORDER BY date", &tb![rid]).await.unwrap_or_default();
     let business = s_of(x, "kind") == "business";
-    let org = setting(db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await;
-    let parent = setting(db, "org.parent", "Ủy ban nhân dân phường Bình Quới").await;
+    let org = setting(db, "org.name", cau_hinh::TEN_CO_QUAN_MAC_DINH).await;
+    let parent = setting(db, "org.parent", cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await;
     let allocs = env.allocations_of(rid).await;
     let fund_mode = s_of(x, "fund_mode");
     let year: i64 = s_of(x, "from_date").get(..4).and_then(|s| s.parse().ok()).unwrap_or(0);
@@ -495,8 +496,26 @@ pub async fn templates_list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(qs
     ok(Value::Array(out))
 }
 
-pub async fn template_variables(AuthUser(_u): AuthUser) -> Out {
-    let vars: Vec<Value> = VARS.iter().map(|(k, l, ex)| json!({"key": k, "label": l, "example": ex})).collect();
+/// Danh sách biến kèm ví dụ; ví dụ mang tên cơ quan thì lấy theo thiết lập.
+pub(super) async fn variables(db: &sqlx::SqlitePool) -> Vec<Value> {
+    let org = setting(db, "org.name", cau_hinh::TEN_CO_QUAN_MAC_DINH).await.to_uppercase();
+    let parent = setting(db, "org.parent", cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await.to_uppercase();
+    let noi_den = cau_hinh::chu_quan_ngan_rieng(db).await;
+    VARS.iter()
+        .map(|(k, l, ex)| {
+            let ex = match *k {
+                "co_quan_in_hoa" => org.as_str(),
+                "co_quan_chu_quan_in_hoa" => parent.as_str(),
+                "dia_diem" => noi_den.as_deref().unwrap_or(ex),
+                _ => ex,
+            };
+            json!({"key": k, "label": l, "example": ex})
+        })
+        .collect()
+}
+
+pub async fn template_variables(Extension(svc): Svc, AuthUser(_u): AuthUser) -> Out {
+    let vars = variables(&svc.0).await;
     ok(json!({"variables": vars, "syntax": SYNTAX}))
 }
 

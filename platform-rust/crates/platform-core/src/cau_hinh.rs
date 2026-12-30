@@ -18,6 +18,9 @@ pub const THU_TRUONG_CAP_TREN_MAC_DINH: &str = "Chủ tịch UBND phường";
 /// Mã phòng ký thừa lệnh khi chưa đặt `settings['docs.tl_dept_code']`.
 pub const MA_PHONG_TL_MAC_DINH: &str = "HCTH";
 
+/// Tập thể lãnh đạo cơ quan khi chưa đặt `settings['org.leadership']`.
+pub const BAN_LANH_DAO_MAC_DINH: &str = "Ban Giám đốc";
+
 /// Gộp sâu `over` lên `base` — khớp `deepMerge` của `server/modules/kpi/ext.js`.
 ///
 /// - Đối tượng: gộp từng khoá, **chỉ giữ khoá có trong mặc định** (khoá lạ bị bỏ).
@@ -65,6 +68,20 @@ pub async fn ten_ngan_rieng(db: &PgPool) -> Option<String> {
         Some(s) => Some(s),
         None => da_doi(db, "org.name", TEN_CO_QUAN_MAC_DINH).await,
     }
+}
+
+pub async fn ban_lanh_dao(db: &PgPool) -> String {
+    chuoi(db, "org.leadership").await.unwrap_or_else(|| BAN_LANH_DAO_MAC_DINH.to_string())
+}
+
+/// Cơ quan chủ quản cách ghi ngắn ("UBND …"). `None` = chưa đặt khác mặc định.
+pub async fn chu_quan_ngan_rieng(db: &PgPool) -> Option<String> {
+    da_doi(db, "org.parent", CO_QUAN_CHU_QUAN_MAC_DINH).await.map(|p| p.replacen("Ủy ban nhân dân", "UBND", 1))
+}
+
+/// Người đứng đầu cơ quan chủ quản. `None` = chưa đặt khác mặc định.
+pub async fn thu_truong_cap_tren_rieng(db: &PgPool) -> Option<String> {
+    chu_quan_ngan_rieng(db).await.map(|p| if p.starts_with("UBND") { format!("Chủ tịch {p}") } else { format!("Thủ trưởng {p}") })
 }
 
 /// Địa danh theo thứ tự: giá trị riêng của phân hệ → `org.place` → [`DIA_DANH_MAC_DINH`].
@@ -127,18 +144,37 @@ mod tests {
                     break;
                 }
                 let t = d.trim_start();
-                if !t.starts_with("//") && ["Bình Quới", "Chủ tịch UBND", "\"HCTH\""].iter().any(|c| t.contains(c)) {
+                // "Chủ tịch UBND cấp xã/tỉnh" là câu chữ của luật, không phải tên cơ quan.
+                let t2 = t.replace("Chủ tịch UBND cấp", "");
+                if !t.starts_with("//") && ["Bình Quới", "BÌNH QUỚI", "Chủ tịch UBND", "\"HCTH\""].iter().any(|c| t2.contains(c)) {
                     loi.push(format!("{}:{}", p.display(), i + 1));
                 }
             }
         }
         let goc = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../platform-web/src");
         let mut loi = vec![];
-        for m in ["docs", "esign", "kpi"] {
-            quet(&goc.join(m), &mut loi);
-            quet(&goc.join(format!("{m}.rs")), &mut loi);
+        for m in ["docs", "esign", "kpi", "meetings", "timeoff", "account", "citizen"] {
+            let ds: Vec<_> = [goc.join(m), goc.join(format!("{m}.rs"))].into_iter().filter(|p| p.exists()).collect();
+            assert!(!ds.is_empty(), "không thấy mã của phân hệ {m}");
+            ds.iter().for_each(|p| quet(p, &mut loi));
         }
         assert!(loi.is_empty(), "còn đóng cứng tên cơ quan: {loi:#?}");
+    }
+
+    #[tokio::test]
+    async fn cap_tren_va_ban_lanh_dao_theo_cau_hinh() {
+        let db = PgPool::connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        let dat = |k: &'static str, v: &'static str| sqlx::query("INSERT OR REPLACE INTO settings VALUES (?, ?)").bind(k).bind(v).execute(&db);
+        dat("org.parent", CO_QUAN_CHU_QUAN_MAC_DINH).await.unwrap();
+        assert_eq!((chu_quan_ngan_rieng(&db).await, thu_truong_cap_tren_rieng(&db).await), (None, None));
+        assert_eq!(ban_lanh_dao(&db).await, "Ban Giám đốc");
+        dat("org.parent", "Ủy ban nhân dân xã Thử").await.unwrap();
+        assert_eq!(thu_truong_cap_tren_rieng(&db).await.as_deref(), Some("Chủ tịch UBND xã Thử"));
+        dat("org.parent", "Sở Thử").await.unwrap();
+        assert_eq!(thu_truong_cap_tren_rieng(&db).await.as_deref(), Some("Thủ trưởng Sở Thử"));
+        dat("org.leadership", "Ban Lãnh đạo Sở").await.unwrap();
+        assert_eq!(ban_lanh_dao(&db).await, "Ban Lãnh đạo Sở");
     }
 
     #[tokio::test]

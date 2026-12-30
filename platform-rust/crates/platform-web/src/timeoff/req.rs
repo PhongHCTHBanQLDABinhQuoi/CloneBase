@@ -10,7 +10,7 @@ use crate::tb;
 use axum::extract::{Path, Query};
 use axum::http::HeaderMap;
 use axum::Extension;
-use platform_core::User;
+use platform_core::{cau_hinh, User};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -166,6 +166,7 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
     }
     let t = now_str();
     let is_self = p.approver.self_approve;
+    let cap_tren = if is_self { cau_hinh::chu_quan_ngan_rieng(&env.db).await } else { None };
     let tr = &p.type_row;
     let tname = s_of(tr, "name");
     let tfull = s_of(target, "full_name");
@@ -185,7 +186,7 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
             ("location", opt_s(data, "location").into()), ("handover_user_id", i_of(data, "handover_user_id").filter(|h| *h != 0).into()), ("handover_note", opt_s(data, "handover_note").into()),
             ("status", (if is_self { "approved" } else { "pending" }).into()), ("approver_id", p.approver.id.into()), ("approver_level", p.approver.level.into()), ("approver_basis", p.approver.basis.clone().into()),
             ("decided_by", (if is_self { Some(tid) } else { None }).into()), ("decided_at", (if is_self { Some(t.clone()) } else { None }).into()),
-            ("decision_note", (if is_self { Some("Giám đốc tự đăng ký; ghi nhận, Phòng HCTH tổng hợp báo cáo UBND phường Bình Quới") } else { None }).into()),
+            ("decision_note", (if is_self { Some(format!("Giám đốc tự đăng ký; ghi nhận, Phòng HCTH tổng hợp báo cáo {}", cap_tren.clone().unwrap_or_else(|| format!("UBND phường {}", cau_hinh::DIA_DANH_MAC_DINH)))) } else { None }).into()),
             ("self_registered", (if is_self { 1i64 } else { 0 }).into()), ("created_by", u.id.into()), ("created_at", t.clone().into()), ("updated_at", t.clone().into()),
         ],
     )
@@ -221,7 +222,7 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
     if is_self {
         let mut to = env.hr_ids().await;
         to.extend(ho);
-        notify(&env.db, &to, "timeoff.self", &format!("Giám đốc {tfull} đăng ký {tlow}"), &format!("{desc}. Đề nghị Phòng HCTH tổng hợp báo cáo UBND phường."), rid, Some(u.id)).await;
+        notify(&env.db, &to, "timeoff.self", &format!("Giám đốc {tfull} đăng ký {tlow}"), &format!("{desc}. Đề nghị Phòng HCTH tổng hợp báo cáo {}.", cap_tren.as_deref().unwrap_or("UBND phường")), rid, Some(u.id)).await;
     } else {
         notify_approver(env, &x, p.approver.id, &format!("{who_label} gửi đơn {tlow} chờ bạn duyệt"), &format!("{desc}{}{}", if p.urgent { ", NGHỈ ĐỘT XUẤT" } else { "" }, if p.is_late { ", NỘP MUỘN" } else { "" }), Some(u.id), "timeoff.submit").await;
         if p.urgent {
