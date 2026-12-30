@@ -4,6 +4,21 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## Mốc đo mới nhất — 31/12/2026 ~05h, commit `2b6b432`
+
+**34 bộ ĐẠT · 0 lỗi · 4819 phép** (mốc trước: 4749 trên `9247f09`).
+
+Bảy lần gộp trong đêm thêm 70 phép. Phép thử Rust: `platform-web` 467/0, `platform-core` 36/0.
+
+> ⚠️ **Nhị phân đo phải CHÍNH LÀ nhị phân dựng từ commit đang đo.** Lượt này tôi suýt sai:
+> commit gộp `f86bcf8` thiếu hai bản vá vì tôi quên `git add` sau `merge --no-commit`, nên
+> cổng ĐẠT thật nhưng đạt trên mã **không nằm trong commit vừa đẩy**. `2b6b432` vá lại.
+> Cùng gốc với bẫy ngược chiều đầu đêm (chạy cổng trên bản dựng cũ rồi suýt đổ lỗi cho lane A6):
+> **thứ được đo và thứ được giao phải là một thứ**, và không có gì tự động bảo đảm điều đó.
+> Cách kiểm rẻ nhất: nhìn `git status` sau khi đẩy — còn chữ `M` là còn sót.
+
+---
+
 ## ✅ MỐC ĐO MỚI NHẤT: 34 bộ ĐẠT, **4749 phép**, trên `9247f09` (31/12, ~02h)
 
 Đo **sau** ba lần gộp đêm 30→31/12 (A7, gỡ đóng cứng đợt 3, đường ghi cấu hình đợt 1), trên bản
