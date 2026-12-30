@@ -79,7 +79,7 @@ const buoc = (j) => (j && (j.job || j)) || {};
   r = await admin.post(`/api/automation/rules/${ruleId}/test`, { execute: true, payload: tai('hoàn thành sớm') });
   run = (r.data && r.data.run) || null;
   const loiHoanThanh = JSON.stringify((run && run.results) || []) + err(r);
-  ok(run && run.status !== 'success' && /bước cuối/.test(loiHoanThanh), 'hoàn thành sớm: báo “chưa ở bước cuối”', r.data);
+  ok(run && run.status !== 'success' && /bước kết thúc/.test(loiHoanThanh), 'hoàn thành sớm: báo “chỉ hoàn thành được ở bước kết thúc”', r.data);
   ok((await docPhieu(j2)).status === 'active', 'phiếu vẫn đang chạy sau khi luật thất bại', j2);
   await admin.del(`/api/automation/rules/${ruleId}`);
 

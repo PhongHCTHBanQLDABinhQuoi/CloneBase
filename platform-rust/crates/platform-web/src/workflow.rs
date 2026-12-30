@@ -340,9 +340,8 @@ pub(crate) async fn act_on_job_for_automation(pool: &SqlitePool, u: &User, o: Au
             "trả về bước trước"
         }
         "complete" => {
-            if !engine::steps_after(&mut db, &j).await?.is_empty() {
-                return Err(bad(format!("Phiếu {} chưa ở bước cuối", ma_phieu(&j))));
-            }
+            // Không kiểm "đã ở bước cuối chưa" ở đây: `engine::complete` đã chặn sẵn, và bằng đúng
+            // câu chữ của Node. Thêm một lớp nữa chỉ làm **lệch thông điệp** so với Node.
             engine::complete(
                 &mut db,
                 u,
@@ -387,12 +386,6 @@ pub(crate) async fn act_on_job_for_automation(pool: &SqlitePool, u: &User, o: Au
     }
     db.tx.commit().await.map_err(db_err)?;
     Ok(summary)
-}
-
-/// Mã phiếu để đưa vào thông báo; chưa có mã thì lùi về `#id`, y như Node (`job.code || `#${job.id}``).
-fn ma_phieu(j: &Value) -> String {
-    let c = s(j, "code");
-    if c.is_empty() { format!("#{}", n(j, "id").unwrap_or(0)) } else { c }
 }
 
 /// Giá trị đã cắt khoảng trắng, hoặc `mac_dinh` nếu rỗng.
