@@ -1802,6 +1802,7 @@ dependencies = [
  "dotenvy",
  "futures-core",
  "getrandom 0.4.4",
+ "hyper-util",
  "lopdf",
  "platform-core",
  "qrcode",
