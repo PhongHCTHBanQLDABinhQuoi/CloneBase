@@ -6,7 +6,7 @@ Nền tảng quản trị công việc, quy trình, nhân sự và điều hành
 ## Khởi động nhanh
 1. Cài Node.js ≥ 22.13 (khuyến nghị 24 LTS).
 2. Chạy `scripts\cai-dat.bat`, sau đó `scripts\khoi-dong.bat`.
-3. Mở `http://localhost:8080`, đăng nhập `admin` với mật khẩu trong `data\MAT-KHAU-ADMIN-LAN-DAU.txt`.
+3. Tài khoản `admin` chưa có mật khẩu: chạy `node server\lien-ket-admin.js http://localhost:8080`, mở liên kết in ra (dùng một lần, hạn 24 giờ) để đặt mật khẩu, rồi đăng nhập tại `http://localhost:8080`.
 
 ## Phân hệ
 | Phân hệ | Đường dẫn | Tương ứng Base.vn |

@@ -18,7 +18,7 @@ Hệ thống Quản trị – Điều hành · Ban QLDA ĐTXD phường Bình Qu
 4. Chạy `scripts\khoi-dong.bat`. Lần đầu hệ thống tự:
    - tạo CSDL `data\app.db`, cơ cấu tổ chức (Ban Giám đốc, 04 phòng), chức danh, 6 vai trò;
    - tạo tài khoản nhân sự Phòng HCTH, Giám đốc, Phụ trách kế toán theo TB 20 và QĐ 08 (03 Phó Giám đốc là tài khoản tạm, **cần cập nhật họ tên**);
-   - tạo tài khoản `admin`, **mật khẩu lần đầu ghi trong `data\MAT-KHAU-ADMIN-LAN-DAU.txt`** (xóa tệp này sau khi đổi mật khẩu).
+   - tạo tài khoản `admin` **chưa có mật khẩu** (không ghi mật khẩu ra tệp nào). Đặt mật khẩu bằng liên kết dùng một lần, hạn 24 giờ: chạy `node server\lien-ket-admin.js http://localhost:8080` rồi mở liên kết in ra. Chưa hết hạn mà cần lại thì chạy lại lệnh (liên kết cũ bị huỷ).
 5. Mở trình duyệt: `http://localhost:8080` (máy chủ) hoặc `http://<IP-máy-chủ>:8080` (máy trạm). Mở cổng 8080 trên tường lửa Windows nếu cần:
    ```powershell
    New-NetFirewallRule -DisplayName "QTDH 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow
@@ -80,7 +80,7 @@ Dừng/khởi động lại: `nssm restart QTDH`.
 3. Chạy `scripts\cai-dat.bat`, khởi động lại. Thay đổi CSDL được áp dụng tự động (migration theo phiên bản).
 
 ## 9. An toàn thông tin — danh mục kiểm tra
-- [ ] Đã đổi mật khẩu `admin`, xóa `data\MAT-KHAU-ADMIN-LAN-DAU.txt`.
+- [ ] Đã đặt mật khẩu `admin`. Máy cài từ bản cũ: không còn `data\MAT-KHAU-ADMIN-LAN-DAU.txt` (hệ thống tự xóa khi mật khẩu trong tệp đã hết hiệu lực; tệp đã bị sửa thì tự xóa bằng tay).
 - [ ] Chỉ mở cổng dịch vụ trong mạng nội bộ / VPN; dùng HTTPS nếu ra Internet.
 - [ ] Thư mục `data` và các bản sao lưu chỉ tài khoản chạy dịch vụ và quản trị viên được truy cập — CSDL chứa khóa xác thực 2 lớp, mật khẩu SMTP và số liệu lương.
 - [ ] Quản trị viên đã bật xác thực 2 lớp; xem **Quản trị → Lịch sử đăng nhập** hằng tháng.

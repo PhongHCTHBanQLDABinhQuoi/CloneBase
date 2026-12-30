@@ -12,7 +12,8 @@ const config = require('./config');
 const { Database } = require('./core/db');
 const httpUtil = require('./core/http');
 const { createRbac } = require('./core/rbac');
-const { createAuth } = require('./core/auth');
+const { createAuth, verifyPassword } = require('./core/auth');
+const { donTepMatKhauCu } = require('./core/mat-khau-admin');
 const svc = require('./core/services');
 const { createFiles } = require('./core/files');
 const { createBackup } = require('./core/backup');
@@ -188,6 +189,7 @@ function createApp(ctx) {
 function start() {
   const ctx = bootstrap();
   const app = createApp(ctx);
+  donTepMatKhauCu(ctx.db, config.dataDir, verifyPassword);
 
   // Tác vụ nền lõi
   ctx.scheduler.every('core.purge_sessions', 60 * 60 * 1000, () => ctx.auth.purgeExpiredSessions());

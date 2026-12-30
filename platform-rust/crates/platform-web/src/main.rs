@@ -188,9 +188,11 @@ async fn main() -> anyhow::Result<()> {
     if platform_core::bootstrap::ensure_admin(&pg).await? {
         tracing::warn!("ĐÃ TẠO tài khoản 'admin' chưa có mật khẩu — cấp liên kết bằng `platform-web lien-ket-admin <địa chỉ>`");
     }
-    // Bản cũ ghi mật khẩu ra tệp; không tự xoá tệp của người vận hành, chỉ nhắc.
+    // Bản cũ ghi mật khẩu ra tệp: xoá tệp cạnh CSDL nếu chắc đã hết hiệu lực, còn lại chỉ nhắc.
+    don_tep_mat_khau(&pg).await;
+    // Bản Rust cũ ghi theo thư mục làm việc — có thể không phải thư mục của CSDL này nên không tự xoá.
     if std::path::Path::new("data/MAT-KHAU-ADMIN-LAN-DAU.txt").exists() {
-        tracing::warn!("còn tệp data/MAT-KHAU-ADMIN-LAN-DAU.txt do bản cũ để lại — đổi mật khẩu admin rồi xoá tệp");
+        tracing::warn!("còn tệp data/MAT-KHAU-ADMIN-LAN-DAU.txt (tính theo thư mục đang chạy) — kiểm tra rồi xoá tay");
     }
     // Lệnh một lần: cấp liên kết đặt mật khẩu rồi thoát, không mở cổng.
     if args.first().map(String::as_str) == Some("lien-ket-admin") {
@@ -604,6 +606,17 @@ async fn main() -> anyhow::Result<()> {
     // (chống giả mạo X-Forwarded-For khi TRUST_PROXY != true; khớp req.ip của Node).
     axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await?;
     Ok(())
+}
+
+/// Gọi lúc khởi động và sau mỗi lần đổi/đặt lại mật khẩu (xem `bootstrap::don_tep_mat_khau_cu`).
+pub(crate) async fn don_tep_mat_khau(pg: &PgPool) {
+    use platform_core::bootstrap::TepMatKhau;
+    match platform_core::bootstrap::don_tep_mat_khau_cu(pg).await {
+        Ok(TepMatKhau::KhongCo) => {}
+        Ok(TepMatKhau::DaXoa(tep)) => tracing::info!("đã xoá {}: admin đã đặt mật khẩu mới", tep.display()),
+        Ok(TepMatKhau::GiuLai(tep, ly_do)) => tracing::warn!("còn tệp mật khẩu {}: {ly_do}", tep.display()),
+        Err(e) => tracing::warn!("không kiểm được tệp mật khẩu cũ: {e}"),
+    }
 }
 
 /// Hạn của liên kết đặt mật khẩu admin đầu tiên (chuyển tay nên dài hơn liên kết quên mật khẩu).

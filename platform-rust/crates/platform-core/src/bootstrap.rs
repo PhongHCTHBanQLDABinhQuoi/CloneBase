@@ -5,8 +5,9 @@
 //! có hạn, CSDL chỉ giữ bản băm) và chuyển tận tay quản trị cơ quan. Cơ quan vừa tạo chưa có SMTP
 //! nên không gửi thư được.
 
-use crate::auth::{hash_password, hash_token, validate_password_policy, AuthError};
+use crate::auth::{hash_password, hash_token, validate_password_policy, verify_password, AuthError};
 use crate::PgPool;
+use std::path::{Path, PathBuf};
 
 /// Bảng chữ sinh mật khẩu — bỏ ký tự dễ nhầm (0/O/1/I/l) để đọc/gõ lại dễ.
 const PW_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
@@ -105,4 +106,86 @@ pub async fn cap_lien_ket_admin(pool: &PgPool, gio: i64) -> Result<Option<String
     .execute(pool)
     .await?;
     Ok(Some(token))
+}
+
+const TEN_TEP_MAT_KHAU: &str = "MAT-KHAU-ADMIN-LAN-DAU.txt";
+
+/// Toàn bộ nội dung tệp mà các bản cũ sinh ra (bản Node, bản Rust) — phần đầu và phần đuôi quanh mật khẩu.
+const MAU_TEP: [(&str, &str); 2] = [
+    ("Tài khoản: admin\r\nMật khẩu lần đầu: ", "\r\n\r\nĐăng nhập xong hệ thống sẽ yêu cầu đổi mật khẩu. Hãy XÓA tệp này sau khi đổi.\r\n"),
+    ("username: admin\npassword: ", "\n\nĐổi mật khẩu NGAY sau khi đăng nhập lần đầu, rồi xoá file này.\n"),
+];
+
+/// Kết quả [`don_tep_mat_khau_cu`].
+#[derive(Debug, PartialEq, Eq)]
+pub enum TepMatKhau {
+    KhongCo,
+    DaXoa(PathBuf),
+    /// Tệp còn đó; kèm lý do không tự xoá.
+    GiuLai(PathBuf, &'static str),
+}
+
+/// Mật khẩu trong tệp, chỉ khi TOÀN BỘ nội dung đúng mẫu máy sinh (người vận hành sửa thêm gì ⇒ `None`).
+fn mat_khau_trong_tep(noi_dung: &str) -> Option<&str> {
+    MAU_TEP
+        .iter()
+        .find_map(|(dau, duoi)| noi_dung.strip_prefix(dau)?.strip_suffix(duoi))
+        .filter(|pw| !pw.is_empty() && !pw.contains(char::is_whitespace))
+}
+
+/// Xoá tệp mật khẩu do bản cũ để lại — CHỈ đúng một tên tệp, nằm cạnh tệp CSDL đang mở (thư mục của chính
+/// cơ quan này), và chỉ khi chắc mật khẩu trong tệp đã hết hiệu lực: admin đã tự đặt mật khẩu và mật khẩu
+/// trong tệp không còn khớp. Mọi trường hợp còn lại giữ nguyên tệp.
+pub async fn don_tep_mat_khau_cu(pool: &PgPool) -> Result<TepMatKhau, AuthError> {
+    let db: Option<String> = sqlx::query_scalar("SELECT file FROM pragma_database_list WHERE name = 'main'")
+        .fetch_optional(pool)
+        .await?;
+    let Some(thu_muc) = db.as_deref().filter(|f| !f.is_empty()).and_then(|f| Path::new(f).parent()) else {
+        return Ok(TepMatKhau::KhongCo);
+    };
+    let tep = thu_muc.join(TEN_TEP_MAT_KHAU);
+    let Ok(meta) = std::fs::symlink_metadata(&tep) else { return Ok(TepMatKhau::KhongCo) };
+    if !meta.is_file() || meta.len() > 1024 {
+        return Ok(TepMatKhau::GiuLai(tep, "không phải tệp thường của hệ thống; hãy tự kiểm tra"));
+    }
+    let noi_dung = std::fs::read_to_string(&tep).unwrap_or_default();
+    let Some(pw) = mat_khau_trong_tep(&noi_dung) else {
+        return Ok(TepMatKhau::GiuLai(tep, "nội dung khác mẫu máy sinh; hãy tự xoá sau khi kiểm tra"));
+    };
+    let bam: Option<String> = sqlx::query_scalar(
+        "SELECT password_hash FROM users WHERE username = 'admin' AND status = 'active' AND deleted_at IS NULL \
+         AND password_changed_at IS NOT NULL AND must_change_password = 0",
+    )
+    .fetch_optional(pool)
+    .await?;
+    let Some(bam) = bam else {
+        return Ok(TepMatKhau::GiuLai(tep, "admin chưa đặt mật khẩu mới; tệp sẽ được xoá sau khi đặt"));
+    };
+    // `verify_password` trả `false` cả khi chuỗi băm lạ — khi đó không được coi là "đã đổi".
+    if !(bam.starts_with("scrypt$") || bam.starts_with("$argon2")) {
+        return Ok(TepMatKhau::GiuLai(tep, "không kiểm được mật khẩu đang lưu; hãy tự xoá"));
+    }
+    if verify_password(pw, &bam) {
+        return Ok(TepMatKhau::GiuLai(tep, "mật khẩu trong tệp VẪN đăng nhập được; hãy đổi mật khẩu admin"));
+    }
+    match std::fs::remove_file(&tep) {
+        Ok(()) => Ok(TepMatKhau::DaXoa(tep)),
+        Err(_) => Ok(TepMatKhau::GiuLai(tep, "không xoá được; hãy tự xoá")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chi_nhan_dung_toan_bo_mau() {
+        let (dau, duoi) = MAU_TEP[0];
+        let dung = format!("{dau}Qt@0a1b2c3d9{duoi}");
+        assert_eq!(mat_khau_trong_tep(&dung), Some("Qt@0a1b2c3d9"));
+        assert_eq!(mat_khau_trong_tep(&format!("{dung}ghi chú thêm")), None);
+        assert_eq!(mat_khau_trong_tep(&format!("{dau}{duoi}")), None);
+        assert_eq!(mat_khau_trong_tep(&format!("{dau}a b{duoi}")), None);
+        assert_eq!(mat_khau_trong_tep("password: abc"), None);
+    }
 }
