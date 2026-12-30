@@ -136,6 +136,11 @@ pub(super) async fn list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Q
     ok(Value::Array(out))
 }
 
+/// Chủ đầu tư ghi vào dự án mới khi người tạo bỏ trống: tên cơ quan đang cài.
+async fn chu_dau_tu_mac_dinh(db: &sqlx::SqlitePool) -> String {
+    platform_core::cau_hinh::chuoi(db, "org.name").await.unwrap_or_else(|| platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH.into())
+}
+
 pub(super) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     need(IpmService::can_manage(&u), "Chỉ Phòng Quản lý công trình xây dựng (quyền ipm.manage) được thêm dự án")?;
@@ -147,8 +152,9 @@ pub(super) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: Header
     }
     let name = d.s("name").unwrap_or_default();
     let officer = d.i("officer_id").filter(|x| *x != 0);
+    let investor = chu_dau_tu_mac_dinh(&svc.db).await;
     let mut cols = with_defaults(vec![
-        ("investor", s("Ban Quản lý dự án đầu tư xây dựng phường Bình Quới")), ("phase", s("prepare")), ("status", s("active")), ("funding_sources", s("[]")),
+        ("investor", s(&investor)), ("phase", s("prepare")), ("status", s("active")), ("funding_sources", s("[]")),
     ], d);
     cols.extend([("created_by", P::I(u.id)), ("created_at", t()), ("updated_at", t())]);
     let id = insert(&svc.db, "ipm_projects", &cols).await?;
@@ -562,5 +568,19 @@ mod tests {
     fn task_project_missing_row_is_null() {
         assert_eq!(task_project_out(None, true), Value::Null);
         assert_eq!(task_project_out(None, false), Value::Null);
+    }
+}
+
+#[cfg(test)]
+mod co_quan_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn chu_dau_tu_theo_ten_co_quan() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        assert_eq!(chu_dau_tu_mac_dinh(&db).await, platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH);
+        sqlx::query("INSERT INTO settings VALUES ('org.name', '\"Cơ quan Thử\"')").execute(&db).await.unwrap();
+        assert_eq!(chu_dau_tu_mac_dinh(&db).await, "Cơ quan Thử");
     }
 }

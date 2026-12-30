@@ -65,7 +65,7 @@ pub fn default_cert() -> Value {
     json!({
         "title": "GIẤY CHỨNG NHẬN", "subtitle": "Hoàn thành chương trình đào tạo, bồi dưỡng",
         "body": "Chứng nhận Ông/Bà: {{ho_ten}}\nChức vụ, vị trí: {{chuc_danh}}, {{phong}}\nĐã hoàn thành {{khoa_hoc}} ({{so_gio}} giờ) do {{co_quan}} tổ chức.\nKết quả: {{ket_qua}}.",
-        "signer_title": "GIÁM ĐỐC", "signer_name": "", "place": "Bình Quới",
+        "signer_title": "GIÁM ĐỐC", "signer_name": "", "place": platform_core::cau_hinh::DIA_DANH_MAC_DINH,
     })
 }
 pub fn const_defaults() -> (Value, Value, &'static str, Value) {
@@ -189,10 +189,16 @@ impl TrainingService {
         self.merged("training.config", default_cfg()).await
     }
     pub async fn cert_template(&self) -> Value {
-        self.merged("training.certificate", default_cert()).await
+        self.merged("training.certificate", self.default_cert_co_quan().await).await
+    }
+    /// Mẫu chứng nhận mặc định, ghi địa danh của cơ quan đang cài.
+    pub async fn default_cert_co_quan(&self) -> Value {
+        let mut d = default_cert();
+        d["place"] = json!(platform_core::cau_hinh::dia_danh(&self.db, None).await);
+        d
     }
     pub async fn org_name(&self) -> String {
-        self.setting("org.name").await.and_then(|v| v.as_str().map(String::from)).unwrap_or_else(|| "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới".into())
+        self.setting("org.name").await.and_then(|v| v.as_str().map(String::from)).unwrap_or_else(|| platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH.into())
     }
     pub async fn table_exists(&self, name: &str) -> bool {
         count(&self.db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?", &[P::S(name.into())]).await > 0
@@ -802,5 +808,20 @@ mod path_tests {
         let ids: Vec<i64> = sqlx::query_scalar("SELECT course_id FROM tr_enrollments WHERE user_id = 1 ORDER BY course_id").fetch_all(&db).await.unwrap();
         assert_eq!(ids, vec![1, 2]);
         assert_eq!(svc.apply_paths(1, 1).await, 0, "chạy lại không ghi danh thêm");
+    }
+}
+
+#[cfg(test)]
+mod co_quan_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn mau_chung_nhan_ghi_dia_danh_co_quan() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        let svc = TrainingService::new(db.clone());
+        assert_eq!(svc.cert_template().await["place"], "Bình Quới");
+        sqlx::query("INSERT INTO settings VALUES ('org.place', '\"Địa Danh Thử\"')").execute(&db).await.unwrap();
+        assert_eq!(svc.cert_template().await["place"], "Địa Danh Thử");
     }
 }

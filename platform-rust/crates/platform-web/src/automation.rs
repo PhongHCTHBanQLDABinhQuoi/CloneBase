@@ -1518,10 +1518,24 @@ async fn more_templates(AuthUser(u): AuthUser) -> Out {
     need(&u)?;
     js(json!(templates_more::list()))
 }
+/// Phòng nhận mẫu "văn bản đến khẩn": mã ở `automation.config.office_dept_code`, mặc định HCTH.
+/// Vế thứ hai là tên phòng để thay vào lời mẫu, chỉ có khi cơ quan đã đổi mã.
+async fn phong_dau_moi(db: &SqlitePool) -> (Option<Value>, Option<String>) {
+    let cfg = platform_core::cau_hinh::doc_khoa(db, "automation.config").await;
+    let mac_dinh = platform_core::cau_hinh::MA_PHONG_TL_MAC_DINH;
+    let ma = cfg["office_dept_code"].as_str().map(str::trim).filter(|x| !x.is_empty()).unwrap_or(mac_dinh);
+    let phong = one(db, "SELECT id, name FROM departments WHERE code = ? AND deleted_at IS NULL", &[P::S(ma.into())]).await;
+    let ten = phong.as_ref().filter(|_| ma != mac_dinh).map(|d| vs(d, "name"));
+    (phong, ten)
+}
+
 async fn templates(AuthUser(u): AuthUser, Extension(s): Svc) -> Out {
     need(&u)?;
     let dept = |code: &'static str| { let db = s.db.clone(); async move { one(&db, "SELECT id, name FROM departments WHERE code = ? AND deleted_at IS NULL", &[P::S(code.into())]).await } };
-    let (khtc, hcth) = (dept("KHTC").await, dept("HCTH").await);
+    let khtc = dept("KHTC").await;
+    let (hcth, ten_phong) = phong_dau_moi(&s.db).await;
+    let tieu_de_khan = format!("Văn bản đến khẩn thì báo {}", ten_phong.as_deref().unwrap_or("Phòng Hành chính – Tổng hợp"));
+    let mo_ta_khan = format!("Khi tiếp nhận văn bản đến có độ khẩn, gửi thông báo cho trưởng {} để kịp trình xử lý.", ten_phong.as_deref().unwrap_or("Phòng HCTH"));
     let khtc_assignee = khtc.map_or(json!({"kind": "var", "field": "actor_id"}), |d| json!({"kind": "dept", "id": vi(&d, "id"), "scope": "head"}));
     let hcth_rcpt = hcth.map_or(json!([{"kind": "role", "code": "clerk"}]), |d| json!([{"kind": "dept", "id": vi(&d, "id"), "scope": "head"}]));
     let cond = |items: Value| json!({"match": "all", "groups": [{"match": "any", "items": items}]});
@@ -1538,8 +1552,8 @@ async fn templates(AuthUser(u): AuthUser, Extension(s): Svc) -> Out {
          "rule": {"name": "Báo trưởng phòng khi phiếu quy trình thất bại", "event": "workflow.failed", "conditions": {"match": "all", "groups": []},
             "actions": [{"type": "notify", "config": {"recipients": [{"kind": "var_head", "field": "obj.created_by"}, {"kind": "var", "field": "obj.created_by"}],
                 "title": "Phiếu {{obj.code}} thất bại: {{title}}", "body": "Lý do: {{obj.fail_reason}}. Đề nghị xem xét, chỉ đạo xử lý.", "link": ""}}]}},
-        {"key": "incoming_urgent_notify", "title": "Văn bản đến khẩn thì báo Phòng Hành chính – Tổng hợp",
-         "description": "Khi tiếp nhận văn bản đến có độ khẩn, gửi thông báo cho trưởng Phòng HCTH để kịp trình xử lý.",
+        {"key": "incoming_urgent_notify", "title": tieu_de_khan,
+         "description": mo_ta_khan,
          "rule": {"name": "Báo văn bản đến khẩn", "event": "docs.incoming.created",
             "conditions": cond(json!([{"source": "object", "field": "urgency", "op": "neq", "value": "normal"}, {"source": "payload", "field": "urgency", "op": "contains", "value": "urgent"}, {"source": "payload", "field": "urgency", "op": "eq", "value": "flash"}])),
             "actions": [{"type": "notify", "config": {"recipients": hcth_rcpt, "title": "Văn bản đến khẩn: {{title}}", "body": "Số đến {{obj.number}}, nơi gửi {{obj.issuer}}.", "link": ""}}]}},
@@ -1889,5 +1903,23 @@ mod tests {
     fn date_format() {
         assert_eq!(fmt_date("2026-05-02 08:30:00"), "02/05/2026 08:30");
         assert_eq!(fmt_date("xyz"), "xyz");
+    }
+}
+
+#[cfg(test)]
+mod co_quan_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn phong_nhan_van_ban_khan_theo_cau_hinh() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        sqlx::query("CREATE TABLE departments (id INTEGER PRIMARY KEY, code TEXT, name TEXT, deleted_at TEXT)").execute(&db).await.unwrap();
+        sqlx::query("INSERT INTO departments (id, code, name) VALUES (1, 'HCTH', 'Phòng Một'), (2, 'VP', 'Văn phòng Thử')").execute(&db).await.unwrap();
+        let (phong, ten) = phong_dau_moi(&db).await;
+        assert_eq!((phong.map(|d| vs(&d, "name")), ten), (Some("Phòng Một".to_string()), None));
+        sqlx::query("INSERT INTO settings VALUES ('automation.config', '{\"office_dept_code\":\"VP\"}')").execute(&db).await.unwrap();
+        let (phong, ten) = phong_dau_moi(&db).await;
+        assert_eq!((phong.map(|d| vs(&d, "name")), ten.as_deref()), (Some("Văn phòng Thử".to_string()), Some("Văn phòng Thử")));
     }
 }

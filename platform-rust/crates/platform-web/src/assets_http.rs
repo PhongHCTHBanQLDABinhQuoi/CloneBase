@@ -1594,6 +1594,11 @@ fn csv_cell(v: &str) -> String {
     }
 }
 
+/// Mã phòng ghi vào dòng mẫu khi cơ quan chưa khai phòng nào.
+async fn ma_phong_mau(db: &sqlx::SqlitePool) -> String {
+    platform_core::cau_hinh::chuoi(db, "docs.tl_dept_code").await.unwrap_or_else(|| platform_core::cau_hinh::MA_PHONG_TL_MAC_DINH.into())
+}
+
 /// `GET /api/assets/import/template` — tệp mẫu CSV để nhập tài sản hàng loạt (khớp
 /// `server/modules/assets/routes-assets.js`): tiêu đề tiếng Việt + 2 dòng mẫu, BOM + CRLF.
 /// `?format=xlsx` / `?as=xlsx` ⇒ cùng nội dung dưới dạng Excel. Cần quyền quản lý.
@@ -1612,12 +1617,15 @@ pub(crate) async fn import_template(
         .ok()
         .flatten()
         .unwrap_or_else(|| "CNTT".to_string());
-    let dept_code: String = sqlx::query_scalar("SELECT code FROM departments WHERE deleted_at IS NULL AND code IS NOT NULL ORDER BY sort_order LIMIT 1")
+    let dept_code: Option<String> = sqlx::query_scalar("SELECT code FROM departments WHERE deleted_at IS NULL AND code IS NOT NULL ORDER BY sort_order LIMIT 1")
         .fetch_optional(&svc.db)
         .await
         .ok()
-        .flatten()
-        .unwrap_or_else(|| "HCTH".to_string());
+        .flatten();
+    let dept_code = match dept_code {
+        Some(c) => c,
+        None => ma_phong_mau(&svc.db).await,
+    };
     let headers: [&str; 24] = [
         "Mã tài sản", "Tên tài sản", "Loại tài sản", "Quy cách", "Số seri", "Nước sản xuất", "Năm sản xuất", "Ngày mua",
         "Ngày đưa vào sử dụng", "Nguyên giá", "Nguồn hình thành", "Số lượng", "Đơn vị tính", "Phòng sử dụng", "Người sử dụng",
@@ -1718,5 +1726,19 @@ mod tests {
         assert_eq!(csv_cell("a\"b"), "\"a\"\"b\"");
         // giá trị thường không đổi
         assert_eq!(csv_cell("Để trống Mã tài sản → hệ thống tự sinh"), "Để trống Mã tài sản → hệ thống tự sinh");
+    }
+}
+
+#[cfg(test)]
+mod co_quan_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn ma_phong_mau_theo_cau_hinh() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        assert_eq!(ma_phong_mau(&db).await, "HCTH");
+        sqlx::query("INSERT INTO settings VALUES ('docs.tl_dept_code', '\"VP\"')").execute(&db).await.unwrap();
+        assert_eq!(ma_phong_mau(&db).await, "VP");
     }
 }

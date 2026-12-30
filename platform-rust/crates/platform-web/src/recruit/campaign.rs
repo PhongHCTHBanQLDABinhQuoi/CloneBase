@@ -750,6 +750,12 @@ const IMPORT_COLS: &[(&str, &str, &[&str])] = &[
     ("position", "Vị trí dự tuyển", &["vi tri du tuyen", "vi tri"]), ("priority", "Đối tượng ưu tiên", &["doi tuong uu tien", "uu tien"]),
     ("consent", "Đồng ý xử lý dữ liệu cá nhân", &["dong y xu ly du lieu ca nhan", "dong y"]), ("note", "Ghi chú", &["ghi chu"]),
 ];
+/// Địa chỉ của ứng viên minh hoạ (người không có thật).
+fn dia_chi_mau(dia_danh: &str) -> String {
+    let thanh_pho = if dia_danh == platform_core::cau_hinh::DIA_DANH_MAC_DINH { ", TP.HCM" } else { "" };
+    format!("Phường {dia_danh}{thanh_pho}")
+}
+
 pub(super) async fn import_template(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
     let (c, a) = load_campaign(&svc, &u, &id).await?;
     need_manage_cand(&a)?;
@@ -758,7 +764,8 @@ pub(super) async fn import_template(Extension(svc): Svc, AuthUser(u): AuthUser, 
     let head: Vec<String> = IMPORT_COLS.iter().map(|(k, l, _)| if *k == "full_name" { format!("{l} (*)") } else { l.to_string() }).collect();
     let head: Vec<&str> = head.iter().map(String::as_str).collect();
     // Dòng minh họa dùng dữ liệu rõ ràng là mẫu (không phải người thật).
-    let row = ["Nguyễn Văn A", "15/08/1998", "Nam", "0901234567", "nguyenvana@example.com", "Phường Bình Quới, TP.HCM", "Đại học", "Kỹ thuật xây dựng", "Trường Đại học Kiến trúc TP.HCM"];
+    let dia_chi = dia_chi_mau(&platform_core::cau_hinh::dia_danh(&svc.db, None).await);
+    let row = ["Nguyễn Văn A", "15/08/1998", "Nam", "0901234567", "nguyenvana@example.com", dia_chi.as_str(), "Đại học", "Kỹ thuật xây dựng", "Trường Đại học Kiến trúc TP.HCM"];
     let mut row: Vec<String> = row.iter().map(|x| x.to_string()).collect();
     row.extend([pos, String::new(), "Có".into(), format!("Mã đối tượng ưu tiên: {codes}")]);
     Ok(csv_response("mau-nhap-ung-vien.csv", &head, vec![row]))
@@ -1843,6 +1850,12 @@ pub(super) async fn transfer(State(st): State<AppState>, Extension(svc): Svc, Au
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dia_chi_mau_theo_dia_danh() {
+        assert_eq!(dia_chi_mau(platform_core::cau_hinh::DIA_DANH_MAC_DINH), "Phường Bình Quới, TP.HCM");
+        assert_eq!(dia_chi_mau("Địa Danh Thử"), "Phường Địa Danh Thử");
+    }
 
     fn cand_full() -> Value {
         // Dùng chuỗi JSON (không dùng `json!`): đối tượng nhiều khoá làm macro vượt giới hạn đệ quy.

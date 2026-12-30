@@ -205,7 +205,8 @@ async fn counts(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
 }
 async fn get_settings(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     need_manage(&u)?;
-    let (cfg_def, cert_def, legal, vars) = const_defaults();
+    let (cfg_def, _, legal, vars) = const_defaults();
+    let cert_def = svc.default_cert_co_quan().await;
     ok(json!({ "cfg": svc.cfg().await, "certificate": svc.cert_template().await, "defaults": { "cfg": cfg_def, "certificate": cert_def }, "vars": vars, "legal_basis": legal }))
 }
 async fn put_settings(State(st): St, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
@@ -1466,7 +1467,7 @@ async fn certificate_data(svc: &TrainingService, e: &Value) -> Result<Value, axu
             "ket_qua": best.map_or("Hoàn thành".to_string(), |b| format!("{}%, đạt", b.to_string().replace('.', ","))),
             "ngay_hoan_thanh": fmt_d(&vs(&e, "completed_at")), "so_chung_nhan": e["certificate_no"], "co_quan": org,
         },
-        "org": { "name": svc.org_name().await, "parent": svc.setting("org.parent").await.unwrap_or(json!("Ủy ban nhân dân phường Bình Quới")) },
+        "org": { "name": svc.org_name().await, "parent": svc.setting("org.parent").await.unwrap_or(json!(platform_core::cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH)) },
         "completed_at": e["completed_at"], "certificate_no": e["certificate_no"],
     }))
 }

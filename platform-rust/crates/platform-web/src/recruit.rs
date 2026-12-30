@@ -830,7 +830,7 @@ impl RecruitService {
         let text_of = |v: &Value| match v { Value::String(x) => x.clone(), Value::Number(n) => num(n.as_f64().unwrap_or(0.0)), _ => String::new() };
         let mut vars: Vec<(&str, String)> = vec![
             ("ho_ten", vs(cand, "full_name")), ("dot_tuyen_dung", vs(campaign, "title")), ("vi_tri", pos.map(|p| vs(&p, "position_name")).unwrap_or_default()),
-            ("co_quan", if org.is_empty() { "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới".into() } else { org }),
+            ("co_quan", if org.is_empty() { platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH.into() } else { org }),
             ("dien_thoai", text_of(&cfg["contact_phone"])), ("han_hoan_thien", text_of(&cfg["complete_days"])), ("thoi_han_luu", text_of(&cfg["retention_months"])),
             ("ngay_thong_bao", fmt_d(&now_str())), ("tong_diem", vof(cand, "total_score").map(|x| num(x).replace('.', ",")).unwrap_or_default()),
         ];

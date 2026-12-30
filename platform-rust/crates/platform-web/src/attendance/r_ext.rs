@@ -1060,8 +1060,8 @@ async fn ts_print(Extension(svc): Extension<Svc>, AuthUser(u): AuthUser, Query(q
     }).collect();
     ok(json!({
         "month": month, "from": from, "to": to, "days": days,
-        "org": org_setting(&svc, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await,
-        "parent": org_setting(&svc, "org.parent", "Ủy ban nhân dân phường Bình Quới").await,
+        "org": org_setting(&svc, "org.name", platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH).await,
+        "parent": org_setting(&svc, "org.parent", platform_core::cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await,
         "department": dept_row.as_ref().map_or(Value::Null, |d| d["name"].clone()),
         "sheet_status": sheet.as_ref().map_or("open".to_string(), |s| vs(s, "status")),
         "legend": svc.symbol_legend().await, "signers": signers, "rows": out_rows,
