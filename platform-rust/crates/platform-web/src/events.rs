@@ -43,6 +43,31 @@ impl Events {
         self.enabled
     }
 
+    /// Báo Node bỏ bộ nhớ đệm `settings` sau khi Rust ghi. Chỉ gửi TÊN khoá, không gửi giá trị
+    /// (mật khẩu SMTP không được đi qua cầu). **Chờ** Node trả lời (tối đa 2 giây) để yêu cầu kế tiếp
+    /// phía Node thấy giá trị mới; không báo được chỉ ghi log, lệnh ghi của Rust vẫn thành công.
+    pub async fn settings_changed(&self, keys: &[&str]) {
+        if !self.enabled {
+            tracing::warn!("cầu sự kiện tắt: Node (nếu đang chạy) giữ cấu hình cũ tới khi khởi động lại: {keys:?}");
+            return;
+        }
+        let body = serde_json::json!({ "name": "core.settings.changed", "payload": { "keys": keys } });
+        let res = self
+            .http
+            .post(&self.url)
+            .header("x-internal-event-secret", &self.secret)
+            .header("content-type", "application/json")
+            .body(body.to_string())
+            .timeout(std::time::Duration::from_secs(2))
+            .send()
+            .await;
+        match res {
+            Ok(r) if r.status().is_success() => {}
+            Ok(r) => tracing::warn!("báo đổi cấu hình: Node trả {}, Node giữ giá trị cũ tới khi khởi động lại", r.status()),
+            Err(e) => tracing::warn!("báo đổi cấu hình lỗi, Node giữ giá trị cũ tới khi khởi động lại: {e}"),
+        }
+    }
+
     /// Phát một sự kiện sang Node. **Không chặn**: đẩy việc POST vào task nền rồi trả ngay.
     /// Gọi SAU khi giao dịch CSDL đã commit. `name` theo danh mục sự kiện chuẩn của Node.
     pub fn emit(&self, name: &str, payload: Value) {

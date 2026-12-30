@@ -73,5 +73,14 @@ const handler = createInternalEventsRoute(ctx);
   check('e) thieu header secret => 403', res.statusCode === 403);
 }
 
+// f) core.settings.changed → chỉ xoá đệm cấu hình, không phát lên kênh sự kiện
+{
+  let cleared = 0;
+  ctx.settings = { clearCache: () => { cleared++; } };
+  const res = fakeRes();
+  handler(fakeReq({ secret: 'unit-secret-123', body: { name: 'core.settings.changed', payload: { keys: ['org.name'] } } }), res);
+  check('f) xoa dem cau hinh, khong emit', res.statusCode === 204 && cleared === 1 && emitted.length === 1);
+}
+
 console.log(`\nKet qua: ${pass}/${cases} dat`);
 if (pass !== cases) process.exit(1);

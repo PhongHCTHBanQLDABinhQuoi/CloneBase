@@ -737,7 +737,7 @@ fn js_string(v: &Value) -> String {
 }
 
 /// `!!v` của JavaScript (cấu hình khóa: `!!settings.get(…)`).
-fn js_truthy(v: &Value) -> bool {
+pub(crate) fn js_truthy(v: &Value) -> bool {
     match v {
         Value::Null => false,
         Value::Bool(b) => *b,

@@ -3,7 +3,7 @@
 //! sao lưu (liệt kê, tạo, tải, xóa), nhật ký bàn giao, báo cáo sử dụng + xuất Excel.
 //!
 //! CÒN Ở NODE (tuyến `any(proxy)` hoặc ký tự đại diện):
-//!  - ghi cấu hình / SMTP / biểu trưng: Node giữ bộ nhớ đệm bảng `settings`;
+//!  - biểu trưng: vướng thư mục tệp;
 //!  - gửi thư thử, gửi/gửi lại/gửi thử webhook: tiến trình gửi (TLS) nằm ở Node;
 //!  - xem trước + thực hiện bàn giao: móc nối nằm trong từng phân hệ Node;
 //!  - phục hồi sao lưu: phải đóng/mở CSDL Node đang dùng chung; tài liệu API: đọc từ router Node.
@@ -30,7 +30,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/admin/webhooks/{id}/secret", post(hook_secret))
         .route("/api/admin/webhooks/{id}/test", any(proxy::proxy_handler))
         .route("/api/admin/webhooks/{id}/deliveries", get(hook_deliveries))
-        .route("/api/admin/mail", get(mail_get).put(proxy::proxy_handler))
+        .route("/api/admin/mail", get(mail_get).put(mail_put))
         .route("/api/admin/mail/test", any(proxy::proxy_handler))
         .route("/api/admin/mail/retry", post(mail_retry))
         .route("/api/admin/backups", get(backups_list).post(backup_create))
@@ -505,6 +505,123 @@ async fn mail_get(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
         "pass_set": pass_set, "transport": if file_mode { "file" } else { "smtp" }, "configured": configured,
         "stats": { "pending": int_of(&stats, "pending"), "failed": int_of(&stats, "failed"), "sent24h": int_of(&stats, "sent24h"), "last_error": last.map(|l| l["last_error"].clone()) },
     }))
+}
+/// Trường chữ theo `validate` của Node: `None` = không gửi, `Some(Null)` = gửi null.
+fn mail_text(b: &Value, key: &str, label: &str, max: usize, trim: bool) -> Result<Option<Value>, Response> {
+    let s = match b.get(key) {
+        None => return Ok(None),
+        Some(Value::Null) => return Ok(Some(Value::Null)),
+        Some(v) if v.is_array() || v.is_object() => return Err(bad(format!("{label} không hợp lệ"))),
+        Some(v) => jstr(v),
+    };
+    let s = if trim { s.trim().to_string() } else { s };
+    if s.encode_utf16().count() > max {
+        return Err(bad(format!("{label} tối đa {max} ký tự")));
+    }
+    Ok(Some(Value::String(s)))
+}
+/// Khớp `mail.EMAIL_RE` của Node.
+fn mail_address(s: &str) -> bool {
+    let part = |p: &str| !p.is_empty() && !p.chars().any(|c| c.is_whitespace() || "@<>(),;:\"".contains(c));
+    s.split_once('@').is_some_and(|(local, domain)| {
+        part(local) && part(domain) && domain.char_indices().any(|(i, c)| c == '.' && i > 0 && i + 1 < domain.len())
+    })
+}
+/// `^https?://[^\s/?#]+` (không phân biệt hoa thường).
+fn web_url(s: &str) -> bool {
+    let l = s.to_ascii_lowercase();
+    l.strip_prefix("http://").or_else(|| l.strip_prefix("https://")).is_some_and(|r| r.chars().next().is_some_and(|c| !c.is_whitespace() && !"/?#".contains(c)))
+}
+
+/// Ghi cấu hình SMTP, khớp `r.put('/mail')` của Node. Chỉ tám khoá `mail.*`; mật khẩu để trống là
+/// giữ nguyên, không vào nhật ký, không trả về.
+async fn mail_put(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    csrf(&h)?;
+    need(&u, SETTINGS)?;
+    let db = &st.pg;
+    let host = mail_text(&b, "host", "Máy chủ SMTP", 200, true)?;
+    let port = match b.get("port") {
+        None => None,
+        Some(Value::Null) => Some(Value::Null),
+        Some(v) if v.as_str() == Some("") => Some(Value::Null),
+        Some(v) => match jnum(v).filter(|n| n.fract() == 0.0) {
+            None => return Err(bad("Cổng phải là số nguyên")),
+            Some(n) if n < 1.0 => return Err(bad("Cổng tối thiểu 1")),
+            Some(n) if n > 65535.0 => return Err(bad("Cổng tối đa 65535")),
+            Some(n) => Some(json!(n as i64)),
+        },
+    };
+    let secure = match b.get("secure") {
+        None => None,
+        Some(Value::Null) => Some(Value::Null),
+        Some(v) => match v.as_str() {
+            Some("") => Some(Value::Null),
+            Some("tls" | "starttls" | "none") => Some(v.clone()),
+            _ => return Err(bad("Bảo mật không hợp lệ")),
+        },
+    };
+    let user = mail_text(&b, "user", "user", 200, true)?;
+    let pass = mail_text(&b, "pass", "pass", 500, false)?;
+    let clear_pass = b.get("clear_pass").map(|v| v.as_bool() == Some(true) || v.as_i64() == Some(1) || matches!(v.as_str(), Some("1" | "true" | "on")));
+    let from_addr = mail_text(&b, "from_addr", "from_addr", 200, true)?;
+    let from_name = mail_text(&b, "from_name", "from_name", 120, true)?;
+    let mut app_url = mail_text(&b, "app_url", "app_url", 300, true)?;
+
+    let text = |v: &Option<Value>| v.as_ref().and_then(Value::as_str).unwrap_or("").to_string();
+    let host_s = text(&host);
+    if !host_s.chars().all(|c| c.is_ascii_alphanumeric() || ".:-".contains(c)) {
+        return Err(bad("Tên máy chủ SMTP không hợp lệ"));
+    }
+    if !text(&from_addr).is_empty() && !mail_address(&text(&from_addr)) {
+        return Err(bad("Địa chỉ người gửi không đúng định dạng email"));
+    }
+    let merged = async |new: &Option<Value>, key: &str| match new {
+        Some(v) => v.as_str().unwrap_or("").to_string(),
+        None => setting_str(db, key).await,
+    };
+    let cur_host = merged(&host, "mail.host").await;
+    if !cur_host.is_empty() && merged(&from_addr, "mail.from_addr").await.is_empty() && !mail_address(&merged(&user, "mail.user").await) {
+        return Err(bad("Cần nhập địa chỉ người gửi (hoặc tài khoản SMTP phải là một địa chỉ email)"));
+    }
+    let url_s = text(&app_url);
+    if !url_s.is_empty() {
+        if !web_url(&url_s) {
+            return Err(bad("Địa chỉ truy cập hệ thống phải bắt đầu bằng http:// hoặc https://"));
+        }
+        app_url = Some(json!(url_s.trim_end_matches('/')));
+    } else if app_url.is_none() && !cur_host.is_empty() && setting_str(db, "mail.app_url").await.is_empty() {
+        // Như `req.protocol` của Node: chỉ tin `X-Forwarded-Proto` khi đặt TRUST_PROXY=true.
+        let head = |k: &str| h.get(k).and_then(|v| v.to_str().ok());
+        let trusted = std::env::var("TRUST_PROXY").is_ok_and(|v| v == "true");
+        let proto = if trusted && head("x-forwarded-proto").is_some_and(|p| p.split(',').next().is_some_and(|p| p.trim() == "https")) { "https" } else { "http" };
+        app_url = head("host").map(|host| json!(format!("{proto}://{host}")));
+    }
+
+    let fields = [("host", "mail.host", &host), ("port", "mail.port", &port), ("secure", "mail.secure", &secure), ("user", "mail.user", &user),
+        ("from_addr", "mail.from_addr", &from_addr), ("from_name", "mail.from_name", &from_name), ("app_url", "mail.app_url", &app_url)];
+    let mut items = Vec::new();
+    let mut logged = serde_json::Map::new();
+    for (name, key, v) in fields {
+        if let Some(v) = v {
+            items.push((key, if v.is_null() { json!("") } else { v.clone() }));
+            logged.insert(name.into(), v.clone());
+        }
+    }
+    if let Some(c) = clear_pass {
+        logged.insert("clear_pass".into(), json!(c));
+    }
+    let new_pass = text(&pass);
+    if clear_pass == Some(true) {
+        items.push(("mail.pass", json!("")));
+    } else if !new_pass.is_empty() {
+        items.push(("mail.pass", json!(new_pass)));
+    }
+    if !new_pass.is_empty() {
+        logged.insert("pass_changed".into(), json!(true));
+    }
+    save_settings(db, &st.events, u.id, &items).await?;
+    audit(db, u.id, "settings.mail", "settings", None, "Cập nhật cấu hình thư điện tử (SMTP)", Some(&Value::Object(logged))).await;
+    mail_get(State(st), AuthUser(u)).await
 }
 /// Xếp lại thư lỗi; tác vụ nền của Node gửi ở chu kỳ kế tiếp.
 async fn mail_retry(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap) -> Out {

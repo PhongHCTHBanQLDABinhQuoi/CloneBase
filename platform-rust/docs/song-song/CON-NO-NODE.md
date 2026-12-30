@@ -18,20 +18,20 @@ Nên **đếm theo phương thức, đừng đếm theo tên tuyến.** Tìm tê
 tôi đã đọc nhầm một lần trong ngày: thấy tên tuyến có trong mã Rust nên tưởng đã chuyển xong,
 trong khi phương thức ghi khai thẳng `proxy_handler`.
 
-## Lỗ hổng thật — 13 chỗ cố ý để lại
+> **Cập nhật 31/12/2026** (nhánh `nen/duong-ghi-1`): `PUT /api/admin/settings` và `PUT /api/admin/mail`
+> đã ghi ở Rust, báo Node bỏ đệm bằng sự kiện nội bộ `core.settings.changed`. Còn **11** chỗ cố ý.
 
-### Ghi thẳng về Node (`put(proxy_handler)`) — 5
+## Lỗ hổng thật — 11 chỗ cố ý để lại
+
+### Ghi thẳng về Node (`put(proxy_handler)`) — 3
 
 | Tuyến | Tệp |
 |---|---|
-| `PUT /api/admin/settings` | `admin.rs:597` |
-| `PUT /api/admin/mail` | `admin/platform.rs:33` |
 | `PUT /api/assets/settings` | `assets_http.rs:1680` |
 | `PUT /api/esign/settings` | `esign.rs:1501` |
 | `PUT /api/tables/settings` | `tables_http.rs:32` |
 
-Cả năm đều là **cấu hình**. Đây đúng là thứ một cơ quan mới phải đặt đầu tiên — nên chừng nào còn
-năm dòng này, cơ quan mới **không thể** tự cấu hình bằng tiến trình Rust thuần.
+Cả ba đều là **cấu hình riêng của phân hệ**. Nhận diện đơn vị và SMTP đã ghi được bằng Rust thuần.
 
 ### Cả tuyến về Node (`any(proxy_handler)`) — 7
 
@@ -75,7 +75,7 @@ bằng cách đọc mã Rust**. Muốn biết đủ thì phải đối chiếu v
 
 ## Kết luận dùng được
 
-- **13 chỗ cố ý** + **3 tuyến danh bạ** ghi về Node = phần đếm được.
+- **11 chỗ cố ý** + **3 tuyến danh bạ** ghi về Node = phần đếm được.
 - **2 cái lưới** (`/api/admin/{*rest}` và `main.rs:560`) = phần chưa đếm được.
-- Trong 13 chỗ, **5 chỗ cấu hình** là thứ chặn cơ quan mới. Kế hoạch gỡ đã có ở
+- Trong 11 chỗ, **3 chỗ cấu hình** phân hệ còn lại. Kế hoạch gỡ đã có ở
   `docs/giao-dien/KE-HOACH-CHUYEN-DUONG-GHI.md`.
