@@ -274,8 +274,8 @@
 2. **Dựng khuôn vs chạy trên khuôn:** Không áp dụng (không hở API).
 3. **CloneBase `news` (`news_kb_*`) thiếu gì:** Theo
    [DOI-CHIEU-TEST-KNOWLEDGE-CASE.md](DOI-CHIEU-TEST-KNOWLEDGE-CASE.md) §2 (đối chiếu 7 bài hướng
-   dẫn Base Knowledge): **chỉ 1 mục thiếu thật là cổng duyệt bài tri thức** (`news_kb_articles.status`
-   hiện mặc định `'published'`). Cây phân cấp, phiên bản, chỉ mục toàn văn và xác nhận đã đọc đều đã
+   dẫn Base Knowledge): **trước đây thiếu cổng duyệt bài tri thức**, nay **đã bổ sung tại commit
+   `cb2f627` (30/12)**. Cây phân cấp, phiên bản, chỉ mục toàn văn và xác nhận đã đọc đều đã
    có. *Khả năng tích hợp API ngoài của Base Knowledge: không có trong tài liệu đã đo.*
 
 ---

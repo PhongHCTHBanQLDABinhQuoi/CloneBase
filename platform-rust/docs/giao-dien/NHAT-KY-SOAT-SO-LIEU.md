@@ -105,3 +105,27 @@ rà lại `KE-HOACH-CHUYEN-DUONG-GHI.md` sau khi nhánh A5 (`4d3d53a`) được 
 | `SO-TAY-NGUOI-DUNG.md` | **Không có lỗi** *(0 liên kết gãy; 0 tên thật; cập nhật cổng duyệt `news_kb` `cb2f627`)* | Không bịa lỗi |
 | `SO-GIAO-DIEN-10-PHAN-HE-NUA.md` | **Không có lỗi** *(0 liên kết gãy; 0 con số % tự bịa; 0 tên thật)* | Không bịa lỗi |
 | **33/33 mockup HTML** (`mockups/*.html`) | **Đạt sạch 8/8 tiêu chí** *(0 thiếu `tokens.css`, 0 lặp `:root`, 0 phông Google/URL ngoài, 0 tên thật, 0 `type="password"`, 0 gọi mạng, 0 liên kết gãy, 0 dấu nháy ngược lạc)* | Đã ghi bảng vào `mockups/chung/README.md` §6 |
+
+---
+
+## 7. Rà toàn bộ `platform-rust/docs/` — Việc 5 (Đợt dài 6)
+
+Phạm vi quét: **322 tệp `.md`** trong `platform-rust/docs/` — **303 tệp được phép đã quét**, **19 tệp
+vùng cấm bỏ qua**. *(Loại `TRI-THUC-TONG-HOP.md` khỏi phép đếm liên kết gãy vì đó là tệp gộp nối
+chép lại liên kết tương đối từ nhiều thư mục gốc khác nhau.)*
+
+### 7.1 Số cũ / lỗi rõ ràng — đã kiểm & sửa tại chỗ
+
+| Hạng mục | Kết quả kiểm | Hành động |
+|---|---|---|
+| **Chỗ đóng cứng (`71` thay vì `86`)** | `song-song/KIEM-KE-DONG-CUNG-TEN.md:3,5` **đã tự đính chính** (`71 chỗ`, ghi rõ bản đầu `86` là sai); `BAN-DO-SAN-PHAM.md` đã ghi `71` | **0** tệp nào còn dùng nhầm số `86` chưa đính chính |
+| **Số bộ kiểm (`33`)** | Quét toàn bộ 303 tệp tìm cụm `20–32 bộ kiểm` hoặc `34–39 bộ kiểm`: **0 kết quả** | Không có tệp nào ghi sai số cứng cũ |
+| **Trạng thái cổng duyệt `news_kb`** *(đã gộp ở `cb2f627`)* | 4 tệp còn ghi *"thiếu cổng duyệt bài tri thức"*: `00-CHI-MUC-DOI-CHIEU.md:24`, `CON-BAO-NHIEU-NUA.md:145`, `DOI-CHIEU-BASE-API.md:277`, `DOI-CHIEU-TEST-KNOWLEDGE-CASE.md:101` | **Đã sửa tại chỗ cả 4 tệp** sang *"đã bổ sung tại `cb2f627`"* |
+| **Liên kết gãy** *(trên 302 tệp thực)* | Đúng **1 liên kết gãy**: `lark/README.md:25` → `../../mockups/portal-workplace.html` (tệp không tồn tại) | Ghi nhận chờ lane Lark kiểm *(không tự đổi đích liên kết khi chưa rõ tệp thay thế)* |
+
+### 7.2 Hai chỗ **tài liệu nói ngược nhau** — KHÔNG tự chọn bên
+
+| # | Mâu thuẫn | Bên A ghi gì | Bên B ghi gì | **Cần ai quyết?** |
+|---:|---|---|---|---|
+| **1** | **Kiến trúc đa cơ quan: Cách C vs Cách A** | [QUYET-DINH-DA-DON-VI.md](QUYET-DINH-DA-DON-VI.md), `00-PHASE1-NEN-TANG.md:6`, `song-song/HANG-DOI.md:36` ghi *"HCTH đã chốt **Cách C** (chung tiến trình, mỗi cơ quan một CSDL)"* | [A5-BA-CACH-DINH-TUYEN.md](A5-BA-CACH-DINH-TUYEN.md) *(merge `4d3d53a`)* bác bỏ Cách C vì rò biến môi trường/thư mục/rate-limit toàn tiến trình và **dựng `dinh-tuyen.rs` theo Cách A** (mỗi cơ quan một tiến trình) | **HCTH** — xác nhận cập nhật chính thức từ Cách C sang Cách A trên các tài liệu kế hoạch hay yêu cầu khắc phục Cách C |
+| **2** | **`workflow` — lý do thất bại** | [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md):129 ghi *"CloneBase nhận **chuỗi tự do**"* | [workflow.md](workflow.md):94 ghi *"chọn lý do trong danh sách của quy trình (**`template.fail_reasons[]`**) hoặc nhập tự do, thêm 'Khác'"* | **Lane Backend** — xác nhận schema lưu `fail_reason` kiểu chuỗi có kiểm theo `template.fail_reasons[]` hay tách bảng `failed_reason_id` |
