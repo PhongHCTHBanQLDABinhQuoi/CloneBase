@@ -153,7 +153,7 @@ pub fn default_config() -> Value {
         },
         "remind_days": 3, "shift_holiday": true, "limitation_days": 90, "appeal_days": 30, "forward_days": 5, "report_period": "calendar",
         "public_lookup": false, "lookup_limit": 10, "lookup_window_min": 15, "create_task_default": true,
-        "place": "Bình Quới", "signer_title": "GIÁM ĐỐC", "signer_name": "", "doc_symbol": "BQLDA-HCTH",
+        "place": platform_core::cau_hinh::DIA_DANH_MAC_DINH, "signer_title": "GIÁM ĐỐC", "signer_name": "", "doc_symbol": "BQLDA-HCTH",
         "authorities": [
             { "value": "ban", "label": "Thuộc thẩm quyền giải quyết của Giám đốc Ban QLDA" },
             { "value": "ubnd_phuong", "label": "Thuộc thẩm quyền Chủ tịch UBND phường Bình Quới (Ban tham mưu hoặc chuyển đơn)" },

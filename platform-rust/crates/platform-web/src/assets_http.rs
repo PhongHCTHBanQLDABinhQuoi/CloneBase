@@ -55,7 +55,7 @@ pub(crate) fn default_of(k: &str) -> Value {
         "fixed_threshold" => json!(10000000),
         "maintenance_remind_days" => json!(7),
         "qr_base_url" => json!(""),
-        "place_name" => json!("Bình Quới"),
+        "place_name" => json!(platform_core::cau_hinh::DIA_DANH_MAC_DINH),
         _ => Value::Null, // store_location_id
     }
 }
@@ -71,7 +71,12 @@ pub(crate) async fn settings_json(svc: &AssetService) -> Value {
             None => Value::Null,
         };
         let empty = v.is_null() || v.as_str() == Some("");
-        m.insert(k.to_string(), if empty { default_of(k) } else { v });
+        let v = match (empty, *k) {
+            (true, "place_name") => json!(platform_core::cau_hinh::dia_danh(&svc.db, None).await),
+            (true, _) => default_of(k),
+            _ => v,
+        };
+        m.insert(k.to_string(), v);
     }
     Value::Object(m)
 }

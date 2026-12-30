@@ -7,6 +7,7 @@
 const fs = require('fs');
 const C = require('./constants');
 const { ah, validate, badRequest, forbidden, notFound, toInt, now, today } = require('../../core/http');
+const diaDanh = require('../../lib/dia-danh');
 const { renderDocx, listPlaceholders } = require('../../lib/docx-template');
 const { TEMPLATES } = require('./templates');
 const { fmtD } = require('./routes-incoming');
@@ -26,7 +27,7 @@ function buildPrintRoutes(r, ctx, svc) {
   const org = () => ({
     co_quan_chu_quan: String(settings.get('org.parent', 'Ủy ban nhân dân phường Bình Quới') || '').toUpperCase(),
     co_quan: String(settings.get('org.name', 'Ban Quản lý dự án đầu tư xây dựng phường Bình Quới') || '').toUpperCase(),
-    dia_danh: String(settings.get('docs.place_name', 'Bình Quới') || 'Bình Quới'),
+    dia_danh: diaDanh(settings, settings.get('docs.place_name', '')),
   });
   const tplKey = (req) => {
     const k = String(req.params.tpl || '');

@@ -181,11 +181,8 @@ async fn build_vars(db: &SqlitePool, u: &User, p: &Value, people: &[Value], kind
     } else {
         opts.doc_no.clone()
     };
-    // Nơi ký văn bản: cấu hình Tiếp công dân → thiết lập `org.place` → mặc định của Ban.
-    let place = {
-        let pl = s(&c, "place");
-        if pl.is_empty() { setting(db, "org.place", "Bình Quới").await } else { pl }
-    };
+    // Nơi ký văn bản: `cfg()` đã xếp cấu hình Tiếp công dân → `org.place` → mặc định.
+    let place = s(&c, "place");
     let (ngay, thang, nam) = if d.len() >= 10 { (d[8..10].to_string(), d[5..7].to_string(), d[0..4].to_string()) } else { (String::new(), String::new(), String::new()) };
 
     // số, ngày văn bản chuyển đơn đến
