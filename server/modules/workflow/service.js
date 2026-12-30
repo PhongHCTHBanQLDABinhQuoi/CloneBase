@@ -195,6 +195,11 @@ function makeService(ctx) {
     // Bản Node chỉ có MỘT người giữ mỗi bước (defaultAssignee trả một id, không có bảng
     // người-giữ), nên làm đúng chế độ này là đổi cả lược đồ. Thà từ chối lúc lưu còn hơn
     // nhận rồi chạy khác điều người ta đặt. Cổng Rust CÓ làm đúng chế độ này.
+    // ĐÃ KIỂM phạm vi nổ (31/12): hàm này chỉ chạy qua `tplPayload()` ở `index.js`, mà
+    // `tplPayload` chỉ được gọi từ `POST /templates` và `PUT /templates/:tid` — hai đường GHI.
+    // `GET /templates/:tid` KHÔNG gọi nó, nên chặn này không làm hỏng việc ĐỌC một mẫu đã lưu.
+    // Quan trọng vì cổng Rust CÓ lưu `mode` thật vào cùng `data/app.db`: nếu chặn nằm ở đường đọc
+    // thì Node sẽ từ chối đọc chính những mẫu do Rust tạo. Kiểm lại bằng: grep tplPayload index.js
     if (cfg.mode === 'any' || cfg.mode === 'parallel') {
       throw badRequest(`Bước “${name || stepNo}”: bản Node chưa làm được chế độ duyệt song song `
         + `“${cfg.mode}” nên sẽ chạy tuần tự khác với điều bạn đặt. Hãy dùng cổng Rust cho `
