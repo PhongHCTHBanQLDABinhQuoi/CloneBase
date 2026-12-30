@@ -5,7 +5,8 @@
 //! Dùng CHUNG bảng Node (không migration mới — module này không thêm bảng; không cần đánh số 0029).
 //!
 //! Mã API, webhook, thư, sao lưu, sử dụng, tài khoản dịch vụ: xem `admin/platform.rs` (kèm phần còn ở Node).
-//! `PUT /settings` ở Node (Node giữ bộ nhớ đệm cấu hình). Yêu cầu có `Authorization` (mã API Bearer)
+//! `PUT /settings` và `PUT /mail` ghi ở Rust rồi báo Node bỏ đệm (`core.settings.changed`).
+//! Yêu cầu có `Authorization` (mã API Bearer)
 //! hoặc xuất `format=csv|as=xlsx` cũng chuyển Node.
 //!
 //! Kiểm quyền 2 lớp: (1) per-request — `User::can(admin.*)` (admin giữ "*"); (2) per-object — chỉ quản trị hệ thống
@@ -18,6 +19,7 @@ mod platform;
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::proxy;
+use crate::events::Events;
 use crate::tables_svc::{all, count, now_ts, one, unaccent, P};
 use crate::AppState;
 use axum::extract::{Path, Query, Request, State};
@@ -594,7 +596,7 @@ pub fn routes_with(st: AppState) -> Router<AppState> {
         .route("/api/admin/roles/{id}", put(role_update).delete(role_delete).fallback(proxy::proxy_handler))
         .route("/api/admin/permissions", get(perms_list))
         // Cấu hình: đọc ở Rust; GHI ở Node (Node giữ bộ nhớ đệm cấu hình, ghi từ Rust sẽ làm lệch).
-        .route("/api/admin/settings", get(settings_get).put(proxy::proxy_handler))
+        .route("/api/admin/settings", get(settings_get).put(settings_put))
         // Ngày lễ: CRUD + khai báo nhiều năm (bulk/copy).
         .route("/api/admin/holidays", get(holidays_list).post(holiday_create))
         .route("/api/admin/holidays/bulk", post(holidays_bulk))
@@ -1428,6 +1430,113 @@ async fn settings_get(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out 
         out.insert((*k).into(), v);
     }
     ok(Value::Object(out))
+}
+
+// ── Cấu hình (ghi) ─────────────────────────────────────────────────────────────────────────
+/// Ghi một lượt khoá vào `settings` (giá trị JSON như `settings.set` của Node) rồi báo Node bỏ đệm.
+async fn save_settings(db: &PgPool, events: &Events, uid: i64, items: &[(&str, Value)]) -> Result<(), Response> {
+    if items.is_empty() {
+        return Ok(());
+    }
+    let mut tx = begin(db).await?;
+    for (k, v) in items {
+        tx_run(
+            &mut tx,
+            "INSERT INTO settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) \
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+            &[P::S((*k).into()), P::S(v.to_string()), P::S(now_ts()), P::I(uid)],
+        )
+        .await?;
+    }
+    commit(tx).await?;
+    let keys: Vec<&str> = items.iter().map(|(k, _)| *k).collect();
+    events.settings_changed(&keys).await;
+    Ok(())
+}
+
+/// Kiểm và chuẩn hoá một khoá, khớp `r.put('/settings')` của Node. Chặt hơn Node: giá trị của khoá
+/// thường không được là danh sách hay đối tượng.
+fn setting_value(key: &str, v: &Value, roles: &HashSet<String>) -> Result<Value, String> {
+    let int_in = |lo: i64, hi: i64, msg: String| match jnum(v) {
+        Some(n) if n.fract() == 0.0 && n >= lo as f64 && n <= hi as f64 => Ok(json!(n as i64)),
+        _ => Err(msg),
+    };
+    match key {
+        "security.require_2fa_roles" => {
+            let list = match v {
+                Value::Null => &[][..],
+                Value::Array(a) => a.as_slice(),
+                _ => return Err("Danh sách vai trò bắt buộc xác thực hai lớp không hợp lệ".into()),
+            };
+            let mut seen = HashSet::new();
+            Ok(Value::Array(list.iter().map(jstr).filter(|c| roles.contains(c) && seen.insert(c.clone())).map(Value::String).collect()))
+        }
+        "profile.lock_phone" | "profile.lock_birth_date" => Ok(Value::Bool(crate::account::js_truthy(v))),
+        _ if v.is_array() || v.is_object() => Err(format!("Giá trị của khóa {key} không hợp lệ")),
+        _ if v.is_null() => Ok(Value::Null),
+        "security.login_history_days" => int_in(30, 3650, "Số ngày lưu lịch sử đăng nhập phải từ 30 đến 3650".into()),
+        "api.rate_per_minute" => int_in(10, 5000, "Giá trị giới hạn lượt gọi API mỗi phút phải từ 10 đến 5000".into()),
+        "api.log_days" => int_in(7, 3650, "Giá trị số ngày lưu nhật ký API phải từ 7 đến 3650".into()),
+        _ => Ok(v.clone()),
+    }
+}
+
+/// Chỉ ghi được các khoá trong `SETTING_KEYS`; có khoá lạ thì từ chối cả yêu cầu, không ghi gì.
+async fn settings_put(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    csrf(&h)?;
+    need(&u, SETTINGS)?;
+    let body = b.as_object().ok_or_else(|| bad("Dữ liệu cấu hình không hợp lệ"))?;
+    if body.keys().any(|k| !SETTING_KEYS.contains(&k.as_str())) {
+        return Err(bad("Có khóa cấu hình không được phép ghi"));
+    }
+    let roles: HashSet<String> = sqlx::query_scalar::<_, String>("SELECT code FROM roles").fetch_all(&st.pg).await.map_err(dberr)?.into_iter().collect();
+    let mut items = Vec::new();
+    for k in SETTING_KEYS {
+        if let Some(v) = body.get(*k) {
+            items.push((*k, setting_value(k, v, &roles).map_err(bad)?));
+        }
+    }
+    save_settings(&st.pg, &st.events, u.id, &items).await?;
+    let changed = Value::Object(items.into_iter().map(|(k, v)| (k.to_string(), v)).collect());
+    audit(&st.pg, u.id, "settings.update", "settings", None, "Cập nhật cấu hình hệ thống", Some(&changed)).await;
+    ok(json!({ "ok": true }))
+}
+
+#[cfg(test)]
+mod settings_write_tests {
+    use super::*;
+
+    async fn db() -> PgPool {
+        let db = PgPool::connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT, updated_by INTEGER)").execute(&db).await.unwrap();
+        db
+    }
+
+    /// Node tắt hoặc cầu tắt: lệnh ghi vẫn phải thành công.
+    #[tokio::test]
+    async fn ghi_thanh_cong_khi_khong_bao_duoc_node() {
+        let db = db().await;
+        for (upstream, secret, name) in [("http://127.0.0.1:1", "khoa-thu", "Node tắt"), ("", "", "cầu tắt")] {
+            let events = Events::new(reqwest::Client::new(), upstream, secret);
+            assert!(save_settings(&db, &events, 1, &[("org.name", json!(name))]).await.is_ok(), "{name}");
+            let v: String = sqlx::query_scalar("SELECT value FROM settings WHERE key = 'org.name'").fetch_one(&db).await.unwrap();
+            assert_eq!(v, json!(name).to_string());
+        }
+    }
+
+    #[test]
+    fn chuan_hoa_gia_tri() {
+        let roles: HashSet<String> = ["admin".to_string(), "hr".to_string()].into();
+        let f = |k: &str, v: Value| setting_value(k, &v, &roles);
+        assert_eq!(f("security.require_2fa_roles", json!(["hr", "la", "hr"])), Ok(json!(["hr"])));
+        assert_eq!(f("security.require_2fa_roles", Value::Null), Ok(json!([])));
+        assert!(f("security.require_2fa_roles", json!("hr")).is_err());
+        assert_eq!(f("api.log_days", json!("30")), Ok(json!(30)));
+        assert!(f("api.log_days", json!(6)).is_err());
+        assert!(f("security.login_history_days", json!(30.5)).is_err());
+        assert_eq!(f("profile.lock_phone", json!("")), Ok(json!(false)));
+        assert!(f("org.name", json!({ "a": 1 })).is_err());
+    }
 }
 
 // ── Ngày lễ ────────────────────────────────────────────────────────────────────────────────

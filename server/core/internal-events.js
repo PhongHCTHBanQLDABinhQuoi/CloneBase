@@ -46,7 +46,9 @@ function createInternalEventsRoute(ctx) {
     if (!name) return res.status(400).json({ error: 'name required' });
     try {
       // Việc nội bộ của lõi: KHÔNG đưa lên kênh sự kiện (webhook '*' và Liên kết tự động sẽ nghe thấy).
-      if (name === 'core.comment.added') {
+      // Rust vừa ghi bảng settings: chỉ xoá bộ nhớ đệm để lần đọc sau lấy lại từ CSDL.
+      if (name === 'core.settings.changed') ctx.settings.clearCache();
+      else if (name === 'core.comment.added') {
         const c = ctx.db.get('SELECT * FROM comments WHERE id = ? AND deleted_at IS NULL', Number(body.payload && body.payload.id));
         const user = c && ctx.auth.loadUser(c.user_id);
         if (user) ctx.comments.notifyAdded(user, c);

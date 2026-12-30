@@ -171,6 +171,53 @@ r = await admin('GET', `/api/admin/webhooks/${wid}/deliveries`);
 ok(r.status === 200 && r.data.total === 0, 'nhật ký gửi', r.data);
 ok((await admin('DELETE', `/api/admin/webhooks/${wid}`)).status === 200 && (await admin('PUT', `/api/admin/webhooks/${wid}`, { enabled: true })).status === 404, 'xóa webhook');
 
+// ---------------- Ghi cấu hình và SMTP
+// `?format=json` khiến cổng Rust chuyển yêu cầu đọc xuống Node: dùng để xem Node có thấy giá trị vừa ghi.
+const nodeView = async (p) => (await admin('GET', `${p}?format=json`)).data;
+const rows = async (action) => (await admin('GET', `/api/admin/audit?action=${action}&size=100`)).data.items.filter((x) => x.action === action);
+ok((await staff('PUT', '/api/admin/settings', { 'org.name': 'x' })).status === 403, 'nhân viên không ghi được cấu hình');
+ok((await hr('PUT', '/api/admin/settings', { 'security.require_2fa_roles': [] })).status === 403, 'hr không ghi được cấu hình bảo mật');
+ok((await staff('PUT', '/api/admin/mail', { host: 'smtp.example.test' })).status === 403, 'nhân viên không ghi được cấu hình thư');
+ok((await hr('PUT', '/api/admin/mail', { clear_pass: true })).status === 403, 'hr không xóa được mật khẩu SMTP');
+
+const before = (await admin('GET', '/api/admin/settings')).data;
+await nodeView('/api/admin/settings'); // Node đọc trước để nạp bộ nhớ đệm
+r = await admin('PUT', '/api/admin/settings', { 'mail.pass': 'khoa-la', 'org.logo_path': 'khoa-la' });
+E.knownIssue(r.status === 400, 'bản Node lờ khóa ngoài danh sách thay vì từ chối', r.status);
+ok(!(await admin('GET', '/api/admin/mail')).data.pass_set, 'không đặt được mật khẩu SMTP qua tuyến cấu hình');
+ok((await admin('PUT', '/api/admin/settings', { 'security.login_history_days': 29 })).status === 400, 'số ngày lưu dưới ngưỡng: 400');
+ok((await admin('PUT', '/api/admin/settings', { 'security.require_2fa_roles': 'admin' })).status === 400, 'vai trò bắt buộc 2FA không phải danh sách: 400');
+const audits = (await rows('settings.update')).length;
+r = await admin('PUT', '/api/admin/settings', { 'org.name': 'Cơ quan Hợp đồng', 'security.require_2fa_roles': ['khong_co'], 'api.log_days': '45', 'profile.lock_phone': 0 });
+ok(r.status === 200, 'ghi cấu hình', r.data);
+let s = (await admin('GET', '/api/admin/settings')).data;
+ok(s['org.name'] === 'Cơ quan Hợp đồng' && s['api.log_days'] === 45 && s['profile.lock_phone'] === false
+  && JSON.stringify(s['security.require_2fa_roles']) === '[]', 'đọc lại đúng giá trị đã chuẩn hóa', s);
+ok((await nodeView('/api/admin/settings'))['org.name'] === 'Cơ quan Hợp đồng', 'Node thấy ngay giá trị mới');
+let log = await rows('settings.update');
+ok(log.length === audits + 1, 'mỗi lần lưu đúng một dòng nhật ký', [audits, log.length]);
+await admin('PUT', '/api/admin/settings', { 'org.name': before['org.name'] });
+
+ok((await admin('PUT', '/api/admin/mail', { host: 'sai host' })).status === 400, 'máy chủ SMTP sai: 400');
+ok((await admin('PUT', '/api/admin/mail', { from_addr: 'khong-phai-email' })).status === 400, 'người gửi sai: 400');
+ok((await admin('PUT', '/api/admin/mail', { app_url: 'ftp://a' })).status === 400, 'địa chỉ truy cập sai: 400');
+ok((await admin('PUT', '/api/admin/mail', { port: 70000 })).status === 400, 'cổng ngoài khoảng: 400');
+ok((await admin('PUT', '/api/admin/mail', { host: 'smtp.example.test' })).status === 400, 'có máy chủ mà thiếu người gửi: 400');
+await nodeView('/api/admin/mail');
+const mailAudits = (await rows('settings.mail')).length;
+r = await admin('PUT', '/api/admin/mail', { host: 'mx.example.test', port: '2525', secure: 'tls', from_addr: 'b@example.test', pass: 'mat-khau-gia-2', app_url: 'https://qlda.example.test//' });
+ok(r.status === 200 && r.data.port === 2525 && r.data.app_url === 'https://qlda.example.test' && r.data.pass_set
+  && !JSON.stringify(r.data).includes('mat-khau-gia-2'), 'ghi cấu hình thư, phản hồi không chứa mật khẩu', r.data);
+ok((await nodeView('/api/admin/mail')).host === 'mx.example.test', 'Node thấy ngay máy chủ thư mới');
+r = await admin('PUT', '/api/admin/mail', { from_name: 'Thử', pass: '' });
+ok(r.data.pass_set && r.data.host === 'mx.example.test', 'mật khẩu để trống là giữ nguyên', r.data);
+// Danh sách không kèm `data`: đọc chi tiết từng dòng.
+log = await Promise.all((await rows('settings.mail')).map(async (x) => (await admin('GET', `/api/admin/audit/${x.id}`)).data));
+ok(log.length === mailAudits + 2 && !JSON.stringify(log).includes('mat-khau-gia') && JSON.stringify(log).includes('pass_changed'),
+  'nhật ký thư không chứa mật khẩu', log.length);
+r = await admin('PUT', '/api/admin/mail', { clear_pass: true });
+ok(r.status === 200 && !r.data.pass_set, 'xóa mật khẩu đã lưu', r.data);
+
 r = await admin('PUT', '/api/admin/mail', { host: 'smtp.example.test', from_addr: 'a@example.test', pass: 'mat-khau-gia-1' });
 ok(r.status === 200, 'lưu cấu hình thư', r.data);
 r = await admin('GET', '/api/admin/mail');
