@@ -89,3 +89,19 @@ dài 4 (`KE-HOACH-CHUYEN-DUONG-GHI.md`, `SO-GIAO-DIEN-5-PHAN-HE.md`, `BAN-DO-SAN
 *(Ghi nhận trung thực: **0 lỗi mới** cần sửa trong Đợt dài 4 — không bịa lỗi để có cái sửa.
 Giới hạn còn lại: chưa kiểm lại mã `crates/` của `/api/admin/departments` và `/api/admin/positions`
 — đã ghi rõ là việc đề xuất #4 cho lane Backend trong `KE-HOACH-CHUYEN-DUONG-GHI.md`.)*
+
+---
+
+## 6. Ghi chú bổ sung — Việc 6 (tự soát Đợt dài 5)
+
+Đã kiểm tự động **33/33 mockup HTML** (xem §6 `mockups/chung/README.md`) và 3 tài liệu mới của Đợt 5
+(`SO-TAY-QUAN-TRI-CO-QUAN.md`, `SO-TAY-NGUOI-DUNG.md`, `SO-GIAO-DIEN-10-PHAN-HE-NUA.md`), đồng thời
+rà lại `KE-HOACH-CHUYEN-DUONG-GHI.md` sau khi nhánh A5 (`4d3d53a`) được gộp vào `main`:
+
+| Tệp (Đợt 5 & rà lại Đợt 4) | Kết quả kiểm / chỗ thật đã phát hiện | Đã sửa thành |
+|---|---|---|
+| `KE-HOACH-CHUYEN-DUONG-GHI.md` | §3 chưa lập thành bảng rõ *"Các tuyến KHÔNG nên chuyển ngay (và vì sao)"*; §1.3 & §2 #3 còn nhắc *Cách C* sau khi A5 (`4d3d53a`) đã chốt **Cách A** (mỗi cơ quan một tiến trình) | **Đã sửa tại chỗ:** đổi §3 thành bảng liệt kê cụ thể từng tuyến KHÔNG nên chuyển; cập nhật ghi chú `<thư-mục>/uploads` theo A5 Cách A |
+| `SO-TAY-QUAN-TRI-CO-QUAN.md` | **Không có lỗi** *(0 liên kết gãy; 0 tên thật; phản ánh đúng A5 `dinh-tuyen` lỗi `421` và ghi thẳng các bước chưa có UI)* | Không bịa lỗi |
+| `SO-TAY-NGUOI-DUNG.md` | **Không có lỗi** *(0 liên kết gãy; 0 tên thật; cập nhật cổng duyệt `news_kb` `cb2f627`)* | Không bịa lỗi |
+| `SO-GIAO-DIEN-10-PHAN-HE-NUA.md` | **Không có lỗi** *(0 liên kết gãy; 0 con số % tự bịa; 0 tên thật)* | Không bịa lỗi |
+| **33/33 mockup HTML** (`mockups/*.html`) | **Đạt sạch 8/8 tiêu chí** *(0 thiếu `tokens.css`, 0 lặp `:root`, 0 phông Google/URL ngoài, 0 tên thật, 0 `type="password"`, 0 gọi mạng, 0 liên kết gãy, 0 dấu nháy ngược lạc)* | Đã ghi bảng vào `mockups/chung/README.md` §6 |
