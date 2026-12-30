@@ -1,19 +1,22 @@
-# Đo API công khai của Base (11 phân hệ) ↔ CloneBase
+# Đo API công khai của Base (27 phân hệ) ↔ CloneBase
 
-> Đo ngày **30/12/2026**. Thực hiện đúng phương pháp đã dùng với Lark ở
-> [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md).  
+> Đo ngày **30/12/2026** (đợt 1: 11 phân hệ; đợt 2: bổ sung 16 phân hệ còn lại). Thực hiện đúng
+> phương pháp đã dùng với Lark ở [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md).  
 > **Nguồn đo duy nhất về Base:** các bộ **Postman Public API chính thức** liệt kê tại
 > `help.base.vn/.../63000258324-base-public-api` (tải trực tiếp JSON qua
 > `https://documenter.gw.postman.com/api/collections/<id>?segregateAuth=true&versionTag=latest` —
-> **không đăng nhập, không chạm hệ thống Base đang chạy thật của Ban QLDA**).  
-> **Phạm vi:** đúng 11 phân hệ được giao. **Không** đụng tới dân cư, GPMB, nhân sự, tiền lương,
-> tuyển dụng (cả mã lẫn tài liệu).  
+> **không đăng nhập, không chạm hệ thống Base đang chạy thật của Ban QLDA**, và **không chép** bất kỳ
+> giá trị token ví dụ nào trong Postman).  
+> **Phạm vi:** 27 phân hệ ngoài vùng cấm. **Không** đụng tới dân cư, GPMB, nhân sự, chấm công, tiền
+> lương, bảo hiểm, tuyển dụng (cả mã lẫn tài liệu).  
 > **Nguồn CloneBase:** đối chiếu bằng các tài liệu kiểm chứng sẵn có trong
 > `platform-rust/docs/giao-dien/` (không mở `crates/`, `server/`, `data/`, `.env`).
 
 ---
 
-## 0. Bảng tổng hợp — nhìn một lần thấy bức tranh
+## 0. Bảng tổng hợp — nhìn một lần thấy bức tranh (27 phân hệ)
+
+### Đợt 1 — 11 phân hệ đầu
 
 | # | Phân hệ Base | Đối ứng CloneBase | Endpoint công khai Base | Tạo/sửa **khuôn** qua API | Ghi / Xóa dữ liệu | Nguồn Postman công khai | Ghi chú nhanh / đính chính |
 |---|---|---|---:|---:|---|---|---|
@@ -28,20 +31,44 @@
 | 9 | **Base Asset** | `assets` | **17** | **0** | Ghi 3 (webhook) / Xóa 0 | `26402107/2s9YsGiYxE` *(mục 5)* | Đọc 14 `extapi/v1` + ghi 3 `/webhook/asset/*` |
 | 10 | **Base Inside** | `news` (+ `chat` ngoài API) | **8** | **0** | Ghi 2 / Xóa 0 | `14010308/2s93CKPZyM` | `extapi/v2`; 2 `POST` tạo tin/bài + 6 `GET` đọc |
 | 11 | **Base Knowledge** | `news` (`news_kb_*` + `news_library`) | **0** | **0** | — | *(không có collection)* | Không có bộ API công khai độc lập trong mục lục Base |
-| | **TỔNG** | | **115** | **0 / 115 (0%)** | | **9/11 có Postman** | **0 endpoint tạo trường, công thức, biểu mẫu, hay bước quy trình** |
+| | **Tiểu tổng đợt 1 (11 phân hệ)** | | **115** | **0 / 115 (0%)** | | **9/11 có Postman** | |
+
+### Đợt 2 — 16 phân hệ còn lại
+
+| # | Phân hệ Base | Đối ứng CloneBase | Endpoint công khai Base | Tạo/sửa **khuôn** qua API | Ghi / Xóa dữ liệu | Nguồn Postman công khai | Ghi chú nhanh / đính chính |
+|---|---|---|---:|---:|---|---|---|
+| 12 | **Base Expense** | *(không có đối ứng 1-1; mượn `req_*`)* | **21** | **0** | Ghi 11 (webhook) / Xóa 0 | `26402107/2s9YsGiYxE` *(mục 3)* | 4 báo cáo + 7 chi phí + 7 khoản tiền ra + 3 hóa đơn |
+| 13 | **Base Finance** | *(không có đối ứng)* | **8** | **0** *(1 thêm nút chiều)* | Ghi 4 / Xóa 0 | `26402107/2s9YsGiYxE` *(mục 1)* | `dimension/node/create` chỉ thêm nút vào chiều đã dựng |
+| 14 | **Base BankFeeds** | *(không có đối ứng)* | **3** | **0** | Ghi 2 / Xóa 0 | `26402107/2s9YsGiYxE` *(mục 4)* | Đẩy tin SMS/app ngân hàng vào & đọc giao dịch |
+| 15 | **Base Square** | `news` (`news_qa_topics`, một phần) | **4** | **0** | Ghi 0 / Xóa 0 | `1345096/2sAXqs83S8` | 100% chỉ đọc (`question`, `stack`, `topic`) |
+| 16 | **Base Sign** | `esign` | **1** | **0** | Ghi 0 / Xóa 0 | `10632027/TzsWsUrj` | **Đính chính:** `DOI-CHIEU-CHAT-KYSO.md` ghi *không có API*! |
+| 17 | **Base Office** | `docs` *(lệch nghĩa một phần)* | **2** | **0** | Ghi 1 (webhook) / Xóa 0 | `14010308/UUy4d5eu` | Tạo văn bản qua `{doctype_webhook_url}` + `GET /extapi/v1/docs/get` |
+| 18 | **Base Service** | `requests` + `workflow` *(rải)* | **22** *(28 mục thô)* | **0** | Ghi 13 / Xóa 1 (`delete.bulk`) | `24787730/2sB2cYcfdo` | **Đính chính:** tài liệu cũ ghi *11*, JSON thực có **22 endpoint** (`extapi`/`webhook`), 5 nháp rỗng + 1 `/ajax/` nội bộ |
+| 19 | **Base Message** | `chat` | **0** | **0** | — | *(không có collection)* | Xác nhận đúng như `DOI-CHIEU-CHAT-KYSO.md` |
+| 20 | **Base Reward** | *(không có đối ứng)* | **0** | **0** | — | *(không có collection)* | Không có API công khai trong mục lục Base |
+| 21 | **Base Referral** | *(không có đối ứng)* | **0** | **0** | — | *(không có collection)* | Không có API công khai trong mục lục Base |
+| 22 | **Base Test** | `training` (`tr_quizzes`, gắn khóa học) | **0** | **0** | — | *(không có collection)* | Không có API công khai trong mục lục Base |
+| 23 | **Base Review** | `kpi` *(khác mô hình)* | **0** | **0** | — | *(không có collection)* | Không có API công khai trong mục lục Base |
+| 24 | **Base Process** | `automation` | **0** | **0** | — | *(không có collection)* | Lớp không-mã gọi chính API công khai của app khác |
+| 25 | **Base Case** | `assets` (`ast_audits`, một phần) | **0** | **0** | — | *(không có collection)* | Không có API công khai trong mục lục Base |
+| 26 | **Base Run** | *(không có đối ứng)* | **0** | **0** | — | *(không có collection)* | Không có API công khai trong mục lục Base |
+| 27 | **Base Xspace** | `portal` *(một phần)* | **0** | **0** | — | *(không có collection)* | Không có API công khai trong mục lục Base |
+| | **Tiểu tổng đợt 2 (16 phân hệ)** | | **61** *(67 mục thô)* | **0 / 61 (0%)** | | **7/16 có Postman** | |
+| | **TỔNG (27 phân hệ)** | | **176** *(182 mục thô)* | **0 / 176 (0%)** | | **16/27 có Postman** | **0 endpoint tạo trường, công thức, biểu mẫu, hay bước quy trình** |
 
 ### Hai câu trả lời thẳng cho HCTH trước khi vào chi tiết
 
 1. **Vì sao không thể trả lời *"còn bao nhiêu % so với Base"* bằng số endpoint API?**  
-   Vì bề mặt API công khai của Base **rất mỏng**: 11 phân hệ cộng lại chỉ có **115 endpoint**
-   (`Drive` và `Knowledge` = **0**, `Table` = **3**, `Meeting` = **3**, `Booking` = **4**, `Inside` = **8**).
+   Vì bề mặt API công khai của Base **rất mỏng**: 27 phân hệ cộng lại chỉ có **176 endpoint thực**
+   (**182 mục thô**, trong đó **11/27 phân hệ = 0**, `Table` = **3**, `Meeting` = **3**, `Booking` = **4**,
+   `Sign` = **1**, `Office` = **2**, `Square` = **4**).
    Nếu lấy số endpoint làm thước đo thì sẽ ra kết luận sai (*"CloneBase hơn Base gấp nhiều lần"*).
    Sức mạnh thật của Base nằm trong **trình dựng khuôn trên giao diện quản trị**, không hở qua API.
 2. **Mâu thuẫn với cách hiểu cũ về trục "khuôn vs chạy trên khuôn":**  
    Ở [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) và [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §1.2
    (đã sửa ngày 30/12), Lark vẫn mở **3 chỗ dựng khuôn qua API** (`task/v2/custom_fields`,
    `vc/v1/reserve_configs/:id/form`, `hire/v1/eco_*_custom_fields`, chưa kể `bitable/v1`).  
-   Còn ở **Base**, đo đủ 11 phân hệ công khai được **0 / 115 endpoint** tạo trường tùy chỉnh, tạo
+   Còn ở **Base**, đo đủ 27 phân hệ công khai được **0 / 176 endpoint** tạo trường tùy chỉnh, tạo
    quy trình/giai đoạn, tạo biểu mẫu, tạo công thức, hay tạo hành động tùy chỉnh. **API công khai
    của Base còn ĐÓNG hơn cả Lark ở khâu dựng khuôn.**
 
@@ -55,6 +82,8 @@
 | 2 | [DOI-CHIEU-API-REQUEST.md](DOI-CHIEU-API-REQUEST.md):5 và [00-CHI-MUC-DOI-CHIEU.md](00-CHI-MUC-DOI-CHIEU.md):89 ghi ***"9 endpoint"*** | Collection `1345096/SzzheyWQ` trả về đúng **10 endpoint** (chính bảng trong `DOI-CHIEU-API-REQUEST.md` dòng 9–15 cũng liệt kê đủ 10 dòng, nhưng tiêu đề đếm nhầm 9). |
 | 3 | Cả `DOI-CHIEU-API-WORKFLOW.md`:30–39 và `DOI-CHIEU-API-REQUEST.md`:35–43 vẫn viết *"CloneBase không có tầng bài đăng + bình luận ở bất cứ phân hệ nào"* | **Đã sai** từ lâu — xem [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md):7–27: CloneBase có bảng đa hình `comments` (`0003_comments.sql`) + `core_comments.rs` phủ **31 loại thực thể**, gồm cả `workflow_job` và `request` (xong cả giao diện 26 màn theo `00-CHI-MUC-DOI-CHIEU.md`:54). Chỉ thiếu tầng *"bài đăng cha bọc bình luận"* (`post/load` → `comment/load`) nếu muốn 2 tầng. |
 | 4 | [DOI-CHIEU-ASSET.md](DOI-CHIEU-ASSET.md):115 nói 2 endpoint (`transactions.by.code`, `vendors`) *"chỉ thấy tên, không mở được thân"* | Đọc trực tiếp JSON `26402107/2s9YsGiYxE` xác nhận đầy đủ cả **17/17 endpoint** kèm đường dẫn và tham số (`transactions.by.code` nhận `access_token, username, code, object_type`; `vendors` nhận `access_token`). |
+| 5 | [DOI-CHIEU-CHAT-KYSO.md](DOI-CHIEU-CHAT-KYSO.md):15 & [00-CHI-MUC-DOI-CHIEU.md](00-CHI-MUC-DOI-CHIEU.md):76 ghi *"Base KHÔNG công bố API công khai cho Message lẫn Sign"* | **Base Sign CÓ API công khai**: `documenter.getpostman.com/view/10632027/TzsWsUrj` (`POST /extapiv2/document/get`, nhận `access_token`, `start_date`, `end_date`). Riêng `Message` đúng là không có. |
+| 6 | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md):34 & [00-CHI-MUC-DOI-CHIEU.md](00-CHI-MUC-DOI-CHIEU.md):79 ghi Base Service có ***"11 endpoint"*** (9 ghi, 2 đọc) | Collection `24787730/2sB2cYcfdo` có **28 mục thô**, lọc sạch 5 mục nháp rỗng `"New Request"` và 1 đường nội bộ `/ajax/api/esign/request` còn **22 endpoint công khai thực** (gồm nhóm `Finance` 4 endpoint ngân sách, `ticket/get.all`, `ticket/get.detail`, `ticket/get.activity.logs`, `service/get.all`, `compound/get.all`, `group/get.all`, và webhook khởi động `/webhook/service/start/...`). |
 
 ---
 
@@ -249,15 +278,70 @@
 
 ---
 
+## 2B. Chi tiết đợt 2 — 16 phân hệ Base còn lại
+
+### 2.12 Base Expense (21 endpoint — `26402107/2s9YsGiYxE`, thư mục `3. Base Expense`)
+1. **Số endpoint & nhóm:** `Expense Reports` (**4**: `report/detail`, `report/get`, 2 webhook tạo/sửa `propose_value`) · `Expenses` (**7**: `expenses/detail`, `expenses/get`, `expenses/by.time`, 3 webhook tạo/tạm ứng/duyệt + 1 webhook `reject`) · `Outflows` (**7**: `outflows/detail`, `outflows/get`, `outflows/by.time`, 4 webhook ghi nhận chi/thanh toán/tạm ứng/chuyển khoản) · `Invoices` (**3**: `invoices/detail`, `invoices/get`, `invoices/by.time`). *(Một số mục dùng chung `/webhook/expense/create/{token}` và `/webhook/outflow/create/{token}`, phân biệt bằng tham số/hành động.)*
+2. **Dựng khuôn vs chạy trên khuôn:** **0 dựng khuôn / 21 chạy dữ liệu.** Không có endpoint tạo loại bộ hồ sơ, loại chi phí, trường tùy chỉnh, hay quy tắc duyệt.
+3. **CloneBase thiếu gì:** không có phân hệ Expense chuyên biệt (`DOI-CHIEU-EXPENSE.md`). Có xương sống duyệt `req_*` nhưng thiếu **sổ tiền / khoản tiền ra (`outflows`) / hóa đơn gắn nhiều hạng mục (`invoices`)**.
+
+### 2.13 Base Finance (8 endpoint — `26402107/2s9YsGiYxE`, thư mục `1. Base Finance`)
+1. **Số endpoint & nhóm:** `Revenue Units` (**2**: `revenueunits/get`, `revenuecenters/get`) · `Budgets` (**3** webhook: `budget/create`, `budget/allocate`, `budget/update.followers`) · `Inflow Codes` (**2**: `inflowcodes/get`, `inflowcodegroups/get`) · `Custom Dimensions` (**1**: `dimension/node/create`).
+2. **Dựng khuôn vs chạy trên khuôn:** **0 tạo lược đồ.** `dimension/node/create` chỉ thêm nút giá trị vào một `dimension_code` đã dựng sẵn; không có API tạo chiều mới hay cấu trúc ngân sách.
+3. **CloneBase thiếu gì:** **không có phân hệ đối ứng.** Phần kế toán/ngân sách doanh nghiệp nằm ngoài phạm vi 29 phân hệ hiện tại.
+
+### 2.14 Base BankFeeds (3 endpoint — `26402107/2s9YsGiYxE`, thư mục `4. Base BankFeeds`)
+1. **Số endpoint & nhóm:** `sms/message`, `mobile/message` (đẩy thông báo biến động số dư), `transaction/get` (đọc giao dịch theo thời gian).
+2. **Dựng khuôn vs chạy trên khuôn:** **0 dựng khuôn / 3 nhập & đọc giao dịch.**
+3. **CloneBase thiếu gì:** **không có phân hệ đối ứng** (và cơ quan nhà nước không cần tự dựng đồng bộ SMS ngân hàng).
+
+### 2.15 Base Square (4 endpoint — `1345096/2sAXqs83S8`)
+1. **Số endpoint & nhóm:** `Question` (**2**: `question/get.answers`, `question/list`) · `Stack` (**1**: `stack/list`) · `Topic` (**1**: `topic/list`). Tất cả là `POST` **chỉ đọc**.
+2. **Dựng khuôn vs chạy trên khuôn:** **0 dựng khuôn / 4 chỉ đọc.**
+3. **CloneBase thiếu gì:** đối ứng một phần ở `news` (`news_qa_topics`, `news_answer_votes`, `news_points` — xem `DOI-CHIEU-INSIDE.md`:85). Khái niệm *Stack* tách riêng: *chưa có trong tài liệu đã đo của `news`*.
+
+### 2.16 Base Sign (1 endpoint — `10632027/TzsWsUrj`) — **ĐÍNH CHÍNH**
+1. **Số endpoint & nhóm:** **1 endpoint** duy nhất: `POST /extapiv2/document/get` (tham số `access_token`, `start_date`, `end_date`).
+2. **Dựng khuôn vs chạy trên khuôn:** **0 dựng khuôn / 1 chỉ đọc.**
+3. **CloneBase `esign` thiếu gì:** API 1 endpoint chỉ đọc không lộ tính năng nào mà `esign` thiếu. Theo tài liệu hướng dẫn (`00-CHI-MUC-DOI-CHIEU.md`:76), chỗ thiếu thật là **tích hợp chữ ký số CA chuyên dùng công vụ + con dấu**.
+
+### 2.17 Base Office (2 endpoint — `14010308/UUy4d5eu`)
+1. **Số endpoint & nhóm:** `POST {doctype_webhook_url}` (tạo văn bản với ~30 tham số gồm `collection_id`, `storage_id`, `scode-prefix`, `metatype`...) và `GET /extapi/v1/docs/get` (đọc văn bản).
+2. **Dựng khuôn vs chạy trên khuôn:** **0 dựng khuôn / 2 tạo & đọc.** Không tạo loại văn bản hay trường tùy chỉnh qua API.
+3. **CloneBase `docs` thiếu gì (chứng minh từ API + `DOI-CHIEU-SAN-PHAM-OFFICE.md`):** API lộ `storage_id` và `collection_id` khớp với tính năng **theo dõi vị trí lưu trữ bản cứng** (*Văn phòng → Kho → Sổ lưu trữ*) mà `docs` hiện chưa có; **trình ký, SLA, thùng rác, cây thư mục** cũng đã có ở sản phẩm Base Office (không thấy qua API 2 endpoint).
+
+### 2.18 Base Service (22 endpoint thực / 28 mục thô — `24787730/2sB2cYcfdo`) — **ĐÍNH CHÍNH**
+1. **Số endpoint & nhóm:** *(`DOI-CHIEU-SERVICE-PROCESS.md` trước ghi 11; JSON đầy đủ có 28 mục — bỏ 5 mục nháp rỗng `"New Request"` và 1 đường nội bộ `/ajax/api/esign/request` còn **22 endpoint công khai thực**)*:
+   - **Xử lý & thực thi phiếu (9):** `ticket/create`, `ticket/edit`, `ticket/edit.custom.fields`, `ticket/move.back`, `ticket/execute`, `ticket/assign`, `ticket/move.to.block`, `ticket/add.bulk.followers`, `/webhook/service/start/<key>` *(không chép khóa ví dụ thật!)*.
+   - **Lấy thông tin (8):** `service/get.all`, `compound/get.all`, `group/get.all`, `service/get.stages`, `ticket/get.detail`, `ticket/get.all`, `ticket/get.activity.logs`, `ticket/get.possible.actions`.
+   - **Nhóm Finance gắn kèm (4):** `budget/create`, `budget/deactivate`, `budget/allocate`, `budget/update.followers`.
+   - **Xóa hàng loạt (1):** `ticket/delete.bulk`.
+2. **Dựng khuôn vs chạy trên khuôn:** **0 dựng khuôn / 22 chạy & đọc.** Không tạo dịch vụ, đồ thị khối, dây nối hay trường tùy chỉnh qua API — chỉ gọi thực thi trên khối đã dựng.
+3. **CloneBase thiếu gì (`requests` + `workflow` + `automation`):** CloneBase chưa có **tầng đồ thị khối tổng quát** (nhánh song song, khối hợp nhất, dịch vụ lồng dịch vụ — `compound/get.all`, công thức trên dây nối) và **SLA/tự bỏ qua người duyệt quá hạn**.
+
+### 2.19–2.27 Chín phân hệ KHÔNG có bộ API công khai độc lập (0 endpoint)
+`Base Message` · `Base Reward` · `Base Referral` · `Base Test` · `Base Review` · `Base Process` · `Base Case` · `Base Run` · `Base Xspace`:
+1. **Số endpoint:** **0** trên mục lục chính thức `help.base.vn/.../63000258324-base-public-api`. *(Xác nhận qua `search_web` không có collection Postman độc lập.)*
+2. **Dựng khuôn vs chạy trên khuôn:** Không áp dụng (không hở API).
+3. **CloneBase thiếu gì (chỉ dẫn theo tài liệu hướng dẫn đã có, ngoài vùng cấm):**
+   - `Message` ↔ `chat`: thiếu video call, `@all`, trạng thái đóng kênh (`00-CHI-MUC-DOI-CHIEU.md`:76).
+   - `Test` ↔ `training` (`tr_quizzes`): động cơ thi đã có nhưng gắn cứng vào khóa học, chưa có ngân hàng câu hỏi dùng chung (`DOI-CHIEU-TEST-KNOWLEDGE-CASE.md` §1).
+   - `Case` ↔ `assets` (`ast_audits`): thiếu chu kỳ kiểm tra lặp lại (`DOI-CHIEU-TEST-KNOWLEDGE-CASE.md` §3).
+   - `Process` ↔ `automation`: lớp không-mã bọc ngoài API công khai (`DOI-CHIEU-SERVICE-PROCESS.md`).
+   - `Review` ↔ `kpi`: khác mô hình (KPI hành chính QĐ 09/2026 vs survey builder doanh nghiệp).
+   - `Reward`, `Referral`, `Run`, `Xspace`: **không có phân hệ đối ứng**; *không có tài liệu API để đo hợp đồng dữ liệu*.
+
+---
+
 ## 3. So sánh nhanh trục "mở khuôn qua API": Base vs Lark
 
-| Tiêu chí | **Base (11 phân hệ vừa đo)** | **Lark (8 nhóm vừa đo + 3 nhóm cũ)** |
+| Tiêu chí | **Base (27 phân hệ đã đo)** | **Lark (8 nhóm mới + 3 nhóm cũ)** |
 |---|---|---|
-| Tổng endpoint trong phạm vi đo | **115** (9/11 phân hệ có Postman) | **608** (8 nhóm mới) + 339 (`corehr`/`apaas`/`performance`) |
+| Tổng endpoint trong phạm vi đo | **176 thực** *(182 mục thô; 16/27 có Postman)* | **608** (8 nhóm mới) + 339 (`corehr`/`apaas`/`performance`) |
 | Endpoint tạo/sửa **trường tùy chỉnh** qua API | **0** | **Có** (`task/v2/custom_fields`, `vc/v1/reserve_configs/:id/form`, `hire/v1/eco_*_custom_fields`, cộng `bitable/v1`) |
-| Endpoint tạo/sửa **mẫu quy trình / biểu mẫu lõi** | **0** | **Đóng** đối với lõi (`corehr`, `performance`, `apaas`, 11 endpoint schema nội bộ của `hire`) |
-| Hợp đồng dữ liệu trả về trong tài liệu API | Nhiều bộ ghi *"No response body"* (Goal, Booking, Meeting, Wework) | Khai báo TypeScript đầy đủ kiểu & enum trong `larksuite/node-sdk` |
-| Phân hệ không hở API công khai trong phạm vi đo | `Base Drive`, `Base Knowledge` (0 collection) | *(cả 8 nhóm mới đều có SDK đầy đủ)* |
+| Endpoint tạo/sửa **mẫu quy trình / biểu mẫu lõi** | **0** | **Đóng** đối với lõi (`corehr`, `performance`, `apaas`, 11 schema nội bộ `hire`) |
+| Hợp đồng dữ liệu trả về trong tài liệu API | Nhiều bộ ghi *"No response body"* (Goal, Booking, Meeting, Wework, Service) | Khai báo TypeScript đầy đủ kiểu & enum trong `larksuite/node-sdk` |
+| Phân hệ không hở API công khai trong phạm vi đo | **11/27** (`Drive`, `Knowledge`, `Message`, `Reward`, `Referral`, `Test`, `Review`, `Process`, `Case`, `Run`, `Xspace`) | *(cả 8 nhóm mới đều có SDK đầy đủ)* |
 
 **Kết luận cho hướng đi CloneBase:** Các con số đo trực tiếp từ Postman xác nhận lại hướng **T1 → T2 → T3**
 trong [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md): **đừng đo mức "xong việc" bằng số endpoint
