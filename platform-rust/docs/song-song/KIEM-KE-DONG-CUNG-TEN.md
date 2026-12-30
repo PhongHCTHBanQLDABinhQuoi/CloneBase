@@ -20,11 +20,45 @@ Tìm bằng: `Bình Quới`, `Ban Giám đốc`, `UBND phường`, `"HCTH"`.
 > **Đây là chặn thật của định hướng "cái bàn bán được cho cơ quan khác".** Mỗi chỗ ở đây là một chỗ
 > cơ quan thứ hai sẽ thấy tên Ban QLDA ĐTXD phường Bình Quới trên văn bản của chính họ.
 
+## Kết quả sau ba đợt (30/12/2026)
+
+Danh sách bên dưới là **ảnh chụp trước khi vá**, giữ để tra lại; số dòng đã xê dịch. `cau_hinh.rs:9`
+đã bỏ khỏi bảng: đó là hằng `DIA_DANH_MAC_DINH`, tức chỗ **khai** giá trị mặc định, không phải chỗ
+đóng cứng cần gỡ (cũng vì vậy `cau_hinh` không nằm trong mảng phân hệ của phép quét).
+
+Phép quét `phan_he_da_go_khong_dong_cung_ten_co_quan` phủ 19 phân hệ. Nó chỉ chặn "Bình Quới",
+"BÌNH QUỚI", "Chủ tịch UBND" và `"HCTH"`.
+
+### Cố ý không gỡ ở đợt 3
+
+| Chỗ | Vì sao |
+|---|---|
+| `gpmb/config.rs`, danh mục phường `it("BQ", "Bình Quới")` | Danh mục mặc định mà hồ sơ hộ dân tham chiếu: nhập Excel khớp theo nó, địa chỉ dựng từ nó. Nằm trong đường xử lý dữ liệu người dân. Cơ quan khác sửa ở màn hình danh mục. |
+| `gpmb/config.rs`, khu phố `KP17`–`KP19` (cùng loại, phép quét không bắt) | Như trên. |
+| `gpmb/config.rs`, bước "Chủ tịch UBND ban hành quyết định thu hồi đất" | Câu chữ thẩm quyền theo luật, không phải tên cơ quan. |
+
+### Đợt 3 đổi gì khi ĐÃ đặt cấu hình (chưa đặt thì không đổi)
+
+| Khoá | Chỗ đổi theo |
+|---|---|
+| `org.name` | Chủ đầu tư mặc định của dự án mới (`ipm`). |
+| `org.place` | Địa danh trên mẫu chứng nhận (`training`), căn cứ danh mục khu phố (`gpmb`), căn cứ lương tối thiểu vùng (`payroll`, chỉ chữ, không đổi số), dòng minh hoạ của tệp mẫu ứng viên (`recruit`). |
+| `org.leadership` | Lỗi xét sáng kiến (`news`), tên quyền `gpmb.finance` (chỉ lúc gieo lần đầu; bản đã cài giữ tên cũ). |
+| `docs.tl_dept_code` | Mã phòng trong tệp mẫu nhập tài sản khi chưa khai phòng nào (`assets`). |
+| `automation.config.office_dept_code` (**mới**, mặc định `HCTH`) | **Đây là logic, không phải hiển thị**: phòng có trưởng phòng nhận mẫu quy tắc "văn bản đến khẩn". |
+
+### Còn nợ, ngoài kiểm kê (cơ quan khác vẫn thấy)
+
+- "Phòng HCTH" viết liền trong câu: 62 dòng (`kpi` 28, `timeoff` 16, `attendance` 12, còn lại 6).
+- Số quyết định của Ban trong căn cứ (`QĐ …/QĐ-BQLDA-HCTH`) ở `gpmb`, `attendance`, `timeoff`.
+- "Cần HCTH xác nhận" trong chú thích căn cứ pháp lý (`ipm`, `training`, `recruit`, `gpmb`).
+- "Ban Giám đốc" trong mẫu gieo `workflow/base-templates.json`, `requests/base_types.json`.
+- `org.leadership`, `automation.config` chưa đặt được từ màn hình quản trị.
+
 ## Chia việc theo phân hệ (để các tuyến không giẫm chân nhau)
 
 | Phân hệ | Số chỗ | Số tệp |
 |---|---:|---:|
-| `cau_hinh` | 1 | 1 |
 | `account` | 5 | 1 |
 | `assets_http` | 1 | 1 |
 | `automation` | 1 | 1 |
@@ -46,10 +80,6 @@ Tìm bằng: `Bình Quới`, `Ban Giám đốc`, `UBND phường`, `"HCTH"`.
 | `workflow` | 4 | 1 |
 
 ## Chi tiết
-
-### `cau_hinh` — 1 chỗ
-
-- `platform-rust/crates/platform-core/src/cau_hinh.rs:9`
 
 ### `account` — 5 chỗ
 

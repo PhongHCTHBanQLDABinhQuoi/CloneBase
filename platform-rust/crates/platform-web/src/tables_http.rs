@@ -1729,7 +1729,7 @@ use std::sync::{Mutex, OnceLock};
 const PF_MAX_FILE: usize = 5 * 1024 * 1024;
 const PF_MAX_FILES_TOTAL: usize = 5;
 const PF_FORM_NF: &str = "Biểu mẫu không tồn tại hoặc đã ngừng nhận phản hồi";
-const PF_ORG_DEFAULT: &str = "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới";
+const PF_ORG_DEFAULT: &str = platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH;
 const PF_ALLOWED_EXT: &[&str] = &[
     ".pdf", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".txt", ".csv", ".zip", ".rar", ".7z", ".dwg", ".dxf",
 ];

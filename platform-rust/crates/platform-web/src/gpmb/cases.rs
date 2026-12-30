@@ -1024,9 +1024,10 @@ pub(super) async fn get_settings(Extension(svc): Svc, AuthUser(u): AuthUser) -> 
     view_guard(&a)?;
     let cats = svc.cats().await;
     let opts = svc.options().await;
+    let dia_danh = platform_core::cau_hinh::dia_danh(&svc.db, None).await;
     let described: Vec<Value> = CATS
         .iter()
-        .map(|d| json!({ "key": d.key, "label": d.label, "basis": d.basis, "stepList": d.step_list, "items": cats.get(d.key), "customized": cats.customized(d.key) }))
+        .map(|d| json!({ "key": d.key, "label": d.label, "basis": config::can_cu(d, &dia_danh), "stepList": d.step_list, "items": cats.get(d.key), "customized": cats.customized(d.key) }))
         .collect();
     ok(json!({
         "catalogs": described, "options": opts, "options_basis": config::options_basis(), "milestones": map_of(MILESTONES), "teams": svc.teams(&opts).await,

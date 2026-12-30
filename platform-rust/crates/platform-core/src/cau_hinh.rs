@@ -145,7 +145,14 @@ mod tests {
                 }
                 let t = d.trim_start();
                 // "Chủ tịch UBND cấp xã/tỉnh" là câu chữ của luật, không phải tên cơ quan.
-                let t2 = t.replace("Chủ tịch UBND cấp", "");
+                let mut t2 = t.replace("Chủ tịch UBND cấp", "");
+                // Cố ý giữ, lý do ghi ở docs/song-song/KIEM-KE-DONG-CUNG-TEN.md.
+                if p.ends_with("gpmb/config.rs") {
+                    // Tên bước theo thẩm quyền luật định; danh mục phường là dữ liệu mà hồ sơ hộ dân tham chiếu.
+                    for giu in ["\"Chủ tịch UBND ban hành quyết định thu hồi đất\"", "it(\"BQ\", \"Bình Quới\")"] {
+                        t2 = t2.replace(giu, "");
+                    }
+                }
                 if !t.starts_with("//") && ["Bình Quới", "BÌNH QUỚI", "Chủ tịch UBND", "\"HCTH\""].iter().any(|c| t2.contains(c)) {
                     loi.push(format!("{}:{}", p.display(), i + 1));
                 }
@@ -153,7 +160,11 @@ mod tests {
         }
         let goc = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../platform-web/src");
         let mut loi = vec![];
-        for m in ["docs", "esign", "kpi", "meetings", "timeoff", "account", "citizen"] {
+        for m in [
+            "docs", "esign", "kpi", "meetings", "timeoff", "account", "citizen",
+            "gpmb", "workflow", "training", "payroll", "recruit", "attendance",
+            "assets_http", "automation", "tables_http", "ipm", "news", "requests",
+        ] {
             let ds: Vec<_> = [goc.join(m), goc.join(format!("{m}.rs"))].into_iter().filter(|p| p.exists()).collect();
             assert!(!ds.is_empty(), "không thấy mã của phân hệ {m}");
             ds.iter().for_each(|p| quet(p, &mut loi));

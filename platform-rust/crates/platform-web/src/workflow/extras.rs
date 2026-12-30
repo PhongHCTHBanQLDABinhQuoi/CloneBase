@@ -1061,8 +1061,8 @@ async fn build_print_data(db: &mut Db, u: &User, j: &Value, t: &Value, include_c
         )
         .await?;
     let cur = db.step(n(j, "current_step_id")).await?;
-    let org_name = setting_str(db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await?;
-    let org_parent = setting_str(db, "org.parent", "Ủy ban nhân dân phường Bình Quới").await?;
+    let org_name = setting_str(db, "org.name", platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH).await?;
+    let org_parent = setting_str(db, "org.parent", platform_core::cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await?;
     let dept = match n(t, "department_id") {
         Some(d) => db.row("SELECT name FROM departments WHERE id = ?", &p![d]).await?.map_or_else(String::new, |r| s(&r, "name")),
         None => String::new(),
@@ -1238,8 +1238,8 @@ pub async fn print_sample(w: Wf, AuthUser(u): AuthUser, Path(id): Path<String>) 
         totals: vec![],
     });
 
-    let org_name = setting_str(&mut db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await?;
-    let org_parent = setting_str(&mut db, "org.parent", "Ủy ban nhân dân phường Bình Quới").await?;
+    let org_name = setting_str(&mut db, "org.name", platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH).await?;
+    let org_parent = setting_str(&mut db, "org.parent", platform_core::cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await?;
     let note = "Mẫu gợi ý do hệ thống tạo. Có thể sửa định dạng, thêm bớt biến (tên biến đặt trong cặp ngoặc nhọn kép); dòng bảng có biến bắt đầu bằng dấu # được lặp cho từng dòng dữ liệu.";
     let buf = docx::sample(&org_parent, &org_name, "PHIẾU XỬ LÝ CÔNG VIỆC THEO QUY TRÌNH", st(&t, "name"), &rows, &loops, note);
     let code = s(&t, "code");

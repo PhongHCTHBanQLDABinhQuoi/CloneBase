@@ -25,9 +25,18 @@ pub(crate) const CATS: &[CatDef] = &[
     CatDef { key: "tdc_statuses", label: "Trạng thái tái định cư", step_list: false, basis: "Theo quy trình bồi thường đang dùng." },
     CatDef { key: "handover_statuses", label: "Trạng thái bàn giao mặt bằng", step_list: false, basis: "Theo quy trình bồi thường đang dùng." },
     CatDef { key: "issue_types", label: "Loại vướng mắc", step_list: false, basis: "Phân loại để tổng hợp báo cáo vướng mắc — bộ phận bồi thường bổ sung." },
-    CatDef { key: "quarters", label: "Khu phố", step_list: false, basis: "Địa bàn phường Bình Quới (theo quy trình bồi thường dự án BQ-TĐ). Cập nhật khi thay đổi địa giới." },
+    CatDef { key: "quarters", label: "Khu phố", step_list: false, basis: "Địa bàn quản lý của cơ quan. Cập nhật khi thay đổi địa giới." },
     CatDef { key: "wards", label: "Phường", step_list: false, basis: "Địa bàn các dự án (dự án Metro 2 có phường Thạnh Mỹ Tây)." },
 ];
+
+/// Căn cứ của danh mục để hiển thị. Cơ quan mặc định ghi rõ địa bàn và dự án của mình.
+pub(crate) fn can_cu(d: &CatDef, dia_danh: &str) -> String {
+    let mac_dinh = platform_core::cau_hinh::DIA_DANH_MAC_DINH;
+    if d.key == "quarters" && dia_danh == mac_dinh {
+        return format!("Địa bàn phường {mac_dinh} (theo quy trình bồi thường dự án BQ-TĐ). Cập nhật khi thay đổi địa giới.");
+    }
+    d.basis.to_string()
+}
 
 fn it(code: &str, name: &str) -> Value {
     json!({ "code": code, "name": name })
@@ -137,6 +146,13 @@ impl Cats {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn can_cu_khu_pho_theo_dia_danh() {
+        let kp = CATS.iter().find(|d| d.key == "quarters").unwrap();
+        assert_eq!(can_cu(kp, platform_core::cau_hinh::DIA_DANH_MAC_DINH), "Địa bàn phường Bình Quới (theo quy trình bồi thường dự án BQ-TĐ). Cập nhật khi thay đổi địa giới.");
+        assert_eq!(can_cu(kp, "Địa Danh Thử"), "Địa bàn quản lý của cơ quan. Cập nhật khi thay đổi địa giới.");
+    }
 
     #[test]
     fn defaults_match_node() {

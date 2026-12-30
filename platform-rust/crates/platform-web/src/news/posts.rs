@@ -1079,6 +1079,10 @@ pub async fn resolve(State(st): St, Mu(u): Mu, Path(id): Path<i64>, Body(b): Bod
 }
 
 // ── Sáng kiến ──────────────────────────────────────────────────────────────────────────────
+fn loi_xet_sang_kien(lanh_dao: &str) -> String {
+    format!("Chỉ {lanh_dao} hoặc người quản lý Bảng tin được xét sáng kiến")
+}
+
 pub async fn idea_status(State(st): St, Mu(u): Mu, Path(id): Path<i64>, Body(b): Body) -> R {
     const NAMES: [(&str, &str); 4] = [("new", "Mới"), ("reviewing", "Đang xem xét"), ("applied", "Được áp dụng"), ("rejected", "Không áp dụng")];
     let post = st.news.viewable(&u, id).await?;
@@ -1086,7 +1090,7 @@ pub async fn idea_status(State(st): St, Mu(u): Mu, Path(id): Path<i64>, Body(b):
         return Err(bad("Bài viết không phải sáng kiến – góp ý"));
     }
     if !(st.news.is_manager(&u) || st.news.role_codes(u.id).await?.iter().any(|x| x == "director")) {
-        return Err(deny("Chỉ Ban Giám đốc hoặc người quản lý Bảng tin được xét sáng kiến"));
+        return Err(deny(&loi_xet_sang_kien(&platform_core::cau_hinh::ban_lanh_dao(&st.news.pg).await)));
     }
     let status = s(&b, "status");
     let label = NAMES.iter().find(|x| x.0 == status).map(|x| x.1).ok_or_else(|| bad("Trạng thái không hợp lệ"))?;
@@ -1127,4 +1131,15 @@ pub async fn idea_status(State(st): St, Mu(u): Mu, Path(id): Path<i64>, Body(b):
     }
     st.news.audit(Some(u.id), "news.idea_status", "news_post", id, &format!("Sáng kiến \"{}\": {label}", s(&post, "title"))).await;
     ok(json!({ "ok": true }))
+}
+
+#[cfg(test)]
+mod co_quan_tests {
+    use super::*;
+
+    #[test]
+    fn loi_xet_sang_kien_theo_ban_lanh_dao() {
+        assert_eq!(loi_xet_sang_kien(platform_core::cau_hinh::BAN_LANH_DAO_MAC_DINH), "Chỉ Ban Giám đốc hoặc người quản lý Bảng tin được xét sáng kiến");
+        assert!(loi_xet_sang_kien("Ban Lãnh đạo Sở").starts_with("Chỉ Ban Lãnh đạo Sở hoặc"));
+    }
 }

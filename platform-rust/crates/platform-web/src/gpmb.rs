@@ -391,10 +391,11 @@ impl GpmbService {
 
     // ── gieo quyền, vai trò ──
     pub async fn seed(&self) -> Result<(), sqlx::Error> {
+        let quyen_tai_chinh = ten_quyen_tai_chinh(&self.db).await;
         for (code, name) in [
             (PERM_VIEW, "Xem hồ sơ bồi thường, GPMB và báo cáo tiến độ (không kèm CCCD, điện thoại, số tiền)"),
             (PERM_MANAGE, "Cán bộ bồi thường (bộ phận bồi thường): thêm, cập nhật hồ sơ trong phạm vi Tổ phụ trách; xem CCCD, điện thoại người dân; nhập Excel"),
-            (PERM_FINANCE, "Số liệu tài chính bồi thường: giá trị phương án, chi trả (bộ phận kế hoạch – tài chính, Ban Giám đốc)"),
+            (PERM_FINANCE, quyen_tai_chinh.as_str()),
         ] {
             sqlx::query("INSERT OR IGNORE INTO permissions (code, module, name) VALUES (?, 'gpmb', ?)").bind(code).bind(name).execute(&self.db).await?;
         }
@@ -417,6 +418,11 @@ impl GpmbService {
         }
         Ok(())
     }
+}
+
+async fn ten_quyen_tai_chinh(db: &SqlitePool) -> String {
+    let lanh_dao = platform_core::cau_hinh::ban_lanh_dao(db).await;
+    format!("Số liệu tài chính bồi thường: giá trị phương án, chi trả (bộ phận kế hoạch – tài chính, {lanh_dao})")
 }
 
 pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
@@ -729,5 +735,19 @@ mod tests {
     fn leading_int_like_parse_int() {
         assert_eq!(leading_int("0007abc"), Some(7));
         assert_eq!(leading_int("x1"), None);
+    }
+}
+
+#[cfg(test)]
+mod co_quan_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn ten_quyen_tai_chinh_theo_ban_lanh_dao() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        assert!(ten_quyen_tai_chinh(&db).await.ends_with("tài chính, Ban Giám đốc)"));
+        sqlx::query("INSERT INTO settings VALUES ('org.leadership', '\"Ban Lãnh đạo Sở\"')").execute(&db).await.unwrap();
+        assert!(ten_quyen_tai_chinh(&db).await.ends_with("tài chính, Ban Lãnh đạo Sở)"));
     }
 }

@@ -24,7 +24,7 @@ pub const ITEMS: &[Item] = &[
     ] },
     Item { key: "luong_toi_thieu_vung", name: "Lương tối thiểu vùng I (tháng)", kind: "money", unit: Some("đồng/tháng"), versions: &[
         ("2024-07-01", 4960000.0, "Nghị định 74/2024/NĐ-CP ngày 30/6/2024"),
-        ("2026-01-01", 5310000.0, "Nghị định 293/2025/NĐ-CP ngày 10/11/2025, vùng I (phường Bình Quới, TP.HCM)"),
+        ("2026-01-01", 5310000.0, "Nghị định 293/2025/NĐ-CP ngày 10/11/2025, vùng I"),
     ] },
     Item { key: "giam_tru_ban_than", name: "Giảm trừ gia cảnh cho bản thân người nộp thuế", kind: "money", unit: Some("đồng/tháng"), versions: &[
         ("2020-07-01", 11.0 * M, "Nghị quyết 954/2020/UBTVQH14"),
@@ -68,10 +68,19 @@ fn num_js(v: f64) -> Value {
     super::formula::num_json(v)
 }
 
-fn default_items() -> Map<String, Value> {
+/// Căn cứ hiển thị. Cơ quan mặc định ghi thêm địa bàn áp dụng lương tối thiểu vùng.
+fn can_cu(key: &str, from: &str, basis: &str, dia_danh: &str) -> String {
+    let mac_dinh = platform_core::cau_hinh::DIA_DANH_MAC_DINH;
+    if key == "luong_toi_thieu_vung" && from == "2026-01-01" && dia_danh == mac_dinh {
+        return format!("{basis} (phường {mac_dinh}, TP.HCM)");
+    }
+    basis.to_string()
+}
+
+fn default_items(dia_danh: &str) -> Map<String, Value> {
     ITEMS
         .iter()
-        .map(|it| (it.key.to_string(), Value::Array(it.versions.iter().map(|(f, v, b)| json!({ "from": f, "value": num_js(*v), "basis": b })).collect())))
+        .map(|it| (it.key.to_string(), Value::Array(it.versions.iter().map(|(f, v, b)| json!({ "from": f, "value": num_js(*v), "basis": can_cu(it.key, f, b, dia_danh) })).collect())))
         .collect()
 }
 
@@ -87,7 +96,7 @@ pub async fn load(db: &SqlitePool) -> Value {
     if let Some(Value::String(s)) = &saved {
         saved = serde_json::from_str(s).ok();
     }
-    let mut items = default_items();
+    let mut items = default_items(&platform_core::cau_hinh::dia_danh(db, None).await);
     let mut cfg = json!({ "items": null, "tax": tax_default(), "signers": default_signers(), "customized": false });
     if let Some(Value::Object(s)) = &saved {
         for k in ITEMS.iter().map(|i| i.key) {
@@ -418,4 +427,19 @@ pub async fn insert_preset(db: &SqlitePool, p: &Preset, name: Option<&str>, desc
             .execute(db).await?;
     }
     Ok(tid)
+}
+
+#[cfg(test)]
+mod co_quan_tests {
+    use super::*;
+
+    #[test]
+    fn can_cu_luong_vung_theo_dia_danh_so_khong_doi() {
+        let goc = default_items(platform_core::cau_hinh::DIA_DANH_MAC_DINH);
+        let khac = default_items("Địa Danh Thử");
+        let v = |m: &Map<String, Value>| m["luong_toi_thieu_vung"][1].clone();
+        assert_eq!(v(&goc)["basis"], "Nghị định 293/2025/NĐ-CP ngày 10/11/2025, vùng I (phường Bình Quới, TP.HCM)");
+        assert_eq!(v(&khac)["basis"], "Nghị định 293/2025/NĐ-CP ngày 10/11/2025, vùng I");
+        assert_eq!(v(&goc)["value"], v(&khac)["value"]);
+    }
 }

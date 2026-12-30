@@ -58,7 +58,7 @@ async fn org(db: &sqlx::SqlitePool, key: &str, def: &str) -> String {
     setting(db, key).await.and_then(|v| v.as_str().map(String::from)).filter(|s| !s.is_empty()).unwrap_or_else(|| def.into())
 }
 async fn org_names(db: &sqlx::SqlitePool) -> (String, String) {
-    (org(db, "org.parent", "Ủy ban nhân dân phường Bình Quới").await, org(db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await)
+    (org(db, "org.parent", platform_core::cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await, org(db, "org.name", platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH).await)
 }
 async fn get_type(db: &sqlx::SqlitePool, tid: i64) -> R<Value> {
     flow::get_type(db, tid).await.ok_or_else(|| nf("Không tìm thấy loại đề xuất"))

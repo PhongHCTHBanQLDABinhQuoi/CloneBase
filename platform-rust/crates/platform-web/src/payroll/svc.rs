@@ -730,8 +730,8 @@ pub async fn setting(db: &SqlitePool, key: &str) -> Option<Value> {
 pub async fn org(db: &SqlitePool) -> Value {
     let g = |v: Option<Value>, d: &str| v.and_then(|x| x.as_str().map(String::from)).filter(|s| !s.is_empty()).unwrap_or_else(|| d.to_string());
     json!({
-        "name": g(setting(db, "org.name").await, "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới"),
-        "parent": g(setting(db, "org.parent").await, "Ủy ban nhân dân phường Bình Quới"),
+        "name": g(setting(db, "org.name").await, platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH),
+        "parent": g(setting(db, "org.parent").await, platform_core::cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH),
     })
 }
 
