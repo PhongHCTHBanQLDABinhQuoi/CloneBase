@@ -112,7 +112,7 @@ Tất cả đều `POST`, chia hai nhóm:
 | Nhóm | Endpoint |
 |---|---|
 | **Ghi (webhook, token theo địa điểm/hành động)** | `/webhook/asset/create/{location_token}` · `/webhook/asset/dispose/{location_token}` · `/webhook/asset/custom.action/{custom_action_token}` |
-| **Đọc (`extapi/v1/asset/...`)** | `assets` · `stocks` · `requests` · `work.orders` · `audits` · `transactions.by.id` · `locations` · `types` · `tags` · `statuses` · `custom.actions` · `request.purposes` (+ *Get all Transactions by Asset Code* và *Get List Vendors*, tôi xem được tên ở mục lục nhưng **không mở được thân**) |
+| **Đọc (`extapi/v1/asset/...`)** | `assets` · `stocks` · `requests` · `work.orders` · `audits` · `transactions.by.id` · `transactions.by.code` *(đính chính 30/12 từ JSON: nhận `access_token, username, code, object_type`)* · `locations` · `vendors` *(nhận `access_token`)* · `types` · `tags` · `statuses` · `custom.actions` · `request.purposes` |
 
 **Giới hạn phải ghi rõ:** API này **chỉ đọc và tạo**, không có endpoint nào để **tính khấu hao**,
 **chấm kiểm kê**, **sửa tài sản** hay **duyệt đề xuất**. Toàn bộ §1.1–§1.6 ở trên **không suy ra

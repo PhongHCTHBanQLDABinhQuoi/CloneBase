@@ -2,7 +2,7 @@
 
 Đo 29/12/2026 từ `documenter.getpostman.com/view/1345096/SzzheyWQ`. Mỗi dòng dẫn nguồn.
 
-## 9 endpoint, gốc `https://request.{{domain}}/extapi/v1/`
+## **10 endpoint** *(đính chính 30/12 từ con số 9 cũ)*, gốc `https://request.{{domain}}/extapi/v1/`
 
 | Endpoint | Việc |
 |---|---|
@@ -32,7 +32,11 @@ CloneBase (`requests/flow.rs:870`): mọi đề xuất **bắt buộc** có `typ
 xuất nào, thì ở Base vẫn trình ký được ngay — gõ tên người duyệt là xong. Ở CloneBase thì
 phải chờ quản trị dựng loại trước. Đây là khác biệt **dùng được ngày đầu** hay không.
 
-### 2. Bài đăng + bình luận — lại thiếu, và giờ biết là THIẾU TOÀN NỀN TẢNG
+### 2. ~~Bài đăng + bình luận — lại thiếu, và giờ biết là THIẾU TOÀN NỀN TẢNG~~ *(đính chính 30/12 — đã có bình luận 1 tầng qua `core_comments`)*
+
+> **Đính chính (xem [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md) & [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md)):**
+> CloneBase **đã có** bảng đa hình `comments` (`0003_comments.sql`) + `core_comments.rs` phủ **31 loại
+> thực thể**, gồm **`request`**. Phần còn khác chỉ là tầng *"bài đăng cha"* 2 tầng (`post/load` → `comment/load`).
 
 `request/post/load` + `request/comment/load` giống hệt `job/post/load` +
 `job/comment/load` của Workflow: hai tầng, `hid`, 10 bản ghi mỗi trang, `method` =

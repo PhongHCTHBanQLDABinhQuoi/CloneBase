@@ -44,7 +44,7 @@ tiềm năng" bị bỏ vì **trái hướng lưu giữ tối thiểu dữ liệ
 
 Dồn vào 6 phân hệ: `payroll` 5 · `goals` 5 · `docs` 4 · `timeoff` 4 · `attendance` 2 · `tables` 2;
 còn lại mỗi phân hệ 1 (`admin` SSO, `drive` xem trước Word/Excel, `esign` cấp số trong luồng ký,
-`ipm` tìm kiếm toàn cục, `onboarding` móc tìm kiếm chung, `tasks` bấm huy hiệu đổi trạng thái).
+`ipm` tìm kiếm toàn cục, `onboarding` móc tìm kiếm chung, ~~`tasks` bấm huy hiệu đổi trạng thái~~ *(đính chính 30/12: dòng 94 ngay dưới đã ghi **Xong**)*).
 
 Dụng cụ đếm: `scripts/dem-khoang-cach.py` chưa đưa vào kho; cách đếm mô tả đủ ở trên để dựng lại.
 
