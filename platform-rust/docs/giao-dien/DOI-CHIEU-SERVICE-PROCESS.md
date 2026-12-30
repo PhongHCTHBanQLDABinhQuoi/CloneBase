@@ -370,7 +370,7 @@ cài chuyển đổi người duyệt**; trên CloneBase là **chọn `dept_head
 có điều kiện**.
 
 Và có một điểm **Base mạnh hơn hẳn mà ta chưa đo thấy ở bất kỳ phân hệ nào trước đây**: **API công
-khai ghi được**. Chín endpoint ghi của Service nghĩa là một hệ thống bên ngoài — kể cả phần mềm của
+khai ghi được**. Chín *(`[ĐÍNH CHÍNH 30/12: dòng :266 cùng tệp đã đo lại là 13 endpoint ghi + 1 xóa hàng loạt]`)* endpoint ghi của Service nghĩa là một hệ thống bên ngoài — kể cả phần mềm của
 tỉnh, của Sở — **lái được phiếu đi hết quy trình mà không cần người mở trình duyệt**. Ta chưa công bố
 cổng nào tương đương; webhook vào của `automation` chỉ nhận `title` và `body`. Với một cơ quan phải
 nối sang hệ thống dùng chung của cấp trên, đây **không phải tiện nghi mà là điều kiện cần**.

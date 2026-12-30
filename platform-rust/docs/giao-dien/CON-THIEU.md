@@ -6,6 +6,10 @@
 
 **Tổng: 0 việc** — 0 thiếu hẳn, 0 mới một phần, trên 0 phân hệ (trong 2297 chức năng).
 
+> **`[ĐO — tự chấm /ui ↔ /app ngày 28/12]`** Con số `0 việc / 2.297` chỉ đo bản giao diện mới `/ui`
+> so với bản cũ `/app` theo 29 bảng tự chấm (chưa kiểm lại toàn bộ bằng trình duyệt thật). **Không**
+> phải mức hoàn thành so với Base hoặc Lark.
+
 ## ⛔ Ranh giới giao việc
 
 `CLAUDE.md` §4: **Antigravity gửi dữ liệu về Google** nên KHÔNG được chạm 5 phân hệ có dữ liệu cá nhân:

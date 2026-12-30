@@ -50,8 +50,8 @@ Kết luận đúng là: **API Table của Base mỏng**, không phải "Base Ta
 | Phân hệ | Số endpoint | Học được về sản phẩm |
 |---|---|---|
 | Account | 13 | Nhiều |
-| Workflow | 12 | Nhiều |
-| Request | 9 | Nhiều |
+| Workflow | 12 *(`[ĐÍNH CHÍNH 30/12: 14, xem DOI-CHIEU-BASE-API.md:24]`)* | Nhiều |
+| Request | 9 *(`[ĐÍNH CHÍNH 30/12: 10, xem DOI-CHIEU-BASE-API.md:25]`)* | Nhiều |
 | HRM | 5 | Vừa — payload giàu nhưng chỉ tạo/đọc |
 | **Table** | **3** | **Ít** |
 | **Office** | **2** | **Ít — nhưng payload tạo văn bản bù lại khá nhiều** |

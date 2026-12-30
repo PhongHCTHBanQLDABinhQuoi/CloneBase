@@ -147,7 +147,7 @@
 
 *Bảng bên dưới là bản đối chiếu cũ, giữ để tra cứu.*
 
-Theo `docs/song-song/doi-chieu-base-D-nentang.md` (mục `assets`, ánh xạ **Base Asset**), máy chủ Rust đã đạt ≈ 92% so với Base — chỉ còn nhập Excel và ghi cấu hình đi qua Node. Các mục dưới đây là phần Base/Lark có mà **cả Node lẫn Rust đều chưa có**, cộng vài mục suy ra từ đặc tả kiểu Lark.
+Theo `docs/song-song/doi-chieu-base-D-nentang.md` (mục `assets`, ánh xạ **Base Asset**), máy chủ Rust đã đạt ≈ 92% *(`[ƯỚC — không rõ công thức đo, mốc cũ; lưu ý dòng :140 và :143 ngay trên đã ghi nhập/xuất Excel Xong]`)* so với Base — chỉ còn nhập Excel và ghi cấu hình đi qua Node. Các mục dưới đây là phần Base/Lark có mà **cả Node lẫn Rust đều chưa có**, cộng vài mục suy ra từ đặc tả kiểu Lark.
 
 | Chức năng | Nguồn (Base app / Lark) | Mức cần | Ghi chú |
 |---|---|---|---|

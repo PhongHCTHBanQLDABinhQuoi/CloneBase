@@ -10,12 +10,12 @@
 | | |
 |---|---|
 | Phân hệ | 29 |
-| Tuyến API cấp phân hệ cổng Rust phục vụ trực tiếp | ~1.430 / ~1.445 (≈ 99%) |
+| Tuyến API cấp phân hệ cổng Rust phục vụ trực tiếp | ~1.430 / ~1.445 (≈ 99%) *(`[ƯỚC — mốc 25/12, không kèm lệnh tái lập]`)* |
 | Kiểm thử Rust | 23 + 290 đạt, 0 hỏng |
 | Kiểm thử hợp đồng | **4289 đạt / 0 hỏng** (trước đây 14 lỗi "có sẵn", đã dọn về 0) |
 | Kiểm thử đầu-cuối xuyên phân hệ | 42/42 đạt (7 mạch nghiệp vụ) |
 | Bộ đối chiếu Node↔Rust | đủ 29 phân hệ (11 bộ mới bổ sung) |
-| Giao diện `/ui` phủ chức năng | ≈ 84% trên 2.297 chức năng |
+| Giao diện `/ui` phủ chức năng | ≈ 84% trên 2.297 chức năng *(`[ĐO — từ 29 bảng tự chấm 25/12: (1.687+480×0,5)/2.297; không phải so với Base/Lark]`)* |
 
 Gói 01–20 đã chạy xong. Những gì dưới đây là **phần còn lại thật sự**.
 
