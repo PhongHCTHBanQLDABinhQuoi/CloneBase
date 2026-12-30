@@ -93,5 +93,71 @@ ok((await staff('GET', '/api/tasks/counts')).status === 200, 'xoá cấu hình: 
 ok(JSON.stringify(await nav()) === JSON.stringify(navGoc), 'xoá cấu hình: menu y như cũ');
 ok((await publicPage()).status === 200, 'xoá cấu hình: trang công khai mở lại');
 
+// ── Đường ghi: chỉ khoá admin tổng ───────────────────────────────────────────
+const KEY = process.env.PLATFORM_ADMIN_KEY || '';
+ok(KEY.length >= 32, 'cổng kiểm phải đặt PLATFORM_ADMIN_KEY (gate-mod.ps1)');
+const write = async (body, { key = KEY, csrf = true, session = null } = {}) => {
+  const headers = { 'Content-Type': 'application/json' };
+  if (csrf) headers['X-Requested-With'] = 'qtdh';
+  if (key !== null) headers['X-Platform-Key'] = key;
+  if (session) headers.Cookie = session;
+  const res = await fetch(`${BASE}/api/admin/apps`, { method: 'PUT', headers, body: JSON.stringify(body) });
+  return { status: res.status, data: await res.json().catch(() => null) };
+};
+const logs = () => db.prepare("SELECT user_id, summary, data FROM audit_logs WHERE action = 'settings.apps' ORDER BY id").all();
+const stored = (key) => db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value ?? null;
+const info = async (code) => (await admin('GET', '/api/admin/apps')).data.apps.find((a) => a.code === code);
+const block = { allow: [], block: ['tasks'] };
+
+config(null, null);
+const logsBefore = logs().length;
+ok((await write(block, { key: null })).status === 403, 'ghi: thiếu khoá bị từ chối');
+ok((await write(block, { key: `${KEY}x` })).status === 403, 'ghi: sai khoá bị từ chối');
+ok((await write(block, { csrf: false })).status === 403, 'ghi: thiếu header chống giả mạo bị từ chối');
+r = await admin('PUT', '/api/admin/apps', block);
+ok(r.status === 403, 'ghi: quản trị cơ quan không có khoá thì bị từ chối', r);
+for (const code of ['core', 'admin', 'dashboard', 'delegation']) {
+  r = await write({ allow: [], block: [code] });
+  ok(r.status === 400, `ghi: từ chối tắt phân hệ nền ${code}`, r);
+}
+ok((await write({ allow: ['khong-co'], block: [] })).status === 400, 'ghi: mã lạ bị từ chối');
+ok((await write({ block: ['tasks'] })).status === 422, 'ghi: thiếu một danh sách bị từ chối');
+ok(stored(BLOCK) === null && logs().length === logsBefore, 'ghi bị từ chối: không đổi cấu hình, không ghi nhật ký');
+
+r = await write({ allow: [], block: ['tasks', 'tasks'] });
+ok(r.status === 200 && JSON.stringify(r.data.disabled) === '["tasks"]', 'ghi: admin tổng tắt được, không cần tài khoản cơ quan', r);
+ok(stored(BLOCK) === '["tasks"]' && stored(ALLOW) === null, 'ghi: lưu đã bỏ trùng, danh sách rỗng thì bỏ khoá');
+ok(off(await staff('GET', '/api/tasks/counts')), 'ghi: có hiệu lực ngay');
+let last = logs().at(-1);
+ok(logs().length === logsBefore + 1 && last.user_id === null && last.summary.includes('Công việc'), 'nhật ký: ghi phân hệ bị tắt', last);
+r = await info('tasks');
+ok(r.blocked === true && r.not_allowed === false, 'đọc: lý do là danh sách chặn', r);
+
+r = await write({ allow: ['hrm'], block: [] });
+ok(r.status === 200 && r.data.enabled.length === 0 && r.data.disabled.includes('news') && !r.data.disabled.includes('tasks'), 'ghi: nhật ký chỉ tính phân hệ đổi trạng thái', r);
+r = await info('tasks');
+ok(r.blocked === false && r.not_allowed === true && r.enabled === false, 'đọc: lý do là ngoài danh sách cho phép', r);
+r = await info('admin');
+ok(r.enabled === true && r.not_allowed === false, 'đọc: phân hệ nền không bị tính là ngoài danh sách', r);
+await write({ allow: ['hrm'], block: ['tasks'] });
+r = await info('tasks');
+ok(r.blocked === true && r.not_allowed === true, 'đọc: hai lý do cùng đúng thì báo cả hai', r);
+r = (await admin('GET', '/api/admin/apps')).data;
+ok(r.writable === true && r.broken === false && r.allow.join() === 'hrm' && r.block.join() === 'tasks', 'đọc: trả hai danh sách', r);
+
+// Có phiên thì nhật ký ghi tên người đó
+const loginRes = await fetch(`${BASE}/api/auth/login`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'qtdh' },
+  body: JSON.stringify({ username: P.staff.username, password: E.env.TEST_PW }),
+});
+const cookie = (loginRes.headers.get('set-cookie') || '').split(';')[0];
+r = await write({ allow: [], block: [] }, { session: cookie });
+last = logs().at(-1);
+const staffId = db.prepare('SELECT id FROM users WHERE username = ?').get(P.staff.username).id;
+ok(r.status === 200 && last.user_id === staffId, 'nhật ký: ghi người đang đăng nhập', { status: loginRes.status, last });
+ok(r.data.enabled.includes('tasks') && JSON.parse(last.data).enabled.includes('tasks'), 'nhật ký: ghi phân hệ bật lại', r);
+ok(stored(ALLOW) === null && stored(BLOCK) === null, 'ghi rỗng: trở về mặc định');
+ok((await staff('GET', '/api/tasks/counts')).status === 200, 'ghi rỗng: dùng lại được');
+
 db.close();
 process.exit(E.report(pass, fail));

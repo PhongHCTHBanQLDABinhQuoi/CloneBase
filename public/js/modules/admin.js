@@ -23,6 +23,7 @@ const TABS = [
   { key: 'positions', label: 'Chức danh', icon: 'briefcase', perm: 'admin.users.view' },
   { key: 'roles', label: 'Vai trò & Phân quyền', icon: 'shield', perm: 'admin.users.view' },
   { key: 'settings', label: 'Cấu hình', icon: 'settings', perm: 'admin.users.view' },
+  { key: 'apps', label: 'Phân hệ được dùng', icon: 'grid', perm: 'admin.users.view' },
   { key: 'groups', label: 'Nhóm người dùng', icon: 'grid', perm: 'admin.users.view' },
   { key: 'holidays', label: 'Ngày nghỉ lễ', icon: 'calendar', perm: 'admin.users.view' },
   { key: 'handover', label: 'Bàn giao công việc', icon: 'git-merge', perm: 'admin.handover.manage' },
@@ -983,7 +984,61 @@ async function backupsTab(el, ctx) {
   });
 }
 
-const RENDER = { users: usersTab, departments: departmentsTab, positions: positionsTab, roles: rolesTab, settings: settingsTab, groups: groupsTab, holidays: holidaysTab, handover: handoverTab, usage: usageTab, audit: auditTab, logins: loginsTab, sessions: sessionsTab, backups: backupsTab };
+// ------------------------------------------------------------------ Phân hệ cơ quan được dùng (admin tổng)
+async function appsTab(el) {
+  const d = await api.get('/admin/apps');
+  const restricted = d.allow.length > 0;
+  const state = (a) => {
+    if (!a.can_disable) return badge('Luôn bật (phân hệ nền)', 'gray');
+    if (a.enabled) return badge('Đang bật', 'green');
+    if (d.broken) return badge('Tắt: cấu hình hỏng', 'red');
+    return html`${a.blocked ? badge('Tắt: nằm trong danh sách chặn', 'red') : ''} ${a.not_allowed ? badge('Tắt: không có trong danh sách cho phép', 'orange') : ''}`;
+  };
+  const box = (a, kind, on_) => (a.can_disable
+    ? html`<input type="checkbox" data-${raw(kind)}="${a.code}" aria-label="${kind === 'allow' ? 'Cho phép' : 'Chặn'} ${a.name}" ${on_ ? raw('checked') : ''} ${d.writable ? '' : raw('disabled')}>`
+    : '—');
+  el.innerHTML = String(html`<div class="card"><div class="card-body">
+      <p class="small muted">Chỉ <b>admin tổng</b> đổi được. Phân hệ tắt thì cả cơ quan, kể cả quản trị, không dùng được. Chặn luôn thắng cho phép.</p>
+      ${d.broken ? html`<p class="small">Cấu hình đang lưu bị hỏng nên mọi phân hệ tắt được đều đang tắt. Lưu lại để sửa.</p>` : ''}
+      ${d.writable ? '' : html`<p class="small">Máy chủ chưa cấu hình khoá admin tổng (<code>PLATFORM_ADMIN_KEY</code>) nên trang này chỉ để xem.</p>`}
+      <label class="row"><input type="checkbox" data-restrict ${restricted ? raw('checked') : ''} ${d.writable ? '' : raw('disabled')}> Chỉ cho dùng các phân hệ được đánh dấu ở cột “Cho phép” (phân hệ nền không cần đánh dấu)</label>
+    </div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Phân hệ</th><th>Cho phép</th><th>Chặn</th><th>Hiện trạng</th></tr></thead>
+    <tbody>${d.apps.map((a) => html`<tr><td>${a.name}<div class="small muted">${a.code}</div></td>
+      <td>${box(a, 'allow', d.allow.includes(a.code))}</td><td>${box(a, 'block', a.blocked)}</td><td>${state(a)}</td></tr>`)}</tbody></table></div>
+    ${d.writable ? html`<div class="modal-foot"><input type="password" class="input" data-key autocomplete="off" placeholder="Khoá admin tổng" aria-label="Khoá admin tổng">
+      <button class="btn primary" data-save>${icon('check', 'sm')} Lưu</button></div>` : ''}</div>`);
+  const restrict = $('[data-restrict]', el);
+  const syncAllow = () => $$('input[data-allow]', el).forEach((i) => { i.disabled = !d.writable || !restrict.checked; });
+  restrict.addEventListener('change', syncAllow);
+  syncAllow();
+  const btn = $('[data-save]', el);
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    const picked = (kind) => $$(`input[data-${kind}]`, el).filter((i) => i.checked).map((i) => i.dataset[kind]);
+    const allow = restrict.checked ? picked('allow') : [];
+    const block = picked('block');
+    const key = $('[data-key]', el).value;
+    // Danh sách cho phép rỗng nghĩa là "không giới hạn" — ngược hẳn ý người vừa bật giới hạn.
+    if (restrict.checked && !allow.length) { toast('Đã bật giới hạn thì phải chọn ít nhất một phân hệ được dùng', 'error'); return; }
+    if (!key) { toast('Nhập khoá admin tổng', 'error'); return; }
+    if (!(await confirmDialog('Lưu thay đổi? Phân hệ bị tắt sẽ chặn cả cơ quan ngay lập tức.', { danger: true, okText: 'Lưu' }))) return;
+    try {
+      // `api` không cho thêm header, nên gọi fetch trực tiếp. Khoá không được lưu ở trình duyệt.
+      const res = await fetch('/api/admin/apps', {
+        method: 'PUT', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'qtdh', 'X-Platform-Key': key },
+        body: JSON.stringify({ allow, block }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) { toast(body.error || 'Không lưu được', 'error'); return; }
+      toast('Đã lưu. Người dùng cần tải lại trang để menu cập nhật.', 'success');
+      await appsTab(el);
+    } catch (err) { toastError(err); }
+  });
+}
+
+const RENDER = { apps: appsTab, users: usersTab, departments: departmentsTab, positions: positionsTab, roles: rolesTab, settings: settingsTab, groups: groupsTab, holidays: holidaysTab, handover: handoverTab, usage: usageTab, audit: auditTab, logins: loginsTab, sessions: sessionsTab, backups: backupsTab };
 
 async function adminPage(el, ctx) {
   const avail = TABS.filter((t) => (t.perms || [t.perm]).some((p) => store.can(p)));
