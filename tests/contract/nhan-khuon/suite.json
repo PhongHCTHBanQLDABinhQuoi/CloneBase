@@ -1,0 +1,6 @@
+{
+  "title": "Khuôn cấu hình: địa danh, phòng hành chính, chức danh người ký",
+  "modules": ["citizen", "meetings", "docs", "assets"],
+  "order": 70,
+  "steps": [{ "file": "api-test.mjs", "db": true }]
+}

@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { HttpError, badRequest, forbidden, notFound, conflict, now, toInt } = require('../../core/http');
+const diaDanh = require('../../lib/dia-danh');
 const P = require('./pdf');
 const { makeSla, DEFAULT_WORK } = require('./sla');
 
@@ -839,7 +840,7 @@ function makeService(ctx) {
       } else {
         throw badRequest('Chọn số đã giữ hoặc loại văn bản, đơn vị soạn thảo để cấp số theo sổ');
       }
-      const place = String(settings.get('docs.place_name', settings.get('esign.place_name', 'Bình Quới')) || 'Bình Quới');
+      const place = diaDanh(settings, settings.get('docs.place_name', '') || settings.get('esign.place_name', ''));
       const numberText = body.number_label === false ? symbol : `Số: ${symbol}`;
       const dateText = body.date_place === false ? ngayThangNam(issuedDate) : `${place}, ${ngayThangNam(issuedDate)}`;
       let placements = [];

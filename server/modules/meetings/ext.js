@@ -12,6 +12,7 @@
  */
 const fs = require('node:fs');
 const { ah, validate, badRequest, forbidden, notFound, toInt, now, today } = require('../../core/http');
+const diaDanh = require('../../lib/dia-danh');
 const { buildXlsx } = require('../../lib/xlsx');
 const { renderDocx, listPlaceholders } = require('../../lib/docx-template');
 const { KINDS, ATTENDANCE, PERM, uniq, maskConclHistory } = require('./service');
@@ -199,13 +200,23 @@ function makeExt(ctx, svc) {
 
   // ---------------------------------------------------------------- Dữ liệu in / mẫu Word
   function orgInfo() {
-    const hcth = db.get(`SELECT d.head_user_id, d.name FROM departments d WHERE d.deleted_at IS NULL AND (d.name LIKE '%Hành chính%' OR d.code = 'HCTH') ORDER BY d.id LIMIT 1`);
+    // settings `meetings.config`: khoá để trống = như mặc định.
+    const cfg = settings.get('meetings.config', {}) || {};
+    const chu = (k) => (typeof cfg[k] === 'string' ? cfg[k].trim() : '');
+    const office = chu('office_dept_code');
+    const hcth = db.get(`SELECT d.head_user_id, d.name FROM departments d WHERE d.deleted_at IS NULL AND (d.code = ? OR (? = '' AND (d.name LIKE '%Hành chính%' OR d.code = 'HCTH'))) ORDER BY d.id LIMIT 1`, office, office);
     return {
       parent: settings.get('org.parent', 'Ủy ban nhân dân phường Bình Quới'), name: settings.get('org.name', 'Ban Quản lý dự án đầu tư xây dựng phường Bình Quới'),
       short: settings.get('org.short_name', ''), address: settings.get('org.address', ''), phone: settings.get('org.phone', ''), email: settings.get('org.email', ''),
-      code: String(settings.get('docs.org_code', 'BQLDA') || 'BQLDA'), place: settings.get('org.place', 'Bình Quới'),
+      code: String(settings.get('docs.org_code', 'BQLDA') || 'BQLDA'), place: diaDanh(settings, chu('place')),
       director_name: svc.nameOf(rbac.directorId()), hcth_head_name: hcth ? svc.nameOf(hcth.head_user_id) : '', hcth_name: hcth ? hcth.name : 'Phòng Hành chính - Tổng hợp',
     };
+  }
+  /** Mã phòng hành chính trên số ký hiệu, nơi nhận; chức danh người đứng đầu trên chữ ký. */
+  function signing() {
+    const cfg = settings.get('meetings.config', {}) || {};
+    const chu = (k, d) => (typeof cfg[k] === 'string' && cfg[k].trim()) || d;
+    return { office: chu('office_dept_code', 'HCTH'), director: chu('director_title', 'GIÁM ĐỐC').toUpperCase() };
   }
   function longDate(d) {
     if (!d) return 'ngày …… tháng …… năm ……';
@@ -213,6 +224,7 @@ function makeExt(ctx, svc) {
   }
   function printData(u, m, doc) {
     const org = orgInfo();
+    const { office, director } = signing();
     const members = db.all(`SELECT x.user_id, x.role, x.response, x.attendance, x.late_minutes, x.excused, us.full_name, us.title, p.name AS position_name, d.name AS department_name
                             FROM mt_members x JOIN users us ON us.id = x.user_id LEFT JOIN positions p ON p.id = us.position_id LEFT JOIN departments d ON d.id = us.department_id
                             WHERE x.meeting_id = ? ORDER BY CASE x.role WHEN 'chair' THEN 0 WHEN 'secretary' THEN 1 ELSE 2 END, d.sort_order, us.sort_order, us.full_name`, m.id);
@@ -239,7 +251,7 @@ function makeExt(ctx, svc) {
       : doc === 'minutes' ? `Về việc: ${m.title}` : '';
     return {
       doc, doc_label: DOC_TYPES[doc], org, title: titles[doc], subtitle,
-      number: `Số: ${no || '……'}/${code}-${org.code}${doc === 'minutes' ? '' : '-HCTH'}`, number_raw: no || '',
+      number: `Số: ${no || '……'}/${code}-${org.code}${doc === 'minutes' ? '' : `-${office}`}`, number_raw: no || '',
       date_line: `${org.place}, ${longDate(doc === 'notice' ? (m.notice_date || m.concl_approved_at || null) : doc === 'minutes' ? m.start_at : null)}`,
       meeting: {
         id: m.id, title: m.title, kind: m.kind, kind_name: kindName, start_at: m.start_at, end_at: m.end_at, weekday: WD[new Date(m.start_at.slice(0, 10)).getDay()],
@@ -254,10 +266,10 @@ function makeExt(ctx, svc) {
       guests,
       signer: doc === 'minutes'
         ? { left: { title: 'THƯ KÝ', name: svc.nameOf(m.secretary_id) }, right: { title: 'CHỦ TRÌ', name: chairName } }
-        : signerTL ? { tl: 'TL. GIÁM ĐỐC', title: `TRƯỞNG ${String(org.hcth_name || 'PHÒNG HÀNH CHÍNH - TỔNG HỢP').toUpperCase()}`, name: m.signer_name || org.hcth_head_name }
-          : { tl: '', title: 'GIÁM ĐỐC', name: m.signer_name || org.director_name },
-      recipients: doc === 'invite' ? ['Như thành phần mời;', 'Lưu: VT, HCTH.'] : doc === 'notice'
-        ? (m.kind === 'weekly_briefing' ? ['Ban Giám đốc (để b/c);', 'Các phòng chuyên môn (để th/h);', 'Lưu: VT, HCTH.'] : ['Thành phần dự họp;', 'Các phòng, cá nhân liên quan (để th/h);', 'Lưu: VT, HCTH.']) : [],
+        : signerTL ? { tl: `TL. ${director}`, title: `TRƯỞNG ${String(org.hcth_name || 'PHÒNG HÀNH CHÍNH - TỔNG HỢP').toUpperCase()}`, name: m.signer_name || org.hcth_head_name }
+          : { tl: '', title: director, name: m.signer_name || org.director_name },
+      recipients: doc === 'invite' ? ['Như thành phần mời;', `Lưu: VT, ${office}.`] : doc === 'notice'
+        ? (m.kind === 'weekly_briefing' ? ['Ban Giám đốc (để b/c);', 'Các phòng chuyên môn (để th/h);', `Lưu: VT, ${office}.`] : ['Thành phần dự họp;', 'Các phòng, cá nhân liên quan (để th/h);', `Lưu: VT, ${office}.`]) : [],
       conclusion_visible: seeConcl, approved: m.concl_status === 'approved',
     };
   }

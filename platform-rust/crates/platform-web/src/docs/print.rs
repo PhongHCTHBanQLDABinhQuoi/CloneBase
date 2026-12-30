@@ -169,10 +169,12 @@ async fn reset(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(tpl): 
 
 async fn org(svc: &DocsService) -> Value {
     let get = |v: Option<Value>, d: &str| v.and_then(|v| v.as_str().map(str::to_string)).filter(|x| !x.is_empty()).unwrap_or_else(|| d.to_string());
+    let rieng = svc.setting("docs.place_name").await;
+    let dia_danh = platform_core::cau_hinh::dia_danh(&svc.pg, rieng.as_ref().and_then(Value::as_str)).await;
     json!({
         "co_quan_chu_quan": get(svc.setting("org.parent").await, "Ủy ban nhân dân phường Bình Quới").to_uppercase(),
         "co_quan": get(svc.setting("org.name").await, "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").to_uppercase(),
-        "dia_danh": get(svc.setting("docs.place_name").await, "Bình Quới"),
+        "dia_danh": dia_danh,
     })
 }
 fn extend(mut base: Value, more: Value) -> Value {

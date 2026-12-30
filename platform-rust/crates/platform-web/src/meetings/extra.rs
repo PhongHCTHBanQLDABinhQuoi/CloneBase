@@ -4,6 +4,7 @@
 //! Tải mẫu .docx lên (POST /templates) đã port native: trích placeholder bằng `crate::requests::docx::placeholders`.
 //! VẪN Ở NODE: gửi thư khách mời (POST /{id}/guests/send, `email_guests` khi gửi kết luận — cần SMTP).
 
+use platform_core::cau_hinh;
 use super::*;
 use crate::goals::row_json;
 use axum::routing::delete;
@@ -556,11 +557,20 @@ impl MeetingService {
 
     async fn print_data(&self, u: &User, m: &MeetingRow, doc: &str) -> Result<Value, sqlx::Error> {
         let c = self.concl_info(m).await?;
+        // `settings['meetings.config']`: khoá để trống = như mặc định.
+        let cfg = cau_hinh::gop(&json!({"place": "", "office_dept_code": "", "director_title": ""}), &cau_hinh::doc_khoa(&self.db, "meetings.config").await);
+        let cfg_str = |k: &str| cfg[k].as_str().unwrap_or("").trim().to_string();
+        let office = cfg_str("office_dept_code");
+        // Đã chỉ rõ mã phòng thì chỉ tìm đúng mã; chưa thì dò phòng hành chính như trước.
         let hcth: Option<(Option<i64>, String)> = sqlx::query_as(
-            "SELECT head_user_id, name FROM departments WHERE deleted_at IS NULL AND (name LIKE '%Hành chính%' OR code = 'HCTH') ORDER BY id LIMIT 1",
+            "SELECT head_user_id, name FROM departments WHERE deleted_at IS NULL \
+             AND (code = ?1 OR (?1 = '' AND (name LIKE '%Hành chính%' OR code = 'HCTH'))) ORDER BY id LIMIT 1",
         )
+        .bind(&office)
         .fetch_optional(&self.db)
         .await?;
+        let office = if office.is_empty() { "HCTH".to_string() } else { office };
+        let director_title = Some(cfg_str("director_title").to_uppercase()).filter(|x| !x.is_empty()).unwrap_or_else(|| "GIÁM ĐỐC".into());
         let hcth_head = match &hcth {
             Some(h) => self.name_of(h.0).await,
             None => String::new(),
@@ -568,7 +578,7 @@ impl MeetingService {
         let hcth_name = hcth.map(|h| h.1).unwrap_or_else(|| "Phòng Hành chính - Tổng hợp".into());
         let director = self.director_id().await;
         let code = Some(self.setting("docs.org_code", "BQLDA").await).filter(|x| !x.is_empty()).unwrap_or_else(|| "BQLDA".into());
-        let place_name = self.setting("org.place", "Bình Quới").await;
+        let place_name = cau_hinh::dia_danh(&self.db, Some(&cfg_str("place"))).await;
         let org = json!({
             "parent": self.setting("org.parent", "Ủy ban nhân dân phường Bình Quới").await,
             "name": self.setting("org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await,
@@ -647,20 +657,21 @@ impl MeetingService {
             let own = s(&c.row["signer_name"]);
             let or = |fallback: &str| if own.is_empty() { fallback.to_string() } else { own.to_string() };
             if c.row["signer_mode"].as_str().filter(|x| !x.is_empty()).unwrap_or("tl") == "tl" {
-                json!({"tl": "TL. GIÁM ĐỐC", "title": format!("TRƯỞNG {}", hcth_name.to_uppercase()), "name": or(s(&org["hcth_head_name"]))})
+                json!({"tl": format!("TL. {director_title}"), "title": format!("TRƯỞNG {}", hcth_name.to_uppercase()), "name": or(s(&org["hcth_head_name"]))})
             } else {
-                json!({"tl": "", "title": "GIÁM ĐỐC", "name": or(s(&org["director_name"]))})
+                json!({"tl": "", "title": director_title, "name": or(s(&org["director_name"]))})
             }
         };
+        let archive = format!("Lưu: VT, {office}.");
         let recipients: Vec<&str> = match doc {
-            "invite" => vec!["Như thành phần mời;", "Lưu: VT, HCTH."],
-            "notice" if m.kind == "weekly_briefing" => vec!["Ban Giám đốc (để b/c);", "Các phòng chuyên môn (để th/h);", "Lưu: VT, HCTH."],
-            "notice" => vec!["Thành phần dự họp;", "Các phòng, cá nhân liên quan (để th/h);", "Lưu: VT, HCTH."],
+            "invite" => vec!["Như thành phần mời;", &archive],
+            "notice" if m.kind == "weekly_briefing" => vec!["Ban Giám đốc (để b/c);", "Các phòng chuyên môn (để th/h);", &archive],
+            "notice" => vec!["Thành phần dự họp;", "Các phòng, cá nhân liên quan (để th/h);", &archive],
             _ => vec![],
         };
         Ok(json!({
             "doc": doc, "doc_label": label(DOC_TYPES, doc), "title": title, "subtitle": subtitle,
-            "number": format!("Số: {}/{doc_code}-{code}{}", if number.is_empty() { "……" } else { &number }, if doc == "minutes" { "" } else { "-HCTH" }),
+            "number": format!("Số: {}/{doc_code}-{code}{}", if number.is_empty() { "……" } else { &number }, if doc == "minutes" { String::new() } else { format!("-{office}") }),
             "number_raw": number, "date_line": format!("{place_name}, {}", long(line_date)),
             "meeting": {
                 "id": m.id, "title": m.title, "kind": m.kind, "kind_name": kind, "start_at": m.start_at, "end_at": m.end_at, "weekday": weekday,
