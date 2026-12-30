@@ -131,7 +131,8 @@ fn can_kind(u: &User, kind_in: bool) -> bool {
     u.can(if kind_in { PERM_IN_MANAGE } else { PERM_OUT_ISSUE })
 }
 
-async fn template(AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Res {
+async fn template(State(svc): State<super::DocsService>, AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String>>) -> Res {
+    let tl = svc.ma_phong_tl().await;
     let kind_in = q.get("kind").map(String::as_str) != Some("out");
     let y = today_str()[..4].to_string();
     let list = cols(kind_in);
@@ -139,7 +140,7 @@ async fn template(AuthUser(_u): AuthUser, Query(q): Query<HashMap<String, String
         vec![String::new(), format!("{y}-01-05"), "125/UBND-VP".into(), format!("{y}-01-03"), "Ủy ban nhân dân phường".into(), "Công văn".into(),
             "V/v triển khai kế hoạch năm".into(), "Thường".into(), "Thường".into(), "2".into(), String::new(), "Lưu".into(), "Dòng mẫu — xóa trước khi nhập".into()]
     } else {
-        vec!["01/QĐ-ABC-HCTH".into(), format!("{y}-01-05"), "Quyết định".into(), "Về việc ban hành quy chế …".into(), "HCTH".into(), String::new(),
+        vec![format!("01/QĐ-ABC-{tl}"), format!("{y}-01-05"), "Quyết định".into(), "Về việc ban hành quy chế …".into(), tl.clone(), String::new(),
             "- Như Điều 3;\n- Lưu: VT.".into(), "5".into(), "Thường".into(), "Thường".into(), "Dòng mẫu — xóa trước khi nhập".into()]
     };
     let names = TYPES.iter().filter(|t| kind_in || !t.4).map(|t| t.1).collect::<Vec<_>>().join(", ");

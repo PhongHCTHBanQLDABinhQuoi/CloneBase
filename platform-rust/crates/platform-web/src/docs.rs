@@ -45,6 +45,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router};
 use db::{p, P};
+use platform_core::cau_hinh::MA_PHONG_TL_MAC_DINH;
 use platform_core::entity::EntityAccess;
 use platform_core::{PgPool, User};
 use serde_json::{json, Value};
@@ -376,8 +377,12 @@ impl DocsService {
             None => self.directors().await.first().copied(),
         }
     }
+    /// Mã phòng ký thừa lệnh để ghi trên chữ hiển thị.
+    pub(crate) async fn ma_phong_tl(&self) -> String {
+        self.setting("docs.tl_dept_code").await.and_then(|v| v.as_str().map(str::to_string)).filter(|x| !x.is_empty()).unwrap_or_else(|| MA_PHONG_TL_MAC_DINH.into())
+    }
     async fn tl_signers(&self) -> Vec<i64> {
-        let code = self.setting("docs.tl_dept_code").await.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_else(|| "HCTH".into());
+        let code = self.setting("docs.tl_dept_code").await.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_else(|| MA_PHONG_TL_MAC_DINH.into());
         let d = self.one("SELECT head_user_id, deputy_user_id FROM departments WHERE code = ? AND deleted_at IS NULL", &p![code]).await.ok().flatten();
         d.map(|d| ["head_user_id", "deputy_user_id"].iter().filter_map(|k| db::id_of(&d, k)).collect()).unwrap_or_default()
     }
@@ -388,7 +393,7 @@ impl DocsService {
         match mode {
             "tl" => {
                 if !t.3 {
-                    return Err(bad(format!("“{}” không thuộc 05 loại văn bản Trưởng phòng HCTH được ký thừa lệnh (TL.) Giám đốc", t.1)));
+                    return Err(bad(format!("“{}” không thuộc 05 loại văn bản Trưởng phòng {} được ký thừa lệnh (TL.) Giám đốc", t.1, self.ma_phong_tl().await)));
                 }
                 if !self.tl_signers().await.contains(&signer_id) {
                     return Err(bad("Ký thừa lệnh (TL.) phải do Trưởng phòng (hoặc Phó Trưởng phòng) Hành chính - Tổng hợp ký"));

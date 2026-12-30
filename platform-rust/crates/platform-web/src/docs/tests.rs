@@ -722,3 +722,29 @@ mod bao_cao {
         assert_eq!(good(settings_get(st(&svc), me(CV)).await).await["orgCode"], "ABC");
     }
 }
+
+/// Tên cơ quan và mã phòng trên chữ sinh ra: chưa đặt thì y như cũ, đặt rồi thì theo cấu hình.
+#[tokio::test]
+async fn ten_co_quan_theo_cau_hinh() {
+    let svc = setup().await;
+    let dat = |k: &'static str, v: &'static str| {
+        let svc = svc.clone();
+        async move { svc.one("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?) RETURNING key", &p![k, v]).await.unwrap() }
+    };
+    let o = super::print::org(&svc).await;
+    assert_eq!(o["co_quan_chu_quan"], "ỦY BAN NHÂN DÂN PHƯỜNG BÌNH QUỚI");
+    assert_eq!(o["co_quan"], "BAN QUẢN LÝ DỰ ÁN ĐẦU TƯ XÂY DỰNG PHƯỜNG BÌNH QUỚI");
+    assert_eq!(super::send::org_names(&svc).await, ("Ban Quản lý dự án đầu tư xây dựng phường Bình Quới".into(), "Ban QLDA Bình Quới".into()));
+    assert_eq!(svc.ma_phong_tl().await, "HCTH");
+    assert_eq!(super::meta::sign_label("tl", "HCTH"), "TL. Giám đốc – Trưởng phòng HCTH ký thừa lệnh");
+
+    dat("org.parent", "\"Sở Thử\"").await;
+    dat("org.name", "\"Ban Thử Nghiệm\"").await;
+    dat("docs.tl_dept_code", "\"KT\"").await;
+    let o = super::print::org(&svc).await;
+    assert_eq!((o["co_quan_chu_quan"].as_str(), o["co_quan"].as_str()), (Some("SỞ THỬ"), Some("BAN THỬ NGHIỆM")));
+    assert_eq!(super::send::org_names(&svc).await, ("Ban Thử Nghiệm".into(), "Ban Thử Nghiệm".into()));
+    let ma = svc.ma_phong_tl().await;
+    assert_eq!(super::meta::sign_label("tl", &ma), "TL. Giám đốc – Trưởng phòng KT ký thừa lệnh");
+    assert_eq!(super::meta::sign_label("gd", &ma), "Giám đốc ký");
+}

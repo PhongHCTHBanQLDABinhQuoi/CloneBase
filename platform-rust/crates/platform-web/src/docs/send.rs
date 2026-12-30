@@ -6,6 +6,7 @@ use super::meta::can_setup;
 use super::{bad, deny, fmt_d, ise, missing, now_str, reply, require_csrf, DocsService, Res};
 use super::{PERM_OUT_ISSUE, PERM_VIEW_ALL};
 use crate::auth::AuthUser;
+use platform_core::cau_hinh;
 use crate::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
@@ -35,6 +36,13 @@ type Qs = Query<HashMap<String, String>>;
 
 async fn setting_str(svc: &DocsService, key: &str) -> String {
     svc.setting(key).await.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default()
+}
+
+/// Tên cơ quan và tên ngắn ghi trong thư gửi văn bản.
+pub(super) async fn org_names(svc: &DocsService) -> (String, String) {
+    let ten = Some(setting_str(svc, "org.name").await).filter(|v| !v.is_empty());
+    let ngan = cau_hinh::ten_ngan_rieng(&svc.pg).await;
+    (ten.unwrap_or_else(|| cau_hinh::TEN_CO_QUAN_MAC_DINH.into()), ngan.unwrap_or_else(|| cau_hinh::TEN_NGAN_MAC_DINH.into()))
 }
 
 fn email_ok(s: &str) -> bool {
@@ -286,8 +294,7 @@ async fn send(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Pa
     }
     let base = base.trim_end_matches('/').to_string();
     let or = |v: String, d: &str| if v.is_empty() { d.to_string() } else { v };
-    let org = or(setting_str(&svc, "org.name").await, "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới");
-    let org_short = or(setting_str(&svc, "org.short_name").await, "Ban QLDA Bình Quới");
+    let (org, org_short) = org_names(&svc).await;
     let app = or(setting_str(&svc, "org.app_name").await, "Hệ thống Quản trị – Điều hành");
     let (symbol, summary) = (db::s(&d, "symbol"), db::s(&d, "summary"));
     let t = now_str();
