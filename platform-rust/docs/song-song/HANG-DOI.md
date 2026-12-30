@@ -81,41 +81,54 @@ CSDL đang mở.
 nhiêu tính năng. Phase C (bù độ sâu tính năng) **đã bị hạ xuống cuối** — xem biển chỉ hướng ở đầu
 [`PHASE-10-KE-HOACH.md`](../giao-dien/PHASE-10-KE-HOACH.md).
 
-## 🏃 ĐANG CHẠY — 5 tuyến song song, mở 29/12 (ĐỪNG LÀM TRÙNG)
+## ✅ ĐỢT 1 ĐÃ XONG VÀ ĐÃ GỘP (30/12) — 4 tuyến
 
-Mỗi tuyến có **worktree riêng và nhánh riêng**, nên không giẫm tệp của nhau. Bản giao việc đầy đủ
-ở `D:\code banqlda\giao-viec-terminal\` (ngoài kho — không đưa lên Git).
+Cả bốn đều đã kiểm chứng độc lập (dựng lại từ đúng commit, `-Repo` trỏ vào worktree của nó, không
+phải kho chính) rồi mới gộp.
 
-| Tuyến | Nhánh | Worktree | Cổng kiểm | Sở hữu tệp | Trạng thái |
-|---|---|---|---|---|---|
-| **A2** quyền dùng ứng dụng theo cơ quan | `nen/a2-quyen-dung-ung-dung` | `wt\a2-quyen-app` | 7601/7602 | `admin.rs`, `admin/platform.rs`, `rbac.rs`, tầng router | 🏃 chạy |
-| **B3** phân quyền dòng + cột cho `tables` | `module/tables-quyen-dong-cot` | `wt\tables-quyen` | 7611/7612 | mọi tệp `tables*` | 🏃 chạy |
-| Động cơ công thức: chốt mấy bản sao + ca biên | `nen/dong-co-cong-thuc` | `wt\cong-thuc` | 7621/7622 | `requests/fields.rs`, `workflow/kit.rs` | 🏃 chạy |
-| Hành động webhook: việc còn lại | `nen/webhook-allowlist-tls` | `wt\webhook-tls` | 7631/7632 | `automation.rs`, `platform-web/Cargo.toml` | 🏃 chạy |
-| Thiết kế: đo nốt Lark + mockup cấu hình | `thiet-ke/lark-con-lai` | `wt\thiet-ke` | — | `docs/`, `mockups/` | ⏸ chờ Antigravity |
+| Tuyến | Kết quả | Số đo đã kiểm lại |
+|---|---|---|
+| **A2** quyền dùng ứng dụng theo cơ quan | ✅ gộp | `apps` 29/0 (bộ mới) · `core` 404/0 · `automation` 107/0 · `tables-automation` 253/0 |
+| **Động cơ công thức** | ✅ gộp | `requests` 120→**129/0** · `requests-workflow` 165→**174/0** (+9 mỗi bộ) |
+| **Webhook** (danh sách máy chủ + TLS) | ✅ gộp | `automation` 107→**125/0** (+18) · vá **cả bản Node** nên không sinh lệch |
+| **B3** quyền dòng/cột cho `tables` | ✅ gộp | `tables` 187/0 · `tables-automation` 253/0 · `tables-quyen` **77/0** (bộ mới) |
+
+**Ba điều học được, đã sửa vào bản giao việc chung:**
+
+1. `gate-mod.ps1` mặc định `-Repo` là **kho chính** ⇒ chạy từ worktree mà quên cờ thì **đo mã chưa
+   sửa**, và cổng vẫn xanh. Cả ba lane đều báo chỗ này.
+2. Phải dựng bằng **`build.ps1`**, không `cargo build` thẳng — worktree mới sẽ gãy ở `dlltool.exe`.
+3. **Cổng Rust xanh không thay được bản Node đối chứng.** Một phép thử của phiên điều phối lọt qua
+   `ac46f23` vì chỉ chạy bản Rust; `-NodeControl` bắt được. Nay `automation` Rust 125/0, Node 108/0.
+
+> **Một báo cáo bị bác bỏ, đúng cách:** lane công thức kiểm lại và kết luận **`avg()` chia 0 KHÔNG
+> xảy ra được** — điều phiên đo Service báo trước đó là **sai**. Nó kiểm trước rồi mới quyết không
+> vá, thay vì vá mù theo báo cáo.
+
+---
+
+## 🏃 ĐỢT 2 ĐANG CHẠY (30/12) — ĐỪNG LÀM TRÙNG
+
+| Tuyến | Nhánh | Worktree | Cổng | Sở hữu tệp |
+|---|---|---|---|---|
+| **A3** vai trò phân cấp (`parent_role_id` + phạm vi quản lý) | `nen/a3-vai-tro-phan-cap` | `wt\a3-vai-tro` | 7601/7602 | `rbac.rs`, phần vai trò của `admin.rs` |
+| **B1+B2** nhân khuôn cấu hình ra các phân hệ | `nen/nhan-khuon-cau-hinh` | `wt\nhan-khuon` | 7611/7612 | `platform-core`, `kpi/annual.rs`, `citizen/consts.rs` |
+| Gộp hai bản động cơ công thức | `nen/gop-dong-co-cong-thuc` | `wt\gop-cong-thuc` | 7621/7622 | `requests/fields.rs`, `workflow/kit.rs` |
+| **A4** đường ghi cấu hình ứng dụng | `nen/a4-duong-ghi-cau-hinh` | `wt\a4-mat-phang` | 7631/7632 | `apps.rs`, `admin/platform.rs`, `web/` |
+| Thiết kế: đo nốt Lark + mockup | `thiet-ke/lark-con-lai` | `wt\thiet-ke` | — | `docs/`, `mockups/` |
 
 > ⚠️ **Nhận một trong năm tuyến trên thì DỪNG** — đã có phiên làm rồi. Lấy việc khác.
->
-> **Ranh giới tệp là thật.** Mỗi bản giao việc ghi rõ *"ĐỪNG đụng"* những tệp nào. Tuyến nào cần
-> tệp của tuyến khác thì **dừng và ghi lại**, đừng sửa — hai nhánh cùng sửa một tệp là xung đột
-> lúc gộp, và thứ mất đi là công của người khác.
->
-> 📄 **Nội dung tuyến webhook chỉ nằm ở bản giao việc ngoài kho**, theo lệnh thường trực số 4: kho
-> này công khai, nên việc chưa vá xong thì không mô tả ở đây.
 
-**Khi gộp:** mỗi nhánh `git pull --rebase` trước. Ba nhánh có thể cùng chạm `migrate.rs` (thêm
-`.sql` là phải chạm) — gộp **lần lượt**, đừng gộp song song.
+**Dọn worktree — CHỈ sau khi đã gộp xong:**
 
-**Dọn worktree — CHỈ sau khi đã gộp xong** (lấy lại ~26 GB):
-
-> ⛔ **Đừng chạy khi tuyến còn đang làm.** Kiểm `git worktree list` và `git -C <worktree> status` trước.
+> ⛔ Đừng chạy khi tuyến còn đang làm. Kiểm `git worktree list` và `git -C <worktree> status` trước.
 > Worktree đang bẩn thì git **từ chối** xoá — nhưng `--force` thì xoá thật, **mất hết công chưa commit**.
 >
-> Lệnh phải chạy **bên trong kho**, hoặc dùng `-C` chỉ vào kho. Đứng ở `D:\code banqlda` mà gõ thì ra
-> *"fatal: not a git repository"* — thư mục đó không phải kho.
+> Lệnh phải chạy **bên trong kho**, hoặc dùng `-C`. Đứng ở `D:\code banqlda` mà gõ thì ra
+> *"fatal: not a git repository"*.
 
 ```powershell
-git -C "D:\code banqlda\CloneBase" worktree remove "D:\code banqlda\wt\a2-quyen-app"
+git -C "D:\code banqlda\CloneBase" worktree remove "D:\code banqlda\wt\a3-vai-tro"
 ```
 
 ---
