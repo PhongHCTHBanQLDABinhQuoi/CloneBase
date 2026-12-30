@@ -89,6 +89,15 @@ $env:DINH_TUYEN_BIND = '127.0.0.1:8090'
 
 `them` cần thư mục đã có `app.db`. Tạo CSDL cho cơ quan mới là việc của A6.
 
+**Chuyển một hệ đang chạy sang `dinh-tuyen`**, vì tiến trình cơ quan không thừa hưởng môi trường cũ:
+
+- `DEFAULT_PASSWORD` và `INTERNAL_EVENT_SECRET` phải chép vào `<thư-mục>/co-quan.env`. Thiếu khoá sự
+  kiện thì thông báo và tự động hoá bên Node không còn nhận sự kiện từ Rust.
+- `PORTED_MODULES`, `PORTED_CORE` đặt cho `dinh-tuyen` (hoặc trong `.env` cạnh nó). Để trống thì
+  không phân hệ Rust nào được bật.
+- `BACKUP_DIR`, `UPLOAD_DIR` cũ bị bỏ qua: sao lưu và tệp nằm ở `<thư-mục>/backups`, `<thư-mục>/uploads`.
+  Nếu đang để chỗ khác thì chuyển về trước.
+
 ## 6. Giới hạn phải biết trước khi bán cho cơ quan thứ hai
 
 - **Cơ quan không khai Node chỉ dùng được phần đã viết bằng Rust.** Giao diện cũ trong `public/` và
