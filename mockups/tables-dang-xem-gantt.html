@@ -79,6 +79,21 @@
     @media (max-width: 600px) {
       .gantt-name { width: 136px; position: static; }
     }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      .sidebar, .topbar-actions, .ui-state-bar, button, .btn, .btn-sm, .no-print { display: none !important; }
+      html, body, .card, .topbar, th, td, .badge, .rule-banner { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+      .app-shell { display: block !important; }
+      .content { max-width: 100% !important; padding: 0 !important; }
+      .table-wrap, .gantt-wrap { overflow: visible !important; }
+      table { min-width: 0 !important; width: 100% !important; }
+      thead { display: table-header-group !important; }
+      tr, .card { break-inside: avoid !important; page-break-inside: avoid !important; }
+      a[href]:not([href^="#"]):not([href^="javascript:"])::after { content: " (" attr(href) ")"; font-size: 9pt; color: #333; }
+      .edit-row, .gantt-toolbar { display: none !important; }
+      .gantt-name { position: static !important; width: 160pt !important; }
+      .bar { border: 1pt solid #000 !important; color: #000 !important; background: #e5e7eb !important; }
+    }
   </style>
 </head>
 <body>
