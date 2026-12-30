@@ -57,3 +57,13 @@
   trình đọc màn hình thật (NVDA/JAWS) hay đo hộp bao pixel trực tiếp trên Chromium.
 - Các quy tắc CSS cục bộ ngoài 7 lớp nút/ô nhập chính (ví dụ liên kết chữ nhỏ trong chân trang) không
   nằm trong phép sửa hàng loạt; `gap: 8px` đã nâng cho thanh điều hướng dọc.
+
+---
+
+## 5. Bổ sung 8 mockup mới của Đợt dài 7 (Việc 4 & Việc 5 — tổng 46/46)
+
+Tám tệp mới dựng sau Việc 1 dùng thẳng `tokens.css` đã sửa (`#4c5a6c`, `#92400e`, `min-height: 44px`),
+nên **đạt sẵn cả 4 tiêu chí ngay từ đầu (0 lỗi)**:
+
+- **5 tệp `gap-*.html` (Việc 4):** `gap-tasks-nhan-ban-du-an.html`, `gap-training-ngan-hang-cau-hoi.html`, `gap-chat-dong-kenh-all.html`, `gap-drive-chia-se-da-chieu.html`, `gap-workflow-lich-rieng-nhan-vien.html`.
+- **3 tệp `qt-*.html` (Việc 5, chỉ siêu dữ liệu):** `qt-danh-sach-co-quan.html`, `qt-tao-co-quan-moi.html`, `qt-suc-khoe-co-quan.html`.

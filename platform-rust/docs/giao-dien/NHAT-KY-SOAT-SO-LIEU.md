@@ -173,3 +173,19 @@ tác + liên kết đặt mật khẩu một lần)** đã gộp trên `main`.
 - **Số `86` chỗ đóng cứng:** chỉ còn xuất hiện trong câu *đính chính lịch sử* (`KIEM-KE-DONG-CUNG-TEN.md:5`, `BAN-DO-SAN-PHAM.md`, `NHAT-KY-SOAT-SO-LIEU.md`) hoặc số dòng/số bài viết khác nghĩa — **0 chỗ dùng nhầm**.
 - **Số bộ kiểm (`33`):** quét toàn bộ 297 tệp không thấy số bộ kiểm cũ lệch khỏi `33`.
 - **Hai mâu thuẫn giữ nguyên chờ người quyết (KHÔNG tự chọn bên):** xem bảng §7.2 ở trên — **(1)** Cách C vs Cách A (**HCTH quyết**); **(2)** `workflow` `fail_reason` chuỗi tự do vs `template.fail_reasons[]` (**lane Backend quyết**).
+
+---
+
+## 10. Tự soát Đợt dài 7 — Việc 7
+
+Đã chạy kịch bản kiểm tự động (`audit_s7_full.py`) trên **toàn bộ 46/46 tệp `mockups/*.html`** và
+**9/9 tài liệu** mới/sửa trong Đợt dài 7:
+
+| Hạng mục | Kết quả kiểm | Ghi chú |
+|---|---|---|
+| **46/46 tệp `mockups/*.html`** | **Đạt sạch toàn bộ tiêu chí (0 vi phạm)** | `tokens.css`, không lặp `:root`, không phông Google/URL ngoài, không tên thật, không `type="password"`, không `fetch/XHR`, không liên kết `./` gãy, không dấu nháy ngược lạc, vùng bấm `≥ 44px`, nhãn/`aria-label` đủ |
+| **9/9 tài liệu Đợt 7** (`README.md`, `NHAT-KY-THAY-DOI.md`, `SOAT-TIEP-CAN.md`, `mockups/chung/README.md`, `NHAT-KY-SOAT-SO-LIEU.md`, `BAN-DO-SAN-PHAM.md`, `DUONG-DI-CO-QUAN-MOI.md`, `GIOI-THIEU-SAN-PHAM.md`, `CON-BAO-NHIEU-NUA.md`) | **Không có liên kết gãy (`0/9`)** | Mọi liên kết tương đối đều trỏ đúng tệp tồn tại |
+| `mockups/chung/README.md` §6 | **Lạc số lượng** (`38/38` sau khi Việc 4 & 5 thêm 8 mockup) | **Đã sửa tại chỗ:** cập nhật **`46/46`**, bổ sung danh sách 5 `gap-*.html` + 3 `qt-*.html` |
+| `mockups/chung/SOAT-TIEP-CAN.md` | Chỉ ghi 38 mockup của Việc 1 | **Đã bổ sung §5** ghi nhận 8 mockup mới của Việc 4 & 5 đạt sẵn chuẩn (không ghi gộp lùi thời gian) |
+| **Ranh giới cứng Việc 5 (`qt-*.html`)** | **Đạt sạch** | Chỉ siêu dữ liệu (`mã`, `tên`, `tên miền`, `ứng dụng`, `trạng thái`, `/health`, RAM private, uptime, sao lưu, đếm hàng đợi thư); **0** màn xem dữ liệu nghiệp vụ, **0** ô `type="password"` |
+| **Tệp không có lỗi phát sinh thêm** | **Ghi thẳng không bịa** | Sau khi sửa 2 lỗi cập nhật số lượng mockup nêu trên, không phát sinh lỗi mới nào trong Đợt dài 7 |
