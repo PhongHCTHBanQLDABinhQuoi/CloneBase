@@ -2,6 +2,11 @@
 
 Đo lại ngày 30/12/2026 trên `main`: **71 chỗ** trong **36 tệp mã sản phẩm**, trải **20 phân hệ**.
 
+> ### ℹ️ Tiến độ gỡ đến Đợt dài 7 (30/12/2026)
+> Từ **71 chỗ** ban đầu: **đợt 1 gỡ 22 chỗ**, **đợt 2 gỡ 24 chỗ** (tổng **46/71 đã gỡ**), **còn 25 chỗ**.
+> Bảng kiểm kê chi tiết bên dưới giữ nguyên ảnh chụp gốc **71 chỗ** để đối chiếu (lane Thiết kế không
+> mở mã `crates/` để sửa từng dòng trong bảng này).
+
 > ### ⚠️ Bản đầu của tài liệu này ghi **86 chỗ** — sai, và tuyến gỡ đóng cứng đợt 1 phát hiện ra.
 > Bộ lọc đầu chỉ loại tệp có chữ `test` trong **đường dẫn**. Nó **không** loại khối `#[cfg(test)]`
 > nằm **bên trong** tệp sản phẩm, cũng không loại dòng chú thích. Đếm lại đúng cách thì bỏ ra

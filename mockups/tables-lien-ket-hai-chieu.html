@@ -36,7 +36,7 @@
     .badge.danger { background: var(--danger-soft); color: var(--danger); }
     .badge.accent { background: var(--accent-soft); color: var(--accent); }
     .badge.neutral { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
-    .btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 34px; padding: 0 var(--s3); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s3); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .btn:hover { background: var(--surface-2); }
     .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
     .btn-primary:hover { background: var(--accent-hover); }
@@ -47,7 +47,7 @@
     .panel-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
     .rule-banner { background: var(--accent-soft); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--r); padding: var(--s4) var(--s5); font-size: 13px; color: var(--ink-soft); }
     .rule-banner strong { color: var(--ink); }
-    .input, .select { height: 34px; padding: 0 var(--s2); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; }
+    .input, .select { height: 44px; padding: 0 var(--s2); border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; min-width: 620px; }
     th, td { padding: 10px var(--s4); border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
@@ -147,8 +147,8 @@
               </table>
             </div>
             <div style="padding:var(--s4);border-top:1px solid var(--border);display:flex;gap:var(--s2);flex-wrap:wrap;">
-              <select id="sel-proj" class="select"><option value="DA1">Dự án Mẫu 1</option><option value="DA2">Dự án Mẫu 2</option></select>
-              <select id="sel-task" class="select"><option value="CV1">Đầu việc 1</option><option value="CV2">Đầu việc 2</option><option value="CV3">Đầu việc 3 (phòng khác)</option></select>
+              <select id="sel-proj" aria-label="Chọn dự án để liên kết" class="select"><option value="DA1">Dự án Mẫu 1</option><option value="DA2">Dự án Mẫu 2</option></select>
+              <select id="sel-task" aria-label="Chọn gói việc để liên kết" class="select"><option value="CV1">Đầu việc 1</option><option value="CV2">Đầu việc 2</option><option value="CV3">Đầu việc 3 (phòng khác)</option></select>
               <button type="button" class="btn btn-primary" id="btn-link">Nối liên kết</button>
             </div>
           </section>

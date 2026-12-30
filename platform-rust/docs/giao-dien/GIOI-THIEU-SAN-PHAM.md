@@ -55,7 +55,7 @@ Theo số đo thực tế trong [A5-BA-CACH-DINH-TUYEN.md](A5-BA-CACH-DINH-TUYEN
 - **Hạ tầng ngoài bắt buộc tự chuẩn bị:** tên miền DNS, lớp reverse proxy làm **HTTPS / TLS** đặt
   trước `dinh-tuyen` (bật `TRUST_PROXY=true`), và **máy chủ SMTP thật** nếu muốn gửi email nhắc việc /
   đặt lại mật khẩu.
-- **Vận hành ban đầu:** hiện **cần người kỹ thuật** khởi tạo `app.db`, chạy `dinh-tuyen.exe them`,
+- **Vận hành ban đầu:** hiện **cần người kỹ thuật** tạo cơ quan bằng công cụ dòng lệnh A6 (`dinh-tuyen tao` — một thao tác, cấp **liên kết đặt mật khẩu một lần**, không ghi mật khẩu ra tệp),
   và định kỳ sao chép thư mục `<thư-mục>/backups/`, `co-quan.env`, `CONTROL_DB` ra ổ khác.
 
 ---
@@ -65,9 +65,8 @@ Theo số đo thực tế trong [A5-BA-CACH-DINH-TUYEN.md](A5-BA-CACH-DINH-TUYEN
 Những thứ Base.vn, Lark, hoặc kỳ vọng SaaS hoàn chỉnh **đã có mà sản phẩm này hiện CHƯA có**:
 
 ### A. Hạ tầng đa cơ quan & chạy đơn tiến trình
-- **Chưa có giao diện quản trị danh bạ cơ quan** (admin tổng đang quản bằng dòng lệnh `dinh-tuyen.exe`);
-  chưa có màn hình tự động tạo cơ quan mới, gửi liên kết kích hoạt admin đầu tiên, hay sao lưu/nâng
-  cấp đồng loạt N cơ quan.
+- **Chưa có giao diện web quản trị danh bạ cơ quan** (admin tổng đang quản bằng dòng lệnh `dinh-tuyen.exe`; đã có mockup `qt-*.html` chỉ siêu dữ liệu và công cụ CLI A6 `35bb66e` tạo cơ quan + liên kết đặt mật khẩu một lần);
+  chưa có màn hình tự động tạo cơ quan từ trình duyệt hay sao lưu/nâng cấp đồng loạt N cơ quan.
 - **Chưa có bật/tắt phân hệ theo từng cơ quan trên giao diện** và **chưa có vai trò quản trị phân cấp
   cha–con theo phạm vi phòng ban** (mới ở mức mockup).
 - **Chưa tắt được hoàn toàn tiến trình Node:** các đường ghi cấu hình `PUT /api/admin/settings`,

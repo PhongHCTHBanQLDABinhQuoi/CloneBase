@@ -10,7 +10,7 @@
   --surface-2: #f8fafc;
   --ink: #0f172a;
   --ink-soft: #475569;
-  --ink-faint: #64748b;
+  --ink-faint: #4c5a6c; /* WCAG AA >= 4.5:1 on bg, surface, surface-2, warn-soft */
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
 
@@ -33,7 +33,7 @@
   /* Ngữ nghĩa */
   --ok: #047857;
   --ok-soft: #d1fae5;
-  --warn: #b45309;
+  --warn: #92400e; /* WCAG AA enhanced >= 6:1 on warn-soft */
   --warn-soft: #fef3c7;
   --danger: #b91c1c;
   --danger-hover: #991b1b;
@@ -106,4 +106,12 @@ html, body {
 :focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+/* A11y baseline: vùng bấm tối thiểu 44x44px và khoảng cách >= 8px */
+.btn, .btn-sm, .nav-item, .step-row, .input, .select {
+  min-height: 44px;
+}
+.btn, .btn-sm {
+  min-width: 44px;
 }
