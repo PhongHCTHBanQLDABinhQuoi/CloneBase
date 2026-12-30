@@ -1,5 +1,5 @@
 // Kiểm thử API phân hệ Tài sản công: danh mục, sổ, ghi sổ, biến động, kiểm kê, báo cáo, hao mòn. node api-test.js
-const { login, ok, summary, E } = require('./lib');
+const { login, ok, summary, BASE, E } = require('./lib');
 const PW = E.env.DEFAULT_PW; const NPW = E.env.TEST_PW;
 (async () => {
   const admin = await login('admin', E.env.ADMIN_PW, E.env.TEST_PW);
@@ -28,6 +28,24 @@ const PW = E.env.DEFAULT_PW; const NPW = E.env.TEST_PW;
   r = await admin.post('/api/assets/sources', { code: 'ZS', name: 'Nguồn thử' }); ok(r.status === 200, 'Tạo nguồn'); const SRC = r.data.id;
   r = await admin.put(`/api/assets/locations/${LOC}`, { description: 'mô tả' }); ok(r.status === 200, 'Sửa địa điểm');
   r = await admin.get('/api/assets/settings'); ok(r.status === 200 && r.data.code_pattern && r.data.first_year_rule, 'Cấu hình', r.data);
+
+  console.log('== Ghi cấu hình');
+  // Yêu cầu có header Authorization được cổng Rust chuyển xuống Node: dùng để xem Node có thấy giá trị vừa ghi.
+  const node = async (p) => (await fetch(BASE + p, { headers: { Cookie: admin.cookie(), Authorization: 'Basic node' } })).json();
+  r = await staff.put('/api/assets/settings', { place_name: 'x' }); ok(r.status === 403, 'Nhân viên không ghi được cấu hình', r.status);
+  const before = await node('/api/assets/settings'); // Node đọc trước để nạp bộ nhớ đệm
+  r = await admin.put('/api/assets/settings', { place_name: 'Nơi thử', logo_path: 'khoa-la' });
+  E.knownIssue(r.status === 400, 'bản Node lờ khóa ngoài danh sách thay vì từ chối', r.status);
+  r = await admin.put('/api/assets/settings', { code_pattern: 'TS-{yyyy}' }); ok(r.status === 400, 'Mẫu mã thiếu {seq}: 400', r.status);
+  r = await admin.put('/api/assets/settings', { first_year_rule: 'sai' }); ok(r.status === 400, 'Quy tắc năm đầu lạ: 400', r.status);
+  r = await admin.put('/api/assets/settings', { maintenance_remind_days: 91 }); ok(r.status === 400, 'Số ngày nhắc quá 90: 400', r.status);
+  r = await admin.put('/api/assets/settings', { qr_base_url: 'ftp://a' }); ok(r.status === 400, 'Địa chỉ mã QR sai: 400', r.status);
+  r = await admin.put('/api/assets/settings', { place_name: ' Nơi thử ', maintenance_remind_days: '9', first_year_rule: 'months', qr_base_url: '' });
+  ok(r.status === 200 && r.data.place_name === 'Nơi thử' && r.data.maintenance_remind_days === 9 && r.data.first_year_rule === 'months', 'Ghi cấu hình', r.data);
+  let seen = await node('/api/assets/settings');
+  ok(seen.place_name === 'Nơi thử' && seen.maintenance_remind_days === 9, 'Node thấy ngay giá trị mới', seen);
+  r = await admin.put('/api/assets/settings', { maintenance_remind_days: before.maintenance_remind_days, first_year_rule: before.first_year_rule, place_name: '' });
+  ok(r.status === 200 && r.data.maintenance_remind_days === before.maintenance_remind_days, 'Trả lại cấu hình cũ', r.data);
 
   console.log('== Ghi sổ');
   r = await staff.post('/api/assets', { name: 'X', category_id: catFixed.id }); ok(r.status === 403, 'Nhân viên không ghi tăng');

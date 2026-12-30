@@ -2,7 +2,7 @@
 //! Biểu mẫu công khai (`GET`/`POST /api/public/tables/forms/{token}`) đã port native (WAVE 8.4 Phase C) —
 //! đọc trực tiếp `settings` từ SQLite dùng chung (public_forms_enabled, form_secret, giới hạn tần suất, org.name),
 //! không phụ thuộc bộ nhớ đệm settings của Node; xử lý multipart thủ công (axum chưa bật feature `multipart`).
-//! Còn ở Node: `PUT /api/tables/settings` (proxy) và trang tĩnh `/form.html` do Node phục vụ.
+//! `PUT /api/tables/settings` ghi ở Rust rồi báo Node bỏ đệm. Còn ở Node: trang tĩnh `/form.html`.
 //! Mở rộng so với Node: chế độ xem lịch/thư viện ảnh và giới hạn người thấy chế độ xem dùng chung.
 
 use crate::assets_http::{collect, verr, F, T, V};
@@ -55,7 +55,7 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
     Router::new()
         .route("/api/tables/meta", get(meta))
-        .route("/api/tables/settings", get(settings_get).put(crate::proxy::proxy_handler))
+        .route("/api/tables/settings", get(settings_get).put(settings_put))
         .route("/api/tables", get(tables_list).post(table_create))
         .route("/api/tables/{id}", get(table_get).put(table_update).delete(table_delete))
         .route("/api/tables/{id}/members", get(members_get).put(members_put))
@@ -237,6 +237,40 @@ async fn settings_get(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, h: Header
         "secure": is_secure(&h), "https_configured": false,
         "forms_count": count(&db, "SELECT COUNT(*) FROM tbl_forms WHERE deleted_at IS NULL AND enabled = 1", &[]).await,
     }))
+}
+
+/// Ghi cấu hình biểu mẫu công khai, khớp `r.put('/settings')` của Node: quyền cấu hình hệ thống, đúng ba khoá.
+/// Ghi xong báo Node bỏ đệm.
+async fn settings_put(State(st): State<crate::AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    if !u.can(SETTINGS_PERM) {
+        return fb("Chỉ quản trị hệ thống (quyền cấu hình hệ thống) được thay đổi");
+    }
+    crate::admin::settings_body(&b, &["public_forms_enabled", "public_rate_ip", "public_rate_form_day"], &[])?;
+    let specs = [
+        F { name: "public_forms_enabled", label: "public_forms_enabled", t: T::B, required: false },
+        F { name: "public_rate_ip", label: "Số lần gửi mỗi 10 phút", t: T::I(1, 100), required: false },
+        F { name: "public_rate_form_day", label: "Số phản hồi tối đa mỗi ngày", t: T::I(10, 20000), required: false },
+    ];
+    let mut logged = Map::new();
+    let mut items = Vec::new();
+    for (k, v) in collect(&b, &specs, true).map_err(verr)? {
+        let v = match v {
+            V::Int(i) => json!(i),
+            _ => Value::Null,
+        };
+        logged.insert(k.to_string(), v.clone());
+        items.push(match k {
+            "public_forms_enabled" => ("tables.public_forms_enabled", Value::Bool(v == json!(1))),
+            "public_rate_ip" => ("tables.public_rate_ip", v),
+            _ => ("tables.public_rate_form_day", v),
+        });
+    }
+    crate::admin::save_settings(&st.pg, &st.events, u.id, &items).await?;
+    let on = public_enabled(&st.pg).await;
+    let summary = format!("Cấu hình biểu mẫu công khai: {}", if on { "bật" } else { "tắt" });
+    crate::admin::audit(&st.pg, u.id, "tables.settings", "settings", None, &summary, Some(&Value::Object(logged))).await;
+    ok(json!({ "ok": true, "public_forms_enabled": on }))
 }
 
 // ── bảng ──────────────────────────────────────────────────────────────────────────────────────

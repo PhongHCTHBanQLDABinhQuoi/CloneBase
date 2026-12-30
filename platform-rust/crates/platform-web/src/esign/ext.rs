@@ -2,6 +2,7 @@
 //! mẫu hiển thị chữ ký, ký hàng loạt, báo cáo ký, biên bản ký (khớp `server/modules/esign/`).
 
 use super::*;
+use axum::extract::State;
 use time::{Date, Month};
 use platform_core::cau_hinh::{CO_QUAN_CHU_QUAN_MAC_DINH, TEN_CO_QUAN_MAC_DINH};
 
@@ -67,8 +68,6 @@ pub(super) async fn setting_str(svc: &EsignService, key: &str, def: &str) -> Str
         Some(v) => v.to_string(),
     }
 }
-// GHI SETTINGS đã chuyển sang Node worker (xem route `/api/esign/settings` trong esign.rs): Node cache cấu hình
-// trong RAM nên Rust KHÔNG ghi thẳng bảng `settings`. Do đó `settings_put`/`set_setting` native đã gỡ bỏ.
 fn num(v: &Value) -> Option<f64> {
     v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
 }
@@ -341,6 +340,75 @@ async fn font_info(svc: &EsignService) -> Value {
         json!({"ok": false, "path": p, "warning": format!("Không tìm thấy phông tiếng Việt tại \"{p}\" — chữ trên PDF sẽ in KHÔNG DẤU. Quản trị hệ thống cần cấu hình đường dẫn phông (esign.font_path).")})
     }
 }
+/// `^\s*\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}\s*(,…)*$` của Node.
+fn work_hours_ok(spec: &str) -> bool {
+    let digits = |s: &str, lo: usize| (lo..=2).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit());
+    let hm = |s: &str| s.trim().split_once(':').is_some_and(|(h, m)| digits(h, 1) && digits(m, 2));
+    spec.split(',').all(|p| p.split_once('-').is_some_and(|(a, b)| hm(a) && hm(b)))
+}
+
+const SETTING_KEYS: [&str; 7] = ["font_path", "base_url", "sla_hours", "sla_remind_hours", "work_hours", "place_name", "appearance"];
+
+/// Kiểm và chuẩn hoá toàn bộ thân yêu cầu, khớp `r.put('/settings')` của Node: trả (khoá, giá trị) cần ghi.
+fn normalize_settings(body: &serde_json::Map<String, Value>) -> Result<Vec<(&'static str, Value)>, &'static str> {
+    // `String(x || '').trim()` của JavaScript.
+    let text = |v: &Value| match v {
+        _ if !crate::account::js_truthy(v) => String::new(),
+        Value::String(s) => s.trim().to_string(),
+        other => other.to_string(),
+    };
+    let mut out = Vec::new();
+    for key in SETTING_KEYS {
+        let Some(v) = body.get(key) else { continue };
+        let blank = v.is_null() || v.as_str() == Some("");
+        let hours = |lo: f64, hi: f64, msg: &'static str| num(v).filter(|h| *h >= lo && *h <= hi).map(jnum).ok_or(msg);
+        let value = match key {
+            "font_path" => json!(text(v).chars().take(300).collect::<String>()),
+            "place_name" => json!(text(v).chars().take(60).collect::<String>()),
+            "base_url" => {
+                let url = text(v).trim_end_matches('/').to_string();
+                let low = url.to_ascii_lowercase();
+                let valid = low.strip_prefix("http://").or_else(|| low.strip_prefix("https://"))
+                    .is_some_and(|r| !r.is_empty() && !r.chars().any(char::is_whitespace));
+                if !url.is_empty() && !valid {
+                    return Err("Địa chỉ hệ thống phải bắt đầu bằng http:// hoặc https://");
+                }
+                json!(url)
+            }
+            "sla_hours" | "sla_remind_hours" if blank => continue,
+            "sla_hours" => hours(1.0, 720.0, "Thời hạn ký mỗi lượt phải từ 1 đến 720 giờ làm việc")?,
+            "sla_remind_hours" => hours(0.0, 72.0, "Số giờ nhắc trước hạn phải từ 0 đến 72")?,
+            "work_hours" => {
+                let w = Some(text(v)).filter(|w| !w.is_empty()).unwrap_or_else(|| DEFAULT_WORK.into());
+                if !work_hours_ok(&w) {
+                    return Err("Giờ làm việc dạng 07:30-11:30,13:00-17:00");
+                }
+                let hhmm = |m: i64| format!("{:02}:{:02}", m / 60, m % 60);
+                json!(parse_work(&w).iter().map(|(a, b)| format!("{}-{}", hhmm(*a), hhmm(*b))).collect::<Vec<_>>().join(","))
+            }
+            _ => norm_appearance(Some(v), ap_default()),
+        };
+        out.push((key, value));
+    }
+    Ok(out)
+}
+
+/// Ghi cấu hình Ký điện tử: cần cả `esign.use` và `admin.settings.manage` như Node. Kiểm hết rồi mới ghi, trong một
+/// giao dịch (Node ghi từng khoá nên lỗi giữa chừng để lại cấu hình dở dang). Ghi xong báo Node bỏ đệm.
+pub(super) async fn settings_put(State(st): State<crate::AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    need_use(&u)?;
+    need_settings(&u)?;
+    let body = crate::admin::settings_body(&b, &SETTING_KEYS, &["appearance"])?;
+    let values = normalize_settings(body).map_err(|m| fail(StatusCode::BAD_REQUEST, m))?;
+    let keys: Vec<String> = values.iter().map(|(k, _)| format!("esign.{k}")).collect();
+    let items: Vec<(&str, Value)> = keys.iter().map(String::as_str).zip(values.iter().map(|(_, v)| v.clone())).collect();
+    crate::admin::save_settings(&st.pg, &st.events, u.id, &items).await?;
+    let logged = Value::Object(values.into_iter().map(|(k, v)| (k.to_string(), v)).collect());
+    crate::admin::audit(&st.pg, u.id, "esign.settings", "setting", None, "Cập nhật cấu hình Ký điện tử", Some(&logged)).await;
+    ok(json!({ "ok": true, "font": font_info(&svc).await }))
+}
+
 pub(super) async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
     need_use(&u)?;
     let admin = u.can(PERM_SETTINGS);
@@ -806,4 +874,28 @@ pub(super) async fn source_title(svc: &EsignService, kind: &str, id: i64) -> Opt
     let r = q1(&svc.db, sql, &[P::I(id)]).await.ok().flatten()?;
     let code = opt_s(&r, "code").unwrap_or_else(|| if kind == "request" { "Đề xuất (nháp)".into() } else { String::new() });
     Some(format!("{code} – {}", s_of(&r, "title")))
+}
+
+#[cfg(test)]
+mod settings_tests {
+    use super::*;
+
+    fn run(b: Value) -> Result<Vec<(&'static str, Value)>, &'static str> {
+        normalize_settings(b.as_object().unwrap())
+    }
+
+    #[test]
+    fn chuan_hoa_cau_hinh_ky() {
+        let out = run(json!({ "base_url": " https://a.test// ", "sla_hours": "", "sla_remind_hours": "2", "work_hours": "8:00 - 12:00", "place_name": null })).unwrap();
+        assert_eq!(out, vec![
+            ("base_url", json!("https://a.test")),
+            ("sla_remind_hours", json!(2)),
+            ("work_hours", json!("08:00-12:00")),
+            ("place_name", json!("")),
+        ]);
+        assert_eq!(run(json!({ "work_hours": "" })).unwrap()[0].1, json!(DEFAULT_WORK));
+        for b in [json!({ "work_hours": "8-12" }), json!({ "work_hours": "8:00-12:00," }), json!({ "base_url": "https://" }), json!({ "sla_hours": 0 })] {
+            assert!(run(b.clone()).is_err(), "{b}");
+        }
+    }
 }

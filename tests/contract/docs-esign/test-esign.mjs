@@ -1,7 +1,7 @@
 // Kiểm thử API module Ký điện tử (đợt 3) — chạy qua tests/contract/run.mjs (BASE, mật khẩu lấy từ môi trường).
 // Riêng phần "lượt ký quá hạn (SLA)" phải lùi hạn trực tiếp trong SQLite: chỉ chạy khi có DB_PATH.
 import { DatabaseSync } from 'node:sqlite';
-import { E, HAS_DB, Client, ok, section, summary, makePdf, pdfText, sigPng, sha, require, ADMIN_PW } from './lib.mjs';
+import { E, BASE, HAS_DB, Client, ok, section, summary, makePdf, pdfText, sigPng, sha, require, ADMIN_PW } from './lib.mjs';
 
 const dbw = () => new DatabaseSync(E.env.DB_PATH);
 const { PDFDocument } = require('pdf-lib');
@@ -126,6 +126,22 @@ txt = (await pdfText(await fileBytes(head, d.final_file_id))).text;
 ok(txt.includes(`Đã ký: ${U.mgr.full_name} – lúc `) && /– lúc \d\d:\d\d ngày \d\d tháng \d\d năm \d{4}/.test(txt), 'PDF dùng định dạng ngày đầy đủ, không có chức vụ', txt.slice(0, 200));
 r = await staff.put('/api/esign/settings', { sla_hours: 10 });
 ok(r.status === 403, 'Nhân viên không sửa thiết lập (403)');
+// Yêu cầu có header Authorization được cổng Rust chuyển xuống Node: dùng để xem Node có thấy giá trị vừa ghi.
+const nodeSettings = async () => (await (await fetch(BASE + '/api/esign/meta', { headers: { Cookie: admin.cookie, Authorization: 'Basic node' } })).json()).settings;
+const before = await nodeSettings(); // Node đọc trước để nạp bộ nhớ đệm
+r = await admin.put('/api/esign/settings', { place_name: 'x', font_bold_path: 'khoa-la' });
+E.knownIssue(r.status === 400, 'bản Node lờ khóa ngoài danh sách thay vì từ chối', r.status);
+r = await admin.put('/api/esign/settings', { base_url: 'ftp://a' });
+ok(r.status === 400, 'Địa chỉ hệ thống sai → 400', r.status);
+r = await admin.put('/api/esign/settings', { sla_hours: 721 });
+ok(r.status === 400, 'Thời hạn ký vượt 720 giờ → 400', r.status);
+r = await admin.put('/api/esign/settings', { sla_remind_hours: 73 });
+ok(r.status === 400, 'Số giờ nhắc vượt 72 → 400', r.status);
+r = await admin.put('/api/esign/settings', { place_name: ' Nơi thử ', base_url: 'https://ky.example.test//', sla_hours: '' });
+ok(r.status === 200 && r.data.font && typeof r.data.font.ok === 'boolean', 'Ghi thiết lập, trả tình trạng phông', r.data);
+let seen = await nodeSettings();
+ok(seen.place_name === 'Nơi thử' && seen.base_url === 'https://ky.example.test' && seen.sla_hours === before.sla_hours, 'Node thấy ngay giá trị mới, trường để trống giữ nguyên', seen);
+await admin.put('/api/esign/settings', { place_name: before.place_name, base_url: before.base_url });
 r = await admin.put('/api/esign/settings', { appearance: { allow_personal: false, date_format: 'dd/MM/yyyy' } });
 ok(r.status === 200, 'Quản trị đặt mẫu chung, không cho chỉnh cá nhân');
 r = await head.put('/api/esign/appearance/me', { show_title: true });

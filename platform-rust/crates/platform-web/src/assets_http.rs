@@ -5,7 +5,7 @@ use crate::assets::{AssetService, PERM_MANAGE};
 use crate::auth::AuthUser;
 use crate::goals::row_json;
 use crate::meetings::{bad, db_err, forbidden, guard_csrf, into_resp, not_found, now_str, ok, today_str, Out};
-use axum::extract::{Path, Query};
+use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::routing::{get, post, put};
 use axum::{Extension, Json, Router};
@@ -1573,6 +1573,72 @@ pub(crate) async fn settings_get(Extension(svc): Svc, AuthUser(_u): AuthUser) ->
     ok(settings_json(&svc).await)
 }
 
+/// Mẫu mã tài sản phải có `{seq}` hoặc `{seq:N}`.
+fn has_seq(p: &str) -> bool {
+    p.match_indices("{seq").any(|(i, m)| {
+        let rest = &p[i + m.len()..];
+        rest.starts_with('}')
+            || rest.strip_prefix(':').is_some_and(|d| {
+                let n = d.bytes().take_while(u8::is_ascii_digit).count();
+                n > 0 && d[n..].starts_with('}')
+            })
+    })
+}
+
+/// Ghi cấu hình Tài sản, khớp `r.put('/settings')` trong `routes-catalog.js`: quyền `assets.manage`, chỉ các khoá
+/// trong `CFG_KEYS`; chuỗi rỗng ghi thành `null` (đặt lại mặc định). Ghi xong báo Node bỏ đệm.
+pub(crate) async fn settings_put(
+    State(st): State<crate::AppState>,
+    Extension(svc): Svc,
+    AuthUser(u): AuthUser,
+    h: HeaderMap,
+    Json(b): Json<Value>,
+) -> Out {
+    guard_csrf(&h)?;
+    need_manage(&u).await?;
+    crate::admin::settings_body(&b, CFG_KEYS, &[])?;
+    let specs = [
+        F { name: "code_pattern", label: "Mẫu mã tài sản", t: T::S(60), required: false },
+        F { name: "first_year_rule", label: "Quy tắc năm đầu", t: T::E(&["full", "months", "next_year"]), required: false },
+        F { name: "fixed_threshold", label: "Ngưỡng nguyên giá TSCĐ", t: T::I(0, i64::MAX), required: false },
+        F { name: "maintenance_remind_days", label: "Số ngày nhắc bảo dưỡng", t: T::I(0, 90), required: false },
+        F { name: "store_location_id", label: "store_location_id", t: T::I(i64::MIN, i64::MAX), required: false },
+        F { name: "qr_base_url", label: "Địa chỉ hệ thống in trên mã QR", t: T::S(200), required: false },
+        F { name: "place_name", label: "Địa danh ghi trên biên bản", t: T::S(100), required: false },
+    ];
+    let d = collect(&b, &specs, true).map_err(verr)?;
+    let pattern = get_text(&d, "code_pattern").unwrap_or("");
+    if !pattern.is_empty() && !has_seq(pattern) {
+        return Err(into_resp(bad("Mẫu mã phải có {seq} hoặc {seq:N} (số thứ tự)")));
+    }
+    if !pattern.chars().all(|c| c.is_ascii_alphanumeric() || "_.-{}:/".contains(c)) {
+        return Err(into_resp(bad("Mẫu mã chỉ gồm chữ không dấu, số, dấu - _ . / và các biến {prefix} {yyyy} {yy} {seq:N}")));
+    }
+    let url = get_text(&d, "qr_base_url").unwrap_or("");
+    let url_ok = url.strip_prefix("http://").or_else(|| url.strip_prefix("https://"))
+        .is_some_and(|r| !r.is_empty() && !r.chars().any(|c| c.is_whitespace() || "\"'<>".contains(c)));
+    if !url.is_empty() && !url_ok {
+        return Err(into_resp(bad("Địa chỉ hệ thống phải bắt đầu bằng http:// hoặc https://")));
+    }
+
+    let mut logged = Map::new();
+    let mut items = Vec::new();
+    let keys: Vec<String> = d.iter().map(|(k, _)| format!("assets.{k}")).collect();
+    for ((k, v), key) in d.into_iter().zip(&keys) {
+        let v = match v {
+            V::Null => Value::Null,
+            V::Int(i) => json!(i),
+            V::Real(f) => json!(f),
+            V::Text(s) => Value::String(s),
+        };
+        logged.insert(k.to_string(), v.clone());
+        items.push((key.as_str(), if v.as_str() == Some("") { Value::Null } else { v }));
+    }
+    crate::admin::save_settings(&st.pg, &st.events, u.id, &items).await?;
+    crate::admin::audit(&st.pg, u.id, "asset_settings.update", "asset_settings", None, "Cập nhật cấu hình tài sản", Some(&Value::Object(logged))).await;
+    ok(settings_json(&svc).await)
+}
+
 /// Ô CSV khớp `esc` của `sendCsv` (core/http.js): chống chèn công thức khi mở bằng Excel
 /// (tiền tố `'` nếu bắt đầu bằng `= + - @` tab CR — trừ số thuần `^-?\d+([.,]\d+)?$`),
 /// rồi bọc nháy kép nếu chứa `" , \n \r ;` (nháy trong ô nhân đôi).
@@ -1667,7 +1733,6 @@ pub(crate) async fn import_template(
         .into_response()
 }
 
-/// `GET /api/assets/settings` đọc ở Rust; `PUT` (ghi cấu hình, bộ nhớ đệm Node) vẫn do Node xử lý.
 pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
     Router::new()
         .route("/api/assets/meta", get(meta))
@@ -1687,7 +1752,7 @@ pub fn routes_with(svc: AssetService) -> Router<crate::AppState> {
         .route("/api/assets/{id}/qr", get(asset_qr))
         .route("/api/assets/{id}", get(asset_detail).put(asset_update).delete(asset_delete))
         .route("/api/assets/{id}/status", post(asset_status))
-        .route("/api/assets/settings", get(settings_get).put(crate::proxy::proxy_handler))
+        .route("/api/assets/settings", get(settings_get).put(settings_put))
         .merge(crate::assets_custom::routes())
         .merge(crate::assets_moves::routes())
         .merge(crate::assets_audits::routes())
@@ -1742,5 +1807,20 @@ mod co_quan_tests {
         assert_eq!(ma_phong_mau(&db).await, "HCTH");
         sqlx::query("INSERT INTO settings VALUES ('docs.tl_dept_code', '\"VP\"')").execute(&db).await.unwrap();
         assert_eq!(ma_phong_mau(&db).await, "VP");
+    }
+}
+
+#[cfg(test)]
+mod settings_tests {
+    use super::has_seq;
+
+    #[test]
+    fn mau_ma_phai_co_seq() {
+        for p in ["{seq}", "TS-{yyyy}-{seq:4}", "{seqx}{seq}"] {
+            assert!(has_seq(p), "{p}");
+        }
+        for p in ["TS", "{seq:}", "{seq:a}", "{seq:4", "{sequence}"] {
+            assert!(!has_seq(p), "{p}");
+        }
     }
 }
