@@ -74,7 +74,7 @@ CloneBase thì gói **29 phân hệ trong một**.
 | **im** (Messenger) | 74 | `chat` | Chưa đo sâu |
 | **docx + docs + sheets** | 19 + ? + 27 | `docs` | `docs` của CloneBase là **văn bản đến/đi** (hành chính), KHÔNG phải trình soạn thảo cộng tác. Lệch nghĩa, xem 1.3 |
 | **drive** | 64 | `drive` | Chưa đo sâu |
-| **wiki** | 16 | — | **Không có đối ứng** |
+| **wiki** | 16 | — | **Không có đối ứng** — đã đo 30/12, khớp đúng 16 ([chi tiết](DOI-CHIEU-LARK-CON-LAI.md)) |
 | **calendar** | 44 | `meetings` + `booking` | Lark tách lịch (calendar) khỏi phòng họp (meeting_room); CloneBase gộp đặt phòng/xe vào `booking` |
 | **vc** (hội nghị truyền hình) | 113 | `meetings` | CloneBase **không có cầu truyền hình**, chỉ quản lý cuộc họp |
 | **meeting_room** | chưa đếm | `booking` | |
@@ -84,7 +84,7 @@ CloneBase thì gói **29 phân hệ trong một**.
 | **moments** (bảng tin nội bộ) | 1 | `news` | API Lark gần như không hở gì; CloneBase `news` dày hơn nhiều |
 | **helpdesk** | 50 | — | **Không có đối ứng** |
 | **corehr** | **269** | `hrm` | Nhóm API lớn nhất của Lark. Chưa đo sâu |
-| **hire** (tuyển dụng) | 179 | `recruit` | Chưa đo sâu |
+| **hire** (tuyển dụng) | **182** | `recruit` | Đã đo 30/12: `v1` = 179 (khớp) **+ 3 endpoint `v2` Lark mới thêm** ([chi tiết](DOI-CHIEU-LARK-CON-LAI.md)) |
 | **payroll** | 12 | `payroll` | API Lark mỏng, sản phẩm chưa rõ |
 | **performance** (đánh giá) | 21 | `kpi` | Chưa đo sâu |
 | **compensation** | 21 | `payroll` (một phần) | |
@@ -691,7 +691,7 @@ Thanh điều hướng còn tệ hơn: bấm mở nhóm *Attendance* thì nhóm 
 | Chưa đo | Vì sao quan trọng |
 |---|---|
 | ~~**corehr — 269 endpoint**~~ **ĐÃ ĐO 29/12** | Nhóm lớn nhất của Lark, đối ứng `hrm`. **Chưa mở một trường nào.** Đây là khoảng trống lớn nhất của tài liệu này |
-| **hire — 179 endpoint** | Đối ứng `recruit` |
+| **hire — 182 endpoint** (179 ở `v1` + 3 ở `v2`) | Đối ứng `recruit` |
 | **im — 74 endpoint** | Đối ứng `chat` |
 | **vc — 113 endpoint**, **mail — 107** | `meetings`, và CloneBase không có hộp thư |
 | **task — 80 endpoint** | Đối ứng `tasks` |
