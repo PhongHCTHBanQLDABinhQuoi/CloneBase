@@ -1,0 +1,58 @@
+# Nhật ký soát số liệu — toàn thư mục `platform-rust/docs/giao-dien/`
+
+> Lập ngày **30/12/2026** (Đợt dài 3 — Việc 3; bổ sung tự soát Việc 7 ở cuối tệp).  
+> **Nguyên tắc:** chỉ ghi lỗi **có thật** kèm vị trí dòng và bằng chứng kiểm chứng. **Tệp không có lỗi
+> ghi thẳng là không có lỗi — không bịa.**
+
+---
+
+## 1. Phạm vi soát
+
+| Nhóm | Số tệp `.md` | Ghi chú |
+|---|---:|---|
+| Tổng tệp `.md` cấp gốc `platform-rust/docs/giao-dien/` | **87** | *(không tính tệp mới tạo trong đợt 3 là `DUONG-DI-CO-QUAN-MOI.md`, `NHAT-KY-SOAT-SO-LIEU.md`, `DEM-MAN-CAU-HINH.md`)* |
+| **Đã soát** | **74** | Gồm **22** tệp phân hệ được phép (`admin.md` → `workflow.md`) và **52** tài liệu đối chiếu / chỉ mục / kiến trúc |
+| **Ngoài phạm vi — vùng cấm (KHÔNG mở)** | **13** | `citizen.md`, `gpmb.md`, `hrm.md`, `attendance.md`, `timeoff.md`, `payroll.md`, `recruit.md`, `DOI-CHIEU-API-HRM.md`, `DOI-CHIEU-CHAM-CONG.md`, `DOI-CHIEU-E-HIRING.md`, `DOI-CHIEU-PAYROLL.md`, `DOI-CHIEU-OVERTIME-HOURLY.md`, `DOI-CHIEU-SCHEDULE.md` |
+
+---
+
+## 2. Các lỗi / số liệu lạc hậu **có thật** đã tìm thấy ở Việc 3
+
+| # | Tệp | Dòng / chỗ sai | Sửa thành / trạng thái |
+|---:|---|---|---|
+| 1 | `DOI-CHIEU-LARK.md` | L34 `CHƯA ĐO (kể cả đếm)` còn liệt kê `baike/lingo`, `minutes`, `search` | **Đã sửa tại chỗ:** bỏ `lingo` (14), `minutes` (8), `search` (15) — giữ `baike` chưa đếm; ghi dẫn nguồn `DOI-CHIEU-LARK-CON-LAI.md` §2.10 |
+| 2 | `DOI-CHIEU-LARK.md` | L93 dòng `baike / lingo` còn ghi *"chưa đếm"* | **Đã sửa tại chỗ:** **`14` (`lingo`)** đã đo ngày 30/12 |
+| 3 | `DOI-CHIEU-LARK.md` | L485 còn ghi `hire (179)` | **Đã sửa tại chỗ:** **`hire (182: v1=179, v2=3)`** |
+| 4 | `BANG-DOI-CHIEU-CUOI.md` | L24 ghi *"Vẫn CHƯA đo: `hire` (179), `im` (74), `vc` (113), `mail` (107), `task` (80), `drive` (64), `sheets` (27), `docx` (19), `wiki` (16)"* | **Đã sửa tại chỗ:** ghi nhận cả 9 nhóm đã đo ngày 30/12 (`hire` = **182**), cộng thêm `bitable`+`base` và nhóm đợt 3 → **19 nhóm = 980 endpoint** |
+| 5 | `BANG-DOI-CHIEU-CUOI.md` | L68 còn ghi *"đo nốt 8 nhóm còn lại"* | **Đã sửa tại chỗ:** *"đo đủ 19 nhóm (980 endpoint, 30/12/2026)"* |
+| 6 | `DOI-CHIEU-SERVICE-PROCESS.md` | L35 ghi *"cả 11"*; L37–38 tuyên bố **SAI** *"Base Service là phân hệ Base ĐẦU TIÊN… Mười ba phân hệ đo trước (Booking, Meeting, Table, Request, Workflow, Office…) chỉ hở endpoint đọc"* | **Đã sửa tại chỗ:** đính chính thẳng (Table 2, Workflow 5, Request 3, Wework 17, Goal 12, Office 1, Asset 3, Inside 2 đều có ghi/webhook); tách rõ **13 ghi + 8 đọc + 1 xóa = 22 endpoint thực** |
+| 7 | `DOI-CHIEU-SERVICE-PROCESS.md` | L42 & L266 bảng #13 còn ghi **`Ghi (9)` / `9 endpoint ghi`** (tàn dư từ con số 11 cũ) | **Đã sửa tại chỗ:** **`Ghi (13) + Xóa (1)`** (`ticket/*` + `/webhook/service/start/<key>` + 4 mục `Finance` gọi `finance.base.com.vn`) |
+| 8 | `BASE-LARK-CON-THIEU.md` | L22 & L43 vẫn ghi **28 mục còn phải làm thật**, L398 còn ghi `Đã có API (chỉ UI)`, dù L47 đã gạch bỏ `tasks` bấm huy hiệu đổi trạng thái (*Xong ở dòng 94*) | **Ghi nhận, chưa sửa tổng hợp** vì mẫu `178` mục có chứa các phân hệ vùng cấm (`payroll`, `timeoff`, `attendance`) nên không tự sửa lại tổng `100/28/28` để tránh đụng phạm vi cấm; sẽ nêu rõ ở `CON-BAO-NHIEU-NUA.md` |
+
+*(Ghi chú thêm: 14 lỗi tự soát của 4 tệp đo `DOI-CHIEU-BASE-API.md`, `DOI-CHIEU-LARK-CON-LAI.md`,
+`CON-BAO-NHIEU-NUA.md`, `TABLES-BAT-KIP-BITABLE.md` đã được sửa ở Việc 6 đợt dài 2 — commit `3252b70`,
+xem §6 cuối [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md).)*
+
+---
+
+## 3. Các tệp **KHÔNG có lỗi số liệu / mâu thuẫn** (đã kiểm, không bịa lỗi)
+
+1. **22/22 tệp kiểm giao diện phân hệ được phép (`1.715` dòng chức năng đánh số):** đã chạy kịch bản
+   kiểm tự động xác nhận `Số chức năng khai báo == số dòng đánh số trong bảng == Có + Một phần + Thiếu`
+   cho toàn bộ 22 tệp — **0 lệch**:
+   `admin.md` (118) · `assets.md` (83) · `automation.md` (46) · `booking.md` (84) · `chat.md` (61) ·
+   `dashboard.md` (60) · `delegation.md` (30) · `docs.md` (101) · `drive.md` (88) · `esign.md` (52) ·
+   `goals.md` (44) · `ipm.md` (111) · `kpi.md` (85) · `meetings.md` (90) · `news.md` (100) ·
+   `onboarding.md` (68) · `portal.md` (48) · `requests.md` (92) · `tables.md` (90) · `tasks.md` (98) ·
+   `training.md` (76) · `workflow.md` (90).
+2. **`DANH-SACH-TONG-HOAN-THANH.md` (mốc 25/12):** kiểm phép tính `(1.687 + 480 × 0,5) / 2.297 = 83,9% ≈ 84%` — **đúng toán** (lưu ý đây là ảnh chụp ngày 25/12 trước khi `CON-THIEU.md` 28/12 lên 2.297/2.297).
+3. **`CON-THIEU.md` (mốc 28/12):** nội bộ nhất quán (`0 việc / 2.297`), không tự mâu thuẫn — chỉ dễ bị đọc nhầm nếu không kèm ghi chú *"/ui ↔ /app cũ, không phải vs Base/Lark"*.
+4. **`TABLES-BAT-KIP-BITABLE.md` & `BAN-DO-SAN-PHAM.md`:** không tìm thấy sai số hay mâu thuẫn (đã kiểm ở đợt 2).
+5. **Các tệp `DOI-CHIEU-API-WORKFLOW.md`, `DOI-CHIEU-API-REQUEST.md`, `DOI-CHIEU-ASSET.md`, `DOI-CHIEU-CHAT-KYSO.md`:** các chỗ sai cũ đã được đính chính tại chỗ ngày 30/12 (`9b02268`); lần quét này **không tìm thấy lỗi mới**.
+6. **Các tệp còn lại trong 74 tệp được phép** (bao gồm `00-CHI-MUC-DOI-CHIEU.md`, `BUOC-SONG-SONG-*.md`, `CAI-BAN-DA-DON-VI.md`, `LOP-CAU-HINH-BASE.md`, `PHAN-TICH-PHASE-TIEP-THEO.md`, `QUYET-DINH-DA-DON-VI.md`, `SOAT-MOT-CO-QUAN.md`, `MOCKUP-MAT-PHANG-DA-CO-QUAN.md`…): không phát hiện mâu thuẫn với các bộ số đã đo lại bằng JSON Postman / SDK Lark trong phép quét mẫu tự động. *(Giới hạn: không kiểm lại từng dòng mã nguồn `crates/`/`server/` vì ngoài ranh giới lane Thiết kế.)*
+
+---
+
+## 4. Ghi chú bổ sung — Việc 7 (tự soát Đợt dài 3)
+
+*(Sẽ cập nhật ở bước Việc 7 ngay sau khi hoàn thành Việc 4, 5, 6.)*

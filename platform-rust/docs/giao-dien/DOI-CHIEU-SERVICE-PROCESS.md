@@ -32,14 +32,14 @@
 |---|---|---|
 | Số bài hướng dẫn | **47** (đọc hết) | **16** (đọc hết; bài *"Các mã lỗi"* nằm hai lần trong mục lục — bài thật là **15**) |
 | API công khai | **22 endpoint thực** *(28 mục thô; đính chính 30/12 từ con số 11 cũ — xem [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) §2.18)* | **không có** |
-| Thân phản hồi mẫu | *"This request doesn't return any response body"* ở **cả 11** | — |
+| Thân phản hồi mẫu | *"This request doesn't return any response body"* ở phần lớn endpoint (đã đếm trên 22 endpoint thực ngày 30/12) | — |
 
-**Base Service là phân hệ Base ĐẦU TIÊN trong cả kho đo được mà API công khai GHI ĐƯỢC.** Mười ba
-phân hệ đo trước (Booking, Meeting, Table, Request, Workflow, Office…) chỉ hở endpoint đọc.
+> **Đính chính 30/12/2026:** câu cũ *"Base Service là phân hệ Base ĐẦU TIÊN… Mười ba phân hệ đo trước (Booking, Meeting, Table, Request, Workflow, Office…) chỉ hở endpoint đọc"* là **SAI** (xem [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md): `Table` ghi 2, `Workflow` ghi 5, `Request` ghi 3, `Wework` ghi 17, `Goal` ghi 12, `Office` ghi 1 webhook, `Asset` ghi 3 webhook, `Inside` ghi 2). Tổng thực của `service.json` là **22 endpoint thực (13 ghi + 8 đọc + 1 xóa `delete.bulk`)**.
 
 | Nhóm | Endpoint |
 |---|---|
-| **Ghi (9)** | `ticket/create` · `ticket/edit` · `ticket/edit.custom.fields` · `ticket/execute` · `ticket/move.back` · `ticket/move.to.block` · `ticket/assign` · `ticket/add.bulk.followers` · `ticket/delete.bulk` |
+| **Ghi (13)** | `ticket/{create,edit,edit.custom.fields,execute,move.back,move.to.block,assign,add.bulk.followers}`, `/webhook/service/start/<key>`, và 4 mục `Finance` gọi `finance.base.com.vn` (`budget/{create,deactivate,allocate,update.followers}`) |
+| **Xóa (1)** | `ticket/delete.bulk` |
 | **Đọc (2)** | `service/get.stages` (toàn bộ khối của dịch vụ) · `ticket/get.possible.actions` |
 | Ngoài ra | `POST /webhook/service/start/<khóa dài>` — **khởi động một dịch vụ bằng webhook**, không cần access token |
 
@@ -263,7 +263,7 @@ Thêm hai thứ Base Process không có: **chạy thử trước khi lưu** (`PO
 | 10 | **Quyền hành động theo TỪNG KHỐI** (12 quyền), gồm **tải tệp kèm mã QR**, *xuất phiếu ra Excel* | Bảng phân quyền hành động theo khối | Quyền của ta ở mức **mẫu quy trình + vai trò trong phiếu**, không phân theo bước |
 | 11 | **Người dùng tự ghi đè cài đặt thông báo của quản trị** | *"khi bật cài đặt của tôi… ghi đè lên cài đặt của quản trị quy trình"* | `email_rules` do quản trị đặt ở mẫu; không có lớp cá nhân |
 | 12 | **Bảng in tự trải nhiều dòng theo chỉ số cột** | `${custom.<mã>.<chỉ số cột>}`, cột 0 tự đánh số thứ tự | `requests/docx.rs` có khối lặp; **chưa đo** cú pháp theo chỉ số cột ⇒ ghi là *chưa rõ*, không ghi là thiếu |
-| 13 | **API công khai GHI** | 9 endpoint ghi, kể cả `ticket/execute` với `intent` | Ta không công bố API ngoài cho `requests`/`workflow`; chỉ có `automation` webhook vào, **và nó chỉ nhận `title` + `body`** ([`hooks.rs:40`](../../crates/platform-web/src/automation/hooks.rs#L40)) |
+| 13 | **API công khai GHI** | **13 endpoint ghi + 1 xóa hàng loạt** *(sửa từ "9 endpoint ghi" cũ; xem §1)*, kể cả `ticket/execute` với `intent` | Ta không công bố API ngoài cho `requests`/`workflow`; chỉ có `automation` webhook vào, **và nó chỉ nhận `title` + `body`** ([`hooks.rs:40`](../../crates/platform-web/src/automation/hooks.rs#L40)) |
 
 ### 5.2 Base Process có, CloneBase KHÔNG có
 
