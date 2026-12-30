@@ -74,11 +74,11 @@ CloneBase thì gói **29 phân hệ trong một**.
 | **im** (Messenger) | 74 | `chat` | Chưa đo sâu |
 | **docx + docs + sheets** | 19 + ? + 27 | `docs` | `docs` của CloneBase là **văn bản đến/đi** (hành chính), KHÔNG phải trình soạn thảo cộng tác. Lệch nghĩa, xem 1.3 |
 | **drive** | 64 | `drive` | Chưa đo sâu |
-| **wiki** | 16 | — | **Không có đối ứng** — đã đo 30/12, khớp đúng 16 ([chi tiết](DOI-CHIEU-LARK-CON-LAI.md)) |
+| **wiki** | 16 | `news` (`news_kb_*` + `news_library`) | **Đính chính 30/12:** trước ghi *"Không có đối ứng"*, thực tế đã có kho tri thức + xác nhận đã đọc ở phân hệ `news` ([chi tiết](DOI-CHIEU-LARK-CON-LAI.md)) |
 | **calendar** | 44 | `meetings` + `booking` | Lark tách lịch (calendar) khỏi phòng họp (meeting_room); CloneBase gộp đặt phòng/xe vào `booking` |
 | **vc** (hội nghị truyền hình) | 113 | `meetings` | CloneBase **không có cầu truyền hình**, chỉ quản lý cuộc họp |
 | **meeting_room** | chưa đếm | `booking` | |
-| **minutes** (biên bản tự động) | chưa đếm | — | **Không có đối ứng** (CloneBase có biên bản họp thủ công trong `meetings`) |
+| **minutes** (biên bản tự động) | **8** | — | Đã đo 30/12 (`v1`: 8, GET 5 / POST 3). **Không có đối ứng** (CloneBase có biên bản họp thủ công trong `meetings`) |
 | **mail** | 107 | — | **Không có đối ứng** (CloneBase gửi mail ra ngoài, không phải hộp thư) |
 | **task** | 80 | `tasks` | Chưa đo sâu |
 | **moments** (bảng tin nội bộ) | 1 | `news` | API Lark gần như không hở gì; CloneBase `news` dày hơn nhiều |

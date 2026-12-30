@@ -12,9 +12,14 @@
 
 > ## ⚠️ GIỚI HẠN CỦA LẦN ĐO NÀY — PHẢI ĐỌC TRƯỚC
 >
-> **Base KHÔNG công bố API công khai cho Message lẫn Sign.** Bảng 23 sản phẩm ở
+> **Đính chính 30/12/2026 (xem [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) §2.16):**
+> **Base Sign CÓ công bố API công khai** tại `documenter.getpostman.com/view/10632027/TzsWsUrj` —
+> **1 endpoint** duy nhất (`POST https://sign.{{domain}}/extapiv2/document/get`, nhận
+> `access_token`, `start_date`, `end_date`). Riêng **Base Message** đúng là không có API công khai.
+>
+> ~~**Base KHÔNG công bố API công khai cho Message lẫn Sign.** Bảng 23 sản phẩm ở
 > [API-CONG-KHAI-CUA-BASE.md](API-CONG-KHAI-CUA-BASE.md) không có dòng nào cho hai phân hệ này
-> (`grep -i "message|sign"` trên tệp đó → **0 kết quả**).
+> (`grep -i "message|sign"` trên tệp đó → **0 kết quả**).~~
 >
 > Nghĩa là **quy tắc đo số 1 (đo API để biết hợp đồng dữ liệu) KHÔNG áp dụng được ở đây**. Cả
 > tài liệu này chỉ dựa vào **bài hướng dẫn** — tức là chỉ thấy phần Base *chọn viết hướng dẫn*.

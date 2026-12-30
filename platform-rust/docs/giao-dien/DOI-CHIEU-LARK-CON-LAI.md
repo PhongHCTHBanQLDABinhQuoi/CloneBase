@@ -358,20 +358,110 @@ thành **ba trường hợp tách bạch**:
        `comment_setting`) nếu nhiều cơ quan hoặc phòng ban muốn kho tri thức riêng.
    - **KHÔNG cần:** hỗ trợ `mindnote`/`slides` (CloneBase không có hai loại tài liệu đó).
 
+## 2.9 `bitable` (`49`) + `base` (`3`) = **52 endpoint** — **NGOẠI LỆ LỚN NHẤT** (ưu tiên cao)
+
+> Đo bổ sung ngày **30/12/2026** trực tiếp từ `bitable.ts` (592 KB) và `base.ts` (41 KB) của
+> `larksuite/node-sdk` nhánh `main`.  
+> **Trả lời thẳng câu hỏi cốt lõi:** **CÓ — `bitable` là nơi DUY NHẤT Lark thật sự mở việc DỰNG
+> KHUÔN gần như trọn gói qua API.** Đây là **ngoại lệ lớn nhất** đối với kết luận *"API Lark chỉ
+> phơi dữ liệu, giữ dựng khuôn ở hậu đài"* trong [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §1.2.
+
+#### Phân rã 24 / 52 endpoint (46,2%) TẠO / SỬA / XÓA KHUÔN qua API
+
+| Nhóm khuôn | Số endpoint | Chi tiết endpoint (`bitable/v1` + `base/v2`) | Mức mở khuôn |
+|---|---:|---|---|
+| **Ứng dụng Base (`apps`)** | **3** | `POST /apps` · `POST /apps/:id/copy` · `PUT /apps/:id` | **Mở đầy đủ** (tạo & nhân bản Base) |
+| **Bảng (`tables`)** | **5** | `POST /tables` · `POST /tables/batch_create` · `PATCH /tables/:id` · `DELETE /tables/:id` · `POST /tables/batch_delete` | **Mở đầy đủ** |
+| **Trường & công thức (`fields`, `field_groups`)** | **4** | `POST /tables/:id/fields` · `PUT /tables/:id/fields/:id` · `DELETE /tables/:id/fields/:id` · `POST /tables/:id/field_groups` | **Mở đầy đủ** — **24 `ui_type`**; trong `field.create` có đủ **`formula_expression`**, `filter_info`, `back_field_name` (`DuplexLink`), `auto_serial`, `rating`, `allowed_edit_modes` |
+| **Dạng xem (`views`)** | **3** | `POST /tables/:id/views` · `PATCH /tables/:id/views/:id` · `DELETE /tables/:id/views/:id` | **Mở đầy đủ** — 5 loại: `grid`, `kanban`, `gallery`, `gantt`, `form` |
+| **Biểu mẫu (`forms`)** | **3** | `PATCH /tables/:id/forms/:id` · `PATCH /tables/:id/forms/:id/fields/:id` · `POST /tables/:id/forms/:id/upgrade` | **Sửa từng trường biểu mẫu** |
+| **Vai trò phân quyền nâng cao (`roles`)** | **5** | `bitable/v1`: `POST/PUT/DELETE /roles` (`rec_rule` + `field_perm` + `block_roles`) · `base/v2`: `POST/PUT /roles` (thêm **`condition_groups`** lồng nhau) | **Mở đầy đủ** |
+| **Dashboard (`dashboards`)** | **1** | `POST /dashboards/:id/copy` | **Chỉ sao chép** (không tạo khối biểu đồ mới) |
+| **Cộng dựng khuôn** | **24 / 52** | *(trong đó **28/52** còn lại là đọc/CRUD bản ghi, gán thành viên vai trò, liệt kê & bật/tắt workflow)* | **46,2% bề mặt API là dựng khuôn** |
+
+- **Hai thứ `bitable` VẪN giữ trong hậu đài:**
+  1. Luật tự động hóa (`PUT /apps/:id/workflows/:id` **chỉ nhận `{ status }`** để bật/tắt, không tạo luật qua API).
+  2. Thiết kế từng khối biểu đồ trong dashboard (`dashboards` chỉ có `GET` và `copy`).
+- **Số lượng `ui_type` kiểm lại trực tiếp từ enum trong `bitable.ts`:** đúng **24 kiểu**
+  (`Text`, `Barcode`, `Number`, `Progress`, `Currency`, `Rating`, `SingleSelect`, `MultiSelect`,
+  `DateTime`, `Checkbox`, `User`, `GroupChat`, `Phone`, `Url`, `Attachment`, `SingleLink`,
+  `Formula`, `DuplexLink`, `Location`, `CreatedTime`, `ModifiedTime`, `CreatedUser`,
+  `ModifiedUser`, `AutoNumber`).
+
+#### Đối chiếu với `tables` của CloneBase (sau khi thêm quyền dòng & quyền cột)
+
+> **Giới hạn kiểm chứng theo ranh giới lane:** tôi **không mở** `tests/contract/tables-quyen/` hay
+> mã `crates/` của `tables` để giữ cứng ranh giới chỉ chạm `platform-rust/docs/` và `mockups/`.
+> Thông tin quyền dòng/cột lấy từ tiêu đề commit `fc6c181` đã thấy trong lịch sử nhánh (*"tables:
+> quyen cap dong theo gia tri truong, va va 3 duong vong cua quyen cot"*).
+
+| Năng lực | Lark `bitable/v1` + `base/v2` | CloneBase `tables` |
+|---|---|---|
+| Tạo bảng / cột / biểu mẫu / view qua API | Đầy đủ (24/52 endpoint) | Có CRUD đầy đủ (26 tuyến — `DOI-CHIEU-API-TABLE.md`) |
+| Số loại trường/cột | **24** (`ui_type`) | **14** (12 `TYPES` + `lookup`/`rollup` — `DOI-CHIEU-LARK.md` §4.2) |
+| Công thức khi tạo cột | `property.formula_expression` | Có cột `formula`, 12 hàm + bí danh tiếng Việt (`DOI-CHIEU-LARK.md` §4.2) |
+| **Phân quyền mức dòng** | `rec_rule.conditions[]` (`v1`) + **`condition_groups[]` lồng nhau** (`base/v2`) | **Đã bổ sung ở commit `fc6c181`** *(chưa kiểm trực tiếp tệp kiểm/mã xem đã có `condition_groups` lồng nhau chưa)* |
+| **Phân quyền mức cột** | `field_perm: Record<string, number>` | **Đã bổ sung + vá 3 đường vòng ở commit `fc6c181`** *(chưa kiểm trực tiếp chi tiết)* |
+| Liên kết 2 chiều (`DuplexLink`) | Có (`back_field_name`) | Chỉ 1 chiều `link` (`DOI-CHIEU-LARK.md` §4.3) |
+| View Gantt / Lịch | Có `gantt`, **không** có `calendar` trong enum API | Có `calendar`, **chưa** có `gantt` |
+| Nhóm trường / nhân bản cả Base / dashboard gắn trong bảng | Có (`field_groups`, `apps/:id/copy`, `dashboards`) | Chưa có |
+| Lịch sử sửa bản ghi | Không thấy endpoint trong `bitable.ts` | Có `tbl_record_history` |
+
+> **Ý nghĩa đối với kết luận dự án:** Trước đây `BANG-DOI-CHIEU-CUOI.md` §1.2 (và bản sửa 30/12)
+> nhấn mạnh *"3 chỗ Lark chịu mở API đều là phần rẻ"*. Với `bitable` + `base/v2`, phát biểu đó
+> **phải sửa thêm**: **`bitable` KHÔNG phải phần rẻ** — nó mở hẳn API tạo bảng, tạo **24 loại
+> trường kể cả công thức & liên kết 2 chiều**, tạo dạng xem, và phân quyền dòng/cột lồng nhau.
+> Tuy nhiên, đúng với đường chia tổng thể: `bitable` là **sản phẩm low-code bảng dữ liệu** riêng,
+> còn lược đồ nhân sự/tổ chức/đánh giá/admin đa-tenant vẫn khóa kín 100% — và Lark vẫn **không bán**
+> mô hình admin tổng phân cấp trên nhiều cơ quan (Y1–Y4).
+
 ---
 
-## 3. Bảng tổng hợp 8 nhóm & thứ tự ưu tiên theo 3 trụ
+## 2.10 Chín nhóm Lark còn lại (**320 endpoint**, đo 30/12/2026)
 
-| Nhóm | Endpoint | Khuôn hay dựng sẵn? | Đối ứng CloneBase | Xếp trụ (`BANG-DOI-CHIEU-CUOI`) | Khuyến nghị ngắn |
+| Nhóm | Endpoint | Version | Phương thức HTTP | Dựng khuôn qua API? | Đối ứng CloneBase (ngoài vùng cấm) |
 |---|---:|---|---|---|---|
-| `hire` | **182** (`v1`: 179, `v2`: 3) | Dựng sẵn + **nội bộ GET-only** + **eco CRUD trường** | `recruit` | T3 (thấp) | Giữ quy trình thi tuyển công chức; chỉ cân nhắc cổng nộp đơn công khai nếu có nhu cầu |
-| `vc` | **113** (34 AI) | Dựng sẵn + **biểu mẫu động có điều kiện** | `meetings` + `booking` | T2/T3 | Học `custom_list[].conditions[]` cho đặt phòng; không tự dựng video call / AI |
-| `mail` | **107** | Dựng sẵn + CRUD mẫu/luật lọc | *(không có)* | Ngoài phạm vi | Không tự xây hộp thư; tiếp tục dùng SMTP công vụ |
-| `task` | **80** | Dựng sẵn + **CRUD trường tùy chỉnh (bằng chứng ngược #1)** | `tasks` | T3 (nhẹ) | Tham khảo `activity_subscriptions` & định dạng số; giữ 4 quan hệ `FS/SS/FF/SF` |
-| `drive` | **64** | Dựng sẵn (lưu trữ & chia sẻ) | `drive` | T2/T3 | Đáng học: chia sẻ đa chiều `v2/permissions/:id/public`, upload mảnh, `transfer_owner` |
-| `sheets` | **27** (`v3`) | Khuôn lưới (API `v3`: góc nhìn & lọc) | `tables` (gần nhất) | T3 (nhẹ) | Đáng học: `filter_views` lưu riêng; không tự xây Excel online |
-| `docx` | **19** | Khuôn cây khối (**59 loại khối/nhúng**) | `drive_docs` (`docs` là công văn, lệch nghĩa) | T3 (thấp) | Chỉ tham khảo `convert` Markdown/HTML & thẻ nhúng nhẹ; không dựng 59 loại khối |
-| `wiki` | **16** | Khuôn cây tri thức nhiều không gian | **`news` (`news_kb_*` + `news_library`)** | T3 (nhẹ) | Đáng học: `shortcut` gắn nhiều loại mục, `move_docs_to_wiki`, cổng duyệt bài |
+| `approval` | **46** | `v4`: 46 | POST 32 · GET 11 · DELETE 3 | **Có (một phần):** `POST /v4/approvals` (đã đo sâu `DOI-CHIEU-LARK.md` §2; không dựng nhánh điều kiện qua API) | `requests` + `workflow` |
+| `okr` | **37** | `v1`: 12 · `v2`: 25 | GET 18 · POST 6 · PUT 5 · PATCH 4 · DELETE 4 | **Không có trường/công thức** (`POST /v1/periods` sinh từ `period_rules`; CRUD mục tiêu/KR/căn chỉnh) | `goals` |
+| `im` | **74** | `v1`: 61 · `v2`: 13 | POST 29 · GET 20 · PATCH 10 · DELETE 9 · PUT 6 | **Chỉ cấu hình UI nhóm:** `chat_tabs`, `menu_tree` (không có `custom_field`) | `chat` |
+| `calendar` | **44** | `v4`: 44 | POST 26 · GET 10 · DELETE 6 · PATCH 2 | **Không** (thuần lịch, `freebusy`, `exchange_bindings`, `generate_caldav_conf`) | `meetings` + `booking` |
+| `helpdesk` | **50** | `v1`: 50 | GET 20 · POST 17 · PATCH 7 · DELETE 5 · PUT 1 | **CÓ — CRUD trường tùy chỉnh:** `POST/PATCH/DELETE /v1/ticket_customized_fields` + `GET /v1/customized_fields` | *(không có đối ứng 1-1)* |
+| `lingo` | **14** | `v1`: 14 | POST 6 · GET 5 · PUT 2 · DELETE 1 | **Không** (từ điển nội bộ: `entities`, `drafts`, `classifications`, `repos`) | *(không có đối ứng)* |
+| `minutes` | **8** | `v1`: 8 | GET 5 · POST 3 | **Không** (ghi âm/biên bản họp tự động) | *(không có đối ứng)* |
+| `search` | **15** | `v2`: 15 | POST 6 · GET 4 · DELETE 3 · PATCH 2 | **CÓ — CRUD lược đồ tìm kiếm:** `POST/PATCH/DELETE/GET /v2/schemas` + `data_sources` (8) | `core_search` *(một phần)* |
+| `application` | **32** | `v5`: 2 · `v6`: 25 · `v7`: 5 | GET 13 · PATCH 8 · POST 8 · PUT 3 | **Cấu hình hiển thị & danh sách cho phép/chặn:** `PATCH /v6/applications/:id/visibility`, `POST .../check_white_black_list`, `PATCH /v7/.../config` | **A2** (`org.apps_use_allow` / `org.apps_use_block`) |
+| **Tổng 9 nhóm** | **320** | | | **Thêm 2 chỗ CRUD lược đồ thật (`helpdesk`, `search`) + `approval` tạo mẫu + `application` visibility** | |
+
+- **Điểm đáng chú ý nhất ở đợt 3:**
+  1. **`helpdesk`** (`ticket_customized_fields`: `POST`, `PATCH`, `DELETE`, `GET`) và **`search`** (`v2/schemas`: `POST`, `PATCH`, `DELETE`, `GET`) là **hai bằng chứng ngược bổ sung** xác nhận việc mở API tạo lược đồ ở Lark rộng hơn nhiều so với 3 nhóm ban đầu (`corehr`/`performance`/`apaas`).
+  2. **`application`** phơi đúng cơ chế **`check_white_black_list`** (allowlist/denylist) — khớp trực tiếp thiết kế **A2** (`org.apps_use_allow` / `org.apps_use_block`, chặn thắng cho phép) của CloneBase.
+  3. **`calendar`** khớp lại con số **44** đã ghi trong `DOI-CHIEU-LARK.md`:78; `approval` **46**, `okr` **37**, `im` **74**, `helpdesk` **50** đều **khớp khít 100%**. *(Bốn nhóm trước chưa đếm trong `DOI-CHIEU-LARK.md` là `lingo` **14**, `minutes` **8**, `search` **15**, `application` **32** nay đã có số chính xác.)*
+
+---
+
+## 3. Bảng tổng hợp **19 nhóm Lark** đã đo trong tệp này (**980 endpoint**)
+
+| Đợt | Nhóm | Endpoint | Khuôn hay dựng sẵn? | Đối ứng CloneBase | Xếp trụ (`BANG-DOI-CHIEU-CUOI`) |
+|---|---|---:|---|---|---|
+| 1 | `hire` | **182** (`v1`: 179, `v2`: 3) | Dựng sẵn + nội bộ GET-only + **eco CRUD trường** | *(vùng cấm, không mở chi tiết)* | T3 (thấp) |
+| 1 | `vc` | **113** (34 AI) | Dựng sẵn + **biểu mẫu động có điều kiện** | `meetings` + `booking` | T2/T3 |
+| 1 | `mail` | **107** | Dựng sẵn + CRUD mẫu/luật lọc | *(không có)* | Ngoài phạm vi |
+| 1 | `task` | **80** | Dựng sẵn + **CRUD trường tùy chỉnh** | `tasks` | T3 (nhẹ) |
+| 1 | `drive` | **64** | Dựng sẵn (lưu trữ & chia sẻ) | `drive` | T2/T3 |
+| 1 | `sheets` | **27** (`v3`) | Khuôn lưới (API `v3`: góc nhìn & lọc) | `tables` (gần nhất) | T3 (nhẹ) |
+| 1 | `docx` | **19** | Khuôn cây khối (59 loại khối/nhúng) | `drive_docs` (`docs` là công văn) | T3 (thấp) |
+| 1 | `wiki` | **16** | Khuôn cây tri thức nhiều không gian | **`news` (`news_kb_*` + `news_library`)** | T3 (nhẹ) |
+| 2 | `bitable` + `base` | **52** (49 + 3) | **KHUÔN MỞ TRỌN GÓI (24/52 = 46,2% tạo/sửa/xóa khuôn)** | **`tables`** | **T2 (ưu tiên cao)** |
+| 3 | `approval` | **46** | Khuôn duyệt (`POST /approvals`, không nhánh qua API) | `requests` + `workflow` | T2/T3 |
+| 3 | `okr` | **37** | Dựng sẵn (không trường/công thức) | `goals` | T3 |
+| 3 | `im` | **74** | Dựng sẵn (+ cấu hình `chat_tabs`/`menu_tree`) | `chat` | T3 (thấp) |
+| 3 | `calendar` | **44** | Dựng sẵn (`freebusy`, `exchange_bindings`) | `meetings` + `booking` | T3 |
+| 3 | `helpdesk` | **50** | Dựng sẵn + **CRUD `ticket_customized_fields`** | *(không có đối ứng 1-1)* | Ngoài phạm vi |
+| 3 | `lingo` | **14** | Dựng sẵn (từ điển nội bộ) | *(không có đối ứng)* | Ngoài phạm vi |
+| 3 | `minutes` | **8** | Dựng sẵn (ghi âm/biên bản tự động) | *(không có đối ứng)* | Ngoài phạm vi |
+| 3 | `search` | **15** | **CRUD `v2/schemas`** (lược đồ tìm kiếm) | `core_search` (một phần) | T3 |
+| 3 | `application` | **32** | Cấu hình hiển thị **allow/deny** (`check_white_black_list`) | **A2** (`org.apps_use_allow`/`block`) | **T1 (tham khảo)** |
+| | **TỔNG (19 nhóm)** | **980** | **6 chỗ mở CRUD khuôn/lược đồ: `bitable`+`base` (mạnh nhất), `task`, `vc`, `hire/eco_*`, `helpdesk`, `search` (+ `approval` tạo mẫu)** | | |
 
 **Tác động lên hướng đi 3 trụ:** Không nhóm nào trong 8 nhóm làm lung lay thứ tự **T1 → T2 → T3**
 đã chốt trong [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §4 (nền đa cơ quan có admin tổng

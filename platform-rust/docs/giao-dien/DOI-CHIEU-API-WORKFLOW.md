@@ -4,7 +4,7 @@
 (`documenter.getpostman.com/view/1345096/SWE84Hd1`), không phải từ giao diện.
 Mỗi dòng dẫn nguồn. Không dòng nào do đoán.
 
-## Toàn bộ bề mặt API Workflow của Base: 12 endpoint
+## Toàn bộ bề mặt API Workflow của Base: **14 endpoint** *(đính chính 30/12 từ con số 12 cũ)*
 
 Gốc: `https://workflow.{{domain}}/extapi/v1/...`, xác thực bằng `access_token` trong
 thân yêu cầu, `Content-Type: application/x-www-form-urlencoded`.
@@ -27,7 +27,12 @@ thân yêu cầu, `Content-Type: application/x-www-form-urlencoded`.
 
 ## Khác biệt THẬT, đã kiểm trong mã CloneBase
 
-### 1. Bài đăng + bình luận hai tầng — CloneBase KHÔNG CÓ
+### 1. ~~Bài đăng + bình luận hai tầng — CloneBase KHÔNG CÓ~~ *(đính chính 30/12 — đã có bình luận 1 tầng qua `core_comments`)*
+
+> **Đính chính (xem [DOI-CHIEU-INSIDE.md](DOI-CHIEU-INSIDE.md) & [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md)):**
+> câu cũ *"CloneBase không có bình luận ở bất cứ phân hệ nào"* là **SAI**. CloneBase có bảng đa hình
+> `comments` (`0003_comments.sql`) + `core_comments.rs` phủ **31 loại thực thể**, gồm **`workflow_job`**.
+> Phần còn khác chỉ là tầng *"bài đăng cha bọc bình luận"* (`post/load` → `comment/load`) 2 tầng.
 
 Base: phiếu có **bài đăng** (`job/post/load`), và **bình luận lồng dưới từng bài đăng**
 (`job/comment/load` nhận `hid` của một bài đăng). Hai tầng, 10 bản ghi mỗi trang.

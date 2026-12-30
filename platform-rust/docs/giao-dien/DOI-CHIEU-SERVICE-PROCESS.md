@@ -31,7 +31,7 @@
 | | Base Service | Base Process |
 |---|---|---|
 | Số bài hướng dẫn | **47** (đọc hết) | **16** (đọc hết; bài *"Các mã lỗi"* nằm hai lần trong mục lục — bài thật là **15**) |
-| API công khai | **11 endpoint**, trong đó **9 GHI** | **không có** |
+| API công khai | **22 endpoint thực** *(28 mục thô; đính chính 30/12 từ con số 11 cũ — xem [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) §2.18)* | **không có** |
 | Thân phản hồi mẫu | *"This request doesn't return any response body"* ở **cả 11** | — |
 
 **Base Service là phân hệ Base ĐẦU TIÊN trong cả kho đo được mà API công khai GHI ĐƯỢC.** Mười ba

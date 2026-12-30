@@ -17,7 +17,7 @@ một thước đo **chưa đo được** một cách đáng tin:
 
 | Thước đo (đo cái gì?) | So với **nội bộ CloneBase** | So với **Base.vn** | So với **Lark** | Nguồn bằng chứng |
 |---|---|---|---|---|
-| **1. Bề mặt API công khai** *(và khả năng dựng khuôn qua API)* | ~99% tuyến cấp phân hệ đã native Rust (`~1.430 / ~1.445`, mốc 25/12) | **Không quy ra % được:** Base chỉ hở **115 endpoint** trên 9/11 phân hệ (Drive & Knowledge = **0**; **0/115** tạo khuôn) | **Không quy ra % được:** 8 nhóm mới có **608 endpoint** (chưa kể 339 ở `corehr`/`apaas`/`performance` và các nhóm chưa đo) | [DANH-SACH-TONG-HOAN-THANH.md](DANH-SACH-TONG-HOAN-THANH.md):13 · [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) · [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) |
+| **1. Bề mặt API công khai** *(và khả năng dựng khuôn qua API)* | ~99% tuyến cấp phân hệ đã native Rust (`~1.430 / ~1.445`, mốc 25/12) | **Không quy ra % được:** Base chỉ hở **176 endpoint thực** *(182 mục thô)* trên 16/27 phân hệ có Postman (**11/27 = 0**; **0/176** tạo khuôn) | **Không quy ra % được:** 19 nhóm đã đo có **980 endpoint** *(riêng `bitable`+`base` mở 24/52 = 46,2% tạo/sửa/xóa khuôn!)* | [DANH-SACH-TONG-HOAN-THANH.md](DANH-SACH-TONG-HOAN-THANH.md):13 · [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md) · [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) |
 | **2. Tính năng trên giao diện** | **`/ui` mới ↔ `/app` cũ:** **2.297 / 2.297 (100%)** theo bảng tự sinh `CON-THIEU.md` (28/12) *(từ ~84% ngày 25/12)* | **Chưa đo được tổng thể** (không quét/không chấm trực tiếp toàn bộ UI Base; chỉ có sổ bài viết `help.base.vn` và từng tệp `DOI-CHIEU-*`) | **Chưa đo được** (chưa có tài khoản Lark để đo giao diện quản trị — xem `DOI-CHIEU-LARK.md` §9) | [CON-THIEU.md](CON-THIEU.md):7,48 · [DANH-SACH-TONG-HOAN-THANH.md](DANH-SACH-TONG-HOAN-THANH.md):18,50 |
 | **3. Chiều sâu nghiệp vụ & danh sách khoảng cách đã chọn lọc** | *(nhiều mục tưởng thiếu hóa ra đã có ở tầng lõi — xem `RA-LAI-DANH-SACH-TA-THIEU.md`)* | **Trên 178 mục khoảng cách Base/Lark đã gom (29/12):** **100 Xong (56%)** · **28 Một phần (16%)** · **28 Còn phải làm thật (16%)** *(~16% sau đối chiếu chéo)* · **16 Bỏ qua có chủ đích (9%)** · **6 Chờ HCTH quyết (3%)** — **chưa** phải % toàn sản phẩm | *(gộp chung trong cùng 178 mục của `BASE-LARK-CON-THIEU.md`; chưa tách riêng % cho Lark)* | [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):16–25 · [RA-LAI-DANH-SACH-TA-THIEU.md](RA-LAI-DANH-SACH-TA-THIEU.md) |
 
@@ -139,12 +139,15 @@ và bảng đếm tổng [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):16–2
 | 1 | `15 tệp chấm 24/12` *(nêu trong đề bài)* | Ví dụ `requests` ghi **21%** | Chấm trên **giao diện cũ**; bản mới đã đạt mức cao hơn nhiều (`DANH-SACH-TONG-HOAN-THANH.md` 25/12 ghi trung bình ~84%; `CON-THIEU.md` 28/12 ghi 2.297/2.297 `/ui` ↔ `/app`). |
 | 2 | [DOI-CHIEU-TINH-NANG-BASE.md](../song-song/DOI-CHIEU-TINH-NANG-BASE.md) *(15/12)* | **"~81%"** *(ghi tiêu đề "vs Base.vn", thực chất Rust vs Node)* | Đã quá lỗi thời (`news` ghi 25%, `workflow` 35%, `admin` 45%), trong khi tới 25/12 tuyến cấp phân hệ đã native ~99% (`DANH-SACH-TONG-HOAN-THANH.md`:13). |
 | 3 | [CON-THIEU.md](CON-THIEU.md) *(28/12)* | **"0 việc thiếu / 2.297 = 100%"** | Dễ bị đọc nhầm là *"xong 100% so với Base/Lark"*. Thực chất chỉ là **bảng đối chiếu `/ui` mới ↔ `/app` cũ**, vẫn còn nguyên các khoảng cách ở `BASE-LARK-CON-THIEU.md` và `DOI-CHIEU-*.md`. |
-| 4 | [DOI-CHIEU-API-WORKFLOW.md](DOI-CHIEU-API-WORKFLOW.md):7,30 | **"12 endpoint"** & *"thiếu bình luận ở mọi phân hệ"* | Postman JSON có **14 endpoint** (đúng số dòng trong chính bảng của tệp); bình luận đã có ở `core_comments.rs` phủ 31 thực thể (`workflow_job` có sẵn). |
-| 5 | [DOI-CHIEU-API-REQUEST.md](DOI-CHIEU-API-REQUEST.md):5,35 & [00-CHI-MUC-DOI-CHIEU.md](00-CHI-MUC-DOI-CHIEU.md):89 | **"9 endpoint"** & *"thiếu bình luận ở mọi phân hệ"* | Postman JSON có **10 endpoint** (đúng số dòng trong chính bảng của tệp); `request` đã có trong `core_comments.rs`. |
-| 6 | [DOI-CHIEU-ASSET.md](DOI-CHIEU-ASSET.md):115 | Ghi 2 endpoint (`transactions.by.code`, `vendors`) không mở được thân | Đã đọc đủ cả **17/17** endpoint và tham số từ Postman JSON `26402107/2s9YsGiYxE`. |
-| 7 | [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):47 vs :94 | Dòng 47 liệt kê `tasks` bấm huy hiệu đổi trạng thái trong **"28 mục còn phải làm thật"** | Ngay dòng 94 của **cùng tệp đó** (bảng gói 6) lại ghi *"Đổi trạng thái trên dòng — **Xong**"*! |
-| 8 | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md):77 | Ghi `wiki (16)` = *"Không có đối ứng"* | CloneBase đã có `news_kb_*` + `news_library` trong `news` ([DOI-CHIEU-TEST-KNOWLEDGE-CASE.md](DOI-CHIEU-TEST-KNOWLEDGE-CASE.md) §2). |
-| 9 | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md):87 & [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md):24 | Ghi `hire` **179** endpoint | Nhánh `main` của `larksuite/node-sdk` hiện có **182** (`v1` = 179 + `v2` = 3 endpoint mới). |
+| 4 | [DOI-CHIEU-API-WORKFLOW.md](DOI-CHIEU-API-WORKFLOW.md):7,30 | **"12 endpoint"** & *"thiếu bình luận ở mọi phân hệ"* | Postman JSON có **14 endpoint**; bình luận đã có ở `core_comments.rs` phủ 31 thực thể. **Đã sửa tại chỗ 30/12.** |
+| 5 | [DOI-CHIEU-API-REQUEST.md](DOI-CHIEU-API-REQUEST.md):5,35 | **"9 endpoint"** & *"thiếu bình luận ở mọi phân hệ"* | Postman JSON có **10 endpoint**; `request` đã có trong `core_comments.rs`. **Đã sửa tại chỗ 30/12.** |
+| 6 | [DOI-CHIEU-ASSET.md](DOI-CHIEU-ASSET.md):115 | Ghi 2 endpoint (`transactions.by.code`, `vendors`) không mở được thân | Đã đọc đủ cả **17/17** endpoint và tham số từ JSON `26402107/2s9YsGiYxE`. **Đã sửa tại chỗ 30/12.** |
+| 7 | [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):47 vs :94 | Dòng 47 liệt kê `tasks` bấm huy hiệu đổi trạng thái trong 28 mục chưa làm | Ngay dòng 94 cùng tệp đã ghi **Xong**. **Đã sửa tại chỗ 30/12.** |
+| 8 | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md):77,81 | Ghi `wiki (16)` = *"Không có đối ứng"* và `minutes` = *"chưa đếm"* | Đã có `news_kb_*` + `news_library` trong `news`; `minutes` = **8**. **Đã sửa tại chỗ 30/12.** |
+| 9 | [DOI-CHIEU-LARK.md](DOI-CHIEU-LARK.md):87 & [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md):24 | Ghi `hire` **179** endpoint | Nhánh `main` của `larksuite/node-sdk` hiện có **182** (`v1`: 179 + `v2`: 3). |
+| 10 | [DOI-CHIEU-CHAT-KYSO.md](DOI-CHIEU-CHAT-KYSO.md):15 | Ghi *"Base KHÔNG công bố API công khai cho Message lẫn Sign"* | **Base Sign CÓ API công khai** (`10632027/TzsWsUrj`, 1 endpoint `POST /extapiv2/document/get`). **Đã sửa tại chỗ 30/12.** |
+| 11 | [DOI-CHIEU-SERVICE-PROCESS.md](DOI-CHIEU-SERVICE-PROCESS.md):34 | Ghi Base Service có **"11 endpoint"** | Collection `24787730/2sB2cYcfdo` có **22 endpoint thực** (28 mục thô). **Đã sửa tại chỗ 30/12.** |
+| 12 | [BANG-DOI-CHIEU-CUOI.md](BANG-DOI-CHIEU-CUOI.md) §1.2 (bản sửa 30/12) | Ghi *"3 chỗ Lark chịu mở API đều là phần rẻ"* | Đo bổ sung `bitable`+`base` (**24/52 = 46,2%** dựng khuôn, có cả `formula_expression`, `DuplexLink`, `condition_groups`), `helpdesk` (`ticket_customized_fields`), `search` (`v2/schemas`) cho thấy **`bitable` KHÔNG phải phần rẻ**. |
 
 ---
 
@@ -152,11 +155,9 @@ và bảng đếm tổng [BASE-LARK-CON-THIEU.md](BASE-LARK-CON-THIEU.md):16–2
 
 Hai phép đo trực tiếp ngày 30/12 cho thấy một sự thật giống hệt nhau ở cả hai ông lớn:
 
-- **Base.vn:** mở **0 / 115** endpoint công khai cho việc dựng khuôn (không API tạo trường, công thức,
+- **Base.vn:** mở **0 / 176** endpoint công khai (trên 27 phân hệ) cho việc dựng khuôn (không API tạo trường, công thức,
   biểu mẫu, bước quy trình, hay hành động tùy chỉnh).
-- **Lark:** mở đúng **3 chỗ** dựng khuôn qua API (`task/v2/custom_fields`, `vc/v1/reserve_configs/:id/form`,
-  `hire/v1/eco_*_custom_fields`) — **và cả ba đều là phần rẻ**; lược đồ lõi chạm nhân sự, tổ chức,
-  đánh giá, low-code (`corehr`, `performance`, `apaas`, 11 schema nội bộ `hire`) vẫn **đóng kín 100%**.
+- **Lark:** mở **6 chỗ** dựng khuôn qua API — **đặc biệt `bitable`+`base` (24/52 = 46,2%, KHÔNG phải phần rẻ: tạo bảng, 24 loại trường có cả `Formula` & `DuplexLink`, view, biểu mẫu, quyền dòng/cột)**, cùng `task/v2/custom_fields`, `vc/v1/reserve_configs/:id/form`, `hire/v1/eco_*_custom_fields`, `helpdesk/v1/ticket_customized_fields`, `search/v2/schemas` (và `approval/v4/approvals`). Riêng lược đồ lõi chạm nhân sự, tổ chức, đánh giá, low-code (`corehr`, `performance`, `apaas`, 11 schema nội bộ `hire`) vẫn **đóng kín 100%**.
 
 Hệ quả trực tiếp: **nếu con số *"còn thiếu bao nhiêu %"* chỉ đếm xem CloneBase đã giống bao nhiêu
 mục của Base/Lark mà không tính đến việc cả hai sản phẩm kia đều KHÔNG bán cái khuôn đa cơ quan có
