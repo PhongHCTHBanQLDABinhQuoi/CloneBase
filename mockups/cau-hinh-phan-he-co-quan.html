@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cấu hình phân hệ theo cơ quan — Mockup tĩnh</title>
+  <style>
+    /* Design Tokens — theo platform-rust/docs/lark/tokens.css (không gọi font ngoài) */
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-soft: #475569;
+      --ink-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --brand: #0f172a;
+      --brand-ink: #f8fafc;
+      --brand-ink-soft: #94a3b8;
+      --brand-border: rgba(255, 255, 255, 0.12);
+      --brand-hover: rgba(255, 255, 255, 0.08);
+      --brand-active: rgba(255, 255, 255, 0.14);
+
+      --accent: #0369a1;
+      --accent-hover: #075985;
+      --accent-ink: #ffffff;
+      --accent-soft: #e0f2fe;
+      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.22);
+
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+      --danger-soft: #fee2e2;
+      --info: #1d4ed8;
+      --info-soft: #dbeafe;
+
+      --r-sm: 6px;
+      --r: 10px;
+      --r-lg: 14px;
+      --r-pill: 999px;
+      --sh-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --sh-2: 0 4px 12px rgba(15, 23, 42, 0.08);
+
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s8: 32px;
+
+      --font: "Be Vietnam Pro", "Segoe UI", system-ui, Roboto, sans-serif;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --ink: #f8fafc;
+      --ink-soft: #cbd5e1;
+      --ink-faint: #94a3b8;
+      --border: #334155;
+      --border-strong: #475569;
+      --brand: #020617;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-ink: #0f172a;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --danger: #f87171;
+      --danger-hover: #fca5a5;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, 0.16);
+      --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.3);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+
+    :focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* Khung ứng dụng */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Thanh bên tối */
+    .sidebar {
+      background: var(--brand);
+      color: var(--brand-ink);
+      padding: var(--s5) var(--s4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s5);
+      border-right: 1px solid var(--brand-border);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: var(--s3);
+      padding-bottom: var(--s4);
+      border-bottom: 1px solid var(--brand-border);
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--r-sm);
+      background: var(--brand-active);
+      display: grid;
+      place-items: center;
+      color: var(--brand-ink);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--brand-ink-soft);
+    }
+
+    .nav-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--brand-ink-soft);
+      padding: 0 var(--s2);
+      margin-bottom: var(--s2);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s1);
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      width: 100%;
+      padding: var(--s2) var(--s3);
+      border: 0;
+      border-left: 3px solid transparent;
+      border-radius: var(--r-sm);
+      background: transparent;
+      color: var(--brand-ink-soft);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-item:hover {
+      background: var(--brand-hover);
+      color: var(--brand-ink);
+    }
+
+    .nav-item.active {
+      background: var(--brand-active);
+      color: var(--brand-ink);
+      border-left-color: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 1px 7px;
+      border-radius: var(--r-pill);
+      background: var(--brand-hover);
+      color: var(--brand-ink);
+    }
+
+    .sidebar-note {
+      margin-top: auto;
+      padding: var(--s3);
+      border-radius: var(--r-sm);
+      background: var(--brand-hover);
+      border: 1px solid var(--brand-border);
+      font-size: 12px;
+      color: var(--brand-ink-soft);
+    }
+
+    /* Vùng chính */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: var(--s4) var(--s6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s4);
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .breadcrumb {
+      font-size: 12px;
+      color: var(--ink-faint);
+      display: flex;
+      align-items: center;
+      gap: var(--s1);
+    }
+
+    .page-title-row {
+      display: flex;
+      align-items: center;
+      gap: var(--s3);
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      flex-wrap: wrap;
+    }
+
+    .content {
+      padding: var(--s6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s5);
+      max-width: 1320px;
+      width: 100%;
+    }
+
+    /* Huy hiệu & nút */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+    .badge.ok     { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn   { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.info   { background: var(--info-soft); color: var(--info); }
+    .badge.neutral {
+      background: var(--surface-2);
+      color: var(--ink-soft);
+      border-color: var(--border);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--s2);
+      min-height: 36px;
+      padding: 0 var(--s4);
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-2); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      border-color: var(--border);
+      background: transparent;
+      color: var(--ink-soft);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    /* Dải quy tắc */
+    .rule-banner {
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--r);
+      padding: var(--s4) var(--s5);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--s4);
+    }
+
+    .rule-item {
+      display: flex;
+      gap: var(--s2);
+      align-items: flex-start;
+    }
+
+    .rule-index {
+      width: 22px;
+      height: 22px;
+      border-radius: var(--r-pill);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .rule-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .rule-desc {
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    /* Thẻ KPI */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--s4);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--sh-1);
+    }
+
+    .metric-card {
+      padding: var(--s4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s1);
+    }
+
+    .metric-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .metric-value {
+      font-size: 24px;
+      font-weight: 700;
+      font-family: var(--mono);
+      line-height: 1.2;
+    }
+
+    .metric-sub {
+      font-size: 12px;
+      color: var(--ink-faint);
+    }
+
+    /* Lưới 2 cột: bảng + xem trước cấu hình */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: var(--s5);
+      align-items: start;
+    }
+
+    /* Thanh lọc & chế độ */
+    .toolbar {
+      padding: var(--s4);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s3);
+      align-items: end;
+      justify-content: space-between;
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s3);
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s1);
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .input, .select {
+      height: 36px;
+      padding: 0 var(--s3);
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      min-width: 190px;
+    }
+
+    .input::placeholder { color: var(--ink-faint); }
+
+    .mode-bar {
+      padding: var(--s3) var(--s4);
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .mode-actions {
+      display: flex;
+      gap: var(--s2);
+      flex-wrap: wrap;
+    }
+
+    /* Bảng 29 phân hệ */
+    .table-wrap {
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+    }
+
+    th, td {
+      padding: 10px var(--s4);
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      background: var(--surface-2);
+      position: sticky;
+      top: 0;
+    }
+
+    th.col-center, td.col-center {
+      text-align: center;
+      width: 112px;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-2);
+    }
+
+    tbody tr.row-conflict {
+      background: var(--danger-soft);
+    }
+
+    .mod-name {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .mod-code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-faint);
+    }
+
+    .chk-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 32px;
+      min-width: 44px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chk-wrap input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    .chk-wrap.deny input[type="checkbox"] {
+      accent-color: var(--danger);
+    }
+
+    .empty-state {
+      padding: var(--s8) var(--s4);
+      text-align: center;
+      color: var(--ink-soft);
+    }
+
+    /* Cột phải: Xem trước JSON & tóm tắt */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s4);
+    }
+
+    .panel-head {
+      padding: var(--s4);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s2);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .panel-body {
+      padding: var(--s4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s3);
+    }
+
+    .code-box {
+      margin: 0;
+      padding: var(--s3);
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .legend-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s2);
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .legend-list li {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+    }
+
+    .save-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      flex-wrap: wrap;
+      padding: var(--s4);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--sh-1);
+    }
+
+    .toast {
+      display: none;
+      padding: var(--s2) var(--s3);
+      border-radius: var(--r-sm);
+      background: var(--info-soft);
+      color: var(--info);
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+
+    .toast.show { display: inline-flex; align-items: center; gap: 6px; }
+
+    .foot-note {
+      font-size: 12px;
+      color: var(--ink-faint);
+      padding-bottom: var(--s4);
+    }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .rule-banner {
+        grid-template-columns: 1fr;
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 860px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        padding: var(--s3);
+        gap: var(--s3);
+      }
+      .nav-list {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+      .nav-item {
+        width: auto;
+        min-height: 44px;
+        border-left: 0;
+        border-bottom: 3px solid transparent;
+        white-space: nowrap;
+      }
+      .nav-item.active {
+        border-left-color: transparent;
+        border-bottom-color: var(--accent-soft);
+      }
+      .sidebar-note { display: none; }
+      .content { padding: var(--s4); }
+      .topbar { padding: var(--s3) var(--s4); }
+      .kpi-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Thanh bên chọn cơ quan (nhãn chung chung, không dữ liệu giả) -->
+    <aside class="sidebar" aria-label="Danh sách cơ quan mẫu">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Bảng điều khiển</div>
+          <div class="brand-sub">Cấu hình đa cơ quan</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-label">Cơ quan</div>
+        <nav class="nav-list" id="org-nav" aria-label="Chọn cơ quan">
+          <button type="button" class="nav-item active" data-org="orgA">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path>
+            </svg>
+            <span>Cơ quan A</span>
+            <span class="nav-badge" id="nav-count-orgA">29/29</span>
+          </button>
+          <button type="button" class="nav-item" data-org="orgB">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path>
+            </svg>
+            <span>Cơ quan B</span>
+            <span class="nav-badge" id="nav-count-orgB">0/29</span>
+          </button>
+          <button type="button" class="nav-item" data-org="orgC">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path>
+            </svg>
+            <span>Cơ quan C</span>
+            <span class="nav-badge" id="nav-count-orgC">0/29</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-note">
+        <strong>Bản mockup tĩnh:</strong> không nối máy chủ, không gọi API thật, không chứa màn xác thực
+        hay phân quyền cấp người dùng.
+      </div>
+    </aside>
+
+    <!-- Vùng nội dung chính -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="breadcrumb">
+            <span>Cấu hình hệ thống</span>
+            <span aria-hidden="true">/</span>
+            <span id="crumb-org">Cơ quan A</span>
+            <span aria-hidden="true">/</span>
+            <span>Phân hệ</span>
+          </div>
+          <div class="page-title-row">
+            <h1 id="page-title">Bật/tắt phân hệ — Cơ quan A</h1>
+            <span class="badge accent">29 phân hệ</span>
+            <span class="badge neutral">Mockup tĩnh</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" id="btn-theme" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <span id="theme-label">Giao diện tối</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Dải giải thích 3 quy tắc ưu tiên -->
+        <section class="rule-banner" aria-label="Quy tắc tính hiệu lực">
+          <div class="rule-item">
+            <div class="rule-index">1</div>
+            <div>
+              <div class="rule-title">Để trống = bật tất cả</div>
+              <div class="rule-desc">Khi danh sách cho phép trống, mặc định mọi phân hệ đều được bật.</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-index">2</div>
+            <div>
+              <div class="rule-title">Danh sách cho phép</div>
+              <div class="rule-desc">Nếu có chọn ít nhất 1 mục, chỉ các phân hệ nằm trong danh sách mới bật.</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-index">3</div>
+            <div>
+              <div class="rule-title">Chặn thắng cho phép</div>
+              <div class="rule-desc">Phân hệ có mặt ở cả hai danh sách sẽ luôn bị tắt (đánh dấu xung đột).</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Thẻ đếm động từ trạng thái hiện tại -->
+        <section class="kpi-strip" aria-label="Tóm tắt hiệu lực">
+          <div class="card metric-card">
+            <span class="metric-label">Đang bật (hiệu lực)</span>
+            <span class="metric-value" id="stat-enabled">29 / 29</span>
+            <span class="metric-sub" id="stat-mode">Chế độ: Để trống (bật tất cả)</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-label">Trong danh sách cho phép</span>
+            <span class="metric-value" id="stat-allow">0</span>
+            <span class="metric-sub">0 mục nghĩa là cho phép mặc định</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-label">Trong danh sách chặn</span>
+            <span class="metric-value" id="stat-deny">0</span>
+            <span class="metric-sub">Luôn ưu tiên tắt khi trùng</span>
+          </div>
+          <div class="card metric-card">
+            <span class="metric-label">Xung đột (cho phép ∩ chặn)</span>
+            <span class="metric-value" id="stat-conflict">0</span>
+            <span class="metric-sub">Đang xử lý theo nguyên tắc chặn thắng</span>
+          </div>
+        </section>
+
+        <!-- Bảng + Ngăn xem trước -->
+        <div class="workspace-grid">
+          <section class="card" aria-label="Bảng cấu hình 29 phân hệ">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <div class="field">
+                  <label for="search-mod">Tìm phân hệ</label>
+                  <input id="search-mod" class="input" type="search" placeholder="Ví dụ: Phân hệ 5 hoặc mod_05" />
+                </div>
+                <div class="field">
+                  <label for="filter-state">Lọc trạng thái hiệu lực</label>
+                  <select id="filter-state" class="select">
+                    <option value="all">Tất cả (29)</option>
+                    <option value="enabled">Đang bật</option>
+                    <option value="disabled">Đang tắt</option>
+                    <option value="allow">Có trong DS cho phép</option>
+                    <option value="deny">Có trong DS chặn</option>
+                    <option value="conflict">Xung đột (chặn thắng)</option>
+                  </select>
+                </div>
+              </div>
+              <button type="button" class="btn btn-ghost" id="btn-reset-empty">
+                Để trống cả hai danh sách
+              </button>
+            </div>
+
+            <div class="mode-bar">
+              <div>
+                <strong>Chế độ hiện tại:</strong>
+                <span id="mode-summary">Danh sách cho phép đang trống — bật tất cả 29 phân hệ.</span>
+              </div>
+              <div class="mode-actions">
+                <button type="button" class="btn btn-ghost" id="btn-clear-allow">Xóa DS cho phép</button>
+                <button type="button" class="btn btn-ghost" id="btn-clear-deny">Xóa DS chặn</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Phân hệ</th>
+                    <th scope="col" class="col-center">Cho phép</th>
+                    <th scope="col" class="col-center">Chặn</th>
+                    <th scope="col">Trạng thái hiệu lực</th>
+                  </tr>
+                </thead>
+                <tbody id="mod-tbody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="empty-filter" hidden>
+              Không có phân hệ nào khớp bộ lọc hiện tại.
+            </div>
+          </section>
+
+          <aside class="side-panel" aria-label="Xem trước cấu hình và chú giải">
+            <section class="card">
+              <div class="panel-head">
+                <h2>Cấu hình lưu theo cơ quan</h2>
+                <span class="badge neutral">Xem trước</span>
+              </div>
+              <div class="panel-body">
+                <div style="font-size:12px;color:var(--ink-soft);">
+                  Hai danh sách lưu tách biệt trên cấu hình riêng của từng cơ quan;
+                  mảng rỗng biểu thị <em>để trống = bật tất cả</em>.
+                </div>
+                <pre class="code-box" id="json-preview"></pre>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="panel-head">
+                <h2>Chú giải trạng thái</h2>
+              </div>
+              <div class="panel-body">
+                <ul class="legend-list">
+                  <li><span class="badge ok">Bật (mặc định)</span><span>DS cho phép trống và không bị chặn.</span></li>
+                  <li><span class="badge info">Bật (cho phép)</span><span>Có trong DS cho phép, không bị chặn.</span></li>
+                  <li><span class="badge neutral">Tắt (ngoài DS cho phép)</span><span>DS cho phép khác rỗng nhưng thiếu mục này.</span></li>
+                  <li><span class="badge warn">Tắt (bị chặn)</span><span>Nằm trong DS chặn.</span></li>
+                  <li><span class="badge danger">Bị chặn (xung đột)</span><span>Có ở cả hai DS; chặn thắng cho phép.</span></li>
+                </ul>
+              </div>
+            </section>
+          </aside>
+        </div>
+
+        <!-- Thanh lưu tĩnh -->
+        <section class="save-bar" aria-label="Thao tác lưu cấu hình">
+          <div style="display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;">
+            <span style="font-size:13px;color:var(--ink-soft);">
+              Thay đổi chỉ mô phỏng trong bộ nhớ trình duyệt.
+            </span>
+            <span class="toast" id="save-toast" role="status" aria-live="polite">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path>
+              </svg>
+              Mockup tĩnh — không gửi dữ liệu lên máy chủ.
+            </span>
+          </div>
+          <div style="display:flex;gap:var(--s2);flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost" id="btn-revert">Khôi phục mẫu</button>
+            <button type="button" class="btn btn-primary" id="btn-save">Lưu cấu hình</button>
+          </div>
+        </section>
+
+        <footer class="foot-note">
+          Lưu ý: Tất cả nhãn (<em>Cơ quan A/B/C</em>, <em>Phân hệ 1–29</em>, <code>mod_01</code>–<code>mod_29</code>) là nhãn chung chung để minh họa giao diện, không chứa dữ liệu thật, không chứa tên người hoặc tên cơ quan có thật.
+          Phạm vi màn hình chỉ phục vụ bật/tắt phân hệ theo cơ quan (không gồm xác thực, đăng nhập, mật khẩu, 2FA, hay phân quyền cấp người dùng).
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const MODULES = Array.from({ length: 29 }, (_, idx) => {
+        const num = idx + 1;
+        const pad = String(num).padStart(2, "0");
+        return {
+          code: "mod_" + pad,
+          label: "Phân hệ " + num
+        };
+      });
+
+      const INITIAL_STATE = {
+        orgA: { name: "Cơ quan A", allow: [], deny: [] },
+        orgB: { name: "Cơ quan B", allow: ["mod_01", "mod_02", "mod_03", "mod_04", "mod_05"], deny: ["mod_05"] },
+        orgC: { name: "Cơ quan C", allow: [], deny: ["mod_27", "mod_28", "mod_29"] }
+      };
+
+      function cloneInitial() {
+        return JSON.parse(JSON.stringify(INITIAL_STATE));
+      }
+
+      let state = cloneInitial();
+      let activeOrg = "orgA";
+      let toastTimer = null;
+
+      const tbody = document.getElementById("mod-tbody");
+      const emptyEl = document.getElementById("empty-filter");
+      const searchEl = document.getElementById("search-mod");
+      const filterEl = document.getElementById("filter-state");
+      const jsonPreview = document.getElementById("json-preview");
+      const pageTitle = document.getElementById("page-title");
+      const crumbOrg = document.getElementById("crumb-org");
+      const statEnabled = document.getElementById("stat-enabled");
+      const statMode = document.getElementById("stat-mode");
+      const statAllow = document.getElementById("stat-allow");
+      const statDeny = document.getElementById("stat-deny");
+      const statConflict = document.getElementById("stat-conflict");
+      const modeSummary = document.getElementById("mode-summary");
+      const saveToast = document.getElementById("save-toast");
+      const btnTheme = document.getElementById("btn-theme");
+      const themeLabel = document.getElementById("theme-label");
+
+      function evalModule(orgState, code) {
+        const inAllow = orgState.allow.includes(code);
+        const inDeny = orgState.deny.includes(code);
+        const allowEmpty = orgState.allow.length === 0;
+
+        if (inAllow && inDeny) {
+          return { enabled: false, kind: "conflict", badgeClass: "danger", text: "Bị chặn (chặn thắng cho phép)" };
+        }
+        if (inDeny) {
+          return { enabled: false, kind: "deny", badgeClass: "warn", text: "Tắt (bị chặn)" };
+        }
+        if (allowEmpty) {
+          return { enabled: true, kind: "default", badgeClass: "ok", text: "Bật (mặc định)" };
+        }
+        if (inAllow) {
+          return { enabled: true, kind: "allow", badgeClass: "info", text: "Bật (cho phép)" };
+        }
+        return { enabled: false, kind: "not_allowed", badgeClass: "neutral", text: "Tắt (ngoài DS cho phép)" };
+      }
+
+      function computeSummary(orgState) {
+        let enabled = 0;
+        let conflict = 0;
+        for (const m of MODULES) {
+          const ev = evalModule(orgState, m.code);
+          if (ev.enabled) enabled++;
+          if (ev.kind === "conflict") conflict++;
+        }
+        return {
+          enabled,
+          allow: orgState.allow.length,
+          deny: orgState.deny.length,
+          conflict
+        };
+      }
+
+      function updateNavCounts() {
+        for (const key of Object.keys(state)) {
+          const el = document.getElementById("nav-count-" + key);
+          if (el) {
+            el.textContent = computeSummary(state[key]).enabled + "/29";
+          }
+        }
+      }
+
+      function toggleInList(list, code, checked) {
+        const idx = list.indexOf(code);
+        if (checked && idx === -1) list.push(code);
+        if (!checked && idx !== -1) list.splice(idx, 1);
+        list.sort();
+      }
+
+      function render() {
+        const orgState = state[activeOrg];
+        const sum = computeSummary(orgState);
+        const q = searchEl.value.trim().toLowerCase();
+        const flt = filterEl.value;
+
+        pageTitle.textContent = "Bật/tắt phân hệ — " + orgState.name;
+        crumbOrg.textContent = orgState.name;
+
+        statEnabled.textContent = sum.enabled + " / 29";
+        statAllow.textContent = String(sum.allow);
+        statDeny.textContent = String(sum.deny);
+        statConflict.textContent = String(sum.conflict);
+
+        if (orgState.allow.length === 0) {
+          statMode.textContent = "Chế độ: Để trống (bật tất cả)";
+          modeSummary.textContent = "Danh sách cho phép đang trống — bật tất cả 29 phân hệ, trừ mục bị chặn.";
+        } else {
+          statMode.textContent = "Chế độ: Giới hạn theo DS cho phép";
+          modeSummary.textContent = "Đang dùng danh sách cho phép (" + orgState.allow.length + " mục); chặn luôn thắng cho phép.";
+        }
+
+        tbody.innerHTML = "";
+        let visibleCount = 0;
+
+        for (const m of MODULES) {
+          const inAllow = orgState.allow.includes(m.code);
+          const inDeny = orgState.deny.includes(m.code);
+          const ev = evalModule(orgState, m.code);
+
+          if (q && !m.label.toLowerCase().includes(q) && !m.code.toLowerCase().includes(q)) continue;
+          if (flt === "enabled" && !ev.enabled) continue;
+          if (flt === "disabled" && ev.enabled) continue;
+          if (flt === "allow" && !inAllow) continue;
+          if (flt === "deny" && !inDeny) continue;
+          if (flt === "conflict" && ev.kind !== "conflict") continue;
+
+          visibleCount++;
+          const tr = document.createElement("tr");
+          if (ev.kind === "conflict") tr.className = "row-conflict";
+
+          const tdName = document.createElement("td");
+          const nameDiv = document.createElement("div");
+          nameDiv.className = "mod-name";
+          nameDiv.textContent = m.label;
+          const codeDiv = document.createElement("div");
+          codeDiv.className = "mod-code";
+          codeDiv.textContent = m.code;
+          tdName.appendChild(nameDiv);
+          tdName.appendChild(codeDiv);
+
+          const tdAllow = document.createElement("td");
+          tdAllow.className = "col-center";
+          const lblAllow = document.createElement("label");
+          lblAllow.className = "chk-wrap";
+          const inpAllow = document.createElement("input");
+          inpAllow.type = "checkbox";
+          inpAllow.checked = inAllow;
+          inpAllow.setAttribute("aria-label", "Cho phép " + m.label);
+          inpAllow.addEventListener("change", function () {
+            toggleInList(orgState.allow, m.code, inpAllow.checked);
+            render();
+          });
+          lblAllow.appendChild(inpAllow);
+          tdAllow.appendChild(lblAllow);
+
+          const tdDeny = document.createElement("td");
+          tdDeny.className = "col-center";
+          const lblDeny = document.createElement("label");
+          lblDeny.className = "chk-wrap deny";
+          const inpDeny = document.createElement("input");
+          inpDeny.type = "checkbox";
+          inpDeny.checked = inDeny;
+          inpDeny.setAttribute("aria-label", "Chặn " + m.label);
+          inpDeny.addEventListener("change", function () {
+            toggleInList(orgState.deny, m.code, inpDeny.checked);
+            render();
+          });
+          lblDeny.appendChild(inpDeny);
+          tdDeny.appendChild(lblDeny);
+
+          const tdStatus = document.createElement("td");
+          const badge = document.createElement("span");
+          badge.className = "badge " + ev.badgeClass;
+          badge.textContent = ev.text;
+          tdStatus.appendChild(badge);
+
+          tr.appendChild(tdName);
+          tr.appendChild(tdAllow);
+          tr.appendChild(tdDeny);
+          tr.appendChild(tdStatus);
+          tbody.appendChild(tr);
+        }
+
+        emptyEl.hidden = visibleCount > 0;
+
+        jsonPreview.textContent = JSON.stringify({
+          org: orgState.name,
+          modules_allow: orgState.allow,
+          modules_deny: orgState.deny,
+          effective_rule: orgState.allow.length === 0 ? "empty_allow_means_all_enabled" : "allowlist_minus_denylist",
+          conflict_count: sum.conflict,
+          effective_enabled_count: sum.enabled
+        }, null, 2);
+
+        updateNavCounts();
+      }
+
+      document.getElementById("org-nav").addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-org]");
+        if (!btn) return;
+        activeOrg = btn.getAttribute("data-org");
+        document.querySelectorAll("#org-nav .nav-item").forEach(function (item) {
+          item.classList.toggle("active", item === btn);
+        });
+        render();
+      });
+
+      searchEl.addEventListener("input", render);
+      filterEl.addEventListener("change", render);
+
+      document.getElementById("btn-reset-empty").addEventListener("click", function () {
+        state[activeOrg].allow = [];
+        state[activeOrg].deny = [];
+        render();
+      });
+
+      document.getElementById("btn-clear-allow").addEventListener("click", function () {
+        state[activeOrg].allow = [];
+        render();
+      });
+
+      document.getElementById("btn-clear-deny").addEventListener("click", function () {
+        state[activeOrg].deny = [];
+        render();
+      });
+
+      document.getElementById("btn-revert").addEventListener("click", function () {
+        state[activeOrg] = JSON.parse(JSON.stringify(INITIAL_STATE[activeOrg]));
+        render();
+      });
+
+      document.getElementById("btn-save").addEventListener("click", function () {
+        saveToast.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          saveToast.classList.remove("show");
+        }, 4000);
+      });
+
+      btnTheme.addEventListener("click", function () {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          btnTheme.setAttribute("aria-pressed", "false");
+          themeLabel.textContent = "Giao diện tối";
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          btnTheme.setAttribute("aria-pressed", "true");
+          themeLabel.textContent = "Giao diện sáng";
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
