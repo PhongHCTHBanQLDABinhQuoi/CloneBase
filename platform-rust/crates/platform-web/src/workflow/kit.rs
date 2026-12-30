@@ -1168,4 +1168,21 @@ mod tests {
         let tree = json!({"groups":[{"items":[{"kind":"expr","expr":"gap","op":"=","value":1}]}]});
         assert!(eval_cond_tree(&tree, &fields, &data, &[]));
     }
+    // Ghim hành vi công thức TRƯỚC khi gộp với `requests/fields.rs`.
+    #[test]
+    fn pin_parser() {
+        for e in ["1.", "a.", "a.b.c"] {
+            assert!(parse_formula(e).is_err(), "{e}");
+        }
+        assert_eq!(parse_formula("abs(1,2)").unwrap_err(), "Hàm ABS cần 1 tham số");
+        assert_eq!(parse_formula("()").unwrap_err(), "Công thức không hợp lệ");
+    }
+    #[test]
+    fn pin_lookup_and_totals() {
+        let table = json!({"key":"b","type":"table","columns":[{"key":"tt","type":"money"}]});
+        let rows = json!([{"tt":"7"},{"tt":true},{"tt":2}]);
+        assert_eq!(table_totals(&table, &rows)["tt"], 2.0);
+        // Mã không khai: cả giá trị lẫn điều kiện đều đọc dữ liệu.
+        assert_eq!(eval("z + 1", json!({"z": 5})), Some(6.0));
+    }
 }

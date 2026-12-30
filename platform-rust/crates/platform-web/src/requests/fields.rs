@@ -1683,4 +1683,22 @@ mod tests {
         assert_eq!(run("x + 1", json!(" 12 "), json!({})), json!(13));
         assert_eq!(run("x + 1", json!("abc"), json!({})), json!(1));
     }
+    // Ghim hành vi công thức TRƯỚC khi gộp với `workflow/kit.rs`.
+    #[test]
+    fn pin_parser() {
+        for e in ["1.", "a.", "a.b.c"] {
+            assert!(parse_formula(e).is_ok(), "{e}");
+        }
+        assert_eq!(parse_formula("abs(1,2)").unwrap_err(), "Hàm ABS sai số tham số");
+        assert_eq!(parse_formula("()").unwrap_err(), "Không mong đợi “)” trong công thức");
+    }
+    #[test]
+    fn pin_lookup_and_totals() {
+        let table = json!({"key":"b","type":"table","columns":[{"key":"tt","type":"money"}]});
+        let rows = json!([{"tt":"7"},{"tt":true},{"tt":2}]);
+        assert_eq!(table_totals(&table, Some(&rows))["tt"], 10.0);
+        // Mã không khai: cả giá trị lẫn điều kiện đều coi là 0.
+        let d = json!({"z": 5}).as_object().cloned().unwrap();
+        assert_eq!(eval_formula(&parse_formula("z + 1").unwrap(), &[], &d), Some(1.0));
+    }
 }
