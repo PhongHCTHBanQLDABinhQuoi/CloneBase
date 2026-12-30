@@ -111,8 +111,12 @@ ok((await staff.get(`/api/files/${f1.id}`)).status === 404, 'Xóa mềm → 404'
 r = await staff.upload([txt('x.EXE')]);
 ok(r.status === 400 && r.data.error === 'Không cho phép tải lên tệp có đuôi .exe', 'Chặn đuôi .exe', r.data);
 ok((await staff.upload([txt('.exe')])).status === 200, 'Tên chỉ là ".exe" không có đuôi (như path.extname)');
-ok((await staff.upload([txt('a.txt')], {}, 'file')).status === 500, 'Sai tên trường → 500 như Node');
-ok((await staff.upload(Array.from({ length: 21 }, (_, i) => txt(`${i}.txt`)))).status === 500, '21 tệp → 500 như Node');
+// Lỗi của người gửi phải là 400; KHÔNG nới thành ">= 400" — nới như vậy là 500 lại lọt cổng.
+const SAI_TEP = 'Tệp gửi lên sai tên trường hoặc quá số tệp cho phép';
+r = await staff.upload([txt('a.txt')], {}, 'file');
+ok(r.status === 400 && r.data.error === SAI_TEP, 'Sai tên trường → 400', [r.status, r.data]);
+r = await staff.upload(Array.from({ length: 21 }, (_, i) => txt(`${i}.txt`)));
+ok(r.status === 400 && r.data.error === SAI_TEP, '21 tệp → 400', [r.status, r.data]);
 r = await staff.post('/api/files', {});
 ok(r.status === 200 && Array.isArray(r.data) && r.data.length === 0, 'Không phải multipart → []', r.data);
 

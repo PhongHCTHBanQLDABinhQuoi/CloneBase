@@ -195,6 +195,9 @@ function coreRoutes(app, ctx) {
       email: { type: 'string', max: 120 }, phone: { type: 'string', max: 30 }, avatar_color: { type: 'string', max: 20 },
       hide_phone: { type: 'bool' }, hide_email: { type: 'bool' }, hide_birth_date: { type: 'bool' }, birth_date: { type: 'date' },
     }, { partial: true });
+    // Cột hide_* là NOT NULL: null lọt qua validate() sẽ làm CSDL ném lỗi (500). Cổng Rust cũng trả 400.
+    const rong = ['hide_phone', 'hide_email', 'hide_birth_date'].filter((k) => data[k] === null);
+    if (rong.length) throw badRequest(`${rong[0]} không hợp lệ`, Object.fromEntries(rong.map((k) => [k, `${k} không hợp lệ`])));
     if (data.email && !mail.EMAIL_RE.test(data.email)) throw badRequest('Email không đúng định dạng');
     if (data.phone && !/^[0-9+().\s-]{6,30}$/.test(data.phone)) throw badRequest('Số điện thoại không đúng định dạng');
     const locks = profileLocks();

@@ -34,7 +34,7 @@ ok(r.status === 200 && r.data.user.phone === '0900000003' && r.data.user.hide_ph
 r = await staff('GET', '/api/me/privacy');
 ok(r.data.fields.phone.value === '0900000003' && r.data.fields.phone.public === false && r.data.fields.email.public === true, 'đọc lại đúng', r.data);
 r = await staff('PUT', '/api/me/profile', { hide_phone: null });
-ok(r.status >= 400 && (await staff('GET', '/api/me/privacy')).data.fields.phone.public === false, 'hide_phone null không biến số điện thoại thành công khai', r.data);
+ok(r.status === 400 && r.data.details && r.data.details.hide_phone && (await staff('GET', '/api/me/privacy')).data.fields.phone.public === false, 'hide_phone null không biến số điện thoại thành công khai', r.data);
 r = await staff('PUT', '/api/me/profile', { phone: 'abc' }); ok(r.status === 400, 'điện thoại sai: 400', r.data);
 r = await staff('PUT', '/api/me/profile', { birth_date: '17/05/1990' }); ok(r.status === 400 && r.data.details && r.data.details.birth_date, 'lỗi kiểu có details', r.data);
 

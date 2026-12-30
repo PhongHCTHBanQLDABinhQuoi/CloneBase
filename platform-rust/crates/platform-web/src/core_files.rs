@@ -302,9 +302,9 @@ async fn read_multipart(ctx: &Ctx, mp: &mut Multipart, staged: &mut Staged) -> R
         if original.is_empty() {
             continue; // ô chọn tệp bỏ trống
         }
-        // multer: sai tên trường hoặc quá số tệp ⇒ lỗi không có mã HTTP ⇒ 500 (xem THIEU-API.md).
+        // Lỗi của người gửi ⇒ 400, cùng thông điệp với bộ xử lý lỗi của Node.
         if name != "files" || staged.0.len() >= MAX_FILES {
-            return Err(internal("trường tệp không hợp lệ hoặc quá số tệp"));
+            return Err(err(StatusCode::BAD_REQUEST, "Tệp gửi lên sai tên trường hoặc quá số tệp cho phép"));
         }
         let ext = ext_of(&original);
         if BLOCKED_EXT.contains(&ext.as_str()) {
