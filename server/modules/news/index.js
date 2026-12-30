@@ -222,6 +222,18 @@ CREATE TABLE IF NOT EXISTS news_library (
       db.run(`INSERT OR IGNORE INTO news_follows (target_type, target_id, user_id, created_at)
               SELECT 'post', id, author_id, ? FROM news_posts WHERE type = 'question' AND deleted_at IS NULL`, t);
     },
+  }, {
+    // Duyệt bài tri thức trước khi đăng. Cột đặt tên và kiểu giống news_posts.
+    id: '004_kb_review',
+    up(db) {
+      const have = new Set(db.all('PRAGMA table_info(news_kb_articles)').map((c) => c.name));
+      for (const col of ['review_status', 'review_note', 'submitted_at']) if (!have.has(col)) db.exec(`ALTER TABLE news_kb_articles ADD COLUMN ${col} TEXT`);
+      db.exec(`
+CREATE TABLE IF NOT EXISTS news_kb_review_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, article_id INTEGER NOT NULL, user_id INTEGER, action TEXT NOT NULL, note TEXT, created_at TEXT);
+CREATE INDEX IF NOT EXISTS idx_news_kb_review_hist ON news_kb_review_history(article_id);
+`);
+    },
   }],
 
   seed(ctx) {
@@ -287,8 +299,8 @@ CREATE TABLE IF NOT EXISTS news_library (
     entities.register('news_kb', {
       canView: (user, id) => ex.canViewKb(user, ex.getKb(id)),
       canComment: (user, id) => { const a = ex.getKb(id); return !!a && a.status === 'published'; },
-      canAttach: (user, id) => ex.canEditKb(user, ex.getKb(id)),
-      canDeleteFile: (user, id) => ex.canEditKb(user, ex.getKb(id)),
+      canAttach: (user, id) => ex.canChangeKbFiles(user, ex.getKb(id)),
+      canDeleteFile: (user, id) => ex.canChangeKbFiles(user, ex.getKb(id)),
       title: (id) => (ex.getKb(id) || {}).title,
       link: (id) => `/news/kb/${id}`,
       watchers: (id) => { const a = ex.getKb(id); return a ? [a.author_id, ...ex.followers('kb', id)] : []; },

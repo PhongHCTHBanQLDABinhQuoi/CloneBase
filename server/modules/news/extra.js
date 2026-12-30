@@ -221,6 +221,31 @@ function makeExtra(ctx, svc, { TYPES, PERM }) {
   const getKb = (id) => (id ? db.get('SELECT * FROM news_kb_articles WHERE id = ? AND deleted_at IS NULL', id) : null);
   const canViewKb = (user, a) => !!a && !a.deleted_at && (a.status === 'published' || a.author_id === user.id || isKbManager(user));
   const canEditKb = (user, a) => !!a && !a.deleted_at && (a.author_id === user.id || isKbManager(user));
+  // Thêm / xoá tệp là đổi nội dung: bài đã đăng thì chỉ người quản lý, khỏi lách bước duyệt.
+  const canChangeKbFiles = (user, a) => canEditKb(user, a) && (a.status !== 'published' || isKbManager(user));
+  const MSG_NO_PUBLISH = 'Chỉ người quản lý Kho tri thức được đăng bài tri thức, hãy gửi duyệt';
+  const MSG_LIVE_EDIT = 'Bài đã đăng: muốn sửa nội dung thì gửi duyệt lại hoặc lưu nháp';
+  const kbReviewHist = (articleId, userId, action, note) => {
+    db.insert('news_kb_review_history', { article_id: articleId, user_id: userId, action, note: note || null, created_at: now() });
+  };
+  /** Chuyển bài tri thức sang chờ duyệt, báo người quản lý Kho tri thức. */
+  function submitKbForReview(a, user) {
+    const t = now();
+    db.run(`UPDATE news_kb_articles SET status = 'review', review_status = 'pending', submitted_at = ?, updated_at = ? WHERE id = ?`, t, t, a.id);
+    kbReviewHist(a.id, user.id, 'submit', null);
+    notify.send([...new Set([...rbac.usersWithPerm(PERM.kb, { exact: true }), ...rbac.usersWithPerm(PERM.manage, { exact: true })])], {
+      type: 'news.review', title: `Bài tri thức chờ duyệt: ${a.title}`.slice(0, 300), body: `${user.full_name} gửi bài tri thức chờ duyệt trước khi đăng`,
+      link: `/news/kb/${a.id}`, entity: 'news_kb', entityId: a.id, actorId: user.id,
+    });
+  }
+  /** Người không quản lý nhận hàng chờ rỗng. */
+  function kbReviewQueue(user) {
+    if (!isKbManager(user)) return [];
+    return db.all(`SELECT a.id, a.title, a.body, a.author_id, a.submitted_at, u.full_name AS author_name, c.name AS category_name
+                   FROM news_kb_articles a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN news_kb_categories c ON c.id = a.category_id
+                   WHERE a.deleted_at IS NULL AND a.status = 'review' ORDER BY a.submitted_at, a.id`)
+      .map(({ body, ...a }) => ({ ...a, excerpt: htmlToText(body || '').replace(/\s+/g, ' ').trim().slice(0, 240) }));
+  }
   const getLib = (id) => (id ? db.get('SELECT * FROM news_library WHERE id = ? AND deleted_at IS NULL', id) : null);
   function saveKbVersion(a, user, note) {
     const v = (db.value('SELECT COALESCE(MAX(version), 0) FROM news_kb_versions WHERE article_id = ?', a.id) || 0) + 1;
@@ -260,6 +285,7 @@ function makeExtra(ctx, svc, { TYPES, PERM }) {
     const t = now();
     db.tx(() => {
       db.run('DELETE FROM news_kb_versions WHERE article_id = ?', id);
+      db.run('DELETE FROM news_kb_review_history WHERE article_id = ?', id);
       db.run(`DELETE FROM news_follows WHERE target_type = 'kb' AND target_id = ?`, id);
       db.run(`UPDATE files SET deleted_at = ?, deleted_by = ? WHERE entity = 'news_kb' AND entity_id = ? AND deleted_at IS NULL`, t, userId || null, id);
       db.run(`UPDATE comments SET deleted_at = COALESCE(deleted_at, ?) WHERE entity = 'news_kb' AND entity_id = ?`, t, id);
@@ -563,7 +589,7 @@ function makeExtra(ctx, svc, { TYPES, PERM }) {
       const user = req.user;
       const { page, size, offset } = paging(req.query, 20, 100);
       const where = ['a.deleted_at IS NULL']; const params = [];
-      if (req.query.status === 'draft') { where.push(`a.status = 'draft'`); if (!isKbManager(user)) { where.push('a.author_id = ?'); params.push(user.id); } } else {
+      if (req.query.status === 'draft' || req.query.status === 'review') { where.push(`a.status = '${req.query.status === 'draft' ? 'draft' : 'review'}'`); if (!isKbManager(user)) { where.push('a.author_id = ?'); params.push(user.id); } } else {
         where.push(`(a.status = 'published' OR a.author_id = ?)`); params.push(user.id);
       }
       if (req.query.category_id) { where.push('a.category_id = ?'); params.push(toInt(req.query.category_id)); }
@@ -590,7 +616,7 @@ function makeExtra(ctx, svc, { TYPES, PERM }) {
     });
     const kbSchema = {
       title: { type: 'string', required: true, max: 300, label: 'Tiêu đề' }, body: { type: 'string', max: 2000000, trim: false, label: 'Nội dung' },
-      category_id: { type: 'int', label: 'Chuyên mục' }, tags: { type: 'array', label: 'Nhãn' }, status: { type: 'enum', values: ['draft', 'published'], label: 'Trạng thái' },
+      category_id: { type: 'int', label: 'Chuyên mục' }, tags: { type: 'array', label: 'Nhãn' }, status: { type: 'enum', values: ['draft', 'review', 'published'], label: 'Trạng thái' },
       note: { type: 'string', max: 500, label: 'Ghi chú phiên bản' }, file_ids: { type: 'array', of: 'int' },
     };
     const checkKbCat = (id) => {
@@ -603,7 +629,9 @@ function makeExtra(ctx, svc, { TYPES, PERM }) {
       const body = sanitizeHtml(v.body || '');
       const tags = normTags(v.tags || []);
       const t = T();
-      const status = v.status === 'draft' ? 'draft' : 'published';
+      const manager = isKbManager(req.user);
+      const status = v.status || (manager ? 'published' : 'review');
+      if (!manager && status === 'published') throw forbidden(MSG_NO_PUBLISH);
       const id = db.tx(() => {
         const aid = db.insert('news_kb_articles', {
           category_id: checkKbCat(v.category_id), title: v.title, body, body_text: unaccent(htmlToText(body)).slice(0, 200000), tags: tagStr(tags),
@@ -613,9 +641,10 @@ function makeExtra(ctx, svc, { TYPES, PERM }) {
         saveKbVersion(getKb(aid), req.user, v.note || 'Tạo bài');
         if (v.file_ids && v.file_ids.length) files.attach(req.user, v.file_ids, 'news_kb', aid);
         setFollow('kb', aid, req.user.id, true);
+        if (status === 'review') submitKbForReview(getKb(aid), req.user);
         return aid;
       });
-      audit.log(req, 'news.kb.create', 'news_kb', id, `${status === 'draft' ? 'Lưu nháp' : 'Đăng'} bài tri thức: ${v.title}`);
+      audit.log(req, 'news.kb.create', 'news_kb', id, `${status === 'draft' ? 'Lưu nháp' : status === 'review' ? 'Gửi duyệt' : 'Đăng'} bài tri thức: ${v.title}`);
       res.json({ id });
     }));
     const loadKb = (req, edit = false) => {
@@ -625,18 +654,63 @@ function makeExtra(ctx, svc, { TYPES, PERM }) {
       if (edit && !canEditKb(req.user, a)) throw forbidden('Chỉ tác giả hoặc người quản lý Kho tri thức được sửa bài này');
       return a;
     };
+    // ------------------------------------------------------------ Kho tri thức: duyệt bài
+    r.get('/kb/review/queue', (req, res) => res.json(kbReviewQueue(req.user)));
+    r.get('/kb/review/count', (req, res) => res.json({ count: kbReviewQueue(req.user).length }));
+    r.post('/kb/:kid/review', ah(async (req, res) => {
+      const a = getKb(toInt(req.params.kid));
+      if (!a) throw notFound('Không tìm thấy bài tri thức');
+      requireKb(req.user);
+      if (a.status !== 'review') throw badRequest('Bài tri thức không ở trạng thái chờ duyệt');
+      const action = String((req.body || {}).action || '');
+      if (action !== 'approve' && action !== 'return') throw badRequest('Thao tác không hợp lệ');
+      const note = String((req.body || {}).note || '').trim();
+      if (note.length > 3000) throw badRequest('Ý kiến tối đa 3000 ký tự');
+      const approve = action === 'approve';
+      if (!approve && !note) throw badRequest('Nhập ý kiến khi trả lại bài để tác giả chỉnh sửa');
+      const t = T();
+      const first = approve && !a.published_at;
+      const upd = { status: approve ? 'published' : 'draft', review_status: approve ? 'approved' : 'returned', review_note: note || null, updated_at: t };
+      if (first) upd.published_at = t;
+      let version = a.version;
+      db.tx(() => {
+        db.update('news_kb_articles', a.id, upd);
+        if (first) version = saveKbVersion(getKb(a.id), req.user, 'Đăng bài');
+        kbReviewHist(a.id, req.user.id, action, note);
+      });
+      const link = `/news/kb/${a.id}`;
+      notify.send([a.author_id], {
+        type: 'news.review_result', title: `${approve ? 'Bài tri thức đã được duyệt' : 'Bài tri thức bị trả lại, cần chỉnh sửa'}: ${a.title}`.slice(0, 300),
+        body: (approve ? `${req.user.full_name} đã duyệt, bài đã được đăng${note ? `. Ý kiến: ${note}` : ''}` : `Ý kiến của ${req.user.full_name}: ${note}`).slice(0, 500),
+        link, entity: 'news_kb', entityId: a.id, actorId: req.user.id,
+      });
+      if (approve) {
+        notify.send(followers('kb', a.id), {
+          type: 'news.kb', title: `${first ? 'Bài tri thức mới' : 'Bài tri thức được cập nhật'} (phiên bản ${version}): ${a.title}`.slice(0, 300),
+          link, entity: 'news_kb', entityId: a.id, actorId: req.user.id,
+        });
+      }
+      audit.log(req, `news.kb.review_${action}`, 'news_kb', a.id, `${approve ? 'Duyệt' : 'Trả lại'} bài tri thức: ${a.title}`, { note });
+      res.json({ ok: true });
+    }));
+    r.get('/kb/:kid/review-history', (req, res) => {
+      const a = loadKb(req);
+      if (!canEditKb(req.user, a)) throw forbidden('Chỉ tác giả hoặc người quản lý Kho tri thức được xem lịch sử duyệt');
+      res.json(db.all(`SELECT h.*, u.full_name AS user_name FROM news_kb_review_history h LEFT JOIN users u ON u.id = h.user_id
+                       WHERE h.article_id = ? ORDER BY h.id DESC`, a.id));
+    });
     r.get('/kb/:kid', (req, res) => {
       const a = loadKb(req);
       db.run('UPDATE news_kb_articles SET view_count = view_count + 1 WHERE id = ?', a.id);
       const cat = a.category_id ? db.get('SELECT id, name FROM news_kb_categories WHERE id = ?', a.category_id) : null;
       res.json({
-        ...a, body: sanitizeHtml(a.body), body_text: undefined, tags: tagList(a.tags), category_name: cat ? cat.name : null, author_name: nameOf(a.author_id),
+        ...a, review_note: canEditKb(req.user, a) ? a.review_note : null, body: sanitizeHtml(a.body), body_text: undefined, tags: tagList(a.tags), category_name: cat ? cat.name : null, author_name: nameOf(a.author_id),
         updated_by_name: nameOf(a.updated_by), view_count: a.view_count + 1, files: files.listFor('news_kb', a.id),
         follower_count: followers('kb', a.id).length, following: isFollowing('kb', a.id, req.user.id),
         source_post: a.source_post_id ? db.get('SELECT id, title FROM news_posts WHERE id = ? AND deleted_at IS NULL', a.source_post_id) || null : null,
         versions: db.all(`SELECT v.id, v.version, v.title, v.note, v.created_at, u.full_name AS created_by_name FROM news_kb_versions v
                           LEFT JOIN users u ON u.id = v.created_by WHERE v.article_id = ? ORDER BY v.version DESC`, a.id),
-        perm: { edit: canEditKb(req.user, a), delete: canEditKb(req.user, a) },
+        perm: { edit: canEditKb(req.user, a), delete: canEditKb(req.user, a), manage: isKbManager(req.user) },
       });
     });
     r.put('/kb/:kid', ah(async (req, res) => {
@@ -647,17 +721,23 @@ function makeExtra(ctx, svc, { TYPES, PERM }) {
       if (v.body !== undefined) { upd.body = sanitizeHtml(v.body || ''); upd.body_text = unaccent(htmlToText(upd.body)).slice(0, 200000); }
       if (v.category_id !== undefined) upd.category_id = checkKbCat(v.category_id);
       if (v.tags !== undefined) upd.tags = tagStr(normTags(v.tags));
+      const changed = ['title', 'body', 'tags', 'category_id'].some((k) => upd[k] !== undefined && upd[k] !== a[k]);
+      const manager = isKbManager(req.user);
+      if (!manager && v.status === 'published') throw forbidden(MSG_NO_PUBLISH);
+      if (a.status === 'review' && v.status === 'published') throw badRequest('Bài đang chờ duyệt, người duyệt sẽ đăng khi duyệt');
+      if (!manager && a.status === 'published' && (changed || (v.file_ids && v.file_ids.length)) && v.status !== 'draft' && v.status !== 'review') throw forbidden(MSG_LIVE_EDIT);
+      if (a.status === 'review' && v.status === 'draft') upd.review_status = null;
       let published = false;
       if (v.status !== undefined) {
         upd.status = v.status;
         if (v.status === 'published' && !a.published_at) { upd.published_at = T(); published = true; }
       }
-      const changed = ['title', 'body', 'tags', 'category_id'].some((k) => upd[k] !== undefined && upd[k] !== a[k]);
       let version = a.version;
       db.tx(() => {
         db.update('news_kb_articles', a.id, upd);
         if (changed || published) version = saveKbVersion(getKb(a.id), req.user, v.note || (published ? 'Đăng bài' : 'Cập nhật'));
         if (v.file_ids && v.file_ids.length) files.attach(req.user, v.file_ids, 'news_kb', a.id);
+        if (v.status === 'review' && a.status !== 'review') submitKbForReview(getKb(a.id), req.user);
       });
       const after = getKb(a.id);
       if ((changed || published) && after.status === 'published') {
@@ -683,6 +763,7 @@ function makeExtra(ctx, svc, { TYPES, PERM }) {
     });
     r.post('/kb/:kid/versions/:vid/restore', ah(async (req, res) => {
       const a = loadKb(req, true);
+      if (a.status === 'published' && !isKbManager(req.user)) throw forbidden(MSG_LIVE_EDIT);
       const v = db.get('SELECT * FROM news_kb_versions WHERE id = ? AND article_id = ?', toInt(req.params.vid), a.id);
       if (!v) throw notFound('Không tìm thấy phiên bản');
       const body = sanitizeHtml(v.body);
@@ -1020,7 +1101,7 @@ function makeExtra(ctx, svc, { TYPES, PERM }) {
   return {
     reviewConfig, isReviewerOf, needsReview, submitForReview, reviewQueue, balance, ledger, settleBounty, refundBounty, points,
     isFollowing, followers, setFollow, getTopic, topicExperts, questionWatchers, notifyNewQuestion,
-    getKb, canViewKb, canEditKb, getLib, isKbManager, purgeExpired, buildRoutes, indexLibrary, PAGE_KEYS, PAGE_SEED, libTypes,
+    getKb, canViewKb, canEditKb, canChangeKbFiles, getLib, isKbManager, purgeExpired, buildRoutes, indexLibrary, PAGE_KEYS, PAGE_SEED, libTypes,
   };
 }
 
