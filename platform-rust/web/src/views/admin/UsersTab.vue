@@ -83,9 +83,10 @@
     @changed="list.load"
   />
   <UserFormModal :open="formOpen" :user="editing" :roles="roles" :modules="modules" :can-roles="canRoles" @close="formOpen = false" @saved="onSaved" />
-  <UserImportModal :open="importOpen" @close="importOpen = false" @saved="list.load" />
+  <UserImportModal :open="importOpen" @close="importOpen = false" @saved="onImported" />
   <ConfirmModal v-bind="confirm.state" @close="confirm.close" @confirm="confirm.confirm" />
   <SecretModal :items="secrets" title="Mật khẩu tạm" @close="secrets = []" />
+  <SecretModal :items="links" :title="LINK_TITLE" @close="links = []" />
 </template>
 
 <script setup>
@@ -109,7 +110,7 @@ import { adminApi } from '@/api/admin';
 import { useAuthStore } from '@/stores/auth';
 import { useUrlQuery } from '@/composables/useUrlQuery';
 import { useUrlState } from '@/composables/useUrlState';
-import { ACCOUNT_TYPES, ROLE_COLORS, isLocked, listOf, toOptions, lockAccount, useAction, useConfirm, useLoader } from './shared';
+import { ACCOUNT_TYPES, ROLE_COLORS, isLocked, listOf, toOptions, lockAccount, useAction, useConfirm, useLoader, LINK_TITLE, linkItems } from './shared';
 
 const auth = useAuthStore();
 const { setQuery, getParam } = useUrlQuery();
@@ -194,6 +195,7 @@ function onRowMenu(key, u) {
 const { busy, run, toast } = useAction();
 const confirm = useConfirm();
 const secrets = ref([]);
+const links = ref([]);
 const bulk = reactive({ action: null, department_id: null, role: null });
 const bulkResult = ref(null);
 const bulkOptions = computed(() => {
@@ -201,6 +203,7 @@ const bulkOptions = computed(() => {
     { value: 'disable', label: 'Khóa' },
     { value: 'enable', label: 'Mở khóa' },
     { value: 'reset_password', label: 'Đặt lại mật khẩu' },
+    { value: 'password_link', label: 'Cấp liên kết đặt mật khẩu' },
     { value: 'set_department', label: 'Chuyển phòng ban' }
   ];
   if (canRoles.value) o.push({ value: 'add_role', label: 'Gán vai trò' }, { value: 'remove_role', label: 'Gỡ vai trò' });
@@ -227,6 +230,7 @@ function askBulk() {
       const out = await adminApi.bulkUsers(body);
       bulkResult.value = out;
       secrets.value = listOf(out?.passwords).map((p) => ({ label: `${p.full_name} (@${p.username})`, value: p.password }));
+      links.value = linkItems(out?.links);
       checked.value = [];
       bulk.action = null;
       list.load();
@@ -242,8 +246,13 @@ function openForm(u) {
   if (u) setQuery({ id: '' });
   formOpen.value = true;
 }
-function onSaved() {
+function onSaved(out) {
   formOpen.value = false;
+  links.value = linkItems(out?.links);
+  list.load();
+}
+function onImported(out) {
+  links.value = linkItems(out?.links);
   list.load();
 }
 function exportCsv() {

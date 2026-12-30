@@ -140,6 +140,10 @@ function shortUA(ua) {
 
 // ---------------------------------------------------------------- Giới hạn tần suất (bảng rate_events)
 function createRateLimiter(db) {
+  /** Trả lại một lượt vừa tính — dùng khi thao tác thành công, để chỉ các lần trượt mới tiêu hạn mức. */
+  function refund(key) {
+    db.run('DELETE FROM rate_events WHERE rowid = (SELECT rowid FROM rate_events WHERE key = ? ORDER BY at DESC LIMIT 1)', key);
+  }
   /** Ghi nhận một lượt cho key; trả về false nếu đã vượt `limit` lượt trong `windowMs`. */
   function hit(key, limit, windowMs) {
     const nowMs = Date.now();
@@ -152,7 +156,7 @@ function createRateLimiter(db) {
     return db.value('SELECT COUNT(*) FROM rate_events WHERE key = ? AND at > ?', key, Date.now() - windowMs);
   }
   function purge(maxAgeMs = 24 * 3600 * 1000) { db.run('DELETE FROM rate_events WHERE at < ?', Date.now() - maxAgeMs); }
-  return { hit, count, purge };
+  return { hit, refund, count, purge };
 }
 
 // ---------------------------------------------------------------- Nhận diện ảnh theo nội dung

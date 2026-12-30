@@ -8,7 +8,7 @@
         <div class="field-group"><label>Loại tài khoản</label><NSelect v-model:value="f.account_type" :options="typeOptions" /></div>
         <div v-if="!user && f.account_type !== 'service'" class="field-group">
           <label>Mật khẩu khởi tạo</label>
-          <NInput v-model:value="password" type="password" show-password-on="click" placeholder="Để trống: dùng mật khẩu mặc định" :input-props="{ autocomplete: 'new-password' }" />
+          <NInput v-model:value="password" type="password" show-password-on="click" placeholder="Để trống: người dùng tự đặt qua liên kết" :input-props="{ autocomplete: 'new-password' }" />
         </div>
         <template v-if="f.account_type === 'guest' || f.account_type === 'service'">
           <div class="field-group"><label>Ngày hết hạn{{ f.account_type === 'guest' ? ' *' : '' }}</label><NDatePicker v-model:formatted-value="f.expires_at" type="date" value-format="yyyy-MM-dd" format="dd/MM/yyyy" clearable style="width: 100%" /></div>
@@ -147,14 +147,15 @@ async function submit() {
   if (!props.user && password.value) body.password = password.value;
   if (!Object.keys(body).length) return emit('close');
 
+  let out = null;
   const ok = await run(
-    () => (props.user ? adminApi.updateUser(props.user.id, body) : adminApi.createUser(body)),
-    props.user ? 'Đã lưu tài khoản' : 'Đã tạo tài khoản. Người dùng phải đổi mật khẩu ở lần đăng nhập đầu.'
+    async () => { out = await (props.user ? adminApi.updateUser(props.user.id, body) : adminApi.createUser(body)); },
+    props.user ? 'Đã lưu tài khoản' : 'Đã tạo tài khoản'
   );
   if (ok) {
     password.value = '';
     dir.load(true);
-    emit('saved');
+    emit('saved', out);
   }
 }
 </script>

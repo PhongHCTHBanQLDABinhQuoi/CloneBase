@@ -140,6 +140,11 @@ pub(crate) async fn rate_hit(db: &PgPool, key: &str, limit: i64, window_ms: i64)
     run(db, "INSERT INTO rate_events (key, at) VALUES (?, ?)", &[P::S(key.into()), P::I(now)]).await.is_ok()
 }
 
+/// Trả lại một lượt vừa tính — chỉ các lần trượt mới tiêu hạn mức.
+async fn rate_refund(db: &PgPool, key: &str) {
+    let _ = run(db, "DELETE FROM rate_events WHERE rowid = (SELECT rowid FROM rate_events WHERE key = ? ORDER BY at DESC LIMIT 1)", &[P::S(key.into())]).await;
+}
+
 fn too_many(msg: &str) -> Response {
     err(StatusCode::TOO_MANY_REQUESTS, msg)
 }
@@ -499,6 +504,8 @@ async fn reset(State(st): State<AppState>, h: HeaderMap, Json(b): Json<Value>) -
     .await?;
     run(db, "DELETE FROM sessions WHERE user_id = ?", &[P::I(uid)]).await?;
     run(db, "DELETE FROM login_challenges WHERE user_id = ?", &[P::I(uid)]).await?;
+    // Cả cơ quan thường chung một địa chỉ mạng: người đặt thành công không được ăn hạn mức của người sau.
+    rate_refund(db, &format!("reset:ip:{ip}")).await;
     crate::don_tep_mat_khau(db).await;
     let un = row["username"].as_str().unwrap_or("");
     audit(db, Some(uid), "auth.password_reset", "user", Some(uid), &format!("Đặt lại mật khẩu qua email: {un}"), &ip).await;

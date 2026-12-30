@@ -143,6 +143,8 @@ function coreRoutes(app, ctx) {
     if (!auth.limiter.hit(`reset:ip:${req.ip}`, 10, 15 * 60000)) throw tooMany();
     const { token, new_password } = req.body || {};
     const u = auth.resetPasswordWithToken(token, new_password);
+    // Cả cơ quan thường chung một địa chỉ mạng: người đặt thành công không được ăn hạn mức của người sau.
+    auth.limiter.refund(`reset:ip:${req.ip}`);
     audit.log({ ip: req.ip, user: { id: u.id } }, 'auth.password_reset', 'user', u.id, `Đặt lại mật khẩu qua email: ${u.username}`);
     if (u.email && mail.isConfigured()) {
       const body = mail.layout({

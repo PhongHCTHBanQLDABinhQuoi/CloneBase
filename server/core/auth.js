@@ -8,7 +8,7 @@
 const crypto = require('crypto');
 const { HttpError, now } = require('./http');
 const sec = require('./security');
-const { donTepMatKhauCu } = require('./mat-khau-admin');
+const { donTepMatKhauCu, huyLienKet } = require('./mat-khau-admin');
 
 const COOKIE = 'qtdh_sid';
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
@@ -359,6 +359,7 @@ function createAuth({ db, config, rbac, settings }) {
     if (!force && verifyPassword(newPw, u.password_hash)) throw new HttpError(400, 'Mật khẩu mới phải khác mật khẩu cũ');
     db.run('UPDATE users SET password_hash = ?, must_change_password = 0, password_changed_at = ? WHERE id = ?',
       hashPassword(newPw), fmt(new Date()), userId);
+    huyLienKet(db, userId);
     donTepMatKhauCu(db, config.dataDir, verifyPassword);
   }
 

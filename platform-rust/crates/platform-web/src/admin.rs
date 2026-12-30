@@ -17,6 +17,7 @@
 pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod platform;
 
+use platform_core::bootstrap::{cap_lien_ket, huy_lien_ket, CHUA_DAT, GIO_LIEN_KET};
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::proxy;
 use crate::events::Events;
@@ -766,25 +767,29 @@ async fn user_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Heade
     need(&u, USERS_MANAGE)?;
     let mut data = checked(&b, USER_F, false)?;
     let typ = norm_account(&mut data, None)?;
+    // `None` = không gõ mật khẩu và không cấu hình DEFAULT_PASSWORD ⇒ không đặt mật khẩu nào, cấp liên kết.
     let pw = if typ == "service" {
-        format!("Sv@{}1", rand_hex(32))
+        Some(format!("Sv@{}1", rand_hex(32)))
     } else if let Some(p) = b.get("password").filter(|v| !v.is_null() && v.as_str() != Some("")) {
-        jstr(p)
+        Some(jstr(p))
     } else {
-        match std::env::var("DEFAULT_PASSWORD") {
-            Ok(p) if !p.is_empty() => p,
-            _ => return Err(err(StatusCode::SERVICE_UNAVAILABLE, "Chưa cấu hình DEFAULT_PASSWORD cho cổng Rust")),
-        }
+        mat_khau_mac_dinh()
     };
-    check_policy(&pw)?;
+    if let Some(pw) = &pw {
+        check_policy(pw)?;
+    }
     // Mật khẩu người quản trị tự gõ phải đạt chính sách đang cấu hình (mật khẩu mặc định thì bắt đổi ngay).
     if typ != "service" && b.get("password").is_some_and(|v| v.as_str().is_some_and(|s| !s.is_empty())) {
-        crate::policy::check(&st.pg, None, &pw).await.map_err(bad)?;
+        crate::policy::check(&st.pg, None, pw.as_deref().unwrap_or_default()).await.map_err(bad)?;
     }
     let username = d_str(&data, "username").unwrap_or_default();
     let full_name = d_str(&data, "full_name").unwrap_or_default();
     let ts = now_ts();
-    data.push(("password_hash", P::S(hash(&pw)?)));
+    let hp = match &pw {
+        Some(pw) => hash(pw)?,
+        None => CHUA_DAT.to_string(),
+    };
+    data.push(("password_hash", P::S(hp)));
     data.push(("status", P::S("active".into())));
     data.push(("must_change_password", P::I(if typ == "service" { 0 } else { 1 })));
     data.push(("created_at", P::S(ts.clone())));
@@ -796,10 +801,29 @@ async fn user_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Heade
     let mut tx = begin(&st.pg).await?;
     let id = tx_insert(&mut tx, "users", &data).await?;
     set_roles(&mut tx, &st.pg, &u, id, &typ, &roles).await?;
+    let mut links = vec![];
+    if pw.is_none() {
+        links.push(lien_ket(&mut tx, id, &username, &full_name).await?);
+    }
     commit(tx).await?;
     let tag = if typ == "staff" { "" } else if typ == "guest" { " (khách)" } else { " (dịch vụ)" };
     audit(&st.pg, u.id, "user.create", "user", Some(id), &format!("Tạo tài khoản {username} – {full_name}{tag}"), None).await;
-    ok(json!({ "id": id }))
+    ok(json!({ "id": id, "links": links }))
+}
+
+/// Mật khẩu chung người vận hành cấu hình; `None` khi không đặt (không có giá trị dự phòng).
+fn mat_khau_mac_dinh() -> Option<String> {
+    std::env::var("DEFAULT_PASSWORD").ok().filter(|p| !p.is_empty())
+}
+
+/// Một dòng `links` trả cho người quản trị. Mã chỉ nằm trong phản hồi này, CSDL giữ bản băm.
+async fn lien_ket(tx: &mut Tx<'_>, id: i64, username: &str, full_name: &str) -> Result<Value, Response> {
+    let token = cap_lien_ket(&mut **tx, id, GIO_LIEN_KET).await.map_err(|_| err(StatusCode::INTERNAL_SERVER_ERROR, "không cấp được liên kết"))?;
+    Ok(json!({ "id": id, "username": username, "full_name": full_name, "token": token }))
+}
+
+async fn huy_lien_ket_cua(conn: &mut sqlx::SqliteConnection, id: i64) -> Result<(), Response> {
+    huy_lien_ket(conn, id).await.map_err(|_| err(StatusCode::INTERNAL_SERVER_ERROR, "không huỷ được liên kết cũ"))
 }
 
 async fn user_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
@@ -873,6 +897,7 @@ async fn user_reset_password(State(st): State<AppState>, AuthUser(u): AuthUser, 
         .await
         .map_err(dberr)?;
     sqlx::query("DELETE FROM sessions WHERE user_id = ?").bind(id).execute(db).await.map_err(dberr)?;
+    huy_lien_ket_cua(&mut *db.acquire().await.map_err(dberr)?, id).await?;
     let un = t.get("username").and_then(|v| v.as_str()).unwrap_or("");
     audit(db, u.id, "user.reset_password", "user", Some(id), &format!("Đặt lại mật khẩu {un}"), None).await;
     ok(json!({ "password": pw }))
@@ -1766,7 +1791,7 @@ async fn tx_id(tx: &mut Tx<'_>, sql: &str, ps: &[P]) -> Result<Option<i64>, Resp
     Ok(row.and_then(|r| r.try_get::<i64, _>(0).ok()))
 }
 
-const BULK: &[&str] = &["disable", "enable", "reset_password", "set_department", "add_role", "remove_role"];
+const BULK: &[&str] = &["disable", "enable", "reset_password", "password_link", "set_department", "add_role", "remove_role"];
 
 async fn users_bulk(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     csrf(&h)?;
@@ -1805,8 +1830,9 @@ async fn users_bulk(State(st): State<AppState>, AuthUser(u): AuthUser, h: Header
     }
     let tag = "(thao tác hàng loạt)";
     let (mut done, mut skipped, mut passwords) = (0, Vec::<String>::new(), Vec::<Value>::new());
+    let mut links: Vec<Value> = vec![];
     for id in ids {
-        let Some(t) = one(db, "SELECT id, username, full_name, department_id, COALESCE(account_type, 'staff') AS account_type FROM users WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await else {
+        let Some(t) = one(db, "SELECT id, username, full_name, status, department_id, last_login_at, password_changed_at, COALESCE(account_type, 'staff') AS account_type FROM users WHERE id = ? AND deleted_at IS NULL", &[P::I(id)]).await else {
             skipped.push(format!("#{id}: không tồn tại"));
             continue;
         };
@@ -1841,8 +1867,27 @@ async fn users_bulk(State(st): State<AppState>, AuthUser(u): AuthUser, h: Header
                     let hp = hash(&pw)?;
                     tx_run(&mut tx, "UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?", &[P::S(hp), P::S(ts), P::I(id)]).await?;
                     tx_run(&mut tx, "DELETE FROM sessions WHERE user_id = ?", &[P::I(id)]).await?;
+                    huy_lien_ket_cua(&mut *tx, id).await?;
                     passwords.push(json!({ "id": id, "username": un, "full_name": full, "password": pw }));
                     Ok(("user.reset_password", format!("Đặt lại mật khẩu {un} {tag}"), None))
+                }
+            }
+            // Chỉ cho tài khoản chưa ai dùng: mật khẩu tạm / mặc định đang có bị bỏ, chỉ liên kết mới đặt được.
+            "password_link" => {
+                if admin_acc && !is_sysadmin(&u) {
+                    Err("chỉ quản trị hệ thống mới cấp liên kết cho tài khoản quản trị".into())
+                } else if s("account_type") == "service" {
+                    Err("tài khoản dịch vụ không đăng nhập bằng mật khẩu".into())
+                } else if s("status") != "active" {
+                    Err("tài khoản đang bị khóa".into())
+                } else if !s("last_login_at").is_empty() || !s("password_changed_at").is_empty() {
+                    Err("đã đăng nhập hoặc đã tự đặt mật khẩu; dùng \"Đặt lại mật khẩu\"".into())
+                } else {
+                    tx_run(&mut tx, "UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?", &[P::S(CHUA_DAT.into()), P::S(ts), P::I(id)]).await?;
+                    tx_run(&mut tx, "DELETE FROM sessions WHERE user_id = ?", &[P::I(id)]).await?;
+                    tx_run(&mut tx, "DELETE FROM login_challenges WHERE user_id = ?", &[P::I(id)]).await?;
+                    links.push(lien_ket(&mut tx, id, &un, &full).await?);
+                    Ok(("user.password_link", format!("Cấp liên kết đặt mật khẩu cho {un} {tag}"), None))
                 }
             }
             "set_department" => {
@@ -1880,7 +1925,7 @@ async fn users_bulk(State(st): State<AppState>, AuthUser(u): AuthUser, h: Header
             Err(m) => skipped.push(format!("{full}: {m}")),
         }
     }
-    ok(json!({ "action": action, "done": done, "skipped": skipped, "passwords": passwords }))
+    ok(json!({ "action": action, "done": done, "skipped": skipped, "passwords": passwords, "links": links }))
 }
 
 async fn users_import(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
@@ -1889,8 +1934,11 @@ async fn users_import(State(st): State<AppState>, AuthUser(u): AuthUser, h: Head
     let db = &st.pg;
     let rows = b.get("rows").and_then(|v| v.as_array()).cloned().unwrap_or_default();
     let update_existing = b.get("update_existing").is_some_and(|v| !matches!(v, Value::Null | Value::Bool(false)) && v.as_str() != Some(""));
-    let default_pw = std::env::var("DEFAULT_PASSWORD").ok().filter(|p| !p.is_empty()).ok_or_else(|| err(StatusCode::SERVICE_UNAVAILABLE, "Chưa cấu hình DEFAULT_PASSWORD cho cổng Rust"))?;
-    let hp = hash(&default_pw)?;
+    let default_hash = match mat_khau_mac_dinh() {
+        Some(p) => Some(hash(&p)?),
+        None => None,
+    };
+    let mut links: Vec<Value> = vec![];
     let (mut created, mut updated, mut managers) = (0, 0, 0);
     let (mut skipped, mut errors) = (Vec::<String>::new(), Vec::<String>::new());
     let mut pending: Vec<(i64, String, usize)> = vec![];
@@ -1954,7 +2002,8 @@ async fn users_import(State(st): State<AppState>, AuthUser(u): AuthUser, h: Head
             id
         } else {
             let ts = now_ts();
-            data.push(("password_hash", P::S(hp.clone())));
+            let full_name = d_str(&data, "full_name").unwrap_or_default();
+            data.push(("password_hash", P::S(default_hash.clone().unwrap_or_else(|| CHUA_DAT.to_string()))));
             data.push(("status", P::S("active".into())));
             data.push(("must_change_password", P::I(1)));
             data.push(("created_at", P::S(ts.clone())));
@@ -1967,6 +2016,9 @@ async fn users_import(State(st): State<AppState>, AuthUser(u): AuthUser, h: Head
                 }
             };
             tx_run(&mut tx, "INSERT OR IGNORE INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE code = 'staff'", &[P::I(id)]).await?;
+            if default_hash.is_none() {
+                links.push(lien_ket(&mut tx, id, &username, &full_name).await?);
+            }
             created += 1;
             id
         };
@@ -1987,7 +2039,7 @@ async fn users_import(State(st): State<AppState>, AuthUser(u): AuthUser, h: Head
     }
     commit(tx).await?;
     audit(db, u.id, "user.import", "user", None, &format!("Nhập tài khoản từ tệp: tạo {created}, cập nhật {updated}, gán quản lý {managers}"), None).await;
-    ok(json!({ "created": created, "updated": updated, "managers": managers, "skipped": skipped, "errors": errors }))
+    ok(json!({ "created": created, "updated": updated, "managers": managers, "skipped": skipped, "errors": errors, "links": links }))
 }
 
 async fn user_reset_2fa(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {

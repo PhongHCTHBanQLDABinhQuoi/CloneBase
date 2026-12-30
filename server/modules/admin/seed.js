@@ -11,6 +11,7 @@
  *   đọc từ `<dataDir>/phan-cong.json` (xem `data/phan-cong.mau.json`). Không có tệp → dùng bộ TÊN GIẢ
  *   `NHAN_SU_MAU` bên dưới và không gán vai trò đặc biệt nào theo tên.
  */
+const { CHUA_DAT } = require('../../core/mat-khau-admin');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -145,7 +146,7 @@ function seedOrg(ctx) {
 
   const roleId = (code) => db.value('SELECT id FROM roles WHERE code = ?', code);
   let colorIdx = 0;
-  const pw = auth.hashPassword(config.defaultPassword);
+  const pw = config.defaultPassword ? auth.hashPassword(config.defaultPassword) : CHUA_DAT;
   const users = {};
   function addUser(u) {
     const username = (u.username || usernameOf(u.full_name)).toLowerCase();

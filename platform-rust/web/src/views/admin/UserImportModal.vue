@@ -89,7 +89,7 @@ async function pick(e) {
 async function submit() {
   await run(async () => {
     result.value = await adminApi.importUsers({ rows: rows.value, update_existing: updateExisting.value });
-    emit('saved');
+    emit('saved', result.value);
   });
 }
 </script>
