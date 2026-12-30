@@ -65,6 +65,22 @@ của endpoint tạo lược đồ, ở ba nhóm độc lập nhau, không thể
 > **Lark bán khuôn, nhưng giữ việc dựng khuôn trong bảng quản trị của mình. API chỉ cho chạy trên
 > khuôn đã dựng.**
 
+> ⚠️ **Câu trên đã được SỬA sau khi đo nốt 8 nhóm còn lại (30/12/2026).** Nó **không đúng đồng loạt
+> trên toàn Lark**. Xem [DOI-CHIEU-LARK-CON-LAI.md](DOI-CHIEU-LARK-CON-LAI.md) §1: có **ba** chỗ
+> Lark cho dựng khuôn qua API — `task/v2/custom_fields` (`POST` tạo trường, cả kiểu lẫn lựa chọn),
+> `vc/v1/reserve_configs/:id/form` (`PATCH` dựng biểu mẫu **có điều kiện hiển thị**), và
+> `hire/v1/eco_account_custom_fields` (tạo trường cho đối tác ngoài).
+>
+> **Quy luật thật là theo mục đích, không phải cấm tuyệt đối:**
+> - **Đóng (chỉ `GET`)** — lược đồ lõi chạm nhân sự / tổ chức / low-code: `corehr`, `performance`,
+>   `apaas`, và 11 endpoint lược đồ nội bộ của `hire`.
+> - **Mở (CRUD)** — cấu hình công việc gọn nhẹ và trường bắt tay với bên ngoài.
+>
+> **Điều này KHÔNG đổi hướng đi, mà làm nó rõ hơn:** chỗ Lark khoá chặt đúng là chỗ đắt nhất —
+> lược đồ nhân sự, tổ chức, vai trò. Đó cũng chính là chỗ T1/T2 của ta nhắm vào. Cái Lark chịu mở
+> lại là phần rẻ. Nói cách khác, **không ai bán cái khuôn mà HCTH cần**, và lần đo này củng cố
+> điều đó chứ không bác bỏ.
+
 ### 1.3 `performance` xác nhận mô hình KPI của ta là đúng hướng
 
 `performance` có `scoring_type: "score_manually" | "score_by_formula"`, kèm
