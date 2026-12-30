@@ -536,7 +536,7 @@ pub fn routes_with(svc: WorkflowService) -> Router<AppState> {
         .route("/api/workflow/jobs/{id}/files/{fid}/lock", post(extras::lock_file))
 }
 
-pub async fn seed_perms(db: &SqlitePool) {
+pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
     for (code, name) in [(PERM_TEMPLATES, "Thiết kế, quản lý mẫu quy trình"), (PERM_VIEW_ALL, "Xem toàn bộ phiếu quy trình của cơ quan")] {
         // Cột `module` BẮT BUỘC: lớp "cơ quan này được dùng ứng dụng nào" khoá theo nó
         // (xem `docs/giao-dien/QUYET-DINH-DA-DON-VI.md`). Trước đây chỗ này bỏ trống cột
@@ -553,8 +553,12 @@ pub async fn seed_perms(db: &SqlitePool) {
             .await;
     }
     for (role, perm) in [("director", PERM_TEMPLATES), ("director", PERM_VIEW_ALL), ("manager", PERM_TEMPLATES)] {
-        let _ = sqlx::query("INSERT OR IGNORE INTO role_permissions (role, perm_code) VALUES (?, ?)").bind(role).bind(perm).execute(db).await;
+        // Bang that co cot `role_id`, khong co `role`: cau cu loi moi lan va `let _ =` nuot im,
+        // nen `director`/`manager` KHONG BAO GIO nhan duoc quyen nay. Theo khuon 22 phan he khac.
+        sqlx::query("INSERT OR IGNORE INTO role_permissions (role_id, perm_code) SELECT id, ? FROM roles WHERE code = ?")
+            .bind(perm).bind(role).execute(db).await?;
     }
+    Ok(())
 }
 
 #[derive(Clone)]
@@ -596,5 +600,55 @@ impl EntityAccess for WorkflowJobEntity {
     /// Bình luận: ai xem được phiếu đều bình luận được.
     async fn can_comment(&self, user: &User, id: i64) -> bool {
         self.can_view(user, id).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Gieo quyền phải CHẠM tới `role_permissions`. Câu cũ ghi vào cột `role` (bảng thật chỉ có
+    /// `role_id`) nên lỗi mọi lần, và `let _ =` nuốt im: `director`/`manager` không bao giờ nhận
+    /// được quyền. Phép thử này đếm hàng thật, nên nó đỏ nếu lỗi đó quay lại.
+    #[tokio::test]
+    async fn gieo_quyen_quy_trinh_cham_toi_role_permissions() {
+        let db = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        platform_core::migrate::run(&db).await.unwrap();
+        platform_core::seed::seed_system_roles(&db).await.unwrap();
+
+        seed_perms(&db).await.unwrap();
+
+        for (vai, quyen) in [
+            ("director", PERM_TEMPLATES),
+            ("director", PERM_VIEW_ALL),
+            ("manager", PERM_TEMPLATES),
+        ] {
+            let co: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id \
+                 WHERE r.code = ? AND rp.perm_code = ?",
+            )
+            .bind(vai)
+            .bind(quyen)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+            assert_eq!(co, 1, "vai {vai} thiếu quyền {quyen}");
+        }
+
+        // Gọi lại không được nhân đôi.
+        seed_perms(&db).await.unwrap();
+        let tong: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM role_permissions WHERE perm_code IN (?, ?)",
+        )
+        .bind(PERM_TEMPLATES)
+        .bind(PERM_VIEW_ALL)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        assert_eq!(tong, 3, "gọi lại seed_perms không được nhân đôi hàng");
     }
 }

@@ -323,7 +323,7 @@ async fn main() -> anyhow::Result<()> {
         automation::seed_perms(&pg).await?;
     }
     if cfg.is_ported("workflow") {
-        workflow::seed_perms(&pg).await;
+        workflow::seed_perms(&pg).await?;
         registry.register("workflow_job", std::sync::Arc::new(workflow::WorkflowJobEntity(workflow_svc.clone())));
     }
     if cfg.is_ported("kpi") {
