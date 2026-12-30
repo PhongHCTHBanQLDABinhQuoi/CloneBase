@@ -29,6 +29,7 @@ mod core_overview;
 mod core_search; // Đợt 3 (w6): /api/search
 mod docgen; // WAVE 8.1: tiện ích xuất/nhập Excel dùng chung cho các lane
 mod events;
+mod formula_kit; // Công thức dùng chung cho requests và workflow.
 mod proxy;
 // WAVE 8.4: engine điền mẫu Word (.docx) dùng chung cho hrm/timeoff/meetings/docs doc-gen.
 mod docx_template;

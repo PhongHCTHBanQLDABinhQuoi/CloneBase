@@ -4,26 +4,25 @@
 > [DOI-CHIEU-PAYROLL.md](DOI-CHIEU-PAYROLL.md). Tệp này trước tên `HAI-DONG-CO-CONG-THUC.md`; bản đó
 > đếm thiếu `requests` và `workflow`.
 
-**Rust có bốn bản, Node có ba.** `requests/fields.rs` và `workflow/kit.rs` cùng chép từ một tệp Node
-là `requests/fieldkit.js` (quy trình bên Node gọi thẳng tệp đó,
+**Rust nay có ba bản, khớp ba gốc Node.** `requests` và `workflow` dùng chung [`formula_kit.rs`](../../crates/platform-web/src/formula_kit.rs)
+(gộp từ hai bản chép ở `requests/fields.rs` và `workflow/kit.rs`, xem mục 6). Gốc Node của nó là `requests/fieldkit.js` (quy trình bên Node gọi thẳng tệp đó,
 [`workflow/service.js:12`](../../../server/modules/workflow/service.js#L12)).
 
 | Bản Rust | Gốc Node | Phân hệ | Tham chiếu |
 |---|---|---|---|
-| [`requests/fields.rs`](../../crates/platform-web/src/requests/fields.rs) | [`requests/fieldkit.js`](../../../server/modules/requests/fieldkit.js#L121) | Đề xuất | mã trường, `bang.cot` |
-| [`workflow/kit.rs`](../../crates/platform-web/src/workflow/kit.rs) | cùng tệp trên | Quy trình | mã trường, `bang.cot` |
+| [`formula_kit.rs`](../../crates/platform-web/src/formula_kit.rs) | [`requests/fieldkit.js`](../../../server/modules/requests/fieldkit.js#L121) | Đề xuất, Quy trình | mã trường, `bang.cot` |
 | [`tables_formula.rs`](../../crates/platform-web/src/tables_formula.rs) | [`tables/formula.js`](../../../server/modules/tables/formula.js#L18) | Bảng dữ liệu | `{Tên cột}`, lưu theo ID |
 | [`payroll/formula.rs`](../../crates/platform-web/src/payroll/formula.rs) | [`payroll/formula.js`](../../../server/modules/payroll/formula.js#L59) | Lương | mã cột, hằng số |
 
-**Trả lời ngắn:** gộp được `requests` + `workflow`. **Không** gộp `tables` hay `payroll` vào chúng.
+**Trả lời ngắn:** `requests` + `workflow` đã gộp. **Không** gộp `tables` hay `payroll` vào chúng.
 
 ---
 
 ## 1. Đối chiếu từng hàm
 
+Trong các bảng dưới, `fields`, `kit` là phần `requests` và `workflow`, nay cùng là `formula_kit`.
 Số trong ô là số tham số tối thiểu–tối đa; `—` là không có hàm đó. Khai báo:
-[`fields.rs:303`](../../crates/platform-web/src/requests/fields.rs#L303),
-[`kit.rs:130`](../../crates/platform-web/src/workflow/kit.rs#L130),
+[`formula_kit.rs:72`](../../crates/platform-web/src/formula_kit.rs#L72),
 [`tables_formula.rs:10`](../../crates/platform-web/src/tables_formula.rs#L10),
 [`payroll/formula.rs:77`](../../crates/platform-web/src/payroll/formula.rs#L77).
 
@@ -64,7 +63,7 @@ Giới hạn độ dài / số ký hiệu / độ sâu: `fields`, `kit` 500/300/
 | Ca | `fields`, `kit` | `tables` | `payroll` |
 |---|---|---|---|
 | Gọi hàm không tham số | lỗi khi phân tích | lỗi | lỗi |
-| Chia cho 0 | giá trị "không phải số" (`NaN`), kết quả để trống; nhưng so sánh với nó ra 0, nên `if(1/0 > 1, 1, 2)` = 2 ([`fields.rs:372`](../../crates/platform-web/src/requests/fields.rs#L372), [`kit.rs:382`](../../crates/platform-web/src/workflow/kit.rs#L382)) | cả công thức để trống ([`:345`](../../crates/platform-web/src/tables_formula.rs#L345)) | báo lỗi "Chia cho 0" ([`:479`](../../crates/platform-web/src/payroll/formula.rs#L479)) |
+| Chia cho 0 | giá trị "không phải số" (`NaN`), kết quả để trống; nhưng so sánh với nó ra 0, nên `if(1/0 > 1, 1, 2)` = 2 ([`formula_kit.rs:312`](../../crates/platform-web/src/formula_kit.rs#L312)) | cả công thức để trống ([`:345`](../../crates/platform-web/src/tables_formula.rs#L345)) | báo lỗi "Chia cho 0" ([`:479`](../../crates/platform-web/src/payroll/formula.rs#L479)) |
 | Ô trống | tính là 0 | tính là 0 trong phép toán; `SUM`/`AVG`/`MIN`/`MAX` **bỏ qua**; mọi cột tham chiếu đều trống thì kết quả trống ([`:407`](../../crates/platform-web/src/tables_formula.rs#L407)) | tính là 0 ([`num_of`, `:766`](../../crates/platform-web/src/payroll/formula.rs#L766)) |
 | Kiểu sai (chữ) | 0 | bên gọi trả về số hoặc trống | 0 |
 
@@ -74,7 +73,7 @@ Giới hạn độ dài / số ký hiệu / độ sâu: `fields`, `kit` 500/300/
 
 | Bản | `ROUND` số `-2,5` | Số chữ số | Làm tròn kết quả cuối |
 |---|---|---|---|
-| `fields`, `kit` | **-2** (nửa về phía +∞) | 0..10 | 6 chữ số lẻ ([`fields.rs:456`](../../crates/platform-web/src/requests/fields.rs#L456), [`kit.rs:423`](../../crates/platform-web/src/workflow/kit.rs#L423)) |
+| `fields`, `kit` | **-2** (nửa về phía +∞) | 0..10 | 6 chữ số lẻ ([`formula_kit.rs:356`](../../crates/platform-web/src/formula_kit.rs#L356)) |
 | `tables` | **-2** ([`js_round`, `:39`](../../crates/platform-web/src/tables_formula.rs#L39)) | 0..10 | 10 chữ số lẻ ([`:414`](../../crates/platform-web/src/tables_formula.rs#L414)) |
 | `payroll` | **-3** (nửa ra xa số 0, [`round_to`, `:359`](../../crates/platform-web/src/payroll/formula.rs#L359)) | -12..10 | không; khử sai số ở 15 chữ số có nghĩa |
 
@@ -110,14 +109,27 @@ Phép thử: cuối hai tệp Rust, và `tests/contract/requests`, `tests/contra
 > Bản vá chỉ đổi cách tính từ nay. Giá trị công thức mà cổng Rust đã lưu trước đó (nếu có) giữ
 > nguyên cho tới khi phiếu được tính lại.
 
+### Đã hết nhờ gộp (mục 6)
+
+Đo lại bằng 6.976 ca sinh tự động, chạy qua `fields`, `kit` và `fieldkit.js`, trước và sau khi gộp:
+
+| So với Node, số ca lệch | `fields` trước | `kit` trước | sau (cả hai) |
+|---|---|---|---|
+| Giá trị trường công thức | 156 | 403 | 115 |
+| Điều kiện công thức | 89 | 94 | 49 |
+| Tổng cột bảng | 0 | 2418 | 0 |
+| Kiểm lúc thiết kế | 945 | 268 | 86 |
+
+Sau gộp, hai phân hệ cho kết quả giống hệt nhau trên cả 6.976 ca. 115 và 49 ca còn lại đều có ô chứa
+`[5]` hoặc `"0x10"`; trên 4.884 ca không có hai thứ đó, giá trị và điều kiện khớp Node hoàn toàn.
+86 ca kiểm cú pháp chỉ khác câu chữ.
+
 ### Còn lại, chưa vá
 
 | Nơi | Lệch | Mức độ |
 |---|---|---|
-| `fields.rs` `tokenize` | nhận `1.`, `a.`, `a.b.c`; Node báo lỗi | chỉ rộng hơn lúc kiểm cú pháp |
-| `fields`, `kit` | mảng một số (`[5]`) và chuỗi `0x10`: Node đổi ra số, Rust ra 0 | đầu vào bất thường |
-| `kit` `table_totals` ([`:885`](../../crates/platform-web/src/workflow/kit.rs#L885)) | ô bảng là chuỗi hoặc đúng/sai thì bỏ qua, Node cộng vào | ô số được chuẩn hóa trước khi lưu |
-| `kit` `lookup` | mã không khai trong biểu mẫu vẫn đọc dữ liệu | thiết kế đã chặn tham chiếu lạ |
+| `formula_kit` `as_num` | mảng một số (`[5]`) và chuỗi `0x10`: Node đổi ra số, Rust ra 0 | đầu vào bất thường |
+| `formula_kit` `parse_formula` | thừa ký hiệu: Rust báo "Công thức thừa ký hiệu", Node nêu ký hiệu thừa | chỉ câu chữ |
 | `tables` `js_round` | `ROUND(0.49999999999999994)` ra 1, Node ra 0 | **chỉ ghi lại**, tệp do lane khác giữ |
 
 `payroll`: loạt biểu thức thử không thấy lệch Node. Với `tables` và `payroll`, phép đo chỉ dùng biểu
@@ -125,24 +137,29 @@ thức toàn hằng số, **chưa** đối chiếu đường đọc dữ liệu 
 
 ---
 
-## 6. Đề xuất gộp (chờ HCTH quyết, chưa làm)
+## 6. Gộp `requests` + `workflow` (đã làm)
 
-### Nên gộp: `fields.rs` + `kit.rs`
+[`formula_kit.rs`](../../crates/platform-web/src/formula_kit.rs) giữ phần công thức: phân tích, tính, `check_formulas`, `table_totals`.
+`requests/fields.rs` và `workflow/kit.rs` gọi vào. HTML, trường bảng và điều kiện theo trường vẫn chép
+đôi, để đợt khác.
 
-Cùng một gốc Node, cùng bộ hàm, và đợt vá này phải sửa mỗi lỗi **hai lần**.
+### Hành vi đổi có chủ ý (đều đưa về đúng Node)
 
-- **Đặt ở đâu:** một tệp mới trong `platform-web` (ví dụ `src/formula_kit.rs`). Chưa cần
-  `platform-core`: hiện chỉ `platform-web` dùng.
-- **Phạm vi:** chỉ phần công thức (phân tích, tính, `check_formulas`, `table_totals`). HTML, bảng,
-  điều kiện cũng bị chép đôi nhưng để đợt khác.
-- **Nơi gọi phải sửa:** [`requests/flow.rs`](../../crates/platform-web/src/requests/flow.rs) (`parse_formula`,
-  `formula_refs`, `compute_formulas`), `requests/fields.rs` (`norm_fields`, `validate_data`, điều kiện);
-  [`workflow/engine.rs`](../../crates/platform-web/src/workflow/engine.rs) (`compute_formulas`),
-  `workflow/fields.rs` (`check_formulas`), `workflow/kit.rs` (điều kiện).
-- **Phải chọn khi gộp:** bộ tách từ (lấy của `kit`, khớp Node hơn); câu báo lỗi số tham số (của `kit`
-  giống Node); cách `lookup` mã không khai; kiểu lỗi trả về (`R` hay `String`).
-- **Rủi ro:** điều kiện công thức quyết định bước duyệt và người được giao. Lệch một ca thì phiếu đi
-  sai người mà không báo lỗi. Gộp xong phải chạy cả hai bộ cổng.
+| Phân hệ | Đầu vào | Trước | Sau |
+|---|---|---|---|
+| Đề xuất | công thức viết `1.`, `a.`, `a.b.c` | nhận | báo lỗi; công thức đã lưu kiểu này nay ra trống |
+| Đề xuất | điều kiện công thức có mã không còn trong biểu mẫu | coi là 0 | đọc dữ liệu |
+| Đề xuất | báo lỗi số tham số, cột bảng không tồn tại | "sai số tham số"; không nêu tên bảng | "cần N tham số"; nêu tên bảng |
+| Quy trình | trường công thức có mã không khai trong biểu mẫu | đọc dữ liệu | coi là 0 |
+| Quy trình | ô bảng là chuỗi số hoặc đúng/sai (tổng, điều kiện, bản in) | bỏ qua | cộng vào |
+| Quy trình | ký hiệu đặt sai chỗ, ví dụ `()` | "Công thức không hợp lệ" | "Không mong đợi …" |
+| Cả hai | tổng cả bảng (`bang`, không nêu cột) | cộng theo thứ tự `HashMap` | cộng theo thứ tự cột |
+
+**Mã không khai: Node có hai cách đọc.** `computeFormulas` coi là 0, `evalCondTree` đọc thẳng dữ liệu.
+Đề xuất cũ của mục này coi đó là một lựa chọn chung; thực ra phải giữ cả hai
+(`compute_formulas` và `eval_condition_expr`).
+
+Như đợt vá trước, giá trị công thức đã lưu giữ nguyên cho tới khi phiếu được tính lại.
 
 ### Không nên gộp: `tables`, `payroll`
 
