@@ -113,7 +113,9 @@ pub(super) async fn deadline_preview(Extension(CitizenService { db }): Svc, Auth
 
 pub(super) async fn get_config(Extension(CitizenService { db }): Svc, AuthUser(u): AuthUser) -> Out {
     need(cfg_admin(&u) || can_see_all(&u) || can_handle(&u), NO_PERM)?;
-    ok(json!({ "config": cfg(&db).await, "defaults": default_config(), "can_edit": cfg_admin(&u) }))
+    let mut defaults = default_config();
+    theo_cap_tren(&db, &mut defaults).await;
+    ok(json!({ "config": cfg(&db).await, "defaults": defaults, "can_edit": cfg_admin(&u) }))
 }
 
 // PUT /config: chuyển Node — Node giữ bộ nhớ đệm settings của tra cứu công khai và tác vụ nhắc hạn (ghi từ Rust sẽ làm đệm Node lệch).

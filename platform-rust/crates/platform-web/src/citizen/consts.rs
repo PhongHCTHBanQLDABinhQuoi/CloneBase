@@ -137,6 +137,10 @@ pub fn keys(m: &Value) -> Vec<String> {
 }
 
 /// Cấu hình mặc định (đã gộp theo `cfg()` khi đọc).
+pub(crate) fn nhan_cap_tren(thu_truong: &str) -> String {
+    format!("Thuộc thẩm quyền {thu_truong} (Ban tham mưu hoặc chuyển đơn)")
+}
+
 pub fn default_config() -> Value {
     json!({
         "types": {
@@ -156,7 +160,7 @@ pub fn default_config() -> Value {
         "place": platform_core::cau_hinh::DIA_DANH_MAC_DINH, "signer_title": "GIÁM ĐỐC", "signer_name": "", "doc_symbol": "BQLDA-HCTH",
         "authorities": [
             { "value": "ban", "label": "Thuộc thẩm quyền giải quyết của Giám đốc Ban QLDA" },
-            { "value": "ubnd_phuong", "label": "Thuộc thẩm quyền Chủ tịch UBND phường Bình Quới (Ban tham mưu hoặc chuyển đơn)" },
+            { "value": "ubnd_phuong", "label": nhan_cap_tren(&format!("{} {}", platform_core::cau_hinh::THU_TRUONG_CAP_TREN_MAC_DINH, platform_core::cau_hinh::DIA_DANH_MAC_DINH)) },
             { "value": "ubnd_tp", "label": "Thuộc thẩm quyền UBND Thành phố, sở, ngành Thành phố" },
             { "value": "court", "label": "Thuộc thẩm quyền Tòa án, cơ quan tiến hành tố tụng" },
             { "value": "other", "label": "Thuộc thẩm quyền cơ quan, tổ chức khác" }

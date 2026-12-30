@@ -64,9 +64,9 @@ async fn setting(db: &SqlitePool, key: &str, def: &str) -> String {
 
 /// HTML trang tra cứu — tái tạo NGUYÊN VĂN `pageHtml()` của Node (byte-parity).
 async fn page_html(db: &SqlitePool, enabled: bool) -> String {
-    let org = setting(db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await;
+    let org = setting(db, "org.name", platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH).await;
     let phone = setting(db, "org.phone", "").await;
-    let parent = setting(db, "org.parent", "Ủy ban nhân dân phường Bình Quới").await;
+    let parent = setting(db, "org.parent", platform_core::cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await;
     let address = setting(db, "org.address", "").await;
     let body = if enabled {
         format!(

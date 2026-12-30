@@ -24,7 +24,7 @@ const DOCX_MIME: &str = "application/vnd.openxmlformats-officedocument.wordproce
 
 // ───────────────────────────── danh sách biến (khớp docs.js VARS) ─────────────────────────────
 const VARS: &[(&str, &str)] = &[
-    ("co_quan_chu_quan", "Cơ quan chủ quản (chữ in hoa), VD: ỦY BAN NHÂN DÂN PHƯỜNG BÌNH QUỚI"),
+    ("co_quan_chu_quan", "Cơ quan chủ quản (chữ in hoa)"),
     ("ten_co_quan", "Tên cơ quan ban hành (chữ in hoa)"),
     ("ten_co_quan_thuong", "Tên cơ quan ban hành (chữ thường)"),
     ("dia_chi_co_quan", "Địa chỉ cơ quan"),
@@ -166,7 +166,7 @@ async fn build_vars(db: &SqlitePool, u: &User, p: &Value, people: &[Value], kind
     let first = people.first().cloned().unwrap_or_else(|| json!({}));
     let t = type_cfg(&c, p);
     let signer_id = director_id(db).await;
-    let org_name = setting(db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await;
+    let org_name = setting(db, "org.name", platform_core::cau_hinh::TEN_CO_QUAN_MAC_DINH).await;
     let reps: Vec<String> = people.iter().filter(|x| truthy(x, "is_representative")).map(|x| s(x, "full_name")).collect();
 
     // số, ký hiệu văn bản
@@ -248,7 +248,7 @@ async fn build_vars(db: &SqlitePool, u: &User, p: &Value, people: &[Value], kind
 
     // Dựng bằng Map (tránh `json!` quá lớn vượt recursion_limit của crate).
     let mut m = Map::new();
-    set(&mut m, "co_quan_chu_quan", upper(&setting(db, "org.parent", "Ủy ban nhân dân phường Bình Quới").await));
+    set(&mut m, "co_quan_chu_quan", upper(&setting(db, "org.parent", platform_core::cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await));
     set(&mut m, "ten_co_quan", upper(&org_name));
     set(&mut m, "ten_co_quan_thuong", org_name);
     set(&mut m, "dia_chi_co_quan", setting(db, "org.address", "").await);
@@ -584,8 +584,19 @@ pub(super) async fn templates_list(Extension(CitizenService { db }): Svc, AuthUs
 }
 
 /// GET /templates/vars — danh sách biến cho trang quản trị.
-pub(super) async fn templates_vars(AuthUser(_u): AuthUser) -> Out {
-    ok(json!(VARS.iter().map(|(k, l)| json!({ "key": k, "label": l })).collect::<Vec<_>>()))
+pub(super) async fn templates_vars(Extension(CitizenService { db }): Svc, AuthUser(_u): AuthUser) -> Out {
+    ok(json!(variables(&db).await))
+}
+
+/// Danh sách biến; ví dụ của cơ quan chủ quản lấy theo thiết lập.
+async fn variables(db: &SqlitePool) -> Vec<Value> {
+    let parent = upper(&setting(db, "org.parent", platform_core::cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await);
+    VARS.iter()
+        .map(|(k, l)| {
+            let l = if *k == "co_quan_chu_quan" { format!("{l}, VD: {parent}") } else { l.to_string() };
+            json!({ "key": k, "label": l })
+        })
+        .collect()
 }
 
 /// GET /templates/default/{kind} — tải mẫu gốc có biến.

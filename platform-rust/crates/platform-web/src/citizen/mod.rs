@@ -766,7 +766,19 @@ pub(crate) async fn cfg(db: &SqlitePool) -> Value {
             out[k] = def[k].clone();
         }
     }
+    theo_cap_tren(db, &mut out).await;
     out
+}
+/// Nhãn thẩm quyền còn nguyên văn mặc định thì đổi theo `org.parent`; nhãn quản trị tự viết giữ nguyên.
+pub(crate) async fn theo_cap_tren(db: &SqlitePool, cfg: &mut Value) {
+    let Some(thu_truong) = platform_core::cau_hinh::thu_truong_cap_tren_rieng(db).await else { return };
+    let goc = default_config();
+    let goc = authority_label(&goc, "ubnd_phuong");
+    for a in cfg["authorities"].as_array_mut().into_iter().flatten() {
+        if a["label"] == goc.as_str() {
+            a["label"] = Value::String(consts::nhan_cap_tren(&thu_truong));
+        }
+    }
 }
 pub(crate) fn type_key(p: &Value) -> &'static str {
     let cat = s(p, "category");
@@ -1315,6 +1327,21 @@ pub fn routes_with(svc: CitizenService) -> Router<crate::AppState> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn nhan_tham_quyen_theo_co_quan_chu_quan() {
+        let db = SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::query("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)").execute(&db).await.unwrap();
+        let mac_dinh = "Thuộc thẩm quyền Chủ tịch UBND phường Bình Quới (Ban tham mưu hoặc chuyển đơn)";
+        assert_eq!(authority_label(&cfg(&db).await, "ubnd_phuong"), mac_dinh);
+        // Cấu hình đã lưu còn nguyên nhãn mặc định (giao diện lưu cả danh sách) cũng phải đổi theo.
+        let luu = json!({"authorities": [{"value": "ubnd_phuong", "label": mac_dinh}, {"value": "rieng", "label": "Nhãn tự viết"}]}).to_string();
+        run(&db, "INSERT INTO settings VALUES ('citizen.config', ?)", &[P::S(luu)]).await.unwrap();
+        run(&db, "INSERT INTO settings VALUES ('org.parent', 'Ủy ban nhân dân xã Thử')", &[]).await.unwrap();
+        let c = cfg(&db).await;
+        assert_eq!(authority_label(&c, "ubnd_phuong"), "Thuộc thẩm quyền Chủ tịch UBND xã Thử (Ban tham mưu hoặc chuyển đơn)");
+        assert_eq!(authority_label(&c, "rieng"), "Nhãn tự viết");
+    }
 
     fn user(id: i64, perms: &[&str], admin: bool) -> User {
         User {

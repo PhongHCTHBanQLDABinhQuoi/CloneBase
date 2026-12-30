@@ -322,3 +322,32 @@ async fn duyet_hang_loat_giu_nguyen_quyen_tung_don() {
     assert_eq!(r.failed.len(), 1);
     assert_eq!(super::bulk_ids(&json!({"ids": [3, 3, -1, "x", 2]})), vec![3, 2]);
 }
+
+/// Đơn của Giám đốc và ví dụ biến mẫu in: chưa đặt `org.*` thì y như cũ, đặt rồi thì theo cấu hình.
+#[tokio::test]
+async fn ten_co_quan_theo_cau_hinh() {
+    let db = setup().await;
+    let pn = pn_type_id(&db).await;
+    let vi_du = |v: &[serde_json::Value], k: &str| v.iter().find(|x| x["key"] == k).unwrap()["example"].as_str().unwrap().to_string();
+    for (n, cap_tren, chu_quan, noi_den) in [
+        (6, "UBND phường Bình Quới", "ỦY BAN NHÂN DÂN PHƯỜNG BÌNH QUỚI", "UBND phường"),
+        (8, "UBND xã Thử", "ỦY BAN NHÂN DÂN XÃ THỬ", "UBND xã Thử"),
+    ] {
+        if n == 8 {
+            sqlx::query("INSERT INTO settings (key, value) VALUES ('org.parent', '\"Ủy ban nhân dân xã Thử\"')").execute(&db).await.unwrap();
+        }
+        let v = tpl::variables(&db).await;
+        assert_eq!(vi_du(&v, "co_quan_chu_quan_in_hoa"), chu_quan);
+        assert_eq!(vi_du(&v, "dia_diem"), noi_den);
+        assert_eq!(vi_du(&v, "co_quan_in_hoa"), "BAN QUẢN LÝ DỰ ÁN ĐẦU TƯ XÂY DỰNG PHƯỜNG BÌNH QUỚI");
+        let d = work_day(&db, n).await;
+        let (st, v) = body(req::create(ext(&db), AuthUser(user(1, 2, &[], &[])), hdr(), axum::Json(json!({"type_id": pn, "from_date": d, "reason": "Việc gia đình"}))).await).await;
+        assert_eq!(st, StatusCode::OK, "{v}");
+        let (basis, note): (String, String) = sqlx::query_as("SELECT approver_basis, decision_note FROM to_requests WHERE id = ?").bind(v["id"].as_i64().unwrap()).fetch_one(&db).await.unwrap();
+        assert_eq!(basis, format!("Đơn của Giám đốc: tự đăng ký, ghi nhận để báo cáo {cap_tren}"));
+        assert_eq!(note, format!("Giám đốc tự đăng ký; ghi nhận, Phòng HCTH tổng hợp báo cáo {cap_tren}"));
+        let tin: String = sqlx::query_scalar("SELECT body FROM notifications WHERE type = 'timeoff.self' ORDER BY id DESC LIMIT 1").fetch_one(&db).await.unwrap();
+        let ngan = if n == 6 { "UBND phường" } else { cap_tren };
+        assert!(tin.ends_with(&format!("tổng hợp báo cáo {ngan}.")), "{tin}");
+    }
+}

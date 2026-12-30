@@ -12,7 +12,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 use axum_extra::extract::cookie::CookieJar;
-use platform_core::{auth, rbac, security, PgPool, User};
+use platform_core::{auth, cau_hinh, rbac, security, PgPool, User};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -157,6 +157,11 @@ async fn setting_str(db: &PgPool, key: &str, default: &str) -> String {
     }
 }
 
+/// Tên ngắn cho tiêu đề thư và tên ứng dụng xác thực.
+async fn ten_ngan(db: &PgPool) -> String {
+    cau_hinh::ten_ngan_rieng(db).await.unwrap_or_else(|| cau_hinh::TEN_NGAN_MAC_DINH.into())
+}
+
 pub(crate) async fn mail_configured(db: &PgPool) -> bool {
     let host = setting_str(db, "mail.host", "").await;
     let from = setting_str(db, "mail.from_addr", "").await;
@@ -177,7 +182,7 @@ pub(crate) async fn enqueue_mail(db: &PgPool, to: &str, uid: Option<i64>, kind: 
     if !valid_email(to) || to.len() > 200 {
         return;
     }
-    let org = setting_str(db, "org.short_name", "Ban QLDA Bình Quới").await;
+    let org = ten_ngan(db).await;
     let subject: String = format!("[{org}] {title}").replace(['\r', '\n'], " ").chars().take(300).collect();
     let mut body = format!("{title}\n\n{}", lines.join("\n"));
     let mut html = format!("<h1 style=\"font-size:18px\">{}</h1>", html_esc(title));
@@ -203,9 +208,9 @@ async fn meta(State(st): State<AppState>) -> Out {
     let ver = setting_str(db, "org.logo_updated_at", "1").await;
     ok(json!({
         "appName": setting_str(db, "org.app_name", "Hệ thống Quản trị – Điều hành").await,
-        "orgName": setting_str(db, "org.name", "Ban Quản lý dự án đầu tư xây dựng phường Bình Quới").await,
-        "orgShort": setting_str(db, "org.short_name", "Ban QLDA Bình Quới").await,
-        "parentOrg": setting_str(db, "org.parent", "Ủy ban nhân dân phường Bình Quới").await,
+        "orgName": setting_str(db, "org.name", cau_hinh::TEN_CO_QUAN_MAC_DINH).await,
+        "orgShort": ten_ngan(db).await,
+        "parentOrg": setting_str(db, "org.parent", cau_hinh::CO_QUAN_CHU_QUAN_MAC_DINH).await,
         "mailEnabled": mail_configured(db).await,
         "logoUrl": if logo.is_empty() { Value::Null } else { json!(format!("/api/meta/logo?v={}", ver.replace([' ', ':'], "-"))) },
     }))
@@ -530,7 +535,7 @@ async fn twofa_setup(State(st): State<AppState>, AuthUser(u): AuthUser, h: Heade
     }
     let secret = security::generate_totp_secret().ok_or_else(|| err(StatusCode::INTERNAL_SERVER_ERROR, "không sinh được khóa"))?;
     run(db, "UPDATE users SET totp_pending_secret = ?, totp_pending_at = ? WHERE id = ?", &[P::S(secret.clone()), P::S(now_ts()), P::I(u.id)]).await?;
-    let issuer = setting_str(db, "org.short_name", "Ban QLDA Bình Quới").await;
+    let issuer = ten_ngan(db).await;
     let enc = |s: &str| s.bytes().map(|b| if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') { (b as char).to_string() } else { format!("%{b:02X}") }).collect::<String>();
     let otpauth = format!("otpauth://totp/{}:{}?secret={secret}&issuer={}&algorithm=SHA1&digits=6&period=30", enc(&issuer), enc(&u.username), enc(&issuer));
     let display = secret.as_bytes().chunks(4).map(|c| String::from_utf8_lossy(c).into_owned()).collect::<Vec<_>>().join(" ");
@@ -1117,6 +1122,23 @@ async fn avatar_get(State(st): State<AppState>, AuthUser(_u): AuthUser, Path(id)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn ten_co_quan_theo_cau_hinh() {
+        let db = PgPool::connect("sqlite::memory:").await.unwrap();
+        for s in [
+            "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)",
+            "CREATE TABLE email_queue (to_addr TEXT, user_id INTEGER, kind TEXT, priority INTEGER, subject TEXT, body_text TEXT, body_html TEXT, status TEXT, attempts INTEGER, created_at TEXT)",
+        ] {
+            sqlx::query(s).execute(&db).await.unwrap();
+        }
+        let gui = |t: &'static str| enqueue_mail(&db, "a@vidu.test", None, "x", 0, t, &[], None);
+        gui("Một").await;
+        sqlx::query("INSERT INTO settings VALUES ('org.name', '\"Cơ quan Thử\"')").execute(&db).await.unwrap();
+        gui("Hai").await;
+        let ds: Vec<String> = sqlx::query_scalar("SELECT subject FROM email_queue ORDER BY rowid").fetch_all(&db).await.unwrap();
+        assert_eq!(ds, ["[Ban QLDA Bình Quới] Một", "[Cơ quan Thử] Hai"]);
+    }
 
     #[test]
     fn nhan_anh_theo_noi_dung_va_chan_duong_dan_ra_ngoai() {
