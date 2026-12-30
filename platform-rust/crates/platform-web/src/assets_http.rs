@@ -1595,7 +1595,7 @@ pub(crate) async fn settings_put(
     Json(b): Json<Value>,
 ) -> Out {
     guard_csrf(&h)?;
-    need_manage(&u).await?;
+    need_manage(&svc, &u).await?;
     crate::admin::settings_body(&b, CFG_KEYS, &[])?;
     let specs = [
         F { name: "code_pattern", label: "Mẫu mã tài sản", t: T::S(60), required: false },

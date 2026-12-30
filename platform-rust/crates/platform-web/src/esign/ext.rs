@@ -393,7 +393,10 @@ fn normalize_settings(body: &serde_json::Map<String, Value>) -> Result<Vec<(&'st
     Ok(out)
 }
 
-/// Ghi cấu hình Ký điện tử: cần cả `esign.use` và `admin.settings.manage` như Node. Kiểm hết rồi mới ghi, trong một
+/// Ghi cấu hình Ký điện tử: cần cả `esign.use` và `admin.settings.manage`.
+/// CHẶT HƠN Node, không phải "như Node": Node chỉ đòi `admin.settings.manage` trên đường này
+/// (`esign/index.js:261`). Giữ chặt hơn vì lệch về phía từ chối, hợp lệnh kiểm quyền 2 lớp —
+/// nhưng ai có `admin.settings.manage` mà thiếu `esign.use` thì đặt được bên Node, không đặt được ở đây. Kiểm hết rồi mới ghi, trong một
 /// giao dịch (Node ghi từng khoá nên lỗi giữa chừng để lại cấu hình dở dang). Ghi xong báo Node bỏ đệm.
 pub(super) async fn settings_put(State(st): State<crate::AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
