@@ -67,7 +67,7 @@ phòng ban & chức danh). Hiện tại:
   3. `GET /api/meta/logo`: đọc `org.logo_path`, trả ảnh kèm header `Content-Type`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, `Cache-Control: public, max-age=86400`; rỗng/mất tệp → `404`.
 - **Bảng / cột cần:** `settings` (`org.logo_path`, `org.logo_updated_at`), thư mục `uploads/branding/` (đã có `config.uploadDir`), `audit_logs`.
 - **Vướng / lưu ý:**
-  - Nếu dùng mô hình **Cách C (nhiều cơ quan)**, cần chắc chắn đường dẫn `uploads/branding/` được **tách theo từng cơ quan** (tránh cơ quan B ghi đè/xóa logo của cơ quan A!).
+  - Với **A5 đã merge (`4d3d53a`, Cách A — mỗi cơ quan một tiến trình riêng)**, bộ định tuyến `dinh-tuyen` đã tự tách `<thư-mục>/uploads` theo từng cơ quan; tuy vậy handler Rust vẫn nên đọc `UPLOAD_DIR` từ cấu hình tiến trình để giữ an toàn tuyệt đối.
   - Phải giữ nguyên header `nosniff` + `CSP sandbox` và kiểm byte ảnh thật (không tin đuôi tệp hay `Content-Type` từ trình duyệt).
 - **Công sức:** **Nhỏ–Vừa** (cần xử lý `multipart` + sniff magic bytes JPG/PNG/WebP + serve ảnh tĩnh có header an toàn).
 
@@ -101,17 +101,23 @@ phòng ban & chức danh). Hiện tại:
 |---:|---|---|---|
 | **1** | `PUT /api/admin/settings` | Mở khóa bước 7 (nhận diện cơ quan, `org.*`, giờ làm việc, sao lưu), rủi ro thấp nhất, 0 phụ thuộc ngoài | **Nhỏ** |
 | **2** | `PUT /api/admin/mail` | Mở khóa bước 5 (lưu SMTP vào `settings` bằng Rust), chia sẻ chung hạ tầng `settings` + `audit` với #1 | **Nhỏ** |
-| **3** | `POST/DELETE /api/admin/logo` + `GET /api/meta/logo` | Đóng nốt phần nhận diện thương hiệu bước 7 (bắt buộc nhớ tách thư mục `uploads/` theo cơ quan ở Cách C) | **Nhỏ–Vừa** |
+| **3** | `POST/DELETE /api/admin/logo` + `GET /api/meta/logo` | Đóng nốt phần nhận diện thương hiệu bước 7 (với A5 Cách A mỗi cơ quan đã tách `<thư-mục>/uploads`) | **Nhỏ–Vừa** |
 | **4** | *(Rà soát & gỡ)* `.fallback(proxy_handler)` trên `/api/directory/*` + kiểm `/api/admin/departments|positions` | Cắt proxy thừa mà không phải viết lại handler; xác nhận đường ghi bước 8 đã native hoàn toàn | **Nhỏ** |
 | **5** | `POST /api/admin/mail/test` *(kèm quyết định worker `email_queue`)* | Chỉ nên làm cùng lúc với việc chuyển bộ gửi thư nền (`core.mail_queue`) sang Rust để tránh 2 động cơ SMTP | **Vừa** |
 
 ---
 
-## 3. Những gì **CHƯA nên** chuyển ngay (và vì sao)
+## 3. Các tuyến **KHÔNG nên** chuyển ngay (và vì sao)
 
-1. **Tự viết lại handler ghi dưới `/api/directory/departments|positions`:** **không tồn tại ở Node** (`server/core/routes.js:348–361` chỉ `GET`). Ghi thật nằm ở `/api/admin/departments|positions` — chỉ cần gỡ fallback proxy sau khi kiểm chứng không còn client lạ gọi sai đường dẫn.
-2. **Chuyển lẻ `POST /api/admin/mail/test` trước khi có kế hoạch chuyển `core.mail_queue`:** nếu chỉ đưa `mail/test` sang Rust trong khi thư thông báo và thư đặt lại mật khẩu vẫn do `nodemailer` Node gửi nền, hệ thống phải duy trì **hai cấu hình vận chuyển thư song song** (dễ lệch chế độ `MAIL_TRANSPORT=file` hoặc TLS).
-3. **Đưa `security.require_2fa_roles` / `mail.pass` sang cơ chế lưu chung với `settings` không lọc whitelist:** giữ chặt tách biệt 23 khóa `SETTING_KEYS` và 8 khóa `mail.*`; `mail.pass` tuyệt đối không trả lại API và không ghi vào `audit_logs`.
+*(Bổ sung rõ dạng bảng ở Đợt dài 5 — Việc 6 theo đúng yêu cầu đề bài.)*
+
+| Tuyến | Quyết định | Lý do cụ thể |
+|---|---|---|
+| **`POST/PUT/DELETE /api/directory/departments`** | **KHÔNG chuyển** (chỉ gỡ `.fallback(proxy_handler)`) | Node **không có** handler ghi ở đường dẫn này (`server/core/routes.js:348–358` chỉ khai `GET`). Ghi thật nằm ở `/api/admin/departments`. |
+| **`POST/PUT/DELETE /api/directory/positions`** | **KHÔNG chuyển** (chỉ gỡ `.fallback(proxy_handler)`) | Node **không có** handler ghi ở đường dẫn này (`server/core/routes.js:359–361` chỉ khai `GET`). Ghi thật nằm ở `/api/admin/positions`. |
+| **`POST /api/admin/mail/test`** | **Chưa nên chuyển lẻ** | Đang dùng `nodemailer` (TLS/STARTTLS/plain + `MAIL_TRANSPORT=file` xuất `.eml`) và `auth.limiter` (10/15 phút/user). Chuyển lẻ trước khi chuyển bộ gửi nền `core.mail_queue` buộc duy trì **hai động cơ SMTP song song**, rất dễ lệch cấu hình. |
+| **Gộp chung `mail.pass` / `security.require_2fa_roles` vào `PUT /settings` không lọc** | **KHÔNG làm** | Phải giữ chặt whitelist 23 khóa `SETTING_KEYS` tách rời 8 khóa `mail.*`; `mail.pass` tuyệt đối không trả JSON và không ghi vào `audit_logs`. |
+| **Các tuyến đăng nhập/phiên/2FA/phân quyền (`auth*`, `rbac*`)** | **Ngoài phạm vi kế hoạch này** | Không nằm trong nhóm đường ghi cấu hình Bước 5/7/8 và cần giữ ranh giới bảo mật riêng biệt. |
 
 ---
 
