@@ -75,3 +75,36 @@ Nếu xếp theo thứ tự chặn đường (không làm thì cơ quan thứ 2 
   lane Thiết kế.
 - Các bước liên quan đến hạ tầng bên ngoài (cấp phát tên miền DNS, chứng chỉ TLS, dịch vụ SMTP thật,
   chữ ký số CA chuyên dùng) đều là **việc vận hành bắt buộc nằm ngoài mã ứng dụng**.
+
+---
+
+## 4. Đã đo bằng mã — trả lời câu hỏi §2 mục 3 (30/12/2026, chiều)
+
+§2 mục 3 nói *"cần kiểm lại xem từ 26/12 tới nay đã chuyển sang Rust hết chưa"*. Đã đo trực tiếp
+trên bộ định tuyến Rust. Kết quả **không phải "đã xong"**, mà là một hình khác hẳn:
+
+| Tuyến | Đọc (GET) | Ghi (PUT/POST/DELETE) |
+|---|---|---|
+| `/api/admin/settings` | ✅ Rust (`admin.rs:597`) | ❌ **`.put(proxy_handler)`** — vẫn Node |
+| `/api/admin/mail` | ✅ Rust (`admin/platform.rs:33`) | ❌ **`.put(proxy_handler)`** — vẫn Node |
+| `/api/admin/mail/test` | — | ❌ `any(proxy_handler)` — vẫn Node |
+| `/api/admin/mail/retry` | — | ✅ Rust |
+| `/api/directory/departments` | ✅ Rust (`core_directory.rs:30`) | ❌ `.fallback(proxy_handler)` — vẫn Node |
+| `/api/directory/positions` | ✅ Rust (`core_directory.rs:31`) | ❌ `.fallback(proxy_handler)` — vẫn Node |
+| `/api/groups` | ✅ Rust | ✅ **Rust trọn bộ** (`groups.rs:31–36`: thêm, sửa, xóa, thành viên, vai trò) |
+| `/api/admin/logo` | ❌ không có trong Rust | ❌ không có trong Rust |
+
+> **Quy luật rút ra: đọc đã sang Rust, ghi thì phần lớn chưa.** Đây là hình rất dễ đọc nhầm thành
+> "đã chuyển xong", vì tìm tên tuyến trong mã Rust sẽ thấy **có** — nhưng phương thức ghi lại được
+> khai thẳng là `proxy_handler`. Tôi đã đọc nhầm đúng kiểu đó một lần trước khi xem kỹ phương thức.
+
+**Nên §2 mục 3 vẫn đúng, và còn đúng hơn tài liệu tưởng:** các bước 5 (SMTP), 7 (nhận diện đơn vị),
+8 (phòng ban & chức danh) đều là bước **ghi** cấu hình, mà đường ghi vẫn nằm ở Node. Riêng bước 10
+(danh bạ & nhóm công tác) thì phần nhóm công tác **đã xong trọn ở Rust**.
+
+Cách tìm lại phép đo này:
+
+```powershell
+Set-Location "platform-rust\crates\platform-web\src"
+Select-String -Path *.rs,*\*.rs -Pattern '"/api/admin/(settings|logo|mail)|"/api/directory/|"/api/groups'
+```
