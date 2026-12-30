@@ -697,6 +697,10 @@ pub async fn change_password(
     {
         return err(StatusCode::INTERNAL_SERVER_ERROR, "không cập nhật được mật khẩu");
     }
+    // Đã tự đặt mật khẩu thì liên kết đặt mật khẩu còn treo không được dùng để đặt đè.
+    if let Ok(mut conn) = st.pg.acquire().await {
+        let _ = platform_core::bootstrap::huy_lien_ket(&mut conn, user.id).await;
+    }
     crate::don_tep_mat_khau(&st.pg).await;
 
     // Vô hiệu hoá các phiên khác (giữ phiên hiện tại).

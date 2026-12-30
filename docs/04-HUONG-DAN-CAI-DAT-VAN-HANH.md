@@ -34,7 +34,7 @@ Hệ thống Quản trị – Điều hành · Ban QLDA ĐTXD phường Bình Qu
 7. **Cấu hình → Thư điện tử (SMTP)**: nhập máy chủ thư, cổng, kiểu bảo mật, tài khoản, mật khẩu, địa chỉ người gửi, địa chỉ truy cập hệ thống → bấm **Gửi thư thử**. Khi chưa cấu hình, chức năng "Quên mật khẩu" và "Thông báo qua email" tự ẩn.
 8. **Cấu hình → Bảo mật đăng nhập**: sau khi các quản trị viên đã tự bật xác thực 2 lớp (Thông tin cá nhân → Bảo mật), bật "bắt buộc 2FA" cho vai trò Quản trị hệ thống.
 9. Gán vai trò, quyền cho các phân hệ mới: "Quản lý tài sản công" (tài sản), quyền `payroll.*` (lương — quản trị hệ thống không tự xem được), `booking.manage` (duyệt đặt xe, thiết bị), `onboarding.manage` (hội nhập); đặt địa chỉ mạng nội bộ cố định cho mã QR của Tài sản (`qr_base_url`) và Ký điện tử (`esign.base_url`).
-10. Thông báo cho viên chức, người lao động: tên đăng nhập (dạng `tên + chữ cái đầu họ, đệm`, ví dụ Trần Văn An → `antv`) và mật khẩu ban đầu (mặc định `BinhQuoi@2026`, đổi được tại `config.json → defaultPassword` trước lần chạy đầu). Mọi người phải đổi mật khẩu ở lần đăng nhập đầu.
+10. Thông báo cho viên chức, người lao động: tên đăng nhập (dạng `tên + chữ cái đầu họ, đệm`, ví dụ Trần Văn An → `antv`) và **liên kết đặt mật khẩu riêng của từng người** (Quản trị → Tài khoản → chọn người → *Cấp liên kết đặt mật khẩu*; hạn 24 giờ, dùng một lần, phát tận tay, không lưu vào tệp hay nhóm chat). Nhập tài khoản từ CSV cũng trả ngay danh sách liên kết. Chỉ khi đặt `DEFAULT_PASSWORD` thì tài khoản mới dùng chung mật khẩu đó và phải đổi ở lần đăng nhập đầu.
 
 ## 4. Chạy như dịch vụ Windows (tự khởi động cùng máy chủ)
 Khuyến nghị dùng NSSM (công cụ miễn phí, tải tại nssm.cc):
@@ -62,7 +62,7 @@ Dừng/khởi động lại: `nssm restart QTDH`.
 | `rememberDays` | `REMEMBER_DAYS` | 14 | Thời hạn khi chọn "Ghi nhớ đăng nhập" |
 | `uploadMaxMb` | `UPLOAD_MAX_MB` | 50 | Dung lượng tối đa mỗi tệp |
 | `maxLoginFails` / `lockMinutes` | | 5 / 15 | Khóa tài khoản khi đăng nhập sai |
-| `defaultPassword` | `DEFAULT_PASSWORD` | BinhQuoi@2026 | Mật khẩu ban đầu cho tài khoản mới |
+| `defaultPassword` | `DEFAULT_PASSWORD` | (trống) | Mật khẩu chung cho tài khoản mới; để trống (nên dùng) thì mỗi người nhận một liên kết đặt mật khẩu |
 | `adminPassword` | `ADMIN_PASSWORD` | (ngẫu nhiên) | Mật khẩu admin lần đầu |
 | `secureCookie` | `SECURE_COOKIE` | false | Bật khi chạy HTTPS |
 | `disableJobs` | `DISABLE_JOBS` | false | Tắt tác vụ tự động (dùng khi chạy thử) |

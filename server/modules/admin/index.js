@@ -7,6 +7,7 @@
  * webhook ra, tài liệu API, bàn giao công việc, báo cáo sử dụng hệ thống, ngày lễ nửa ngày / làm bù / khai báo nhiều năm.
  */
 const crypto = require('crypto');
+const { capLienKet, huyLienKet, CHUA_DAT } = require('../../core/mat-khau-admin');
 const { ah, validate, badRequest, forbidden, notFound, toInt, paging, sendCsv, HttpError } = require('../../core/http');
 const { avatarUrl } = require('../../core/routes');
 const { seedOrg } = require('./seed');
@@ -164,15 +165,18 @@ module.exports = {
       const data = validate(req.body, userSchema);
       const type = normAccount(data);
       const pw = type === 'service' ? `Sv@${crypto.randomBytes(24).toString('base64url')}1` : (req.body.password ? String(req.body.password) : ctx.config.defaultPassword);
-      const err = auth.checkPasswordPolicy(pw);
+      // Không gõ mật khẩu và không cấu hình DEFAULT_PASSWORD ⇒ không đặt mật khẩu nào, cấp liên kết.
+      const err = pw ? auth.checkPasswordPolicy(pw) : null;
       if (err) throw badRequest(err);
+      const links = [];
       const id = db.tx(() => {
-        const uid = db.insert('users', { ...data, password_hash: auth.hashPassword(pw), status: 'active', must_change_password: type === 'service' ? 0 : 1, created_at: t(), updated_at: t() });
+        const uid = db.insert('users', { ...data, password_hash: pw ? auth.hashPassword(pw) : CHUA_DAT, status: 'active', must_change_password: type === 'service' ? 0 : 1, created_at: t(), updated_at: t() });
         setRoles(req, uid, req.body.roles && req.body.roles.length ? req.body.roles : ['staff']);
+        if (!pw) links.push({ id: uid, username: data.username, full_name: data.full_name, token: capLienKet(db, uid) });
         return uid;
       });
       audit.log(req, 'user.create', 'user', id, `Tạo tài khoản ${data.username} – ${data.full_name}${type !== 'staff' ? (type === 'guest' ? ' (khách)' : ' (dịch vụ)') : ''}`);
-      res.json({ id });
+      res.json({ id, links });
     }));
 
     r.put('/users/:id', need(P.usersManage), ah(async (req, res) => {
@@ -203,8 +207,8 @@ module.exports = {
     r.post('/users/import', need(P.usersManage), ah(async (req, res) => {
       const rows = Array.isArray(req.body.rows) ? req.body.rows : [];
       const updateExisting = !!req.body.update_existing;
-      const result = { created: 0, updated: 0, managers: 0, skipped: [], errors: [] };
-      const pw = auth.hashPassword(ctx.config.defaultPassword);
+      const result = { created: 0, updated: 0, managers: 0, skipped: [], errors: [], links: [] };
+      const pw = ctx.config.defaultPassword ? auth.hashPassword(ctx.config.defaultPassword) : null;
       const pendingManagers = [];
       db.tx(() => {
         rows.forEach((row, i) => {
@@ -225,9 +229,10 @@ module.exports = {
               db.update('users', existing.id, upd);
               uid = existing.id; result.updated++;
             } else {
-              uid = db.insert('users', { ...data, password_hash: pw, status: 'active', must_change_password: 1, created_at: t(), updated_at: t() });
+              uid = db.insert('users', { ...data, password_hash: pw || CHUA_DAT, status: 'active', must_change_password: 1, created_at: t(), updated_at: t() });
               const staff = db.get(`SELECT id FROM roles WHERE code = 'staff'`);
               db.run('INSERT OR IGNORE INTO user_roles (user_id, role_id) VALUES (?, ?)', uid, staff.id);
+              if (!pw) result.links.push({ id: uid, username: data.username, full_name: data.full_name, token: capLienKet(db, uid) });
               result.created++;
             }
             if (row.manager) pendingManagers.push([uid, String(row.manager).trim().toLowerCase(), i]);
@@ -255,6 +260,7 @@ module.exports = {
       if (err) throw badRequest(err);
       db.run('UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
         auth.hashPassword(pw), t(), id);
+      huyLienKet(db, id);
       db.run('DELETE FROM sessions WHERE user_id = ?', id);
       audit.log(req, 'user.reset_password', 'user', id, `Đặt lại mật khẩu ${u.username}`);
       res.json({ password: pw });
@@ -302,7 +308,7 @@ module.exports = {
     }));
 
     // Thao tác hàng loạt: khóa / mở khóa, đặt lại mật khẩu, đổi phòng ban, gán / gỡ vai trò — ghi nhật ký từng người
-    const BULK = ['disable', 'enable', 'reset_password', 'set_department', 'add_role', 'remove_role'];
+    const BULK = ['disable', 'enable', 'reset_password', 'password_link', 'set_department', 'add_role', 'remove_role'];
     r.post('/users/bulk', need(P.usersManage), ah(async (req, res) => {
       const body = req.body || {};
       const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(Number).filter(Number.isInteger))].slice(0, 500);
@@ -322,9 +328,10 @@ module.exports = {
         if (role.code === 'admin' && !rbac.isAdmin(req.user)) throw forbidden('Chỉ quản trị hệ thống được gán hoặc gỡ vai trò Quản trị hệ thống');
       }
       const tag = '(thao tác hàng loạt)';
-      const result = { action, done: 0, skipped: [], passwords: [] };
+      const result = { action, done: 0, skipped: [], passwords: [], links: [] };
       for (const id of ids) {
-        const u = db.get('SELECT id, username, full_name, status, department_id FROM users WHERE id = ? AND deleted_at IS NULL', id);
+        const u = db.get(`SELECT id, username, full_name, status, department_id, last_login_at, password_changed_at,
+                            COALESCE(account_type, 'staff') AS account_type FROM users WHERE id = ? AND deleted_at IS NULL`, id);
         if (!u) { result.skipped.push(`#${id}: không tồn tại`); continue; }
         try {
           db.tx(() => {
@@ -342,9 +349,22 @@ module.exports = {
               const pw = tempPassword();
               db.run('UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
                 auth.hashPassword(pw), t(), u.id);
+              huyLienKet(db, u.id);
               db.run('DELETE FROM sessions WHERE user_id = ?', u.id);
               audit.log(req, 'user.reset_password', 'user', u.id, `Đặt lại mật khẩu ${u.username} ${tag}`);
               result.passwords.push({ id: u.id, username: u.username, full_name: u.full_name, password: pw });
+            } else if (action === 'password_link') {
+              // Chỉ cho tài khoản chưa ai dùng: mật khẩu tạm / mặc định đang có bị bỏ, chỉ liên kết mới đặt được.
+              if (isAdminAccount(u.id) && !rbac.isAdmin(req.user)) throw new Error('chỉ quản trị hệ thống mới cấp liên kết cho tài khoản quản trị');
+              if (u.account_type === 'service') throw new Error('tài khoản dịch vụ không đăng nhập bằng mật khẩu');
+              if (u.status !== 'active') throw new Error('tài khoản đang bị khóa');
+              if (u.last_login_at || u.password_changed_at) throw new Error('đã đăng nhập hoặc đã tự đặt mật khẩu; dùng "Đặt lại mật khẩu"');
+              db.run('UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
+                CHUA_DAT, t(), u.id);
+              db.run('DELETE FROM sessions WHERE user_id = ?', u.id);
+              db.run('DELETE FROM login_challenges WHERE user_id = ?', u.id);
+              audit.log(req, 'user.password_link', 'user', u.id, `Cấp liên kết đặt mật khẩu cho ${u.username} ${tag}`);
+              result.links.push({ id: u.id, username: u.username, full_name: u.full_name, token: capLienKet(db, u.id) });
             } else if (action === 'set_department') {
               db.run('UPDATE users SET department_id = ?, updated_at = ? WHERE id = ?', dept.id, t(), u.id);
               audit.log(req, 'user.update', 'user', u.id, `Chuyển ${u.username} sang ${dept.name} ${tag}`, { department_id: { from: u.department_id, to: dept.id } });

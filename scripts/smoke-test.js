@@ -14,6 +14,8 @@ const PORT = 8199;
 const BASE = `http://127.0.0.1:${PORT}`;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'qtdh-smoke-'));
 let pass = 0; let fail = 0;
+// Mật khẩu chung của tài khoản mẫu chỉ sống trong lượt chạy này.
+const DEF = `Sm9${require('crypto').randomBytes(9).toString('hex')}`;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } else { fail++; console.log('  ✗', msg); } };
 
 function client() {
@@ -43,7 +45,7 @@ async function login(username, password, newPassword) {
 
 (async () => {
   const srv = spawn(process.execPath, ['server/index.js'], {
-    cwd: ROOT, env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, ADMIN_PASSWORD: 'Admin@12345', DISABLE_JOBS: 'true' }, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: ROOT, env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, ADMIN_PASSWORD: 'Admin@12345', DEFAULT_PASSWORD: DEF, DISABLE_JOBS: 'true' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
   srv.stdout.on('data', (d) => { log += d; });
@@ -73,9 +75,9 @@ async function login(username, password, newPassword) {
     ok(bk.status === 200 && bk.data.name, 'Tạo bản sao lưu');
 
     console.log('Công việc');
-    const staff = await login('nv05', 'BinhQuoi@2026', 'Smoke2026abc');
-    const boss = await login('nv01', 'BinhQuoi@2026', 'Smoke2026abc');
-    const outsider = await login('kt01', 'BinhQuoi@2026', 'Smoke2026abc');
+    const staff = await login('nv05', DEF, 'Smoke2026abc');
+    const boss = await login('nv01', DEF, 'Smoke2026abc');
+    const outsider = await login('kt01', DEF, 'Smoke2026abc');
     const staffId = (await staff('GET', '/api/auth/me')).data.user.id;
     const t = await boss('POST', '/api/tasks', { title: 'Kiểm thử giao việc', assignee_id: staffId, due_date: new Date(Date.now() + 86400000).toISOString().slice(0, 10) });
     ok(t.status === 200 && t.data.id, 'Trưởng phòng giao việc');

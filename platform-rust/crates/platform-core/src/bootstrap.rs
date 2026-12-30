@@ -9,6 +9,11 @@ use crate::auth::{hash_password, hash_token, validate_password_policy, verify_pa
 use crate::PgPool;
 use std::path::{Path, PathBuf};
 
+/// Giá trị cột băm của tài khoản CHƯA đặt mật khẩu (khớp `CHUA_DAT` bên Node): không mật khẩu nào khớp.
+pub const CHUA_DAT: &str = "!chua-dat";
+/// Hạn của liên kết đặt mật khẩu lần đầu, tính bằng giờ.
+pub const GIO_LIEN_KET: i64 = 24;
+
 /// Bảng chữ sinh mật khẩu — bỏ ký tự dễ nhầm (0/O/1/I/l) để đọc/gõ lại dễ.
 const PW_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 const PW_LEN: usize = 20;
@@ -91,11 +96,23 @@ pub async fn cap_lien_ket_admin(pool: &PgPool, gio: i64) -> Result<Option<String
     .fetch_optional(pool)
     .await?;
     let Some(uid) = uid else { return Ok(None) };
-    let token = crate::security::random_token().ok_or_else(|| AuthError::Hash("không sinh được mã".into()))?;
+    let mut conn = pool.acquire().await?;
+    Ok(Some(cap_lien_ket(&mut conn, uid, gio).await?))
+}
+
+/// Vô hiệu mọi mã đặt mật khẩu chưa dùng của một tài khoản.
+pub async fn huy_lien_ket(conn: &mut sqlx::SqliteConnection, uid: i64) -> Result<(), AuthError> {
     sqlx::query("UPDATE password_resets SET used_at = datetime('now','localtime') WHERE user_id = ? AND used_at IS NULL")
         .bind(uid)
-        .execute(pool)
+        .execute(conn)
         .await?;
+    Ok(())
+}
+
+/// Mã đặt mật khẩu dùng một lần cho ĐÚNG một tài khoản (CSDL chỉ giữ bản băm); mã cũ bị huỷ.
+pub async fn cap_lien_ket(conn: &mut sqlx::SqliteConnection, uid: i64, gio: i64) -> Result<String, AuthError> {
+    let token = crate::security::random_token().ok_or_else(|| AuthError::Hash("không sinh được mã".into()))?;
+    huy_lien_ket(&mut *conn, uid).await?;
     sqlx::query(
         "INSERT INTO password_resets (user_id, token_hash, created_at, expires_at) \
          VALUES (?, ?, datetime('now','localtime'), datetime('now','localtime', '+' || ? || ' hours'))",
@@ -103,9 +120,9 @@ pub async fn cap_lien_ket_admin(pool: &PgPool, gio: i64) -> Result<Option<String
     .bind(uid)
     .bind(hash_token(&token))
     .bind(gio)
-    .execute(pool)
+    .execute(conn)
     .await?;
-    Ok(Some(token))
+    Ok(token)
 }
 
 const TEN_TEP_MAT_KHAU: &str = "MAT-KHAU-ADMIN-LAN-DAU.txt";

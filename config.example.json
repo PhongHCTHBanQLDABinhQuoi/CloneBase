@@ -7,7 +7,7 @@
   "uploadMaxMb": 50,
   "maxLoginFails": 5,
   "lockMinutes": 15,
-  "defaultPassword": "BinhQuoi@2026",
+  "defaultPassword": "",
   "secureCookie": false,
   "trustProxy": false,
   "httpsKey": "",

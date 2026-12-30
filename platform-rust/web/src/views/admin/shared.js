@@ -131,3 +131,10 @@ export function useConfirm() {
 }
 
 export const listOf = (v) => (Array.isArray(v) ? v : []);
+
+/** Dòng cho SecretModal: liên kết đặt mật khẩu, mã đặt ở phần # nên không lên nhật ký máy chủ. */
+export const linkItems = (links) => (Array.isArray(links) ? links : []).map((l) => ({
+  label: `${l.full_name} (@${l.username})`,
+  value: `${window.location.origin}${import.meta.env.BASE_URL}#/reset-password?token=${l.token}`
+}));
+export const LINK_TITLE = 'Liên kết đặt mật khẩu (dùng một lần, hạn 24 giờ)';

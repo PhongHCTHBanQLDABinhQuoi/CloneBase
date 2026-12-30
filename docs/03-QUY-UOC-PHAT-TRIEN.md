@@ -136,6 +136,6 @@ Liên kết chéo giữa module (đường dẫn chuẩn): `/me` (Cổng nhân v
 
 ## 4. Kiểm thử
 - Chạy thử với dữ liệu riêng: `set DATA_DIR=...` `set PORT=...` `set ADMIN_PASSWORD=...` rồi `node server/index.js`.
-- Tài khoản mẫu: mật khẩu mặc định `BinhQuoi@2026` (bắt đổi ở lần đăng nhập đầu; gọi `POST /api/auth/change-password` để đổi khi kiểm thử API).
+- Tài khoản mẫu: mật khẩu lấy từ `DEFAULT_PASSWORD` (đặt khi chạy thử; không đặt thì tài khoản chỉ có liên kết đặt mật khẩu; bắt đổi ở lần đăng nhập đầu; gọi `POST /api/auth/change-password` để đổi khi kiểm thử API).
 - Gọi API cần header `X-Requested-With: qtdh` cho POST/PUT/DELETE và cookie `qtdh_sid` lấy từ `POST /api/auth/login`.
 - Kiểm tra cú pháp giao diện: sao chép tệp sang `.mjs` rồi `node --check`.

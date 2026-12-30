@@ -60,6 +60,7 @@ async function usersTab(el, ctx) {
       <button class="btn sm" data-bulk-act="disable">${icon('lock', 'sm')} Khóa</button>
       <button class="btn sm" data-bulk-act="enable">${icon('unlock', 'sm')} Mở khóa</button>
       <button class="btn sm" data-bulk-act="reset_password">${icon('key', 'sm')} Đặt lại mật khẩu</button>
+      <button class="btn sm" data-bulk-act="password_link">${icon('key', 'sm')} Cấp liên kết đặt mật khẩu</button>
       <button class="btn sm" data-bulk-act="set_department">${icon('layers', 'sm')} Đổi phòng ban</button>
       ${canRoles ? html`<button class="btn sm" data-bulk-act="add_role">${icon('shield', 'sm')} Gán vai trò</button><button class="btn sm" data-bulk-act="remove_role">Gỡ vai trò</button>` : ''}
       <button class="btn sm ghost ml-auto" data-bulk-clear>Bỏ chọn</button></div>` : ''}
@@ -83,7 +84,7 @@ async function usersTab(el, ctx) {
     { type: 'section', label: 'Tài khoản' },
     { name: 'username', label: 'Tên đăng nhập', required: true, disabled: !isNew, help: 'Chữ không dấu, số, dấu chấm. VD: nv01' },
     { name: 'full_name', label: 'Họ và tên', required: true },
-    isNew ? { name: 'password', label: 'Mật khẩu ban đầu', type: 'password', help: 'Để trống = mật khẩu mặc định của hệ thống. Người dùng phải đổi khi đăng nhập lần đầu.' } : null,
+    isNew ? { name: 'password', label: 'Mật khẩu ban đầu', type: 'password', help: 'Để trống (nên dùng): hệ thống cấp liên kết để người dùng tự đặt mật khẩu. Máy có cấu hình mật khẩu chung thì dùng mật khẩu chung.' } : null,
     canRoles ? { name: 'roles', label: 'Vai trò', type: 'checks', options: roles.map((r) => ({ value: r.code, label: r.name })) } : null,
     { type: 'section', label: 'Tổ chức' },
     { name: 'department_id', label: 'Phòng ban', type: 'department' },
@@ -166,13 +167,14 @@ async function usersTab(el, ctx) {
       title: 'Nhập tài khoản từ tệp CSV', size: 'lg', submitText: 'Nhập',
       intro: html`<div class="small">Tệp CSV (UTF-8) có dòng tiêu đề gồm các cột: <code>username, full_name, department, position, title, manager, job_group, support_kind, email, phone, gender, birth_date, employee_code</code>.
         Cột <i>department</i> ghi mã hoặc tên phòng/tổ (VD: HCTH, TOBT1), <i>position</i> ghi mã hoặc tên chức danh, <i>manager</i> ghi tên đăng nhập của quản lý trực tiếp.
-        Mật khẩu ban đầu là mật khẩu mặc định của hệ thống. Tệp nhân sự thu thập từ Base: <code>data/import/nhan-su-tu-base.csv</code>.</div>`,
+        Tài khoản mới chưa có mật khẩu: hệ thống trả danh sách liên kết đặt mật khẩu để phát cho từng người (máy có cấu hình mật khẩu chung thì dùng mật khẩu chung). Tệp nhân sự thu thập từ Base: <code>data/import/nhan-su-tu-base.csv</code>.</div>`,
       fields: [{ name: 'csv', label: 'Nội dung CSV (dán vào hoặc chọn tệp bên dưới)', type: 'textarea', rows: 8, required: true }, { name: 'file', type: 'html', html: html`<input type="file" accept=".csv,text/csv" data-csvfile>` },
         { name: 'update_existing', type: 'checkbox', checkLabel: 'Cập nhật thông tin tài khoản đã có (họ tên, phòng, chức danh, quản lý trực tiếp)' }],
       onSubmit: async (v) => {
         const rowsIn = parseCsv(v.csv);
         const res = await api.post('/admin/users/import', { rows: rowsIn, update_existing: v.update_existing });
-        modal({ title: 'Kết quả nhập', body: html`<p>Tạo mới <b>${res.created}</b>, cập nhật <b>${res.updated}</b>, gán quản lý trực tiếp <b>${res.managers}</b>.</p>${res.skipped.length ? html`<p>Bỏ qua: ${res.skipped.join(', ')}</p>` : ''}${res.errors.length ? html`<div class="text-danger pre">${res.errors.join('\n')}</div>` : ''}`, footer: html`<button class="btn primary" data-close>Đóng</button>` });
+        if (res.links && res.links.length) showLinks(res.links, res.errors.length ? html`<div class="text-danger pre">${res.errors.join('\n')}</div>` : '');
+        else modal({ title: 'Kết quả nhập', body: html`<p>Tạo mới <b>${res.created}</b>, cập nhật <b>${res.updated}</b>, gán quản lý trực tiếp <b>${res.managers}</b>.</p>${res.skipped.length ? html`<p>Bỏ qua: ${res.skipped.join(', ')}</p>` : ''}${res.errors.length ? html`<div class="text-danger pre">${res.errors.join('\n')}</div>` : ''}`, footer: html`<button class="btn primary" data-close>Đóng</button>` });
         return res;
       },
     });
@@ -186,6 +188,21 @@ async function usersTab(el, ctx) {
     if (ta) ta.value = text.replace(/^﻿/, '');
   });
   if (canManage) bulkActions(el, ctx, rows, roles);
+}
+
+// ------------------------------------------------------------------ Liên kết đặt mật khẩu
+/** Liên kết chỉ nằm trong bộ nhớ trang: không tải xuống tệp, đóng hộp thoại là không xem lại được. */
+function showLinks(links, extra = '') {
+  const rows = links.map((l) => ({ ...l, url: `${location.origin}${location.pathname}#/reset-password?token=${l.token}` }));
+  const m = modal({
+    title: 'Liên kết đặt mật khẩu', size: 'lg',
+    body: html`<p><b>${rows.length}</b> liên kết, mỗi liên kết dùng một lần, hạn 24 giờ. Gửi đúng người, đừng dán vào nhóm chat hay lưu thành tệp. Hết hạn thì chọn người đó và cấp lại.</p>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Tên đăng nhập</th><th>Họ và tên</th><th>Liên kết</th></tr></thead>
+      <tbody>${rows.map((r, i) => html`<tr><td>${r.username}</td><td>${r.full_name}</td><td><button class="btn sm" data-copy-one="${i}">${icon('copy', 'sm')} Sao chép</button></td></tr>`)}</tbody></table></div>${extra}`,
+    footer: html`<button class="btn" data-copy-all>${icon('copy', 'sm')} Sao chép cả danh sách</button><button class="btn primary" data-close>Đã phát xong</button>`,
+  });
+  on(m.el, 'click', '[data-copy-one]', (e, t) => copyText(rows[Number(t.dataset.copyOne)].url));
+  on(m.el, 'click', '[data-copy-all]', () => copyText(rows.map((r) => `${r.username}\t${r.full_name}\t${r.url}`).join('\n')));
 }
 
 // ------------------------------------------------------------------ Thao tác hàng loạt trên tài khoản
@@ -209,7 +226,9 @@ function bulkActions(el, ctx, rows, roles) {
     try {
       const r = await api.post('/admin/users/bulk', { ...payload, ids: [...selected] });
       const lines = r.skipped.length ? html`<p class="mt"><b>Không thực hiện được (${r.skipped.length}):</b></p><ul class="small">${r.skipped.map((x) => html`<li>${x}</li>`)}</ul>` : '';
-      if (r.passwords && r.passwords.length) {
+      if (r.links && r.links.length) {
+        showLinks(r.links, lines);
+      } else if (r.passwords && r.passwords.length) {
         const text = r.passwords.map((p) => `${p.username}\t${p.full_name}\t${p.password}`).join('\n');
         const m = modal({
           title: 'Mật khẩu tạm thời', size: 'lg',
@@ -234,6 +253,8 @@ function bulkActions(el, ctx, rows, roles) {
       if (await confirmDialog(`Khóa ${selected.size} tài khoản (${who()})? Người dùng bị đăng xuất và không đăng nhập được cho tới khi mở khóa.`, { danger: true, okText: 'Khóa' })) run({ action: 'disable' });
     } else if (act === 'enable') {
       if (await confirmDialog(`Mở khóa ${selected.size} tài khoản (${who()})?`, { okText: 'Mở khóa' })) run({ action: 'enable' });
+    } else if (act === 'password_link') {
+      if (await confirmDialog(`Cấp liên kết đặt mật khẩu cho ${selected.size} tài khoản (${who()})? Chỉ áp dụng cho người chưa từng đăng nhập; mật khẩu đang có của họ (kể cả mật khẩu chung) sẽ bị bỏ.`, { okText: 'Cấp liên kết' })) run({ action: 'password_link' });
     } else if (act === 'reset_password') {
       if (await confirmDialog(`Đặt lại mật khẩu cho ${selected.size} tài khoản (${who()})? Mỗi người nhận một mật khẩu tạm và phải đổi khi đăng nhập.`, { danger: true, okText: 'Đặt lại' })) run({ action: 'reset_password' });
     } else if (act === 'set_department') {

@@ -10,6 +10,8 @@ const sec = require('./security');
 const { now } = require('./http');
 
 const GIO_LIEN_KET = 24;
+/** Giá trị cột băm của tài khoản CHƯA đặt mật khẩu: không đúng định dạng băm nào nên không mật khẩu nào khớp. */
+const CHUA_DAT = '!chua-dat';
 const TEN_TEP = 'MAT-KHAU-ADMIN-LAN-DAU.txt';
 /** Toàn bộ nội dung tệp mà các bản cũ sinh ra (bản Node, bản Rust) — phần đầu và phần đuôi quanh mật khẩu. */
 const MAU_TEP = [
@@ -17,18 +19,27 @@ const MAU_TEP = [
   ['username: admin\npassword: ', '\n\nĐổi mật khẩu NGAY sau khi đăng nhập lần đầu, rồi xoá file này.\n'],
 ];
 
+/** Vô hiệu mọi mã đặt mật khẩu chưa dùng của một tài khoản. */
+function huyLienKet(db, userId) {
+  db.run('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL', now(new Date()), userId);
+}
+
+/** Mã đặt mật khẩu dùng một lần cho ĐÚNG một tài khoản (CSDL chỉ giữ bản băm); mã cũ bị huỷ. */
+function capLienKet(db, userId) {
+  const token = sec.randomToken(32);
+  const t = new Date();
+  huyLienKet(db, userId);
+  db.run('INSERT INTO password_resets (user_id, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?)',
+    userId, sec.sha256(token), now(t), now(new Date(t.getTime() + GIO_LIEN_KET * 3600000)));
+  return token;
+}
+
 /** Mã đặt mật khẩu cho admin CHƯA TỪNG đặt mật khẩu và chưa đăng nhập; mã cũ bị huỷ. `null` nếu không đủ điều kiện. */
 function capLienKetAdmin(db) {
   const u = db.get(`SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id
                     WHERE r.code = 'admin' AND u.username = 'admin' AND u.status = 'active' AND u.deleted_at IS NULL
                       AND u.password_changed_at IS NULL AND u.last_login_at IS NULL LIMIT 1`);
-  if (!u) return null;
-  const token = sec.randomToken(32);
-  const t = new Date();
-  db.run('UPDATE password_resets SET used_at = ? WHERE user_id = ? AND used_at IS NULL', now(t), u.id);
-  db.run('INSERT INTO password_resets (user_id, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?)',
-    u.id, sec.sha256(token), now(t), now(new Date(t.getTime() + GIO_LIEN_KET * 3600000)));
-  return token;
+  return u ? capLienKet(db, u.id) : null;
 }
 
 /** Mật khẩu trong tệp, chỉ khi TOÀN BỘ nội dung đúng mẫu máy sinh (người vận hành sửa thêm gì ⇒ null). */
@@ -74,4 +85,4 @@ function donTepMatKhauCu(db, dataDir, verifyPassword) {
   }
 }
 
-module.exports = { capLienKetAdmin, donTepMatKhauCu, GIO_LIEN_KET };
+module.exports = { capLienKet, huyLienKet, capLienKetAdmin, donTepMatKhauCu, GIO_LIEN_KET, CHUA_DAT };
