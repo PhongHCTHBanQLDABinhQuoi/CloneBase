@@ -40,6 +40,35 @@ r = await mgr.post('/kpi/violations/confirm', { items: [{ source: 'la', source_r
 t.ok(await csv(hr, `/kpi/violations/export-pl2?month=${now.slice(0, 7)}`), 'Phụ lục II');
 t.status(await staff.get('/kpi/violations/export-pl2'), 403, 'staff không xuất PL II');
 
+// Minh chứng phải CÓ dữ liệu thật, không chỉ đúng hình dạng. Tuyến /evidence chỉ có ở bản Rust
+// (Node không có), nên nhận biết bằng /health rồi mới kiểm.
+const laRust = await fetch(E.BASE + '/health').then((x) => x.json()).then((x) => 'sqlite' in x).catch(() => false);
+let taskId; let leaveId;
+const coMinhChung = async (label, frozen) => {
+  const e = await staff.get(`/kpi/evaluations/${mine}/evidence`);
+  t.ok(e.status === 200 && e.data.frozen === frozen, `${label}: đọc được minh chứng`, e.data);
+  const task = (e.data.tasks?.rows || []).find((x) => x.id === taskId);
+  t.ok(task && task.title === 'Việc làm minh chứng KPI' && !task.hidden, `${label}: có công việc đã giao`, e.data.tasks);
+  const leave = (e.data.leave?.rows || []).find((x) => x.id === leaveId);
+  t.ok(leave && leave.type_name && !leave.hidden, `${label}: có ngày nghỉ đã duyệt`, e.data.leave);
+};
+if (laRust) {
+  r = await mgr.post('/tasks', { title: 'Việc làm minh chứng KPI', assignee_id: U.staff.id, due_date: now });
+  t.status(r, 200, 'giao việc có hạn trong kỳ'); taskId = r.data.id;
+  const ct = (await hr.get('/timeoff/types')).data.find((x) => x.code === 'CT');
+  // Hôm nay có thể là ngày nghỉ: thử lần lượt các ngày trong tháng tới khi lập được đơn.
+  for (let d = Number(now.slice(8)); d >= 1 && !leaveId; d--) {
+    const day = `${now.slice(0, 8)}${String(d).padStart(2, '0')}`;
+    r = await hr.post('/timeoff/requests', { user_id: U.staff.id, type_id: ct.id, from_date: day, to_date: day, reason: 'Đi họp bên ngoài', location: 'Hội trường thử' });
+    if (r.status === 200) leaveId = r.data.id;
+  }
+  t.ok(leaveId, 'lập đơn nghỉ trong kỳ', r.data);
+  let duyet = r.data.status === 'approved';
+  for (const c of [mgr, dir]) if (!duyet) duyet = (await c.post(`/timeoff/requests/${leaveId}/approve`, {})).status === 200;
+  t.ok(duyet, 'duyệt đơn nghỉ');
+  await coMinhChung('trước khi duyệt phiếu', false);
+}
+
 // Quy trình 4 bước
 r = await staff.get(`/kpi/evaluations/${mine}`); t.ok(r.status === 200 && r.data.actions.submit && r.data.peer === null, 'phiếu của tôi', r.data.actions);
 const scores = Object.fromEntries(r.data.form.criteria.map((c) => [c.key, c.type === 'level' ? c.levels[0].value : c.max]));
@@ -50,6 +79,7 @@ if (r.data.status === 'submitted') { r = await mgr.post(`/kpi/evaluations/${mine
 r = await hr.post(`/kpi/evaluations/${mine}/forward`, {}); t.status(r, 200, 'HCTH tổng hợp');
 r = await dir.post(`/kpi/evaluations/${mine}/approve`, {}); t.ok(r.status === 200 && r.data.rank && r.data.official < 100, 'phê duyệt, có trừ điểm', r.data);
 t.status(await mgr.put(`/kpi/violations/${vid}`, { times: 3 }), 400, 'sổ khóa sau khi duyệt');
+if (laRust) await coMinhChung('ảnh chụp lúc duyệt', true);
 r = await staff.post(`/kpi/evaluations/${mine}/appeals`, { content: 'Đề nghị xem lại' }); t.status(r, 200, 'kiến nghị');
 t.status(await dir.post(`/kpi/appeals/${r.data.id}/respond`, { response: 'Giữ nguyên', result: 'rejected' }), 200, 'trả lời kiến nghị');
 
