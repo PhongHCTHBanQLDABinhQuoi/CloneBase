@@ -260,4 +260,19 @@ console.log(`│ ${'TỔNG'.padEnd(20)} │ ${String(tp).padStart(6)} │ ${Stri
 console.log('└──────────────────────┴────────┴───────┴──────────┴────────────────────────────────────────');
 const allKnown = results.flatMap((r) => r.known.map((k) => `${r.suite}: ${k}`));
 if (allKnown.length) { console.log('\nLỗi đã biết của bản Node (ghi nhận, không tính lỗi; CONTRACT_STRICT=1 để tính):'); for (const k of allKnown) console.log(`  - ${k}`); }
+// Phep thu BI BO QUA: in thanh khoi rieng sau bang, khong de nap trong cot ghi chu.
+// Ly do co that: 7 tep danh dau `local` chua tung chay trong BAT KY luot quet nao (run.mjs:190 bo
+// qua khi co --base, ma cong kiem luon truyen --base) -- khoang 167 khang dinh, trong do payroll
+// chiem 69. Dong 'bo qua: ...' van in moi luot, nhung nam canh chu DAT mau xanh nen khong ai doc.
+// Dang mu nay nguy hiem hon mot loi bi giau: thong tin co san, hien thi deu dan, bi bo qua deu dan.
+// Xem platform-rust/docs/song-song/PHEP-THU-KHONG-BAO-GIO-CHAY.md
+const nlx = '\n';
+const allSkipped = results.flatMap((r) => (r.skipped || []).map((k) => `${r.suite}: ${k}`));
+if (allSkipped.length) {
+  console.log(`${nlx}⚠️  ${allSkipped.length} TEP PHEP THU KHONG CHAY trong luot nay --`
+    + ' so phep o bang tren KHONG bao gom chung:');
+  for (const k of allSkipped) console.log(`   - ${k}`);
+  console.log('   ("DAT" nghia la nhung phep DA CHAY deu dat, khong phai da kiem het.)');
+}
+
 process.exit(bad ? 1 : 0);
