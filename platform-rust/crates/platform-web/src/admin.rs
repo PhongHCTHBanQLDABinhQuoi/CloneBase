@@ -27,9 +27,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{any, delete, get, post, put};
 use axum::{Json, Router};
 use axum_extra::extract::CookieJar;
-use platform_core::{auth, PgPool, User};
+use platform_core::{auth, rbac, PgPool, User};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const USERS_VIEW: &str = "admin.users.view";
 const USERS_MANAGE: &str = "admin.users.manage";
@@ -1153,6 +1153,114 @@ async fn pos_delete(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id):
 }
 
 // ── Vai trò & quyền ────────────────────────────────────────────────────────────────────────
+/// `parent_role_id` trong thân yêu cầu: vắng = giữ nguyên, `null` = bỏ cha, số = đặt cha.
+fn parent_field(b: &Value) -> Result<Option<Option<i64>>, Response> {
+    match b.get("parent_role_id") {
+        None => Ok(None),
+        Some(Value::Null) => Ok(Some(None)),
+        Some(v) => v.as_i64().filter(|n| *n > 0).map(|n| Some(Some(n))).ok_or_else(|| bad("Vai trò cha không hợp lệ")),
+    }
+}
+
+/// `scope` trong thân yêu cầu: `[{kind: "own_department"} | {kind: "department"|"user", id}]`; vắng = giữ nguyên.
+fn scope_field(b: &Value) -> Result<Option<Vec<(String, i64)>>, Response> {
+    let Some(v) = b.get("scope") else { return Ok(None) };
+    let invalid = || bad("Phạm vi quản lý không hợp lệ");
+    let arr = v.as_array().filter(|a| a.len() <= 500).ok_or_else(invalid)?;
+    let mut out = Vec::new();
+    for x in arr {
+        let kind = x.get("kind").and_then(Value::as_str).ok_or_else(invalid)?;
+        let id = match kind {
+            "own_department" => 0,
+            "department" | "user" => x.get("id").and_then(Value::as_i64).filter(|n| *n > 0).ok_or_else(invalid)?,
+            _ => return Err(invalid()),
+        };
+        out.push((kind.to_string(), id));
+    }
+    Ok(Some(out))
+}
+
+async fn set_parent(tx: &mut Tx<'_>, id: i64, parent: Option<i64>) -> Result<(), Response> {
+    let Some(pid) = parent else {
+        tx_run(tx, "UPDATE roles SET parent_role_id = NULL WHERE id = ?", &[P::I(id)]).await?;
+        return Ok(());
+    };
+    if tx_run(tx, "UPDATE roles SET parent_role_id = ? WHERE id = ? AND EXISTS (SELECT 1 FROM roles p WHERE p.id = ?)", &[P::I(pid), P::I(id), P::I(pid)]).await? == 0 {
+        return Err(bad("Vai trò cha không tồn tại"));
+    }
+    Ok(())
+}
+
+async fn set_scope(tx: &mut Tx<'_>, id: i64, items: &[(String, i64)]) -> Result<(), Response> {
+    tx_run(tx, "DELETE FROM role_manage_scopes WHERE role_id = ?", &[P::I(id)]).await?;
+    for (kind, target) in items {
+        let exists = match kind.as_str() {
+            "department" => "SELECT 1 FROM departments WHERE id = ? AND deleted_at IS NULL",
+            "user" => "SELECT 1 FROM users WHERE id = ? AND deleted_at IS NULL",
+            _ => "SELECT 1 WHERE ? = 0",
+        };
+        let found: Option<i64> = sqlx::query_scalar(exists).bind(target).fetch_optional(&mut **tx).await.map_err(dberr)?;
+        if found.is_none() {
+            return Err(bad("Phạm vi quản lý trỏ tới phòng ban hoặc người không tồn tại"));
+        }
+        tx_run(tx, "INSERT OR IGNORE INTO role_manage_scopes (role_id, kind, target_id) VALUES (?, ?, ?)", &[P::I(id), P::S(kind.clone()), P::I(*target)]).await?;
+    }
+    Ok(())
+}
+
+/// Kiểm trạng thái SAU khi ghi: cây không vòng, không quá sâu; vai trò `id` không vượt cha và
+/// các vai trò con của nó không vượt nó (cả quyền lẫn phạm vi quản lý). Sai ⇒ từ chối, không tự cắt.
+async fn check_role_tree(tx: &mut Tx<'_>, id: i64) -> Result<(), Response> {
+    let rows: Vec<(i64, Option<i64>, String)> = sqlx::query_as("SELECT id, parent_role_id, name FROM roles").fetch_all(&mut **tx).await.map_err(dberr)?;
+    let parents: HashMap<i64, Option<i64>> = rows.iter().map(|r| (r.0, r.1)).collect();
+    for r in rows.iter().filter(|r| r.1.is_some()) {
+        match rbac::role_ancestors(r.0, &parents) {
+            Ok(_) => {}
+            Err(rbac::RoleTreeError::Cycle) => return Err(bad("Không thể đặt vai trò cha như vậy: tạo thành vòng lặp")),
+            Err(rbac::RoleTreeError::TooDeep) => return Err(bad(format!("Cây vai trò tối đa {} cấp", rbac::MAX_ROLE_DEPTH))),
+            // Cha đã bị xóa ở nơi khác: chỉ chặn khi chính vai trò đang sửa bị mồ côi.
+            Err(rbac::RoleTreeError::MissingParent) if r.0 == id => return Err(bad("Vai trò cha không tồn tại")),
+            Err(rbac::RoleTreeError::MissingParent) => {}
+        }
+    }
+    let edges = rows.iter().filter_map(|r| r.1.filter(|p| parents.contains_key(p)).map(|p| (r.0, p, r.2.as_str()))).filter(|e| e.0 == id || e.1 == id);
+    for (child, parent, child_name) in edges {
+        let extra = rbac::excess_perms(&tx_perms(tx, child).await?, &tx_perms(tx, parent).await?);
+        if !extra.is_empty() {
+            return Err(bad(format!("Vai trò con “{child_name}” có quyền vai trò cha không có: {}", extra.join(", "))));
+        }
+        if scope_exceeds(tx, child, parent).await? {
+            return Err(bad(format!("Vai trò con “{child_name}” có phạm vi quản lý rộng hơn vai trò cha")));
+        }
+    }
+    Ok(())
+}
+
+async fn tx_perms(tx: &mut Tx<'_>, role: i64) -> Result<HashSet<String>, Response> {
+    let v: Vec<String> = sqlx::query_scalar("SELECT perm_code FROM role_permissions WHERE role_id = ?").bind(role).fetch_all(&mut **tx).await.map_err(dberr)?;
+    Ok(v.into_iter().collect())
+}
+
+/// Con có mục phạm vi nào cha không bao trùm: phòng được bao bởi chính nó hoặc phòng cấp trên; người được
+/// bao bởi chính người đó hoặc phòng (cấp trên) của họ; "phòng của mình" chỉ được bao bởi cùng mục đó.
+async fn scope_exceeds(tx: &mut Tx<'_>, child: i64, parent: i64) -> Result<bool, Response> {
+    let n: i64 = sqlx::query_scalar(
+        "WITH RECURSIVE cover(id) AS ( \
+           SELECT target_id FROM role_manage_scopes WHERE role_id = ?2 AND kind = 'department' \
+           UNION SELECT d.id FROM departments d JOIN cover c ON d.parent_id = c.id WHERE d.deleted_at IS NULL) \
+         SELECT COUNT(*) FROM role_manage_scopes s WHERE s.role_id = ?1 \
+           AND NOT EXISTS (SELECT 1 FROM role_manage_scopes p WHERE p.role_id = ?2 AND p.kind = s.kind AND p.target_id = s.target_id) \
+           AND NOT (s.kind = 'department' AND s.target_id IN (SELECT id FROM cover)) \
+           AND NOT (s.kind = 'user' AND EXISTS (SELECT 1 FROM users u WHERE u.id = s.target_id AND u.department_id IN (SELECT id FROM cover)))",
+    )
+    .bind(child)
+    .bind(parent)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(dberr)?;
+    Ok(n > 0)
+}
+
 async fn roles_list(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
     need(&u, USERS_VIEW)?;
     let mut roles = all(
@@ -1165,8 +1273,20 @@ async fn roles_list(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out {
     for r in roles.iter_mut() {
         let id = r.get("id").and_then(|v| v.as_i64()).unwrap_or(0);
         let perms: Vec<Value> = all(&st.pg, "SELECT perm_code FROM role_permissions WHERE role_id = ?", &[P::I(id)]).await.into_iter().filter_map(|x| x.get("perm_code").cloned()).collect();
+        let scope = all(&st.pg, "SELECT kind, NULLIF(target_id, 0) AS id FROM role_manage_scopes WHERE role_id = ? ORDER BY kind, target_id", &[P::I(id)]).await;
+        // Quyền vượt vai trò cha (seed lúc khởi động hoặc Node ghi thêm): không còn hiệu lực, phải cho quản trị thấy.
+        let excess: Vec<Value> = match r.get("parent_role_id").and_then(|v| v.as_i64()) {
+            Some(pid) => {
+                let parent = all(&st.pg, "SELECT perm_code FROM role_permissions WHERE role_id = ?", &[P::I(pid)]).await;
+                let parent: HashSet<&str> = parent.iter().filter_map(|x| x.get("perm_code").and_then(Value::as_str)).collect();
+                perms.iter().filter(|p| !parent.contains("*") && !p.as_str().is_some_and(|c| parent.contains(c))).cloned().collect()
+            }
+            None => Vec::new(),
+        };
         if let Some(o) = r.as_object_mut() {
             o.insert("perms".into(), Value::Array(perms));
+            o.insert("scope".into(), Value::Array(scope));
+            o.insert("excess_perms".into(), Value::Array(excess));
         }
     }
     ok(Value::Array(roles))
@@ -1200,8 +1320,13 @@ async fn role_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: Heade
     let name = d_str(&d, "name").unwrap_or_default();
     d.push(("is_system", P::I(0)));
     d.push(("created_at", P::S(now_ts())));
+    let parent = parent_field(&b)?.flatten();
     let mut tx = begin(&st.pg).await?;
     let id = tx_insert(&mut tx, "roles", &d).await?;
+    if let Some(pid) = parent {
+        set_parent(&mut tx, id, Some(pid)).await?;
+        check_role_tree(&mut tx, id).await?;
+    }
     commit(tx).await?;
     audit(&st.pg, u.id, "role.create", "role", Some(id), &format!("Tạo vai trò {name}"), None).await;
     ok(json!({ "id": id }))
@@ -1221,8 +1346,27 @@ async fn role_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
             return Err(forb("Chỉ quản trị hệ thống được cấp hoặc sửa quyền toàn hệ thống"));
         }
     }
+    let parent = parent_field(&b)?;
+    let scope = scope_field(&b)?;
+    if parent.flatten().is_some() || scope.as_ref().is_some_and(|s| !s.is_empty()) {
+        if code == "admin" {
+            return Err(bad("Vai trò Quản trị hệ thống không có vai trò cha hay phạm vi quản lý"));
+        }
+    }
+    if scope.is_some() && !is_sysadmin(&u) && count(&st.pg, "SELECT COUNT(*) FROM role_permissions WHERE role_id = ? AND perm_code = '*'", &[P::I(id)]).await > 0 {
+        return Err(forb("Chỉ quản trị hệ thống được cấp hoặc sửa quyền toàn hệ thống"));
+    }
     let mut tx = begin(&st.pg).await?;
+    // Ghi trước, kiểm sau trong cùng giao dịch: lệnh ghi đầu tiên giữ khóa ghi, hai yêu cầu song song
+    // không thể cùng lọt (A nhận cha B, B nhận cha A).
+    tx_run(&mut tx, "UPDATE roles SET id = id WHERE id = ?", &[P::I(id)]).await?;
     tx_update(&mut tx, "roles", id, &d).await?;
+    if let Some(p) = parent {
+        set_parent(&mut tx, id, p).await?;
+    }
+    if let Some(items) = &scope {
+        set_scope(&mut tx, id, items).await?;
+    }
     if let Some(arr) = b.get("perms").and_then(|v| v.as_array()) {
         if code != "admin" {
             // Per-object: vai trò `admin` giữ "*" — không ai sửa tập quyền của nó (admin cũng không).
@@ -1232,9 +1376,19 @@ async fn role_update(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
             }
         }
     }
+    let perms_changed = code != "admin" && b.get("perms").is_some_and(Value::is_array);
+    if parent.is_some() || scope.is_some() || perms_changed {
+        check_role_tree(&mut tx, id).await?;
+    }
     commit(tx).await?;
     let rn = role.get("name").and_then(|v| v.as_str()).unwrap_or("");
-    audit(&st.pg, u.id, "role.update", "role", Some(id), &format!("Cập nhật vai trò {rn}"), Some(&json!({ "perms": b.get("perms") }))).await;
+    let mut changed = json!({ "perms": b.get("perms") });
+    for k in ["parent_role_id", "scope"] {
+        if let Some(v) = b.get(k) {
+            changed[k] = v.clone();
+        }
+    }
+    audit(&st.pg, u.id, "role.update", "role", Some(id), &format!("Cập nhật vai trò {rn}"), Some(&changed)).await;
     ok(json!({ "ok": true }))
 }
 async fn role_delete(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
@@ -1244,7 +1398,16 @@ async fn role_delete(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id)
     if role.get("is_system").and_then(|v| v.as_i64()).unwrap_or(0) != 0 {
         return Err(bad("Không thể xóa vai trò hệ thống"));
     }
-    sqlx::query("DELETE FROM roles WHERE id = ?").bind(id).execute(&st.pg).await.map_err(dberr)?;
+    // Xóa cha sẽ gỡ ràng buộc của con ⇒ từ chối. Kiểm ngay trong lệnh xóa để không hở khi chạy song song.
+    let gone = sqlx::query("DELETE FROM roles WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM roles c WHERE c.parent_role_id = ?1)")
+        .bind(id)
+        .execute(&st.pg)
+        .await
+        .map_err(dberr)?;
+    if gone.rows_affected() == 0 {
+        return Err(bad("Vai trò đang có vai trò con — chuyển hoặc gỡ vai trò con trước"));
+    }
+    sqlx::query("DELETE FROM role_manage_scopes WHERE role_id = ?").bind(id).execute(&st.pg).await.map_err(dberr)?;
     let rn = role.get("name").and_then(|v| v.as_str()).unwrap_or("");
     audit(&st.pg, u.id, "role.delete", "role", Some(id), &format!("Xóa vai trò {rn}"), None).await;
     ok(json!({ "ok": true }))
