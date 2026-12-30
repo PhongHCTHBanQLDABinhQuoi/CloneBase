@@ -123,8 +123,19 @@ phải kho chính) rồi mới gộp.
 | `meetings-booking` | 134 | 143 | +9 |
 
 Chạy chúng: `node tests/contract/run.mjs <bộ>` **không** `--base`, đặt `DATA_DIR` vào thư mục tạm.
-Đã chạy ngày 30/12: **1895 đạt / 5 lỗi**, và 5 lỗi ấy là **của bản Node**, không phải Rust —
-`api-test.mjs:623,632`, bước `parallel`. Bản Rust qua hết. Đây là **chỗ thứ sáu Rust đi trước Node**.
+Đã chạy ngày 30/12: **1895 đạt / 5 lỗi**.
+
+**Năm lỗi ấy KHÔNG phải lỗi.** Chúng ở `api-test.mjs:600–633`, thử bước quy trình
+`config: { mode: 'parallel' }` và trường `holders`. Đã tra mã: bản Node **không có cả hai thứ đó** —
+`grep holders server/modules/workflow/*.js` ra **rỗng**, và `parallel` duy nhất trong Node là enum
+`sign_order` ở `extras.js:444`, không liên quan. Nên đây là **tính năng chỉ bản Rust có** (chỗ thứ
+sáu Rust đi trước Node), và phép thử ấy **đương nhiên** đỏ khi chạy với Node. Bản Rust qua hết.
+
+> ⚠️ **Đừng "sửa Rust cho khớp Node" ở chỗ này.** Cũng đừng sửa Node để chạy theo — Node đang được
+> thay dần. Việc đúng là làm cho cờ *"chỉ cổng Rust"* thành thật: hiện nó **chỉ là chữ trong tiêu đề**
+> `suite.json` (xem `tests/contract/apps/suite.json`), `run.mjs` **không hề đọc**. Cần thêm cờ cho
+> bước/bộ và cho `gate-mod.ps1` báo cho `run.mjs` biết lượt này là bản đối chứng.
+> **Chưa làm vì `gate-mod.ps1` là đường kiểm chung của mọi lane — đợi các lane đợt 2 gộp xong.**
 Lưu ý thêm: `core` ghi nhật ký **lỗi 500** ở `POST /api/files` và `PUT /api/me/profile` dù phép thử
 vẫn đạt — chưa ai truy.
 
