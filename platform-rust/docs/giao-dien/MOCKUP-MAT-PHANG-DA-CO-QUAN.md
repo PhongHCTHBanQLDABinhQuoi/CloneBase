@@ -64,3 +64,21 @@
      hay **chặn sửa cha** cho đến khi quản trị tự gỡ ở các vai trò con trước.
   3. Ngoài phạm vi theo **phòng/đơn vị**, có cần thêm phạm vi theo **địa bàn** hoặc **nhóm ứng dụng**
      ngay ở đợt A3 hay để đợt sau.
+
+---
+
+## 4. Tên miền → cơ quan (A5) — `mockups/ten-mien-co-quan.html`
+
+- **Phục vụ việc nào:** **A5 — Bộ định tuyến theo tên miền** (bảng ánh xạ `Host` → cơ quan / CSDL
+  riêng). Thể hiện cả tên miền chính, tên miền phụ, trạng thái (*Hoạt động / Tạm khóa / Chờ xác
+  minh*), kèm ô mô phỏng kiểm tra trực tiếp cho thấy **tên miền lạ bị từ chối HTTP 404 và tuyệt đối
+  không rơi về cơ quan mặc định**.
+- **Giả định đang ghi rõ trên màn hình:** admin tổng chỉ quản lý bảng ánh xạ tên miền ở mặt phẳng
+  điều khiển, không đọc dữ liệu nghiệp vụ trong từng CSDL cơ quan.
+- **Chờ HCTH quyết:**
+  1. Chính sách cho tên miền **chờ xác minh DNS** và tên miền **cũ khi đổi tên miền** (chuyển hướng
+     301 hay khóa hẳn).
+  2. Môi trường phát triển/nội bộ dùng `localhost` có cho phép ngoại lệ rõ ràng qua cấu hình môi
+     trường hay vẫn bắt buộc khai báo trong bảng ánh xạ.
+  3. Có cho phép **một cơ quan gắn nhiều tên miền phụ** (như `vanphong-a.example.vn` trong mockup)
+     hay chỉ đúng một tên miền chính duy nhất.
