@@ -129,3 +129,18 @@ chép lại liên kết tương đối từ nhiều thư mục gốc khác nhau.
 |---:|---|---|---|---|
 | **1** | **Kiến trúc đa cơ quan: Cách C vs Cách A** | [QUYET-DINH-DA-DON-VI.md](QUYET-DINH-DA-DON-VI.md), `00-PHASE1-NEN-TANG.md:6`, `song-song/HANG-DOI.md:36` ghi *"HCTH đã chốt **Cách C** (chung tiến trình, mỗi cơ quan một CSDL)"* | [A5-BA-CACH-DINH-TUYEN.md](A5-BA-CACH-DINH-TUYEN.md) *(merge `4d3d53a`)* bác bỏ Cách C vì rò biến môi trường/thư mục/rate-limit toàn tiến trình và **dựng `dinh-tuyen.rs` theo Cách A** (mỗi cơ quan một tiến trình) | **HCTH** — xác nhận cập nhật chính thức từ Cách C sang Cách A trên các tài liệu kế hoạch hay yêu cầu khắc phục Cách C |
 | **2** | **`workflow` — lý do thất bại** | [DOI-CHIEU-BASE-API.md](DOI-CHIEU-BASE-API.md):129 ghi *"CloneBase nhận **chuỗi tự do**"* | [workflow.md](workflow.md):94 ghi *"chọn lý do trong danh sách của quy trình (**`template.fail_reasons[]`**) hoặc nhập tự do, thêm 'Khác'"* | **Lane Backend** — xác nhận schema lưu `fail_reason` kiểu chuỗi có kiểm theo `template.fail_reasons[]` hay tách bảng `failed_reason_id` |
+
+---
+
+## 8. Ghi chú bổ sung — Việc 6 (tự soát Đợt dài 6)
+
+Đã kiểm tự động **38/38 mockup HTML** (kể cả 5 tệp `gap-*.html` mới của Đợt 6) và 4 tài liệu Đợt 6
+(`SO-TAY-VAN-HANH.md`, `SO-GIAO-DIEN-CON-LAI.md`, `GIOI-THIEU-SAN-PHAM.md`, `NHAT-KY-SOAT-SO-LIEU.md`):
+
+| Tệp (Đợt 6) | Kết quả kiểm | Ghi chú |
+|---|---|---|
+| `mockups/chung/README.md` §6 | **Lạc số lượng** (`33/33` sau khi Đợt 6 thêm 5 mockup) | **Đã sửa tại chỗ:** cập nhật **`38/38`** và bổ sung 5 tệp `gap-*.html` mới |
+| `SO-TAY-VAN-HANH.md` | **Không có lỗi** | 0 liên kết gãy; chỉ dùng lệnh có thật (`chay-thu.ps1`, `dinh-tuyen.exe`, `backup.js`); nêu rõ điều gì sẽ mất khi phục hồi |
+| `SO-GIAO-DIEN-CON-LAI.md` | **Không có lỗi** | 0 liên kết gãy; chốt đủ 22/22 phân hệ được phép (`5+10+7`) + 7 vùng cấm = 29/29; không chấm % |
+| `GIOI-THIEU-SAN-PHAM.md` | **Không có lỗi** | 0 liên kết gãy; có mục **"CHƯA LÀM ĐƯỢC"** đầy đủ, trung thực, không chấm % |
+| **38/38 tệp `mockups/*.html`** | **Đạt sạch 8/8 tiêu chí** | `0/38` vi phạm (tokens, `:root`, Google fonts/URL, tên thật, `type="password"`, fetch/XHR, liên kết gãy, dấu nháy ngược) |

@@ -43,23 +43,23 @@ Không khai báo lại `:root` hay `[data-theme="dark"]` trong từng tệp HTML
 2. **Không** dùng dữ liệu thật, tên thật, hay tên cơ quan thật (chỉ dùng *Cơ quan Thử Nghiệm A/B/C*, *Nguyễn Văn A*, `*.example.vn`).
 3. **Không** vẽ màn hình xác thực, đăng nhập, mật khẩu, 2FA, hay phân quyền cấp người dùng (trừ các nút gửi liên kết đặt mật khẩu qua email được yêu cầu rõ).
 
-## 6. Kết quả rà nhất quán toàn bộ `mockups/` (30/12/2026 — Đợt dài 5, Việc 5)
+## 6. Kết quả rà nhất quán toàn bộ `mockups/` (30/12/2026 — cập nhật Đợt dài 6)
 
-Đã kiểm tự động **33 / 33 tệp `mockups/*.html`**:
+Đã kiểm tự động **38 / 38 tệp `mockups/*.html`**:
 
 | Tiêu chí kiểm | Số tệp vi phạm |
 |---|---:|
-| Thiếu `<link rel="stylesheet" href="./chung/tokens.css" />` | **0 / 33** |
-| Khai lặp `:root` hoặc `[data-theme="dark"]` trong `<style>` | **0 / 33** |
-| Nạp phông ngoài (`fonts.googleapis`/`gstatic`) hoặc URL `http(s)://` | **0 / 33** |
-| Còn tên cơ quan thật (*Bình Quới*, *BQLDA*) | **0 / 33** |
-| Có ô `type="password"` | **0 / 33** |
-| Gọi mạng (`fetch(`, `XMLHttpRequest`) | **0 / 33** |
-| Liên kết tương đối `./...` bị gãy | **0 / 33** |
-| Dấu nháy ngược Markdown lạc trong thân HTML | **0 / 33** |
+| Thiếu `<link rel="stylesheet" href="./chung/tokens.css" />` | **0 / 38** |
+| Khai lặp `:root` hoặc `[data-theme="dark"]` trong `<style>` | **0 / 38** |
+| Nạp phông ngoài (`fonts.googleapis`/`gstatic`) hoặc URL `http(s)://` | **0 / 38** |
+| Còn tên cơ quan thật (*Bình Quới*, *BQLDA*) | **0 / 38** |
+| Có ô `type="password"` | **0 / 38** |
+| Gọi mạng (`fetch(`, `XMLHttpRequest`) | **0 / 38** |
+| Liên kết tương đối `./...` bị gãy | **0 / 38** |
+| Dấu nháy ngược Markdown lạc trong thân HTML | **0 / 38** |
 
-**Phân nhóm 33 tệp hiện có:**
+**Phân nhóm 38 tệp hiện có:**
 - **14 tệp cấu hình khuôn** (`cau-hinh-khuon-{tables,assets,meetings,tasks,goals,drive,portal,news,chat,delegation,dashboard,automation,docs-esign,requests}.html`)
 - **11 tệp đa cơ quan & A6** (`cau-hinh-phan-he-co-quan.html`, `cay-vai-tro-phan-cap.html`, `danh-ba-co-quan.html`, `tao-co-quan-moi.html`, `ten-mien-co-quan.html`, `dieu-khien-danh-sach-co-quan.html`, `dieu-khien-chi-tiet-co-quan.html`, `trinh-tu-tao-co-quan.html`, `a6-moi-admin-dau-tien.html`, `a6-nhap-danh-ba.html`, `a6-khai-ngay-nghi-le.html`)
 - **3 tệp `tables` bắt kịp `bitable`** (`tables-quyen-dong-cot.html`, `tables-lien-ket-hai-chieu.html`, `tables-dang-xem-gantt.html`)
-- **5 tệp lấp chỗ thiếu ưu tiên (Đợt 5)** (`gap-assets-trang-thai-hanh-dong.html`, `gap-goals-thu-vien-metric.html`, `gap-booking-muc-dich-acl.html`, `gap-docs-luu-ban-cung.html`, `gap-automation-suc-khoe-luong.html`)
+- **10 tệp lấp chỗ thiếu ưu tiên (Đợt 5 & Đợt 6):** `gap-assets-trang-thai-hanh-dong.html`, `gap-goals-thu-vien-metric.html`, `gap-booking-muc-dich-acl.html`, `gap-docs-luu-ban-cung.html`, `gap-automation-suc-khoe-luong.html`, `gap-admin-nhap-phong-ban.html`, `gap-onboarding-truong-mau-email.html`, `gap-requests-de-xuat-direct.html`, `gap-meetings-nhom-cuoc-hop.html`, `gap-portal-bo-cuc-cong.html`
