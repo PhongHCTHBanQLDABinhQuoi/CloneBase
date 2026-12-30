@@ -1,0 +1,52 @@
+# 167 khẳng định chưa bao giờ chạy trong cổng kiểm
+
+> Đo ngày **31/12/2026** trên `1c36340`. Cách đo: đọc `tests/contract/run.mjs` và mọi `suite.json`.
+> **Chưa chạy thử** các tệp này — bảng dưới là *đếm bằng đọc mã*, không phải kết quả chạy.
+
+## Chuyện gì xảy ra
+
+`tests/contract/run.mjs:190`:
+
+```js
+if (step.local && opt.base) { res.skipped.push(`${step.file} (chỉ chạy khi runner tự khởi động máy chủ)`); ... }
+```
+
+Cổng kiểm (`gate-mod.ps1`) **luôn** truyền `--base`. Nên mọi bước đánh dấu `"local": true` đều bị bỏ
+qua, **trong mọi lượt quét từ trước tới nay**.
+
+| Tệp | Khẳng định (đếm bằng đọc mã) |
+|---|---:|
+| `requests-workflow/inproc-test.js` | 34 |
+| `hrm/inproc.mjs` | 20 |
+| `core/inproc-test.js` | 19 |
+| `tasks/inproc-test.js` | 16 |
+| `payroll/unit.js` | 57 (`eq` 43 + `throws` 14) |
+| `payroll/sources-unit.js` | 12 |
+| `meetings-booking/handover.cjs` | 9 |
+| **Tổng** | **~167** |
+
+Khoảng **3,5%** của 4819 phép.
+
+## Vì sao đáng ghi riêng một tệp
+
+Câu đúng phải là **"34 bộ đạt, 4819 phép, và 167 phép chưa bao giờ được chạy"** — không phải "0 lỗi"
+trơn. Chưa ai biết 167 phép đó đạt hay hỏng.
+
+Trong đó có **`payroll`** (69 phép, nhiều nhất) — phân hệ tiền lương, nơi một lỗi lặng lẽ là tốn tiền
+thật của người lao động chứ không phải lệch một con số trên màn hình.
+
+> Cổng kiểm **không hề giấu**: dòng `bỏ qua: inproc-test.js (chỉ chạy khi runner tự khởi động máy chủ)`
+> in ra mỗi lượt. Nó nằm ngay trong đầu ra tôi đọc hàng chục lần đêm nay. Không ai đọc, vì nó nằm ở
+> cột ghi chú bên phải cạnh chữ **ĐẠT** màu xanh.
+>
+> Đó là dạng mù nguy hiểm hơn một lỗi bị giấu: **thông tin có sẵn, hiển thị đều đặn, và bị bỏ qua đều
+> đặn vì nó đứng cạnh một chữ trấn an.**
+
+## Việc cần làm (chưa làm)
+
+1. **Chạy 7 tệp này** rồi ghi kết quả thật vào đây. Chúng là phép thử nội tiến trình nên chạy thẳng
+   được bằng `node <tệp>` trong thư mục bộ của nó.
+2. Nếu đạt hết: cho cổng kiểm **chạy chúng ở một lượt riêng** (runner tự khởi động máy chủ, không
+   `--base`), để chúng không nằm ngoài mọi phép đo.
+3. Nếu có cái hỏng: sửa, và ghi rõ nó đã hỏng **từ bao giờ mà không ai biết**.
+4. Mọi con số "tổng số phép kiểm" từ nay ghi kèm **số phép bị bỏ qua**, không ghi mỗi phần đạt.
