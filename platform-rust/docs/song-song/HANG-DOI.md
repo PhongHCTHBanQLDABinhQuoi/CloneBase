@@ -230,7 +230,7 @@ vẫn đạt — chưa ai truy.
 |---|---|---|
 | **A4** đường ghi cấu hình phân hệ theo cơ quan | ✅ **gộp** `fa945db` | `apps` **55/0** (29+26) · `core` 404/0 · `admin` 94/0 |
 | **A3** vai trò cha + phạm vi quản lý | ✅ **gộp** `f2f739b` | `admin` **143/0** (94+49) · `core` 404/0 (Node 401/0) · `apps` 55/0 |
-| **B1+B2** nhân khuôn cấu hình | đang kiểm | lane báo: `nhan-khuon` 11/0 · `citizen` 206/0 · `kpi` 56/0 · `kpi-goals` 145/0 · `meetings` 55/0 |
+| **B1+B2** nhân khuôn cấu hình | ✅ **đã về đích** `c0177b2` | lane báo: `nhan-khuon` 11/0 · `citizen` 206/0 · `kpi` 56/0 · `kpi-goals` 145/0 · `meetings` 55/0 |
 | Gộp hai bản động cơ công thức | ✅ **đã về đích** `5c95b00` | `main` đã có `formula_kit.rs`; nhánh `nen/gop-dong-co-cong-thuc` **thừa** (xem ghi chú dưới bảng) |
 | Thiết kế (Antigravity) | ✅ gộp nhiều lượt | 5 mockup + 4 tài liệu đo |
 
@@ -243,6 +243,26 @@ vẫn đạt — chưa ai truy.
 > lại việc đã xong, hoặc tệ hơn, gộp một nhánh lạc hậu. Trước khi làm theo dòng "chờ kiểm" nào,
 > kiểm `main` đã có thứ đó chưa: `git cat-file -e main:<tệp>` và `git log --grep` theo tiêu đề commit.
 >
+### 10 nhánh còn trên GitHub đều THỪA — rà ngày 31/12 ~05h
+
+Sau khi phát hiện hai dòng trạng thái cũ sai, tôi rà **cả mười** nhánh chưa gộp:
+`kb-cong-duyet`, `tables-quyen-dong-cot`, `a2-quyen-dung-ung-dung`, `a3-vai-tro-phan-cap`,
+`a4-duong-ghi-cau-hinh`, `a5-dinh-tuyen-ten-mien`, `dong-co-cong-thuc`, `gop-dong-co-cong-thuc`,
+`nhan-khuon-cau-hinh`, `webhook-allowlist-tls`.
+
+**Mọi commit chưa gộp của cả mười nhánh đều có tiêu đề nằm trên `main`.** Việc của chúng đã về đích
+qua SHA khác (rebase/commit lại). Các nhánh còn lạc hậu 94–122 tệp so với `main`.
+
+> ⚠️ **Giới hạn của phép kiểm này:** tôi đối chiếu bằng **tiêu đề commit**, không phải so từng byte.
+> Một lane có thể sửa nội dung mà giữ nguyên tiêu đề. Nếu nghi một phần việc cụ thể bị sót, kiểm
+> thẳng tệp đó: `git diff main origin/<nhánh> -- <đường dẫn tệp>`. Đừng suy từ bảng này ra
+> "chắc chắn không sót gì".
+
+**Chưa xoá nhánh nào** — xoá nhánh từ xa là việc không đảo ngược, để HCTH quyết.
+
+> **Vì sao rà:** dòng *chờ kiểm* của động cơ công thức và dòng *đang kiểm* của B1+B2 đều đã cũ.
+> Hai dòng sai liên tiếp là **mẫu hình**, không phải ngẫu nhiên — nên tôi rà hết thay vì sửa hai dòng.
+
 > Tôi cũng suýt bỏ qua theo chiều ngược lại: đã tự nhủ "10 nhánh cũ chắc đã có quyết định giữ" mà
 > **chưa đọc** — một giả định y như 5 lần suýt sai khác trong đêm. Đọc mới biết dòng này nói *chờ kiểm*.
 
