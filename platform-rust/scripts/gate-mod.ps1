@@ -103,6 +103,8 @@ function New-TestPw([string]$pre) {
 }
 $adminPw = New-TestPw 'Ad@'; $defPw = New-TestPw 'Df@'; $testPw = New-TestPw 'Kt@'
 $eventSecret = New-TestPw 'Ev@'
+# Khoa admin tong dung rieng cho luot kiem (bo 'apps'); may chu va bo kiem cung doc bien nay.
+$env:PLATFORM_ADMIN_KEY = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 
 function Wait-Up([string]$url, [int]$sec, [string]$what) {
   for ($i=0; $i -lt ($sec*2); $i++) {
