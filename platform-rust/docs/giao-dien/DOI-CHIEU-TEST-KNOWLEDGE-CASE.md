@@ -98,8 +98,7 @@ Và `news_library` — thư viện tài liệu riêng: `doc_type`, `format`, `fi
 | — | Phiên bản | **Ta CÓ** (`news_kb_versions`), Base 7 bài không nhắc |
 | — | Xác nhận đã đọc | **Ta CÓ** (`news_kb_acks`), Base không nhắc |
 
-**Chỉ một mục thiếu thật: cổng duyệt.** Và vì `req_types` đã có `steps` + `req_approvers`
-(xem [DOI-CHIEU-EXPENSE.md](DOI-CHIEU-EXPENSE.md) mục 2.3), đây **cũng là việc nối**.
+**~~Chỉ một mục thiếu thật: cổng duyệt.~~** *(Cập nhật 30/12: **đã bổ sung cổng duyệt bài tri thức trước khi đăng** ở commit `cb2f627` / `03c3989`.)*
 
 ---
 
