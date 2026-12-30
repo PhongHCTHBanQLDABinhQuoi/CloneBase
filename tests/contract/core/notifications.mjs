@@ -19,10 +19,20 @@ const unreadOf = (uid) => value('SELECT COUNT(*) AS n FROM notifications WHERE u
 const snapshot = (uid) => JSON.stringify(db.prepare('SELECT id, is_read FROM notifications WHERE user_id = ? ORDER BY id').all(uid));
 const count = async (c) => (await c('GET', '/api/notifications/count')).data.unread;
 
-/** Sinh một thông báo nhắc tên qua đường Node (bình luận). */
+/** Chờ tới khi `uid` có đúng `n` thông báo chưa đọc. */
+const choUnread = async (uid, n, han = 3000) => {
+  const het = Date.now() + han;
+  while (unreadOf(uid) !== n && Date.now() < het) await new Promise((r) => setTimeout(r, 25));
+};
+
+/** Sinh một thông báo nhắc tên qua đường Node (bình luận).
+ *  Chờ thông báo hiện ra rồi mới trả về: POST /api/comments có thể trả lời trước khi thông báo
+ *  được ghi xong, và đo ngay lúc đó là đua — đã làm `core` ra 402/2 một lượt rồi 404/0 lượt sau. */
 const mention = async (target) => {
+  const truoc = unreadOf(target.id);
   const r = await admin('POST', '/api/comments', { entity: 'user', entity_id: target.id, body: `Nhờ @${target.username} xem thử` });
   ok(r.status === 200, 'tạo bình luận nhắc tên', r.status);
+  await choUnread(target.id, truoc + 1);
 };
 
 // ---- chưa đăng nhập / thiếu CSRF

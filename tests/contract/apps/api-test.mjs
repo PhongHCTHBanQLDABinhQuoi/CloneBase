@@ -7,7 +7,11 @@ const BASE = (process.env.BASE || '').replace(/\/+$/, '');
 const health = await fetch(`${BASE}/health`).then((r) => r.json()).catch(() => null);
 if (!health || !('sqlite' in health)) {
   console.log('  (bỏ qua: máy chủ không phải cổng Rust)');
-  process.exit(E.report(0, 0));
+  // `fetch` ở trên để lại socket keep-alive của undici. Thoát ngay lúc đó thì libuv sập
+  // (thấy khi chạy bộ này trên bản Node đối chứng). Nhường một vòng cho nó đóng lại.
+  const ma = E.report(0, 0);
+  await new Promise((r) => setTimeout(r, 50));
+  process.exit(ma);
 }
 
 const P = await E.personas();
