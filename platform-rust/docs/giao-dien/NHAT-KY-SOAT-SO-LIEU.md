@@ -189,3 +189,24 @@ tác + liên kết đặt mật khẩu một lần)** đã gộp trên `main`.
 | `mockups/chung/SOAT-TIEP-CAN.md` | Chỉ ghi 38 mockup của Việc 1 | **Đã bổ sung §5** ghi nhận 8 mockup mới của Việc 4 & 5 đạt sẵn chuẩn (không ghi gộp lùi thời gian) |
 | **Ranh giới cứng Việc 5 (`qt-*.html`)** | **Đạt sạch** | Chỉ siêu dữ liệu (`mã`, `tên`, `tên miền`, `ứng dụng`, `trạng thái`, `/health`, RAM private, uptime, sao lưu, đếm hàng đợi thư); **0** màn xem dữ liệu nghiệp vụ, **0** ô `type="password"` |
 | **Tệp không có lỗi phát sinh thêm** | **Ghi thẳng không bịa** | Sau khi sửa 2 lỗi cập nhật số lượng mockup nêu trên, không phát sinh lỗi mới nào trong Đợt dài 7 |
+
+---
+
+## 11. Soát lại số liệu (34 bộ kiểm) — Việc 5 (Đợt dài 8)
+
+Phạm vi quét: **296 tệp `.md` được phép** *(bỏ qua **30 tệp vùng cấm**, loại `TRI-THUC-TONG-HOP.md`
+khỏi phép đếm lặp lịch sử)*. Chuẩn đối chiếu ngày 30/12/2026 (theo `30-ANTIGRAVITY-DOT-DAI-8.md`):
+**34 bộ kiểm, 0 lỗi, 4.709 phép kiểm** *(đã thêm `tao-co-quan`)*; chỗ đóng cứng **71 ban đầu
+(đợt 1 gỡ 22, đợt 2 gỡ 24, còn 25)**.
+
+| Tệp | Số cũ đã tìm thấy | Đã sửa thành |
+|---|---|---|
+| `NHAT-KY-THAY-DOI.md:31` | `33 bộ kiểm` | **`34 bộ kiểm, 0 lỗi, 4.709 phép kiểm`** *(đã thêm `tao-co-quan`)* + ghi nhận Đợt 8 |
+| `giao-dien/BAN-DO-SAN-PHAM.md:24,79` | `33 bộ kiểm` | **`34 bộ kiểm, 0 lỗi, 4.709 phép kiểm`** *(đã thêm `tao-co-quan`)* |
+| `giao-dien/CON-BAO-NHIEU-NUA.md:7` | `33 bộ kiểm` | **`34 bộ kiểm, 0 lỗi, 4.709 phép`** |
+| `README.md` | Chưa có liên kết tới 3 báo cáo Đợt 8 | Bổ sung liên kết `SOAT-BAN-PHIM.md`, `SOAT-DIEN-THOAI.md`, `KIEU-IN.md` |
+
+- **Giữ nguyên nhật ký lịch sử:** các dòng `33 bộ kiểm` trong §7 và §9 của chính tệp này phản ánh ảnh
+  chụp thời điểm Đợt 6–7 nên giữ nguyên để truy vết.
+- **Hai mâu thuẫn vẫn chờ quyết định (KHÔNG tự chọn bên):** **(1)** Cách C vs Cách A (**HCTH quyết**);
+  **(2)** `workflow` `fail_reason` chuỗi tự do vs `template.fail_reasons[]` (**lane Backend quyết**).
