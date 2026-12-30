@@ -7,6 +7,10 @@
 //!
 //! ```text
 //! dinh-tuyen them <ma> <ten> <thu-muc> <ten-mien[,ten-mien]> [node-upstream]
+//! dinh-tuyen tao <ma> <ten> <thu-muc> <ten-mien[,ten-mien]> <cau-hinh.json>
+//!                                 # dựng cơ quan mới trên thư mục trống, in liên kết cho admin
+//! dinh-tuyen xoa <ma> --xac-nhan <ma>   # XOÁ HẲN dữ liệu cơ quan do `tao` dựng
+//! dinh-tuyen lien-ket <ma>        # liên kết đặt mật khẩu cho admin chưa từng đăng nhập
 //! dinh-tuyen                      # chạy; cần CONTROL_DB và DINH_TUYEN_BIND
 //! ```
 //!
@@ -185,6 +189,101 @@ fn bo_tien_to_dai(p: PathBuf) -> PathBuf {
     }
 }
 
+/// Lệnh `platform-web` với môi trường RIÊNG của một cơ quan. Mọi nơi chạy `platform-web` cho cơ quan
+/// (phục vụ hay lệnh một lần) đều phải đi qua đây.
+fn lenh_co_quan(exe: &Path, ui_dist: &Path, c: &CoQuan) -> Command {
+    let dir = &c.thu_muc;
+    let mut cmd = Command::new(exe);
+    cmd.current_dir(dir).env_clear();
+    for k in TRUYEN_CHUNG {
+        if let Some(v) = std::env::var_os(k) {
+            cmd.env(k, v);
+        }
+    }
+    // Đặt CẢ khi rỗng: biến vắng mặt thì `.env` ở thư mục cha hoặc mặc định trong mã sẽ chen vào
+    // (mặc định của NODE_UPSTREAM là hệ thật ở 8081).
+    for k in RIENG_CO_QUAN {
+        cmd.env(k, "");
+    }
+    if let Ok(it) = dotenvy::from_path_iter(dir.join("co-quan.env")) {
+        for (k, v) in it.flatten() {
+            if RIENG_CO_QUAN.contains(&k.as_str()) {
+                cmd.env(k, v);
+            }
+        }
+    }
+    cmd.env("DATABASE_URL", format!("sqlite:{}", dir.join("app.db").to_string_lossy().replace('\\', "/")))
+        .env("DATA_DIR", dir)
+        .env("UPLOAD_DIR", dir.join("uploads"))
+        .env("BACKUP_DIR", dir.join("backups"))
+        .env("PHAN_CONG_FILE", dir.join("phan-cong.json"))
+        .env("UI_DIST_DIR", ui_dist)
+        .env("REDIS_URL", "")
+        .env("NODE_UPSTREAM", &c.node);
+    cmd
+}
+
+fn exe_co_quan() -> anyhow::Result<PathBuf> {
+    let exe = match std::env::var_os("CO_QUAN_EXE") {
+        Some(p) => PathBuf::from(p),
+        None => std::env::current_exe()?.with_file_name(format!("platform-web{}", std::env::consts::EXE_SUFFIX)),
+    };
+    anyhow::ensure!(exe.is_file(), "không thấy {}", exe.display());
+    Ok(exe)
+}
+
+fn ui_dist() -> std::io::Result<PathBuf> {
+    let ui = std::env::var("UI_DIST_DIR").unwrap_or_else(|_| "web/dist".to_string());
+    std::path::absolute(Path::new(&ui))
+}
+
+/// Địa chỉ người dùng gõ để vào cơ quan. Chưa bật `COOKIE_SECURE` = chưa đặt sau lớp TLS.
+fn goc_cua(ten_mien: &str) -> String {
+    let https = std::env::var("COOKIE_SECURE").as_deref() == Ok("true");
+    format!("{}://{ten_mien}", if https { "https" } else { "http" })
+}
+
+/// Chạy một lệnh một lần của `platform-web` cho cơ quan, trả liên kết nó in ra.
+async fn chay_mot_lan(c: &CoQuan, args: &[&str]) -> anyhow::Result<String> {
+    let mut cmd = lenh_co_quan(&exe_co_quan()?, &ui_dist()?, c);
+    cmd.args(args).stdin(std::process::Stdio::null()).kill_on_drop(true);
+    let ra = tokio::time::timeout(Duration::from_secs(180), cmd.output())
+        .await
+        .map_err(|_| anyhow::anyhow!("platform-web không xong sau 180 giây"))??;
+    let stdout = String::from_utf8_lossy(&ra.stdout);
+    match stdout.lines().find_map(|l| l.strip_prefix("LIEN_KET=")) {
+        Some(l) if ra.status.success() => Ok(l.trim().to_string()),
+        _ => anyhow::bail!(
+            "platform-web thất bại ({}): {}{}",
+            ra.status,
+            stdout,
+            String::from_utf8_lossy(&ra.stderr)
+        ),
+    }
+}
+
+/// `dinh-tuyen lien-ket <ma>` — cấp (lại) liên kết đặt mật khẩu cho admin chưa từng đăng nhập.
+async fn lien_ket(db: &SqlitePool, args: &[String]) -> anyhow::Result<()> {
+    let [ma] = args else { anyhow::bail!("cách dùng: dinh-tuyen lien-ket <ma>") };
+    let c = tai_co_quan(db)
+        .await?
+        .into_iter()
+        .find(|c| &c.ma == ma)
+        .ok_or_else(|| anyhow::anyhow!("không có cơ quan '{ma}' đang hoạt động"))?;
+    let mien: String = sqlx::query_scalar("SELECT ten_mien FROM ten_mien WHERE ma = ? ORDER BY rowid LIMIT 1")
+        .bind(ma)
+        .fetch_one(db)
+        .await?;
+    in_cho_nguoi_van_hanh(&chay_mot_lan(&c, &["lien-ket-admin", &goc_cua(&mien)]).await?);
+    Ok(())
+}
+
+fn in_cho_nguoi_van_hanh(lien_ket: &str) {
+    println!("Liên kết đặt mật khẩu cho tài khoản 'admin' (dùng một lần, hạn 24 giờ).");
+    println!("Chuyển tận tay quản trị cơ quan; đừng lưu vào tệp hay nhóm chat:");
+    println!("{lien_ket}");
+}
+
 fn ma_ngau_nhien() -> std::io::Result<String> {
     let mut b = [0u8; 16];
     getrandom::fill(&mut b).map_err(|e| std::io::Error::other(e.to_string()))?;
@@ -205,35 +304,8 @@ impl App {
     async fn chay_co_quan(&self, c: &CoQuan) -> std::io::Result<TienTrinh> {
         let cong = self.cap_cong()?;
         let ma_luot = ma_ngau_nhien()?;
-        let dir = &c.thu_muc;
-        let mut cmd = Command::new(&self.exe);
-        cmd.current_dir(dir).env_clear();
-        for k in TRUYEN_CHUNG {
-            if let Some(v) = std::env::var_os(k) {
-                cmd.env(k, v);
-            }
-        }
-        // Đặt CẢ khi rỗng: biến vắng mặt thì `.env` ở thư mục cha hoặc mặc định trong mã sẽ chen vào
-        // (mặc định của NODE_UPSTREAM là hệ thật ở 8081).
-        for k in RIENG_CO_QUAN {
-            cmd.env(k, "");
-        }
-        if let Ok(it) = dotenvy::from_path_iter(dir.join("co-quan.env")) {
-            for (k, v) in it.flatten() {
-                if RIENG_CO_QUAN.contains(&k.as_str()) {
-                    cmd.env(k, v);
-                }
-            }
-        }
-        cmd.env("DATABASE_URL", format!("sqlite:{}", dir.join("app.db").to_string_lossy().replace('\\', "/")))
-            .env("DATA_DIR", dir)
-            .env("UPLOAD_DIR", dir.join("uploads"))
-            .env("BACKUP_DIR", dir.join("backups"))
-            .env("PHAN_CONG_FILE", dir.join("phan-cong.json"))
-            .env("UI_DIST_DIR", &self.ui_dist)
-            .env("REDIS_URL", "")
-            .env("NODE_UPSTREAM", &c.node)
-            .env("BIND_ADDR", format!("127.0.0.1:{cong}"))
+        let mut cmd = lenh_co_quan(&self.exe, &self.ui_dist, c);
+        cmd.env("BIND_ADDR", format!("127.0.0.1:{cong}"))
             // Địa chỉ khách do bộ chuyển tiếp này ghi (xem `chuyen_tiep`); tiến trình con chỉ nghe loopback.
             .env("TRUST_PROXY", "true")
             .env("INSTANCE_ID", &ma_luot)
@@ -401,10 +473,7 @@ async fn them(db: &SqlitePool, args: &[String]) -> anyhow::Result<()> {
     let [ma, ten, thu_muc, mien, rest @ ..] = args else {
         anyhow::bail!("cách dùng: dinh-tuyen them <ma> <ten> <thu-muc> <ten-mien[,ten-mien]> [node-upstream]");
     };
-    anyhow::ensure!(
-        !ma.is_empty() && ma.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-'),
-        "mã cơ quan chỉ gồm a-z, 0-9, dấu gạch ngang"
-    );
+    anyhow::ensure!(ma_hop_le(ma), "mã cơ quan chỉ gồm a-z, 0-9, dấu gạch ngang");
     let dir = bo_tien_to_dai(std::fs::canonicalize(thu_muc)?);
     anyhow::ensure!(dir.join("app.db").is_file(), "thư mục chưa có app.db");
     let node = chuan_node(rest.first().map_or("", String::as_str));
@@ -432,6 +501,123 @@ async fn them(db: &SqlitePool, args: &[String]) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Tệp đánh dấu thư mục do `tao` dựng (nội dung = mã cơ quan). `xoa` chỉ xoá thư mục có tệp này, nên
+/// dữ liệu có sẵn được ghi vào danh bạ bằng `them` không bao giờ bị xoá.
+const DAU_DA_TAO: &str = ".co-quan-tao";
+
+fn ma_hop_le(ma: &str) -> bool {
+    !ma.is_empty() && ma.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+}
+
+/// Thư mục của mọi cơ quan trong danh bạ, KỂ CẢ cơ quan đã ngừng.
+async fn moi_thu_muc(db: &SqlitePool) -> Result<Vec<(String, PathBuf)>, sqlx::Error> {
+    let rows: Vec<(String, String)> = sqlx::query_as("SELECT ma, thu_muc FROM co_quan").fetch_all(db).await?;
+    Ok(rows.into_iter().map(|(ma, t)| (ma, PathBuf::from(t))).collect())
+}
+
+fn long_nhau(a: &Path, b: &Path) -> bool {
+    a.starts_with(b) || b.starts_with(a)
+}
+
+/// `dinh-tuyen tao …` — dựng CSDL từ migration, gieo, ghi danh bạ, in liên kết đặt mật khẩu.
+/// Lỗi ở bước nào thì gỡ thư mục vừa dựng: không bao giờ để lại cơ quan dở dang trong danh bạ.
+async fn tao(db: &SqlitePool, args: &[String]) -> anyhow::Result<()> {
+    let [ma, ten, thu_muc, mien, tep] = args else {
+        anyhow::bail!("cách dùng: dinh-tuyen tao <ma> <ten> <thu-muc> <ten-mien[,ten-mien]> <cau-hinh.json>");
+    };
+    anyhow::ensure!(ma_hop_le(ma), "mã cơ quan chỉ gồm a-z, 0-9, dấu gạch ngang");
+    anyhow::ensure!(!ten.trim().is_empty(), "thiếu tên cơ quan");
+    let khai = std::fs::read_to_string(tep).map_err(|e| anyhow::anyhow!("không đọc được {tep}: {e}"))?;
+    let khai = platform_core::co_quan_moi::CauHinh::doc(&khai).map_err(anyhow::Error::msg)?;
+    let da_co = moi_thu_muc(db).await?;
+    anyhow::ensure!(!da_co.iter().any(|(m, _)| m == ma), "đã có cơ quan mã '{ma}'");
+    let mut goc = None;
+    for m in mien.split(',') {
+        let host = chuan_host(m.trim()).ok_or_else(|| anyhow::anyhow!("tên miền không hợp lệ: {m}"))?;
+        let chu: Option<String> =
+            sqlx::query_scalar("SELECT ma FROM ten_mien WHERE ten_mien = ?").bind(&host).fetch_optional(db).await?;
+        anyhow::ensure!(chu.is_none(), "tên miền {host} đang thuộc cơ quan khác");
+        goc.get_or_insert_with(|| goc_cua(&host));
+    }
+    let goc = goc.ok_or_else(|| anyhow::anyhow!("thiếu tên miền"))?;
+
+    let dich = std::path::absolute(thu_muc)?;
+    anyhow::ensure!(
+        !dich.exists() || std::fs::read_dir(&dich)?.next().is_none(),
+        "thư mục đã có dữ liệu — cơ quan mới chỉ dựng trên thư mục trống"
+    );
+    anyhow::ensure!(!da_co.iter().any(|(_, t)| long_nhau(&dich, t)), "thư mục trùng hoặc lồng với cơ quan khác");
+    std::fs::create_dir_all(&dich)?;
+    let dung = async {
+        let dir = bo_tien_to_dai(std::fs::canonicalize(&dich)?);
+        anyhow::ensure!(!da_co.iter().any(|(_, t)| long_nhau(&dir, t)), "thư mục trùng hoặc lồng với cơ quan khác");
+        std::fs::write(dir.join(DAU_DA_TAO), ma)?;
+        std::fs::File::create_new(dir.join("app.db"))?;
+        let c = CoQuan { ma: ma.clone(), thu_muc: dir.clone(), node: String::new() };
+        let khai = serde_json::to_string(&khai)?;
+        let lien_ket = chay_mot_lan(&c, &["khoi-tao", &goc, ten.trim(), &khai]).await?;
+        // Ghi danh bạ SAU CÙNG: trước đó bộ định tuyến không phục vụ cơ quan này.
+        them(db, &[ma.clone(), ten.trim().to_string(), dir.to_string_lossy().into_owned(), mien.clone()]).await?;
+        Ok::<_, anyhow::Error>(lien_ket)
+    };
+    match dung.await {
+        Ok(lien_ket) => {
+            println!("Đã tạo cơ quan '{ma}'.");
+            in_cho_nguoi_van_hanh(&lien_ket);
+            Ok(())
+        }
+        Err(e) => {
+            if let Err(x) = std::fs::remove_dir_all(&dich) {
+                tracing::error!("không gỡ được thư mục dở dang {}: {x}", dich.display());
+            }
+            Err(e)
+        }
+    }
+}
+
+/// `dinh-tuyen xoa <ma> --xac-nhan <ma>` — ngừng cơ quan, chờ tiến trình của nó tắt, xoá toàn bộ thư mục
+/// (CSDL, tệp tải lên, BẢN SAO LƯU) rồi bỏ khỏi danh bạ. Không hoàn lại được.
+async fn xoa(db: &SqlitePool, args: &[String]) -> anyhow::Result<()> {
+    let [ma, co, lai] = args else { anyhow::bail!("cách dùng: dinh-tuyen xoa <ma> --xac-nhan <ma>") };
+    anyhow::ensure!(co == "--xac-nhan" && lai == ma && ma_hop_le(ma), "xác nhận không khớp — không xoá gì");
+    let cac = moi_thu_muc(db).await?;
+    let dir = cac.iter().find(|(m, _)| m == ma).map(|(_, t)| t.clone());
+    let dir = dir.ok_or_else(|| anyhow::anyhow!("không có cơ quan '{ma}'"))?;
+    let ten = dir.file_name().ok_or_else(|| anyhow::anyhow!("đường dẫn thư mục không hợp lệ"))?.to_string_lossy();
+    // Đổi tên trước rồi mới xoá: đổi tên chỉ được khi không còn tiến trình nào giữ tệp (Windows).
+    let tam = dir.with_file_name(format!("{ten}.dang-xoa-{ma}"));
+    let dang_do = !dir.exists() && tam.is_dir();
+    if !dang_do {
+        anyhow::ensure!(
+            std::fs::read_to_string(dir.join(DAU_DA_TAO)).is_ok_and(|s| s == *ma),
+            "thư mục {} không do lệnh `tao` dựng — không xoá dữ liệu",
+            dir.display()
+        );
+        anyhow::ensure!(
+            !cac.iter().any(|(m, t)| m != ma && long_nhau(&dir, t)),
+            "thư mục trùng hoặc lồng với cơ quan khác — không xoá"
+        );
+        anyhow::ensure!(!tam.exists(), "đã có {} — xử lý trước khi xoá", tam.display());
+    }
+    sqlx::query("UPDATE co_quan SET hoat_dong = 0 WHERE ma = ?").bind(ma).execute(db).await?;
+    if !dang_do {
+        // Bộ định tuyến đang chạy tắt tiến trình của cơ quan ngừng hoạt động trong vòng 10 giây.
+        let het_han = Instant::now() + Duration::from_secs(60);
+        while let Err(e) = std::fs::rename(&dir, &tam) {
+            anyhow::ensure!(
+                Instant::now() < het_han,
+                "không giải phóng được {} ({e}). Cơ quan đã NGỪNG, dữ liệu còn nguyên — đóng chương trình đang mở thư mục rồi chạy lại",
+                dir.display()
+            );
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    }
+    std::fs::remove_dir_all(&tam).map_err(|e| anyhow::anyhow!("xoá {} chưa xong ({e}) — chạy lại lệnh", tam.display()))?;
+    sqlx::query("DELETE FROM co_quan WHERE ma = ?").bind(ma).execute(db).await?;
+    println!("Đã xoá cơ quan '{ma}' và toàn bộ dữ liệu của nó.");
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
@@ -445,24 +631,22 @@ async fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("them") => return them(&danh_ba, &args[1..]).await,
+        Some("tao") => return tao(&danh_ba, &args[1..]).await,
+        Some("xoa") => return xoa(&danh_ba, &args[1..]).await,
+        Some("lien-ket") => return lien_ket(&danh_ba, &args[1..]).await,
         Some(l) => anyhow::bail!("lệnh không rõ: {l}"),
         None => {}
     }
     // Không có mặc định: nhầm cổng là chiếm chỗ hệ đang chạy.
     let bind = std::env::var("DINH_TUYEN_BIND").map_err(|_| anyhow::anyhow!("thiếu DINH_TUYEN_BIND, ví dụ 127.0.0.1:8090"))?;
-    let exe = match std::env::var_os("CO_QUAN_EXE") {
-        Some(p) => PathBuf::from(p),
-        None => std::env::current_exe()?.with_file_name(format!("platform-web{}", std::env::consts::EXE_SUFFIX)),
-    };
-    anyhow::ensure!(exe.is_file(), "không thấy {}", exe.display());
-    let ui = std::env::var("UI_DIST_DIR").unwrap_or_else(|_| "web/dist".to_string());
+    let exe = exe_co_quan()?;
     let app = App {
         danh_ba,
         khe: Arc::default(),
         cong_da_cap: Arc::default(),
         client: Client::builder(TokioExecutor::new()).build_http(),
         exe,
-        ui_dist: std::path::absolute(Path::new(&ui))?,
+        ui_dist: ui_dist()?,
         tin_proxy: std::env::var("TRUST_PROXY").as_deref() == Ok("true"),
     };
     let nen = app.clone();

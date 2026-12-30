@@ -1,0 +1,6 @@
+{
+  "title": "Tạo cơ quan mới trong một thao tác, không mang dữ liệu cơ quan cũ (chỉ cổng Rust)",
+  "modules": ["tao-co-quan"],
+  "order": 71,
+  "steps": [{ "file": "api-test.mjs" }]
+}

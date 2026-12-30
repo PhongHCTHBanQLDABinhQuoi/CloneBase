@@ -238,6 +238,14 @@ impl GpmbService {
             };
             m.insert(d.key, custom);
         }
+        // Địa bàn mặc định trong mã là của một phường cụ thể: cơ quan đặt địa danh khác thì không thừa hưởng.
+        if let Some(noi) = platform_core::cau_hinh::da_doi(&self.db, "org.place", platform_core::cau_hinh::DIA_DANH_MAC_DINH).await {
+            for (khoa, md) in [("wards", vec![json!({ "code": "P1", "name": noi })]), ("quarters", vec![])] {
+                if m.get(khoa).is_some_and(Option::is_none) {
+                    m.insert(khoa, Some(md));
+                }
+            }
+        }
         Cats::new(m)
     }
     pub(crate) async fn customized(&self, key: &str) -> bool {

@@ -10,6 +10,7 @@ pub mod auth;
 pub mod bootstrap;
 pub mod cache;
 pub mod cau_hinh;
+pub mod co_quan_moi;
 pub mod config;
 pub mod db;
 pub mod entity;

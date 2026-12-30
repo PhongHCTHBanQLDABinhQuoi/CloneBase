@@ -94,8 +94,9 @@ cd "D:\code banqlda\CloneBase\platform-rust"
   (`<DATA_DIR>/app.db`, WAL), Rust mở bằng `sqlx` tính năng `sqlite`. Schema do **Node sở hữu**;
   bảng chỉ-Rust đặt tiền tố `rs_`. (Docker/PostgreSQL/Redis **chưa cần** cho đến mốc cắt — chi tiết
   `01-BAN-GIAO-TU-NODE-DOT3.md` §3.3.)
-- **Mật khẩu admin lần đầu** sinh ngẫu nhiên, ghi 1 lần ra `platform-rust/data/MAT-KHAU-ADMIN-LAN-DAU.txt`
-  (thư mục `data/` đã gitignore — **không bao giờ** commit/log).
+- **Admin lần đầu** (cổng Rust trên CSDL trống) không có mật khẩu và không ghi tệp nào; cấp liên kết đặt
+  mật khẩu dùng một lần bằng `platform-web lien-ket-admin <địa chỉ>` (cơ quan dưới `dinh-tuyen`:
+  `dinh-tuyen lien-ket <ma>`). Bản Node vẫn ghi `data/MAT-KHAU-ADMIN-LAN-DAU.txt` (gitignore).
 
 ---
 
@@ -162,7 +163,7 @@ lập các thứ sau (giá trị **không** ghi ở đây — chỉ ghi **vị t
 |---|---|---|
 | **Đọc/ghi NotebookLM** | Token lấy từ `gcloud auth application-default print-access-token` (đăng nhập Google của dự án; token **hết hạn 1h**) | Tài khoản Google khác **chỉ đọc được nếu notebook được chia sẻ cho tài khoản đó**; hoặc `gcloud` đăng nhập đúng tài khoản dự án trên máy đó. POST nguồn: header `Authorization: Bearer <token>` + `x-goog-user-project: notebooklm-banqlda`; gửi bằng `curl.exe --data-binary @file` (body UTF-8-no-BOM). |
 | **Đẩy code (git push)** | Thông tin xác thực GitHub / PAT trong credential store của máy | Tài khoản/máy khác cần quyền ghi vào repo `PhongHCTHBanQLDABinhQuoi/CloneBase` (PAT hoặc được mời cộng tác). |
-| **Mật khẩu admin app (dev)** | `platform-rust/data/MAT-KHAU-ADMIN-LAN-DAU.txt` (gitignore) | Không theo git; máy mới tự sinh mật khẩu admin lần đầu khi khởi động nếu DB trống. |
+| **Mật khẩu admin app (dev)** | Node: `data/MAT-KHAU-ADMIN-LAN-DAU.txt` (gitignore). Rust: liên kết `lien-ket-admin` | Không theo git. |
 | **Mật khẩu DB / Redis (nếu bật)** | `platform-rust/.env` (gitignore) | Sao chép `.env` thủ công (ngoài git) hoặc tạo mới từ `.env.example`. Giai đoạn chuyển tiếp dùng SQLite nên thường chưa cần. |
 | **Bộ nhớ Claude + skill `tri-thuc-tong-banqlda`** | `C:\Users\ADMIN\.claude\` (skills + projects/.../memory) | Gắn với cài đặt Claude trên máy này. Máy/tài khoản Claude khác: **không tự có**. Cách bù: dựa vào repo docs + NotebookLM (đã chứa nhật ký mọi phiên), hoặc sao chép thủ công thư mục `.claude` tương ứng. |
 
