@@ -51,6 +51,32 @@ const coMinhChung = async (label, frozen) => {
   t.ok(task && task.title === 'Việc làm minh chứng KPI' && !task.hidden, `${label}: có công việc đã giao`, e.data.tasks);
   const leave = (e.data.leave?.rows || []).find((x) => x.id === leaveId);
   t.ok(leave && leave.type_name && !leave.hidden, `${label}: có ngày nghỉ đã duyệt`, e.data.leave);
+
+  // MỞ MINH CHỨNG NGAY TỪ DÒNG TIÊU CHÍ: ?criterion=<khóa>. Nguồn của từng tiêu chí lấy từ chính
+  // `suggestions.items[].source` của phiếu, nên phép kiểm không tự đoán tiêu chí nào lấy ở đâu.
+  const det = await staff.get(`/kpi/evaluations/${mine}`);
+  const items = (det.data.suggestions && det.data.suggestions.items) || {};
+  const nguon = Object.fromEntries(Object.entries(items).map(([k, v]) => [k, v.source]));
+  const keyOf = (src) => Object.keys(items).find((k) => items[k].source === src);
+  const kTask = keyOf('tasks'); const kViol = keyOf('violations');
+  t.ok(!!kTask && !!kViol, `${label}: phiếu có cả tiêu chí nguồn Công việc lẫn nguồn sổ vi phạm`, nguon);
+  if (kTask) {
+    const a = await staff.get(`/kpi/evaluations/${mine}/evidence?criterion=${encodeURIComponent(kTask)}`);
+    t.ok(a.status === 200 && a.data.source === 'tasks' && (a.data.tasks?.rows || []).some((x) => x.id === taskId),
+      `${label}: tiêu chí nguồn Công việc trả đúng danh sách việc`, a.data);
+    // Lọc theo tiêu chí phải BỚT đi, không phải trả nguyên cả bốn danh sách rồi đổi tên.
+    t.ok(a.data.leave === undefined && a.data.ideas === undefined && a.data.violations === undefined,
+      `${label}: tiêu chí nguồn Công việc không kèm danh sách không liên quan`, Object.keys(a.data));
+  }
+  if (kViol) {
+    const b = await staff.get(`/kpi/evaluations/${mine}/evidence?criterion=${encodeURIComponent(kViol)}`);
+    t.ok(b.status === 200 && b.data.source === 'violations' && !!b.data.violations && Array.isArray(b.data.violations.rows) && !!b.data.meetings,
+      `${label}: tiêu chí nguồn sổ vi phạm trả sổ vi phạm kèm điểm danh họp`, b.data);
+    t.ok((b.data.violations.rows || []).every((v) => v.criterion_key === kViol),
+      `${label}: chỉ trả vi phạm của ĐÚNG tiêu chí đó`, b.data.violations);
+    t.ok(b.data.tasks === undefined, `${label}: tiêu chí nguồn sổ vi phạm không kèm danh sách việc`, Object.keys(b.data));
+  }
+  t.status(await staff.get(`/kpi/evaluations/${mine}/evidence?criterion=khong-co-tieu-chi-nay`), 400, `${label}: khóa tiêu chí lạ → 400`);
 };
 if (laRust) {
   r = await mgr.post('/tasks', { title: 'Việc làm minh chứng KPI', assignee_id: U.staff.id, due_date: now });

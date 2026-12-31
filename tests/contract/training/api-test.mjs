@@ -126,6 +126,27 @@ async function main() {
   r = await U.staff.get(`/api/training/attempts/${att}`); ok(r.data.questions.some((q) => Array.isArray(q.correct)), 'sau khi nộp mới hiện đáp án');
   r = await U.staff.get(`/api/training/enrollments/${en.id}/certificate`); ok(r.status === 200 && r.data.data.so_chung_nhan === en.certificate_no, 'xem chứng nhận');
   ok((await U.out.get(`/api/training/enrollments/${en.id}/certificate`)).status === 404, 'người khác không xem chứng nhận');
+  // Kết xuất chứng nhận THÀNH TỆP PDF từ MÁY CHỦ: tải về, lưu vào hồ sơ nhân sự, gửi kèm thư.
+  // Bản Node chưa có ba tuyến này (chỉ trả JSON mẫu + dữ liệu để trình duyệt tự in) ⇒ khi chạy vào
+  // Node thì tự bỏ qua, không tính đạt cũng không tính lỗi — theo đúng kiểu của
+  // tests/contract/automation/test-noi-app.js.
+  {
+    const pdfRes = await U.staff.req('GET', `/api/training/enrollments/${en.id}/certificate.pdf`, undefined, { raw: true });
+    if (pdfRes.status === 404) {
+      console.log('  [bỏ qua] bản này chưa kết xuất PDF chứng nhận từ máy chủ');
+    } else {
+      const ct = pdfRes.headers.get('content-type') || '';
+      const buf = Buffer.from(await pdfRes.arrayBuffer());
+      ok(pdfRes.status === 200 && ct.includes('pdf'), 'tải chứng nhận: đúng kiểu nội dung PDF', `${pdfRes.status} ${ct}`);
+      // Chặn đúng cái lỗi tài liệu từng mô tả: tuyến có mà trả JSON thay vì tệp.
+      ok(buf.length > 800 && buf.subarray(0, 5).toString('latin1') === '%PDF-', 'thân phản hồi là tệp PDF thật, không phải JSON', { so_byte: buf.length, dau_tep: buf.subarray(0, 8).toString('latin1') });
+      ok((await U.out.req('GET', `/api/training/enrollments/${en.id}/certificate.pdf`, undefined, { raw: true })).status === 404, 'người khác không tải được PDF chứng nhận');
+      // Hồ sơ nhân sự là dữ liệu nhạy cảm: chính học viên cũng KHÔNG tự lưu vào đó.
+      ok((await U.staff.post(`/api/training/enrollments/${en.id}/certificate/file`)).status === 403, 'học viên không tự lưu chứng nhận vào hồ sơ nhân sự');
+      ok((await U.hr.post(`/api/training/enrollments/${en.id}/certificate/file`)).status === 200, 'cán bộ quản lý hồ sơ lưu được chứng nhận vào hồ sơ nhân sự');
+      ok((await U.out.post(`/api/training/enrollments/${en.id}/certificate/send`)).status === 404, 'người khác không gửi được chứng nhận qua thư');
+    }
+  }
   // số lần làm
   r = await U.staff.post(`/api/training/quizzes/${qz}/start`); ok(r.status === 200, 'làm lại lần 2');
   await U.staff.post(`/api/training/attempts/${r.data.id}/submit`, { answers: {} });

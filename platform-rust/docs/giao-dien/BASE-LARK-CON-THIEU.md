@@ -19,24 +19,40 @@ Tìm **tuyến thật / lịch chạy thật** (không phải grep tên tính n�
 | 5 | `meetings` lưới rảnh/bận | `/api/meetings/availability`, và `meetings/goi6.rs:83` nhận
  `user_ids` → **đúng là xem song song nhiều người** | ✅ **bảng sai** |
 | 6 | `requests` nhắc duyệt thủ công | `/api/requests/{id}/remind` | ✅ **bảng sai** |
-| 7 | `training` PDF chứng nhận | `routes.js:711` có tuyến, nhưng trả **`res.json({…})`** — dữ
- liệu, **không phải tệp PDF** | ❌ **BẢNG ĐÚNG** — máy chủ thực sự chưa kết xuất PDF |
+| 7 | `training` PDF chứng nhận | Node `routes.js:711` trả `res.json({…})` — nhưng **Rust CÓ ĐỦ**:
+ `training/http.rs:1404` `certificate.pdf`, `:1414` gửi kèm thư, `:1430` lưu vào hồ sơ nhân sự;
+ `render_certificate` dựng PDF thật qua `esign::pdf::cert::build`, **từ chối xuất** khi máy chủ
+ thiếu phông Unicode (không phát hành chứng nhận in không dấu) | ✅ **bảng sai** — xem ô đính chính dưới |
 | 8 | `drive` huy hiệu "Khóa trình ký" | `drive_sign.rs:25` gắn cờ lên **các dòng tệp**,
  `drive.rs:2415` gắn trong **ngăn chi tiết** — đúng **cả hai chỗ** bảng đòi | ✅ **bảng sai** |
-| 9 | `kpi` bằng chứng từ dòng tiêu chí | `/api/kpi/evaluations/{id}/evidence`, nhưng **không
- lọc theo tiêu chí** | ⚠️ **bảng đúng một phần**: có bằng chứng ở mức cả kỳ, thiếu mức từng tiêu chí |
+| 9 | `kpi` bằng chứng từ dòng tiêu chí | Trước 31/12: `/api/kpi/evaluations/{id}/evidence` có nhưng
+ **không lọc theo tiêu chí**. **Đã vá 31/12**: thêm `?criterion=<khóa>`, nguồn của từng tiêu chí lấy
+ đúng theo luật của `suggestions` (`kpi/evidence.rs::crit_source`) | ✅ **ĐÃ XONG** (trước đó: bảng đúng một phần) |
 | 10–11 | `tables` cột Lookup / Rollup | `tables_calc.rs`: sắp xếp (`:295 sort_expr`), **đủ AVG /
  COUNT / MAX / MIN / SUM**; `tables_svc.rs:220` gắn `calc` cho **từng cột**, giải *"theo người đọc"*;
  có `/api/tables/{id}/export` | ✅ **bảng sai** — Rollup *"chưa có ở máy chủ lẫn giao diện"* là **sai hẳn**;
  Lookup *"không sắp xếp"* cũng sai |
 
-**TỔNG CUỐI, đã giải hết, không còn mục nào "có lẽ": 9 mục bảng ghi SAI, 1 mục bảng ĐÚNG
-(`training` — tuyến trả JSON chứ không xuất PDF), 1 mục bảng ĐÚNG MỘT PHẦN (`kpi` — bằng chứng ở mức
-cả kỳ, thiếu mức từng tiêu chí).**
+> 🔁 **ĐÍNH CHÍNH 31/12 (lần đo thứ hai) — mục 7 tôi kết luận SAI, và sai vì đúng cái tôi tự dặn.**
+>
+> Tôi ghi *"BẢNG ĐÚNG — máy chủ thực sự chưa kết xuất PDF"* sau khi chỉ mở `server/modules/training/routes.js`.
+> **Rust có đủ cả ba** từ trước: tải PDF (`training/http.rs:1404`), gửi kèm thư (`:1414`), lưu vào hồ sơ
+> nhân sự (`:1430`), dựng PDF thật bằng `esign::pdf::cert::build`. Quy tắc tôi đã viết ra trong
+> `MAU-THUAN-GIUA-CAC-BAN-DOI-CHIEU.md` là *"tìm ở **cả Node lẫn Rust**"* — và tôi chỉ tìm một phía.
+>
+> **Vì sao không ai bắt được sớm hơn:** bộ hợp đồng **chưa hề phủ** ba tuyến đó. Mã có, nhưng không
+> có phép kiểm nào chạm tới, nên tài liệu nói ngược cũng không gãy gate. Đã thêm **6 phép** vào
+> `tests/contract/training/api-test.mjs` (đòi đúng `%PDF-` ở đầu tệp, chặn người khác, lưu hồ sơ phải
+> có `hrm.manage`): Rust **108 đạt · 0 lỗi**, Node **102 đạt · 0 lỗi** (tự bỏ qua vì chưa có tuyến).
 
-Đáng chú ý: khi giải nốt hai mục "gần chắc là sai", kết quả **tách về hai phía** — `drive` đúng là bảng
-sai, nhưng `training` thì **bảng đúng** và tôi đã xếp nhầm. Nếu dừng ở mức "gần chắc" và làm tròn cả hai
-thành "bảng sai", tỉ lệ đã thành 10/11 — **đẹp hơn và sai**.
+**TỔNG CUỐI, sau hai lần đo: 10 mục bảng ghi SAI, 1 mục trước đây bảng đúng một phần (`kpi`) nay
+**ĐÃ VÁ**. Không còn mục nào bảng ghi đúng mà hệ thống còn thiếu.**
+
+Hai bài học, ghi thẳng:
+1. **"Gần chắc" thì đừng làm tròn.** Lần đo đầu, hai mục "gần chắc là sai" tách về hai phía — nếu làm
+   tròn cả hai thành "bảng sai" thì được 10/11, **đẹp hơn và sai**. Lần này đo kỹ mới ra 10/11 thật.
+2. **Đo một phía là chưa đo.** Mục 7 ra kết quả ngược hẳn khi mở thêm phía Rust.
+3. **Mã không có phép kiểm thì không tính là có.** Cả hai lần sai đều ở những tuyến gate chưa phủ.
 
 Một chi tiết đáng ghi: `tables_calc::resolve` gắn cột tính toán **theo người đọc**, nên cột Tra cứu
 **không làm rò giá trị** của bản ghi mà người đó không được xem — đúng tinh thần kiểm quyền hai lớp.
@@ -413,7 +429,7 @@ Xong 16 · Một phần 2 · Chưa làm 17 · Không làm, ngoài phạm vi 6. C
 | ~~Cao~~ (đã làm máy chủ) | `drive` | **"Gửi trình ký" ngay từ tệp PDF trong Drive**, tự bật khóa xóa tệp nguồn | Lark Drive & Sign | Vừa | Cần máy chủ | Máy chủ đã có (nhánh `fix/may-chu-dot2`) — xem bảng phân hệ. |
 | **Cao** | `drive` | **Huy hiệu "Khóa trình ký"** trên dòng tệp và trong ngăn chi tiết | Lark Drive | Vừa | Cần máy chủ | Lõi đã chặn xóa/ghi đè tệp đang trình ký kể cả quản trị, nhưng danh sách Drive chưa trả cờ đó nên người dùng chỉ biết khi thao tác bị từ chối. |
 | **Cao** | `gpmb` | Cảnh báo hạn niêm yết dự thảo và hạn thông báo thu hồi đất | Không có ở Base/Lark — suy từ tham số của chính phân hệ | Vừa | **Xong** (28/12/2026 11:02) | Nút "Cảnh báo hạn" và dải cảnh báo trong hồ sơ. |
-| **Cao** | `kpi` | Mở danh sách bằng chứng ngay từ dòng tiêu chí (danh sách việc đúng hạn / trễ hạn, lượt điểm danh họp) | Lark "Evidence-linked Review" | Vừa | Cần máy chủ | Máy chủ đã trả số tổng hợp trong `suggestions`, nhưng chưa có tuyến trả **danh sách chi tiết** để mở ra đối chiếu. Cần một tuyến đọc, lọc theo quyền. |
+| ~~**Cao**~~ **XONG 31/12** | `kpi` | Mở danh sách bằng chứng ngay từ dòng tiêu chí (danh sách việc đúng hạn / trễ hạn, lượt điểm danh họp) | Lark "Evidence-linked Review" | Vừa | **Đã vá** | `/api/kpi/evaluations/{id}/evidence?criterion=<khóa>`: nguồn từng tiêu chí theo đúng luật của `suggestions` (`kpi/evidence.rs::crit_source`) — không tự động ⇒ sổ vi phạm (lọc theo `criterion_key`) kèm điểm danh họp; `sang_tao` ⇒ sáng kiến; tự động khác ⇒ danh sách việc. Vẫn che tên theo quyền người xem. Khóa lạ ⇒ 400. |
 | **Cao** | `meetings` | **Tìm giờ trống (lưới rảnh/bận)**: xem song song lịch bận của từng người được mời, ngày nghỉ phép và lịch phòng trên một trục thời gian khi đang chọn giờ | Lark Calendar | Vừa | Cần máy chủ | Hiện chỉ báo trùng **sau khi** đã chọn giờ (`/check`). Cần tuyến `GET /api/meetings/availability` — chỉ trả `start_at, end_at, status: busy\ |
 | ~~Cao~~ (đã làm máy chủ) | `onboarding` | **Biểu mẫu khai báo thông tin cá nhân của người mới → đề xuất cập nhật Hồ sơ nhân sự** | Base Onboard (thư mời hội nhập) | Vừa | Cần máy chủ | Máy chủ đã chạy ở Rust (nhánh `fix/may-chu-dot2`) — xem bảng phân hệ. |
 | **Cao** | `onboarding` | **Lịch chạy nhắc hết thử việc hằng ngày (07:30)** | Base Onboard (nhắc tự động) | Vừa | Cần máy chủ | Rust có tuyến `/probation/run` nhưng không có bộ lập lịch; hiện phải bấm tay. Giao diện đã có nút, nhưng không thay được việc chạy tự động. |
@@ -421,7 +437,7 @@ Xong 16 · Một phần 2 · Chưa làm 17 · Không làm, ngoài phạm vi 6. C
 | **Cao** | `tables` | **Cột Tra cứu (Lookup) thành cột thật** — kéo giá trị một cột của bảng đích thành cột riêng, lọc và xuất được | Lark Base | Lớn | Cần máy chủ | Hiện chỉ hiện kèm trong chú giải của ô Liên kết (`options.lookup_cols`), không lọc, không sắp xếp, không xuất Excel riêng. |
 | **Cao** | `tables` | **Cột Tổng hợp (Rollup)** — đếm/tổng/trung bình/nhỏ nhất/lớn nhất theo các bản ghi liên kết | Lark Base | Vừa | Cần máy chủ | Ví dụ: tổng giá trị hợp đồng của một nhà thầu. Chưa có ở máy chủ lẫn giao diện. |
 | **Cao** | `tables` | **Thanh tổng hợp cuối bảng** (Đếm, Tổng, Trung bình cho cột số/tiền), lưu theo chế độ xem | Lark Base | Vừa | Cần máy chủ | Việc đối chiếu số liệu hiện phải xuất Excel rồi tự tính. Máy chủ chưa có tuyến trả số tổng hợp. |
-| **Cao** | `training` | Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Chuẩn Node (đối chiếu ghi "Proxy-Node") | Vừa | Cần máy chủ | Rust chưa dựng PDF; hiện phải in tay từng người. Cơ quan cần bản điện tử để lưu hồ sơ và đính vào hồ sơ viên chức. |
+| ~~**Cao**~~ **XONG** | `training` | Kết xuất **PDF chứng nhận** từ máy chủ (tệp lưu được, gửi kèm thư) thay vì chỉ in từ trình duyệt | Chuẩn Node (đối chiếu ghi "Proxy-Node") | Vừa | **ĐÃ CÓ Ở RUST** | **Đo lại 31/12: ghi chú cũ SAI.** Rust có đủ `certificate.pdf` (`training/http.rs:1404`), gửi thư (`:1414`), lưu hồ sơ nhân sự (`:1430`); PDF dựng bằng `esign::pdf::cert::build`. Đã thêm 6 phép kiểm hợp đồng (Rust 108/0). |
 | **Cao** | `workflow` | **In phiếu khổ A4 không cần mẫu Word** | Base Workflow (in phiếu) | Nhỏ (UI) | Đã có API (chỉ UI) | Đã làm ở nhánh `fe/in-an` (`WfPrintPreview.vue`). |
 | **Cao** | `assets` | Nhập tài sản từ **Excel** (.xlsx) thay vì chỉ CSV | Base Asset | Vừa | **Xong** (28/12/2026 11:02) | Rust tự đọc .xlsx/CSV và phát tệp mẫu Excel. |
 | **Cao** | `hrm` | **Bàn giao nhân sự** khi thôi việc / điều động: danh sách việc, tệp, quyền cần chuyển sang người kế nhiệm | Base HRM | Vừa | Còn phụ thuộc Node / cần port Rust | Tài liệu ghi "Proxy-Node", nhưng thực tế **không có tuyến Rust nào** cho việc này và giao diện cũ cũng không có màn hình — coi như chưa có cả hai lớp. Đây là việc thường xuyên của một Ban QLDA khi luân chuyển cán bộ. |

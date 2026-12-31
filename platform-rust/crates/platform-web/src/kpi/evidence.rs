@@ -24,6 +24,19 @@ pub(super) fn task_flags(status: &str, due: &str, submitted: &str, completed: &s
     })
 }
 
+/// Nguồn minh chứng đứng sau MỘT tiêu chí — dùng ĐÚNG luật của `suggestions` (kpi.rs:1145) để
+/// hai nơi không bao giờ nói khác nhau: tiêu chí không tự động ⇒ sổ vi phạm; `sang_tao` ⇒ sáng kiến
+/// bên Bảng tin; tiêu chí tự động khác ⇒ thống kê Công việc. Biểu mẫu 1b không gợi ý từ Công việc
+/// nên tiêu chí tự động của nó KHÔNG có nguồn chi tiết.
+pub(super) fn crit_source(c: &Crit, form_code: &str) -> &'static str {
+    match c.auto.as_deref() {
+        None => "violations",
+        Some("sang_tao") => "news",
+        Some(_) if is_form_1b(form_code) => "none",
+        Some(_) => "tasks",
+    }
+}
+
 impl KpiService {
     /// Danh sách thô (chưa che) của một người trong khoảng ngày.
     pub(super) async fn raw_evidence(&self, uid: i64, from: &str, to: &str) -> R<Value> {
@@ -76,7 +89,10 @@ impl KpiService {
         json!({"rows": rows, "total": total})
     }
 
-    pub async fn evidence(&self, u: &User, id: i64) -> R<Value> {
+    /// `criterion = None` ⇒ trả trọn bốn danh sách như trước (giữ nguyên hợp đồng cũ).
+    /// `criterion = Some(khóa)` ⇒ chỉ trả danh sách đứng sau ĐÚNG tiêu chí đó, để mở thẳng từ dòng
+    /// tiêu chí trên phiếu mà không phải tự lọc ở giao diện.
+    pub async fn evidence(&self, u: &User, id: i64, criterion: Option<&str>) -> R<Value> {
         let (ev, period) = self.load_eval(u, id).await?;
         if vs(&period, "kind") != "month" {
             return Err(bad("Căn cứ chi tiết chỉ có ở phiếu tháng"));
@@ -94,6 +110,32 @@ impl KpiService {
         let tasks_access = crate::tasks::TaskEntity::new(crate::tasks::TaskService::new(self.db.clone()));
         let meet_access = crate::meetings::MeetingEntity::new(crate::meetings::MeetingService::new(self.db.clone()));
         let leave_access = crate::timeoff::TimeoffEntity::new(self.db.clone());
+        if let Some(key) = criterion {
+            let code = vs(&ev, "form_code").to_string();
+            let f = get_form(&code).ok_or_else(|| bad("Phiếu chưa gắn biểu mẫu nên không tra được tiêu chí"))?;
+            let c = f.criteria.iter().find(|c| c.key == key).ok_or_else(|| bad("Tiêu chí không có trong biểu mẫu của phiếu"))?;
+            let src = crit_source(c, &code);
+            let mut out = json!({ "criterion": key, "criterionNo": c.no, "source": src, "frozen": frozen,
+                "snapshotMissing": !frozen && vs(&ev, "status") == "approved", "takenAt": raw["takenAt"] });
+            match src {
+                "tasks" => out["tasks"] = self.mask_list(u, raw["tasks"].clone(), &tasks_access, &["title"]).await,
+                "news" => out["ideas"] = json!({"total": raw["ideas"].as_array().map_or(0, Vec::len), "rows": raw["ideas"]}),
+                "violations" => {
+                    // Lấy thẳng từ `compute_eval` để số điểm trừ KHÔNG tính lại ở đây (tính hai nơi là
+                    // hai nơi lệch nhau). Lọc theo đúng khóa tiêu chí của từng vi phạm.
+                    let calc = self.compute_eval(&ev, &period).await?;
+                    let rows: Vec<Value> = calc["violations"].as_array().cloned().unwrap_or_default().into_iter().filter(|v| vs(v, "criterion_key") == key).collect();
+                    out["violations"] = json!({"total": rows.len(), "rows": rows});
+                    // Điểm danh họp là NGUỒN sinh ra vi phạm đi muộn / vắng họp, nên kèm theo để đối chiếu.
+                    out["meetings"] = self.mask_list(u, raw["meetings"].clone(), &meet_access, &["title"]).await;
+                }
+                // "none": tiêu chí tự động của biểu mẫu 1b — nói rõ là không có danh sách, KHÔNG trả rỗng
+                // im lặng (rỗng trông y hệt "không có minh chứng").
+                _ => out["note"] = json!("Tiêu chí này không có danh sách chi tiết: biểu mẫu 1b không lấy gợi ý từ phân hệ Công việc"),
+            }
+            let _ = &leave_access;
+            return Ok(out);
+        }
         Ok(json!({
             "frozen": frozen,
             // Phiếu duyệt trước khi có ảnh chụp: chỉ còn số liệu hiện tại, phải nói rõ.
@@ -108,8 +150,9 @@ impl KpiService {
     }
 }
 
-pub(super) async fn evidence_get(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
-    j(s.evidence(&u, id).await)
+pub(super) async fn evidence_get(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
+    let crit = q.get("criterion").map(|x| x.trim()).filter(|x| !x.is_empty());
+    j(s.evidence(&u, id, crit).await)
 }
 
 #[cfg(test)]
