@@ -24,10 +24,18 @@ Tìm **tuyến thật / lịch chạy thật** (không phải grep tên tính n�
 | 8 | `drive` huy hiệu "Khóa trình ký" | `drive.rs:2415` trả `sign_lock` | ⚠️ nhiều khả năng xong |
 | 9 | `kpi` bằng chứng từ dòng tiêu chí | `/api/kpi/evaluations/{id}/evidence`, nhưng **không
  lọc theo tiêu chí** | ⚠️ **bảng đúng một phần**: có bằng chứng ở mức cả kỳ, thiếu mức từng tiêu chí |
-| 10–11 | `tables` cột Lookup / Rollup | `tables_calc.rs:13` nhận cả hai kiểu |
- ❓ **chưa kết luận** — phải kiểm **lọc / sắp xếp / xuất Excel** |
+| 10–11 | `tables` cột Lookup / Rollup | `tables_calc.rs`: sắp xếp (`:295 sort_expr`), **đủ AVG /
+ COUNT / MAX / MIN / SUM**; `tables_svc.rs:220` gắn `calc` cho **từng cột**, giải *"theo người đọc"*;
+ có `/api/tables/{id}/export` | ✅ **bảng sai** — Rollup *"chưa có ở máy chủ lẫn giao diện"* là **sai hẳn**;
+ Lookup *"không sắp xếp"* cũng sai |
 
-**Tổng: 6 mục bảng ghi sai hẳn, 3 mục gần chắc là sai, 2 mục chưa kết luận.** Tức cột *"Cần máy chủ"*
+**Tổng cuối: 8 mục bảng ghi sai hẳn, 2 mục gần chắc là sai, 1 mục bảng đúng một phần (`kpi`).**
+
+Một chi tiết đáng ghi: `tables_calc::resolve` gắn cột tính toán **theo người đọc**, nên cột Tra cứu
+**không làm rò giá trị** của bản ghi mà người đó không được xem — đúng tinh thần kiểm quyền hai lớp.
+Đây là chỗ dễ làm sai nhất khi dựng Lookup, mà ở đây đã làm đúng.
+
+**Tổng: 6 mục bảng ghi sai hẳn, 3 mục gần chắc là sai, 2 mục chưa kết luận.** *(con số lúc soát giữa chừng)* Tức cột *"Cần máy chủ"*
 sai **ít nhất một nửa**, nhiều khả năng hơn. Khi trả lời HCTH *"còn bao nhiêu %"*, **đừng cộng 11 mục
 này vào phần việc máy chủ còn phải làm.**
 
