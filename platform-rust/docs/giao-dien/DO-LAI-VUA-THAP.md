@@ -7,9 +7,13 @@
 > kê **toàn bộ tuyến thật** ở **cả Node lẫn Rust** một lần, rồi đối chiếu từng dòng — không grep tên
 > tính năng, không đọc chú thích đầu tệp thay cho mã.
 >
-> ✅ **ĐÃ ĐO XONG CẢ 135 DÒNG — xem "TỔNG KẾT" ở cuối tệp.** Kết quả: **53 đúng · 47 SAI HẲN ·
-> 16 đúng một phần · 20 xếp nhầm cột**. Tức **35% ghi sai** và chỉ **39% là khoảng cách thật ở
-> máy chủ**.
+> ✅ **ĐÃ ĐO XONG CẢ 135 DÒNG — xem "TỔNG KẾT" ở cuối tệp.** Kết quả: **45 đúng · 54 SAI HẲN ·
+> 16 đúng một phần · 19 xếp nhầm cột**. Tức **danh mục SAI NHIỀU HƠN ĐÚNG**, và chỉ **34% số dòng
+> là khoảng cách thật ở máy chủ**.
+>
+> Cột trạng thái trong `BASE-LARK-CON-THIEU.md` **đã được gán lại theo đúng từng kết luận này**
+> (`ĐÃ CÓ` / `Việc GIAO DIỆN` / `CÓ MỘT PHẦN` / `Cần máy chủ (đã soát 31/12)`), nên không còn dòng
+> nào mang chữ "Cần máy chủ" trần.
 >
 > ⚠️ **Giả định giữa chừng của tôi cũng sai.** Đo tới phân hệ thứ năm tôi đã viết ở đây rằng mức
 > Vừa/Thấp *"chính xác hơn hẳn"* mức Cao. Đo hết thì: **tốt hơn mức Cao (34% so với 10/11) nhưng
@@ -75,7 +79,7 @@
 | 614 | Gắn móc **tìm kiếm chung, tóm tắt trang chủ, Cổng nhân viên** | **CÓ**: `onboarding/overview.rs` có `search()` (`:15`) và **4 thẻ** trang chủ | ✅ **bảng sai** |
 | 447 | Biểu mẫu khai báo của người mới → đề xuất cập nhật hồ sơ | Dòng tự ghi là đã làm máy chủ | ✅ (đã ghi sẵn) |
 
-**Tạm kết `onboarding`:** 0 đúng · 6 sai · 1 đúng một phần. **Đây là phân hệ sai nặng nhất tới giờ.**
+**Tạm kết `onboarding`** (số dựng từ các ô, xem bảng cuối tệp)**:** 0 đúng · 6 sai · 1 đúng một phần. **Đây là phân hệ sai nặng nhất tới giờ.**
 
 ---
 
@@ -200,11 +204,11 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 532 | **Chấm ẩn danh** theo mã ứng viên | **CÓ**: cột `rc_campaigns.anonymous_scoring` được dùng để chặn (`recruit.rs:449`) | ✅ **bảng sai** |
 | 533 | **Khóa vòng** rồi mới công bố bảng xếp hạng | **CÓ**: `rc_rounds.locked_at` / `locked_by` (`recruit.rs:449,468`); điều kiện ẩn danh chỉ mở khi vòng đã khóa | ✅ **bảng sai** — ghi chú *"chưa có tuyến khóa vòng"* **sai** |
 | 534 | Bộ kịch bản liên ứng dụng dựng sẵn | Mới có một nối (trúng tuyển → hội nhập); phần còn lại là **bổ sung mẫu** cho `automation` | ⚠️ **đúng một phần** |
-| 620 | Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" | Không có bước phê duyệt riêng | ❌ **bảng đúng** |
+| 620 | Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" | **CÓ**: cả một tệp `recruit/approval.rs` với khóa cấu hình `recruit.director_approval`; chỉ vai trò `director` (hoặc người được đặt làm giám đốc) duyệt được, **quyền `*` không duyệt thay** (`approval.rs:2,11`; `recruit.rs:546-556`) | ✅ **bảng sai** |
 | 621 | Trình soạn **mẫu thư tự động theo sự kiện** | Không có `mail_template` / tự gửi theo sự kiện | ❌ **bảng đúng** |
 | 622 | **Kho ứng viên tiềm năng** dùng lại giữa các đợt | Không có; dòng tự ghi là **trái hướng** lưu giữ tối thiểu dữ liệu cá nhân | ❌ **bảng đúng** (và **không nên làm**) |
 
-**Tạm kết `recruit`:** 3 đúng · 2 sai · 1 đúng một phần.
+**Tạm kết `recruit`:** 2 đúng · 3 sai · 1 đúng một phần.
 
 ---
 
@@ -257,12 +261,12 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
 | 508 | **Gửi hợp đồng / quyết định qua thư** và **trình ký số** ngay từ hồ sơ | **Gửi thư: CÓ** — `hrm/extra.rs:196` gọi `queue_mail(..., "hrm.document", "{what} của bạn", …, &files)` kèm tệp đính kèm. **Trình ký: CÓ** — `esign` nhận `source_type` `hrm_contract` / `hrm_decision` (`esign.rs:203,297`) | ✅ **bảng sai** |
-| 509 | Duyệt quyết định theo **luồng + SLA** | Không có luồng duyệt riêng cho quyết định nhân sự | ❌ **bảng đúng** |
-| 599 | **Gợi ý mã nhân viên** khi tạo hồ sơ | `employee_code` là trường nhập tay; không có hàm sinh / gợi ý mã kế tiếp | ❌ **bảng đúng** |
+| 509 | Duyệt quyết định theo **luồng + SLA** | **CÓ CẢ HAI**: `POST /api/hrm/decisions/{rid}/submit` và `/approve` (`hrm/extra.rs:15,16`), vòng đời `draft → submitted → pending`; **SLA** là cột `approval_due` + nhắc một lần qua `approval_reminded_at` (`hrm/extra.rs:50`) | ✅ **bảng sai** |
+| 599 | **Gợi ý mã nhân viên** khi tạo hồ sơ | **CÓ**: `hrm/extra.rs:225 suggest_code` trả `{"code": …}` (`:247`), có phép kiểm đơn vị cho ba thế: rỗng → `NV001`, `BQL007/BQL012` → `BQL013`, `9/10` → `11` (`:388-390`) | ✅ **bảng sai** — ghi chú *"mã hiện nhập tay, dễ trùng"* **sai** |
 | 600 | Quản lý vi phạm nội quy lao động (nhóm quy định, biên bản) | Kỷ luật nằm ở thẻ Khen thưởng–Kỷ luật và sổ vi phạm `kpi`; không có nhóm quy định riêng | ⚠️ **đúng một phần** |
 | 601 | **Luồng riêng đổi email nhân sự** (xác nhận hai bước) | **CÓ**: `hrm/extra.rs:338` gửi `hrm.email_change` kèm **mã xác nhận hiệu lực 30 phút** — đúng là luồng hai bước | ✅ **bảng sai** — ghi chú *"hiện sửa thẳng qua hồ sơ"* **sai** |
 
-**Tạm kết `hrm`:** 2 đúng · 2 sai · 1 đúng một phần.
+**Tạm kết `hrm`:** 0 đúng · 4 sai · 1 đúng một phần.
 
 > ⛔ **Kèm theo: dòng 443 ở mức ƯU TIÊN CAO cũng SAI.** Dòng đó ghi *"Bàn giao nhân sự … **không có
 > tuyến Rust nào** cho việc này"*, trạng thái *"Còn phụ thuộc Node / cần port Rust"*. Thực tế Rust
@@ -312,11 +316,11 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 |---:|---|---|---|
 | 546 | Xuất Excel **bằng Rust** | **CÓ**: `training/http.rs:41 table_file` sinh xlsx bằng `rust_xlsxwriter` (`docgen::xlsx_bytes`), dùng ở **cả ba** nút xuất — kế hoạch (`:441`), học viên (`:926`), báo cáo (`:1559`). **Đã khóa bằng phép kiểm** chạy thật: training 108→112 đạt ở Rust, 102→106 ở Node | ✅ **bảng sai** — xem hộp ⛔ bên dưới: **chính tôi cũng kết luận sai dòng này một lần** |
 | 547 | **Lộ trình học bắt buộc theo vị trí việc làm**, tự gán cho người mới | **CÓ**: đối tượng `"position"` (`training.rs:617`), tự ghi danh theo `hrm_profiles.job_position_id` (`:664`), có phép kiểm **`lo_trinh_ghi_danh_dung_vi_tri_va_khong_lap`** (`:795`) | ✅ **bảng sai** — ghi chú *"còn thiếu phần nối hai đầu"* **sai** |
-| 548 | Thống kê **tỷ lệ xác nhận quy chế theo phòng** | `ack_at` có trong bảng chi tiết và bản xuất, nhưng không có báo cáo gộp theo phòng | ❌ **bảng đúng** |
-| 634 | **Nhập Excel hàng loạt** câu hỏi vào ngân hàng | Chưa có | ❌ **bảng đúng** |
+| 548 | Thống kê **tỷ lệ xác nhận quy chế theo phòng** | **CÓ**: `GET /api/training/reports?by=ack` (`training/http.rs:1499,1531-1534`) — cột *"Quy chế, tài liệu / Phòng / Được giao / Đã xác nhận / Chưa xác nhận / Tỷ lệ xác nhận (%)"*, **phòng còn nhiều người chưa xác nhận xếp trước** | ✅ **bảng sai** |
+| 634 | **Nhập Excel hàng loạt** câu hỏi vào ngân hàng | **CÓ**: `POST /api/training/quizzes/{qzid}/import` (`training/extra.rs:10`) | ✅ **bảng sai** |
 | 635 | Nhận xét / đánh giá khóa học sau khi hoàn thành | Chưa có bảng lẫn tuyến | ❌ **bảng đúng** |
 
-**Tạm kết `training`:** 3 đúng · 2 sai.
+**Tạm kết `training`:** 1 đúng · 4 sai.
 
 > ⛔ **SAI LẦN THỨ BẢY — và là lần tự mâu thuẫn rõ nhất.** Vài phút trước khi viết dòng 546 ở trên,
 > tôi vừa tự ghi bài học *"phải đo theo VIỆC, không theo TÊN TUYẾN"* ở cuối tệp này. Rồi tôi grep
@@ -358,7 +362,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | attendance | 576 | Làm việc **theo giờ** | Đúng — khớp hạng mục còn thiếu thật đã ghi ở `PHASE-10-KE-HOACH.md` | ❌ **bảng đúng** |
 | attendance | 577 | Ngày nghỉ lễ ngay trong phân hệ chấm công | Lịch lễ quản lý ở Quản trị hệ thống và **bộ tính công đã đọc** (`attendance/engine.rs:244,266`) — chỉ là chỗ đặt nút | 🖥️ **xếp nhầm cột** |
 | delegation | 492 | **Sửa ủy quyền đang chạy** (gia hạn, đổi phạm vi) | **CÓ**: `PUT /api/delegation/{id}` (`delegation.rs:70`) | ✅ **bảng sai** — ghi chú *"hiện chỉ có tạo và hủy"* **sai** |
-| delegation | 493 | Ủy quyền theo **loại việc hẹp hơn** | Phạm vi vẫn ở mức phân hệ (`scope_name` / `parse_scopes`, `delegation.rs:86-103`) | ❌ **bảng đúng** |
+| delegation | 493 | Ủy quyền theo **loại việc hẹp hơn** | **CÓ**: phép kiểm `narrowed_delegation_only_covers_listed_request_types` (`delegation.rs:772`) — ủy quyền thu hẹp **chỉ phủ đúng các loại đề xuất đã liệt kê** | ✅ **bảng sai** |
 | delegation | 494 | Tự đề nghị tạo ủy quyền khi đơn nghỉ được duyệt | **Máy chủ đã có sẵn**: `GET /api/delegation/suggestions` (`delegation.rs:69`) — chỉ còn việc gọi ở giao diện | 🖥️ **xếp nhầm cột** |
 | kpi | 515 | **Bảng điều hành lãnh đạo tùy biến** (lưới thẻ chỉ số) | **CÓ**: `/api/dashboard/widgets`, `/api/dashboard/boards` (tạo/sửa/xóa) và `/api/dashboard/boards/{id}/data` (`dashboard.rs:285-288`) — chính là "layouts" mà đặc tả đề nghị | ✅ **bảng sai** — ghi chú *"máy chủ chưa có tuyến nào … chưa tồn tại"* **sai**; dòng này đo nhầm vì tìm theo **tên tuyến trong đặc tả** chứ không tìm theo **việc cần làm** |
 | kpi | 516 | Nút **"tính lại gợi ý"** khi phiếu còn nháp | Chưa có tuyến riêng; nhưng phần *"không biết số liệu chụp lúc nào"* đã được vá tối 31/12 (trường `takenAt` trong tuyến bằng chứng) | ⚠️ **đúng một phần** |
@@ -366,7 +370,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | dashboard | 491 | **Xuất bảng điều hành** ra Excel / PDF | Dòng tự ghi: *"đã có mã và tuyến xuất"*, chỉ thiếu bấm thử nút | 🖥️ **xếp nhầm cột** |
 | portal | 619 | Ghi chú / tài liệu / lịch riêng kiểu Xspace | Bản Node **cố ý không làm** — các chức năng này nằm ở `docs`, `chat`, `dashboard` | ❌ **bảng đúng** (và **không nên làm**) |
 
-**Tạm kết nhóm này:** 6 đúng · 3 sai · 1 đúng một phần · 3 xếp nhầm cột (13 kết luận / 12 dòng).
+**Tạm kết nhóm này:** 5 đúng · 4 sai · 1 đúng một phần · 3 xếp nhầm cột (13 kết luận / 12 dòng).
 
 ---
 
@@ -376,31 +380,51 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 |---|---:|---:|---:|---:|---:|
 | admin | 9 | 5 | 1 | 1 | 2 |
 | payroll | 9 | 3 | 2 | 1 | 3 |
-| onboarding | 8 | 0 | **6** | 1 | 1 |
+| onboarding | 8 | 0 | **7** | 1 | 0 |
 | booking | 8 | 2 | 4 | 0 | 2 |
 | goals | 8 | 5 | 1 | 1 | 1 |
 | drive | 6 | 3 | 1 | 1 | 1 |
 | docs | 7 | **6** | 1 | 0 | 0 |
-| meetings | 7 | **0** | **6** | 0 | 1 |
+| meetings | 7 | 0 | **6** | 0 | 1 |
 | automation | 6 | 1 | 2 | 2 | 1 |
 | news | 6 | 1 | 4 | 1 | 0 |
-| recruit | 6 | 3 | 2 | 1 | 0 |
+| recruit | 6 | 2 | 3 | 1 | 0 |
 | requests | 6 | 2 | 2 | 1 | 1 |
 | tables | 6 | 0 | 3 | 2 | 1 |
 | esign | 5 | 3 | 1 | 0 | 1 |
-| hrm | 5 | 2 | 2 | 1 | 0 |
+| hrm | 5 | 0 | 4 | 1 | 0 |
 | tasks | 5 | 3 | 0 | 0 | 2 |
 | timeoff | 5 | 3 | 2 | 0 | 0 |
-| training | 5 | 3 | 2 | 0 | 0 |
-| workflow | 5 | 2 | 2 | 2 | 0 |
-| attendance + delegation + kpi + dashboard + portal | 12 | 6 | 3 | 1 | 3 |
-| **CỘNG** | **135** | **53** | **47** | **16** | **20** |
+| training | 5 | 1 | 4 | 0 | 0 |
+| workflow | 5 | 1 | 2 | 2 | 0 |
+| attendance + delegation + kpi + dashboard + portal | 12 | 4 | 4 | 1 | 3 |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **45** | **54** | **16** | **19** |
 
-**Tỉ lệ:** trong 135 dòng, **47 dòng (35%) ghi SAI HẲN** — việc đã làm xong mà danh mục ghi là
-thiếu; thêm **20 dòng (15%)** không phải việc máy chủ (giao diện hoặc chỉ cần gọi tuyến sẵn có);
-**16 dòng (12%)** đúng một nửa. **Chỉ 53 dòng (39%) là khoảng cách thật ở máy chủ.**
+**Tỉ lệ:** trong 134 dòng đo được, **54 dòng (40%) ghi SAI HẲN** — việc đã làm xong mà danh mục
+ghi là thiếu; thêm **19 dòng (14%)** không phải việc máy chủ (giao diện hoặc chỉ cần gọi tuyến sẵn
+có); **16 dòng (12%)** đúng một nửa. **Chỉ 45 dòng (34%) là khoảng cách thật ở máy chủ.**
 
-## Ba điều rút ra
+> 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN ĐÚNG — 54 so với 45.**
+> Không được dùng nó để giao việc. Mỗi dòng phải mở mã ra kiểm trước khi nhận.
+>
+> *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng
+> "Tạm kết" tôi tự cộng trước đó lệch vài đơn vị (ví dụ `onboarding` tôi gõ 6 sai, thật ra 7).
+> Nếu sau này sửa ô nào thì phải dựng lại bảng, đừng sửa số trong bảng.*
+
+## Bốn điều rút ra
+
+0. ⛔ **`head -N` trong lệnh dò là nguồn sai NẶNG NHẤT của chính tôi — và tôi phát hiện muộn.**
+   Suốt đợt này tôi dò mã bằng `grep … | head -3` cho gọn, rồi đọc *"không thấy"* thành
+   *"không có"*. Nhưng `head` **cắt bằng chứng**, không phải **không có bằng chứng**. Khi soát lại
+   **bỏ hết `head`**, có **SÁU dòng** tôi đã kết luận sai theo đúng kiểu đó, đều là "chưa có" trong
+   khi mã đã có:
+   `hrm 509` (duyệt quyết định + SLA), `hrm 599` (gợi ý mã nhân viên, có cả phép kiểm đơn vị),
+   `recruit 620` (giám đốc phê duyệt, có cả một tệp `recruit/approval.rs`), `training 548`
+   (`reports?by=ack` — dòng mã nằm ở vị trí thứ **4** nên `head -3` cắt đúng nó), `training 634`
+   (nhập Excel câu hỏi), `delegation 493` (ủy quyền thu hẹp, có phép kiểm).
+   **Quy tắc từ nay: khi kết luận "KHÔNG CÓ", lệnh dò phải chạy KHÔNG `head`**, hoặc ít nhất đếm
+   tổng số dòng khớp trước. `head` chỉ dùng khi đã biết là CÓ và chỉ cần một ví dụ.
+
 
 1. **Giả định ban đầu của tôi SAI.** Tôi vào đợt này với ý nghĩ "mức Vừa/Thấp chắc chính xác hơn mức
    Cao" (mức Cao sai 10/11). Thực tế **34% vẫn sai** — tốt hơn mức Cao nhưng **không hề đáng tin**.
