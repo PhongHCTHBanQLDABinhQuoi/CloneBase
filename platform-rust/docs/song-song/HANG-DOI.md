@@ -4,6 +4,32 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## Việc kế tiếp đã ĐO SẴN: port `/api/home/summary` (thẻ "Việc cần tôi xử lý")
+
+**Trạng thái:** chưa ai nhận. **Kích thước: đã đo, không phải ước.**
+
+Hiện `dashboard.rs:1115 my_work()` gọi sang Node bằng cookie phiên của người xem. Đây là phụ thuộc
+Node đáng kể cuối cùng nằm trên đường người dùng nhìn thấy.
+
+**Đo được:** `server/core/routes.js:512 homeSummary()` duyệt **mọi** phân hệ và gọi `m.summary()`.
+Có **28 phân hệ** khai hàm đó: `admin assets attendance automation booking chat citizen delegation
+docs drive esign goals gpmb hrm ipm kpi meetings news onboarding payroll portal recruit requests
+tables tasks timeoff training workflow`.
+
+Nên port = viết lại 28 hàm đếm bên Rust. Mỗi hàm vài truy vấn, **cơ học nhưng không nhỏ**.
+**Đừng làm dở**: thiếu một phân hệ thì thẻ hiện thiếu việc, mà thiếu việc thì trông y hệt "không có
+việc" — người dùng sẽ tin là mình rảnh.
+
+**Đã kiểm, KHÔNG cần sửa:** đường hiện tại xử lý lỗi đúng. Khi Node không trả lời, `my_work` trả
+`None` và handler đặt `my_work_error`; giao diện (`DashboardBoardView.vue`) có dùng, và có phép thử
+hợp đồng (`tests/contract/dashboard/api-test.js`). Tức nó **phân biệt được** "không hỏi được" với
+"không có việc" — tôi đã tưởng đây là chỗ hở và định vá, kiểm ra thì cả ba tầng đều đúng.
+
+**Gợi ý chia việc:** làm theo nhóm phân hệ đã port sang Rust trước (`PORTED_MODULES`), mỗi đợt vài
+phân hệ, và **ghim phép thử trước khi gộp** như lane động cơ công thức đã làm.
+
+---
+
 ## Mốc đo ĐẦY ĐỦ đầu tiên — 31/12/2026, commit `aa0cb56`
 
 **34 bộ ĐẠT · 0 lỗi · 4819 phép (lượt cổng) + 231 phép (lượt cục bộ) = 5050 phép.**
