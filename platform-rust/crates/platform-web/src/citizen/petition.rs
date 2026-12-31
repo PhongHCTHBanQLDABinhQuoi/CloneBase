@@ -428,9 +428,22 @@ pub(super) async fn check_duplicates(Extension(CitizenService { db }): Svc, Auth
     ok(Value::Array(out))
 }
 
-pub(super) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, body: Option<Json<Value>>) -> Out {
+/// Vào sổ đơn thư.
+///
+/// **Phát sự kiện `citizen.petition.created` sang Node sau khi vào sổ xong.** Bản Node vẫn phát sự
+/// kiện này (`server/modules/citizen/routes.js:598`), nhưng tuyến này nay do Rust xử lý, nên nếu
+/// không phát lại thì **webhook đã đăng ký và các liên kết tự động của sổ đơn thư không chạy nữa** —
+/// đúng lớp lỗi mà `crate::events` nói ở đầu tệp, và cổng kiểm hợp đồng không thấy được vì nó chỉ
+/// đối chiếu phản hồi HTTP. Trường gửi đi **giữ y như bản Node**: chỉ mã đơn và phân loại, **không
+/// có danh tính người gửi đơn** (kể cả đơn thường), nên không mở thêm đường lộ thông tin nào.
+pub(super) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, body: Option<Json<Value>>) -> Out {
     guard_csrf(&h)?;
-    ok(create_petition(&svc, &u, &body_of(body)).await?)
+    let p = create_petition(&svc, &u, &body_of(body)).await?;
+    st.events.emit("citizen.petition.created", json!({
+        "id": vi(&p, "id"), "type": "citizen_petition", "title": format!("Đơn {}", vs(&p, "code")), "code": p["code"],
+        "category": p["category"], "source": p["source"], "received_date": p["received_date"], "actor_id": u.id,
+    }));
+    ok(p)
 }
 
 async fn link_of(db: &SqlitePool, u: &User, id: Option<i64>) -> Value {

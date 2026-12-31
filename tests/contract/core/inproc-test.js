@@ -61,6 +61,44 @@ const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log('  ✗', m, 
   // modules lỗi được bỏ qua
   ok(Array.isArray(ctx.modules) && ctx.modules.length > 5, 'ctx.modules đã nạp', ctx.modules.length);
   ok(typeof ctx.groups.memberIds === 'function' && typeof ctx.groups.groupsOf === 'function', 'ctx.groups dịch vụ');
+  // ── Thông báo do bản RUST ghi thẳng vào bảng vẫn phải ra email ────────────────────────────
+  // Lỗi có thật đã vá 31/12: bản Rust phục vụ 100% HTTP và ghi thông báo THẲNG vào bảng
+  // `notifications` (36 chỗ), không qua `createNotify` của Node, nên hook `afterSend` cũ không
+  // bắt được -> người dùng đã bật "nhận email nhóm X" mà không nhận được thư nào. Nay tác vụ
+  // `core.notify_mail` quét bảng. Phép kiểm dưới đây mô phỏng ĐÚNG cách Rust ghi: chèn thẳng.
+  {
+    const { mail, settings } = ctx;
+    for (const [k, v] of [['mail.host', 'smtp.test'], ['mail.port', 25], ['mail.from_addr', 'he-thong@test.vn'], ['mail.from_name', 'Thu thu nghiem']]) settings.set(k, v);
+    ok(mail.isConfigured(), 'đã cấu hình máy chủ thư để kiểm');
+    // CSDL kiểm là bản mới dựng, chưa chắc có ai đặt địa chỉ thư — tự đặt cho người đầu tiên.
+    const uid = db.get(`SELECT id FROM users WHERE deleted_at IS NULL AND status = 'active' ORDER BY id LIMIT 1`);
+    ok(!!uid, 'có người dùng còn hoạt động để kiểm');
+    db.run(`UPDATE users SET email = ?, email_notify = ? WHERE id = ?`, 'nguoi.kiem.thu@test.vn', JSON.stringify(['tasks']), uid.id);
+    const dem = () => Number(db.value(`SELECT COUNT(*) FROM email_queue WHERE user_id = ? AND kind = 'notify:tasks'`, uid.id));
+    const truoc = dem();
+    // Lần quét đầu (chưa có mốc) chỉ ĐẶT MỐC, không dội lại cả lịch sử. `null` = chưa quét bao giờ;
+    // 0 nghĩa KHÁC hẳn: đã quét tới 0, tức bảng còn trống lúc đặt mốc.
+    settings.set('mail.notify_swept_id', null);
+    ok(mail.sweepNotifyMail() === 0 && dem() === truoc, 'lần quét đầu chỉ đặt mốc, không gửi lại lịch sử');
+    const chen = (title, type, at) => db.run(`INSERT INTO notifications (user_id, type, title, body, link, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)`,
+      uid.id, type, title, 'Hạn hoàn thành hôm nay', '/tasks/1', at || ctx.now());
+    chen('Sắp đến hạn: Rà soát hồ sơ', 'task.due_soon');
+    ok(mail.sweepNotifyMail() >= 1 && dem() === truoc + 1, 'thông báo ghi thẳng vào bảng đã được xếp thành email', { truoc, sau: dem() });
+    const thu = db.get(`SELECT subject, body_text FROM email_queue WHERE user_id = ? AND kind = 'notify:tasks' ORDER BY id DESC LIMIT 1`, uid.id);
+    ok(/Sắp đến hạn: Rà soát hồ sơ/.test(thu.subject || '') && /Hạn hoàn thành hôm nay/.test(thu.body_text || ''), 'thư mang đúng tiêu đề và nội dung của thông báo', thu && thu.subject);
+    // Gọi lại KHÔNG được gửi trùng (mốc chỉ tiến).
+    ok(mail.sweepNotifyMail() === 0 && dem() === truoc + 1, 'quét lại không gửi trùng');
+    // Nhóm người dùng KHÔNG chọn thì không gửi.
+    chen('Đề xuất mới chờ duyệt', 'request.created');
+    mail.sweepNotifyMail();
+    ok(Number(db.value(`SELECT COUNT(*) FROM email_queue WHERE user_id = ? AND kind = 'notify:requests'`, uid.id)) === 0, 'nhóm người dùng không chọn thì không gửi email');
+    // Thông báo quá cũ thì bỏ qua, nhưng mốc vẫn phải tiến (nếu không sẽ kẹt mãi).
+    const cu = new Date(Date.now() - 48 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    chen('Sắp đến hạn: việc tồn đọng', 'task.due_soon', cu);
+    const mocTruoc = Number(settings.get('mail.notify_swept_id', 0));
+    mail.sweepNotifyMail();
+    ok(dem() === truoc + 1 && Number(settings.get('mail.notify_swept_id', 0)) > mocTruoc, 'thông báo quá cũ bị bỏ qua nhưng mốc vẫn tiến');
+  }
   console.log(`KẾT QUẢ TRONG TIẾN TRÌNH: ${pass} đạt, ${fail} lỗi`);
   cleanup(CTX);
   process.exit(E.report(pass, fail));

@@ -1,7 +1,25 @@
 {
   "title": "Tiếp công dân – Đơn thư",
-  "modules": ["citizen"],
+  "modules": [
+    "citizen"
+  ],
   "steps": [
-    { "file": "api-test.mjs" }
+    {
+      "file": "test-su-kien.mjs",
+      "args": [
+        "setup"
+      ],
+      "db": true
+    },
+    {
+      "file": "api-test.mjs"
+    },
+    {
+      "file": "test-su-kien.mjs",
+      "args": [
+        "check"
+      ],
+      "db": true
+    }
   ]
 }

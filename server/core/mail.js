@@ -22,6 +22,11 @@ const K = {
   from_addr: 'mail.from_addr', from_name: 'mail.from_name', app_url: 'mail.app_url',
 };
 const JOB = 'core.mail_queue';
+const SWEEP_JOB = 'core.notify_mail';
+/** Mốc đã quét của `sweepNotifyMail` — id thông báo cuối cùng đã xét. */
+const SWEEP_KEY = 'mail.notify_swept_id';
+/** Thông báo cũ hơn mốc này thì bỏ qua: sau một đợt ngừng máy, đừng dội cả tồn đọng vào hộp thư. */
+const SWEEP_MAX_AGE_H = 24;
 const MAX_ATTEMPTS = 5;
 const BACKOFF_MIN = [1, 5, 15, 60];
 const EMAIL_RE = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]+$/;
@@ -256,9 +261,48 @@ ${button ? `<p style="margin:18px 0 6px"><a href="${esc(button.url)}" style="dis
     } catch (e) { console.error('[mail] onNotify:', e.message); return 0; }
   }
 
+  /**
+   * Quét bảng `notifications` rồi xếp email cho người đã bật nhận nhóm thông báo đó.
+   *
+   * **Vì sao quét bảng chứ không gắn vào chỗ gửi.** Từ WAVE 8, **bản Rust phục vụ 100% HTTP**, nên
+   * gần như mọi thông báo sinh từ thao tác người dùng đều do Rust ghi THẲNG vào bảng
+   * `notifications` (36 chỗ trong mã Rust), không còn đi qua `createNotify` của Node — hook
+   * `afterSend` vì thế chỉ còn bắt được số ít thông báo do chính tiến trình nền Node sinh ra.
+   * Hậu quả đã xảy ra: người dùng bật "nhận email nhóm X" ở trang Thông tin cá nhân (trang này do
+   * Rust phục vụ, `account.rs prefs_put`) mà **không nhận được thư nào**. Quét bảng bắt được CẢ HAI
+   * nguồn bằng MỘT chỗ, thay vì phải sửa 36 chỗ rồi vẫn sót chỗ thứ 37 về sau.
+   *
+   * Chạy an toàn khi gọi lại: mốc `mail.notify_swept_id` chỉ tiến, nên không gửi trùng.
+   * Lần chạy đầu trên một CSDL đã có sẵn dữ liệu thì **chỉ đặt mốc**, không gửi lại cả lịch sử.
+   */
+  function sweepNotifyMail(limit = 500) {
+    try {
+      if (!isConfigured()) return 0;
+      // Phân biệt CHƯA QUÉT BAO GIỜ (chưa có khóa) với ĐÃ QUÉT TỚI 0 (bảng còn trống lúc đặt mốc).
+      // Nếu chỉ xét giá trị rỗng/0 thì một CSDL mới dựng sẽ kẹt mãi ở nhánh "lần đầu" và không bao
+      // giờ gửi thư nào — đúng lỗi đã mắc khi viết hàm này.
+      const moc = settings.get(SWEEP_KEY, null);
+      if (moc === null || moc === undefined || moc === '') {
+        settings.set(SWEEP_KEY, Number(db.value('SELECT COALESCE(MAX(id), 0) FROM notifications')) || 0);
+        return 0;
+      }
+      const last = Number(moc) || 0;
+      const rows = db.all('SELECT id, user_id, type, title, body, link, created_at FROM notifications WHERE id > ? ORDER BY id LIMIT ?', last, limit);
+      if (!rows.length) return 0;
+      const cutoff = now(new Date(Date.now() - SWEEP_MAX_AGE_H * 3600 * 1000));
+      let n = 0;
+      for (const r of rows) {
+        // Mốc vẫn tiến qua cả dòng bị bỏ vì quá cũ, nếu không sẽ kẹt mãi ở đó.
+        if (String(r.created_at || '') >= cutoff) n += onNotify([r.user_id], { type: r.type, title: r.title, body: r.body, link: r.link });
+      }
+      settings.set(SWEEP_KEY, rows[rows.length - 1].id);
+      return n;
+    } catch (e) { console.error('[mail] sweepNotifyMail:', e.message); return 0; }
+  }
+
   return {
-    JOB, isConfigured, getConfig, saveConfig, appUrl, sendNow, enqueue, processQueue, kick, stats, retryFailed, purge,
-    layout, linkFor, categoryOf, categories, prefsOf, onNotify, fileMode, EMAIL_RE,
+    JOB, SWEEP_JOB, isConfigured, getConfig, saveConfig, appUrl, sendNow, enqueue, processQueue, kick, stats, retryFailed, purge,
+    layout, linkFor, categoryOf, categories, prefsOf, onNotify, sweepNotifyMail, fileMode, EMAIL_RE,
   };
 }
 

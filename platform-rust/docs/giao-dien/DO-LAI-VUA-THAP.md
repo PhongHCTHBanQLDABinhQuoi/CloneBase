@@ -21,6 +21,79 @@
 > không hề đáng tin**. Đừng dùng tệp này để **suy** trạng thái của một dòng chưa đo — chỉ dùng
 > đúng kết luận đã ghi cho đúng dòng đó.
 
+## 🔴 Lỗi nặng tìm được khi lần theo dòng 542: **thông báo của bản Rust không ra email**
+
+Dòng 542 bảo "mới có thông báo trong hệ thống, chưa có thư". Lần theo thì sự thật khác hẳn và tệ hơn:
+
+- Node **vốn đã** có đường gửi thư cho thông báo: `createNotify` gọi hook `afterSend` →
+  `mail.onNotify` → xếp vào `email_queue`, có kiểm **nhóm thông báo mà từng người đã bật**
+  (`users.email_notify`), có gộp trùng, có mẫu thư kèm nút *"Mở trong hệ thống"*.
+- Nhưng từ WAVE 8, **bản Rust phục vụ 100% HTTP**. Mã Rust ghi thông báo **thẳng vào bảng**
+  `notifications` ở **36 chỗ**, không chỗ nào đi qua `createNotify` của Node, và **không chỗ nào**
+  đụng tới `email_queue` (đã dò toàn bộ, không cắt bớt).
+- Trong khi đó **trang Thông tin cá nhân lại do chính Rust phục vụ** (`account.rs prefs_get/prefs_put`)
+  và vẫn mời người dùng chọn "nhận email nhóm nào".
+
+⇒ **Người dùng bật nhận email, hệ thống lưu lựa chọn đó, rồi không gửi thư nào.** Chỉ còn vài
+thông báo do chính tiến trình nền Node sinh ra là có thư. Cổng kiểm **không thể bắt được** lỗi này:
+nó đối chiếu *phản hồi HTTP*, mà thư là **hệ quả bên lề**, không hiện trong phản hồi.
+
+**Cách vá — một chỗ, không phải 36 chỗ.** Thêm tác vụ nền `core.notify_mail` (60 giây/lần, chạy
+trong tiến trình Node vì **thư vẫn là việc của Node** theo WAVE 8.4): **quét bảng** `notifications`
+từ một cái mốc tiến dần rồi gọi lại chính `mail.onNotify` đã có. Bắt được **cả hai** nguồn — Rust
+ghi thẳng và Node tự sinh — nên hook `afterSend` được **gỡ bỏ** (giữ lại thì gửi trùng). Sửa 36
+chỗ thì vẫn sót chỗ thứ 37 vào lần thêm phân hệ sau; quét bảng thì không.
+
+> Một lỗi nữa **trong chính bản vá của tôi**, bắt được nhờ phép kiểm: mốc chưa quét được lưu bằng
+> số 0, nên trên **CSDL mới dựng** (bảng `notifications` còn trống ⇒ `MAX(id) = 0`) hàm kẹt mãi ở
+> nhánh *"lần đầu, chỉ đặt mốc"* và **không bao giờ gửi thư nào**. Phải phân biệt *chưa quét bao
+> giờ* (chưa có khóa) với *đã quét tới 0*. Cơ quan nào mới triển khai sẽ dính đúng lỗi này — tức là
+> bản vá vội vàng suýt tái lập đúng cái lỗi nó đi chữa.
+
+8 phép kiểm trong `tests/contract/core/inproc-test.js` (core 404 → 428 ở lượt cục bộ) khóa lại:
+thông báo **ghi thẳng vào bảng** vẫn ra thư đúng tiêu đề/nội dung; quét lại **không gửi trùng**;
+nhóm người dùng **không chọn** thì không gửi; thông báo **quá 24 giờ** bị bỏ qua nhưng **mốc vẫn
+tiến** (nếu không, một thông báo cũ sẽ chặn đứng cả hàng đợi mãi mãi).
+
+---
+
+## 🔴 Lỗ thứ hai cùng lớp, tìm được khi rà tiếp: **sổ đơn thư không phát sự kiện**
+
+Sau khi vá chuyện email, tôi rà nốt các **hệ quả bên lề** khác của lõi Node. Bản Rust **có** cầu nối
+sự kiện A3 (`crate::events`) và chú thích đầu tệp đó nêu đúng lớp lỗi này. Nhưng:
+
+- `POST /api/citizen/petitions` **do Rust xử lý** (`citizen/mod.rs:1296`), còn bản Node thì phát
+  `citizen.petition.created` (`server/modules/citizen/routes.js:598`). Rust **không phát gì**.
+- ⇒ **Webhook đã đăng ký và liên kết tự động của sổ đơn thư lặng lẽ ngừng chạy** đúng ở nghiệp vụ
+  chính của phân hệ này.
+
+Đã vá: phát qua cầu nối A3, **giữ y bộ trường của bản Node**. Node chuẩn hoá payload webhook về
+đúng `event, id, type, actor_id, occurred_at, title, url` — nên **không có danh tính, số giấy tờ,
+địa chỉ hay nội dung đơn** lọt ra ngoài; 5 phép kiểm mới khoá lại cả điều đó (citizen 206 → 212,
+0 lỗi ở **cả hai** bản).
+
+> ⚠️ **Một phép đo sai của chính tôi, bắt được trong lúc rà này.** Tôi đo "10 trong 19 sự kiện chuẩn
+> không được Rust phát" bằng cách **tìm tên sự kiện trong mã** — sai hẳn, vì phần lớn những chuỗi đó
+> là **tên nhật ký kiểm toán và khoá quyền**, không phải lệnh phát. Đo lại theo **chỗ gọi thật**
+> (`queue_event` / `events.emit`) thì `request.*`, `workflow.*`, `task.*` **đều có phát** qua Outbox;
+> **chỉ `citizen.petition.created` là thiếu thật**. Suýt nữa tôi báo cho HCTH một con số hoảng hốt
+> sai gấp mười lần. Vẫn đúng bài học cũ: **đo theo VIỆC, không theo TÊN.**
+
+### Cách kiểm lớp lỗi này (mẫu dùng lại được)
+
+Cổng kiểm đối chiếu **phản hồi HTTP**; hệ quả bên lề không hiện ở đó. Hai cách đã dùng:
+
+- **Sự kiện / webhook:** đăng ký webhook ở **bước đầu** của bộ, chạy bộ, rồi **đọc bảng**
+  `webhook_deliveries` ở **bước cuối** — `tests/contract/docs-esign/test-events.mjs`,
+  `tests/contract/citizen/test-su-kien.mjs`.
+- **Thư:** kiểm **trong tiến trình** trên `email_queue` — `tests/contract/core/inproc-test.js`,
+  `tests/contract/requests-workflow/inproc-test.js`.
+
+**Còn phải rà** với cùng một câu hỏi — *"việc này hôm nay có còn chạy không, khi tuyến đã sang
+Rust?"* — cho các hệ quả bên lề còn lại của lõi Node (KPI, bình luận, nhật ký).
+
+---
+
 ## ⛏️ Công cụ dò, để lần sau không sai như lần này
 
 ```
@@ -314,7 +387,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
-| 542 | **Thư nhắc việc** theo mẫu gốc của Base | `tasks` không gọi `queue_mail`; nhắc hạn chỉ qua thông báo trong hệ thống | ❌ **bảng đúng** |
+| 542 | **Thư nhắc việc** theo mẫu gốc của Base | Dòng này ghi đúng *hiện tượng* nhưng **sai nguyên nhân**, và lần theo nó thì lòi ra **một lỗi nặng hơn hẳn** — xem hộp 🔴 bên dưới. Đường gửi thư cho thông báo **vốn đã có** ở Node (`mail.onNotify`, có nhóm nhận riêng cho từng người) nhưng **đã chết** với mọi thông báo do Rust ghi. **ĐÃ VÁ 31/12** tận gốc | ✅ **ĐÃ XONG** (vá 31/12) |
 | 543 | Ngăn kéo chi tiết trượt từ phải | Hoàn toàn là việc giao diện (dòng tự ghi `/ui` đã có ngăn kéo) | 🖥️ **xếp nhầm cột** |
 | 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành | Hiện là Đạt/Không đạt + nhận xét; dòng tự ghi là đủ cho quy chế KPI nội bộ | ❌ **bảng đúng** |
 | 629 | Đồng bộ lịch Google | Không có; dòng tự ghi là không bắt buộc | ❌ **bảng đúng** |

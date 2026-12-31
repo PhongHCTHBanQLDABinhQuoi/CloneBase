@@ -55,7 +55,11 @@ function bootstrap() {
   let ctx = null;
   // Thư điện tử: hàng đợi gửi nền; thông báo → email theo lựa chọn của người nhận
   const mail = createMail({ db, config, settings, scheduler, getModules: () => (ctx ? ctx.modules : []) });
-  const notify = svc.createNotify(db, { afterSend: (ids, opts) => mail.onNotify(ids, opts) });
+  // CỐ Ý KHÔNG gắn `afterSend` ở đây: việc xếp email cho thông báo do tác vụ nền `core.notify_mail`
+  // QUÉT BẢNG `notifications` đảm nhiệm (xem `mail.sweepNotifyMail`). Lý do: bản Rust phục vụ 100%
+  // HTTP nên phần lớn thông báo được ghi thẳng vào bảng, không qua `createNotify` — gắn ở đây thì
+  // chỉ bắt được số ít thông báo do chính Node sinh, mà lại gửi TRÙNG với tác vụ quét.
+  const notify = svc.createNotify(db);
   const comments = svc.createComments(db, entities, notify, audit, (id) => auth.loadUser(id));
   const calendar = svc.createCalendar(db, settings);
   const files = createFiles({ db, config, entities });
@@ -195,6 +199,7 @@ function start() {
   ctx.scheduler.every('core.purge_sessions', 60 * 60 * 1000, () => ctx.auth.purgeExpiredSessions());
   // Hàng đợi email: gửi nền mỗi phút (và được đánh thức sớm khi có thư mới), thử lại có giới hạn
   ctx.scheduler.every(ctx.mail.JOB, 60 * 1000, () => ctx.mail.processQueue());
+  ctx.scheduler.every(ctx.mail.SWEEP_JOB, 60 * 1000, () => ctx.mail.sweepNotifyMail());
   ctx.scheduler.daily('core.purge_security_logs', '03:10', () => {
     const days = Math.max(30, Number(ctx.settings.get('security.login_history_days', 365)) || 365);
     ctx.db.run('DELETE FROM login_history WHERE created_at < ?', ctx.now(new Date(Date.now() - days * 86400000)));

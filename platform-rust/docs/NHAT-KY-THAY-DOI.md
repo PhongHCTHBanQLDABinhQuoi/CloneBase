@@ -18,6 +18,20 @@
 - **Xuất Excel của Đào tạo chạy bằng chính bản Rust** (kế hoạch, học viên, báo cáo) — trước tưởng là
   còn phải nhờ bản Node, đo lại thì đã tự làm được; nay có phép kiểm khóa lại để không hỏng ngầm.
 
+- **Thư báo qua email đã chạy trở lại (lỗi nặng, đã vá).** Ai đã bật "nhận email nhóm nào" ở trang
+  **Thông tin cá nhân** thì nay thực sự nhận được thư — trước đó hệ thống **lưu lựa chọn nhưng không
+  gửi thư**, do phần lớn thông báo đã chuyển sang bản mới ghi thẳng vào cơ sở dữ liệu, không còn đi
+  qua chỗ xếp thư cũ. Thư gửi chậm nhất khoảng **1–2 phút** sau thông báo, và **gộp trùng** nếu cùng
+  một tiêu đề đang chờ gửi. *Nếu đơn vị thấy hộp thư nhận nhiều hơn trước, đó là đúng — phần thiếu
+  bấy lâu nay mới được nối lại; ai muốn ít thư hơn thì bỏ bớt nhóm ở trang Thông tin cá nhân.*
+  Thông báo cũ hơn 24 giờ thì không gửi bù, để sau một đợt ngừng máy không dội cả tồn đọng.
+
+- **Webhook và liên kết tự động của Sổ đơn thư đã chạy trở lại (lỗi nặng, đã vá).** Khi vào sổ một
+  đơn thư, hệ thống lại phát tín hiệu `citizen.petition.created` như trước; trước đó các webhook đã
+  đăng ký và các liên kết tự động gắn với sự kiện này **không chạy** kể từ khi màn hình Sổ đơn thư
+  chuyển sang bản mới. Dữ liệu gửi ra ngoài **chỉ gồm mã đơn và đường dẫn**, *không* có họ tên, số
+  giấy tờ, địa chỉ hay nội dung đơn — có phép kiểm khoá lại đúng điều này.
+
 ### Đáng lưu ý cho người quản trị
 - **Danh mục "khoảng cách so với Base/Lark" đã được soát lại toàn bộ.** Trong 135 mục từng ghi "cần
   làm ở máy chủ", có **54 mục thật ra đã làm xong**, 19 mục là việc giao diện, 16 mục mới xong một
