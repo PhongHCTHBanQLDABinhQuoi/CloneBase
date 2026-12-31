@@ -70,6 +70,9 @@ if (-not $MotBo) {
       $tham = @{ Suites = $b; NodePort = $np; RustPort = $rp; Repo = $Repo;
                  BootTimeoutSec = $BootTimeoutSec; MotBo = $true }
       if ($NodeControl) { $tham['NodeControl'] = $true }
+      # Phai CHUYEN TIEP co nay: thieu no thi luot trong van chay luot cuc bo, tuc '-BoQuaCucBo'
+      # o luot ngoai khong co tac dung gi.
+      if ($BoQuaCucBo) { $tham['BoQuaCucBo'] = $true }
       & $PSCommandPath @tham
       if ($LASTEXITCODE -ne 0) { $soLoi++ }
       $np += 2; $rp += 2
@@ -193,6 +196,10 @@ try {
   if ($MotBo) { $doiSo = @(); foreach ($b in $Suites) { $doiSo += '--bo'; $doiSo += $b } }
   else        { $doiSo = $Suites }
   & node tests/contract/run.mjs --base $target @doiSo
+  # BAT MA THOAT NGAY. Cac lenh ben duoi (liet ke bo co buoc 'local', luot cuc bo) deu ghi de
+  # $LASTEXITCODE, nen doc no o cuoi se LAY NHAM ma cua lenh liet ke (luon 0) va BAO DAT du bo
+  # kiem vua BAO LOI. Do 31/12: bo 'admin' loi 1 phep ma dong tong ket in '0 bo co loi'.
+  $maChinh = $LASTEXITCODE
   # LUOT RIENG cho cac buoc "local": run.mjs bo qua chung khi co --base (run.mjs:190), nen
   # tu truoc toi nay chung CHUA TUNG chay trong cong kiem -- 231 phep that (do 31/12), trong do
   # payroll chiem 154. Bo --base thi runner tu dung may chu nen chung moi chay.
@@ -207,12 +214,12 @@ try {
       if (-not $b) { continue }
       Write-Host "[gate] ---- luot cuc bo (buoc 'local') cho bo '$b'"
       & node tests/contract/run.mjs --bo $b
-      if ($LASTEXITCODE -ne 0) { $maBoKiem = $LASTEXITCODE }
+      if ($LASTEXITCODE -ne 0) { $maChinh = $LASTEXITCODE }
     }
   }
   # Giu ma thoat ngay: thieu dong 'exit $maBoKiem' o cuoi thi 'powershell -File gate-mod.ps1'
   # tra 0 du bo kiem bao LOI.
-  $maBoKiem = $LASTEXITCODE
+  $maBoKiem = $maChinh
 }
 finally {
   Pop-Location

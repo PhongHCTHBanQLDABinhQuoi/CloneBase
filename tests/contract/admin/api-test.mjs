@@ -198,6 +198,22 @@ let log = await rows('settings.update');
 ok(log.length === audits + 1, 'mỗi lần lưu đúng một dòng nhật ký', [audits, log.length]);
 await admin('PUT', '/api/admin/settings', { 'org.name': before['org.name'] });
 
+// Tên bộ phận hành chính PHẢI đặt được từ tuyến cấu hình. Thiếu khóa này thì cơ quan khác cài
+// phần mềm sẽ thấy tên rơi về “Phòng HCTH” — tên phòng của MỘT cơ quan cụ thể — và không sửa
+// được từ giao diện quản trị hay API, vì khóa không nằm trong danh sách cho phép ghi.
+// Chạy trên CẢ HAI cổng nên kiểm luôn việc hai bản danh sách khóa (Node và Rust) khớp nhau:
+// hai cổng ghi vào CHUNG một `data/app.db`, một bên cho ghi còn bên kia chặn thì với người
+// dùng là phần mềm lúc nhớ lúc quên.
+// ĐẶT ĐÚNG CHỖ NÀY — sau phép đếm nhật ký và sau lệnh khôi phục. Mỗi `PUT /settings` sinh MỘT
+// dòng `settings.update`, nên chèn vào giữa `const audits` và phép kiểm nhật ký sẽ làm phép thử
+// ĐÓ hỏng (đo 31/12: báo [0,2] thay vì [0,1]), và chèn vào giữa một cặp `let x` / `ok(x…)` thì
+// hỏng kiểu khác: dùng biến trước khi khai báo, mà `node --check` KHÔNG bắt được.
+const tenBoPhan = 'Phòng Hành chính - Kế hoạch';
+ok((await admin('PUT', '/api/admin/settings', { 'org.office_name': tenBoPhan })).status === 200,
+  'đặt được tên bộ phận hành chính qua tuyến cấu hình');
+ok((await admin('GET', '/api/admin/settings')).data['org.office_name'] === tenBoPhan,
+  'đọc lại đúng tên bộ phận vừa đặt');
+
 ok((await admin('PUT', '/api/admin/mail', { host: 'sai host' })).status === 400, 'máy chủ SMTP sai: 400');
 ok((await admin('PUT', '/api/admin/mail', { from_addr: 'khong-phai-email' })).status === 400, 'người gửi sai: 400');
 ok((await admin('PUT', '/api/admin/mail', { app_url: 'ftp://a' })).status === 400, 'địa chỉ truy cập sai: 400');

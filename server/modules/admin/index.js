@@ -493,7 +493,7 @@ module.exports = {
     }));
 
     // ============ CẤU HÌNH & NGÀY LỄ ============
-    const SETTING_KEYS = ['org.name', 'org.short_name', 'org.parent', 'org.app_name', 'org.address', 'org.phone', 'org.email', 'org.tax_code',
+    const SETTING_KEYS = ['org.name', 'org.office_name', 'org.short_name', 'org.parent', 'org.app_name', 'org.address', 'org.phone', 'org.email', 'org.tax_code',
       'org.director_user_id', 'work.morning_start', 'work.morning_end', 'work.afternoon_start', 'work.afternoon_end', 'work.saturday',
       'backup.auto', 'backup.time', 'backup.keep', 'security.require_2fa_roles', 'security.login_history_days',
       'profile.lock_phone', 'profile.lock_birth_date', 'api.rate_per_minute', 'api.log_days'];
