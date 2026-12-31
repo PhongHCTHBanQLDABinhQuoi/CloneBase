@@ -214,3 +214,72 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 625 | Hộp thư hợp nhất 4 góc nhìn trong **một lời gọi** | Dòng tự ghi: giao diện ghép được từ các `scope` hiện có | 🖥️ **xếp nhầm cột** |
 
 **Tạm kết `requests`:** 2 đúng · 2 sai · 1 đúng một phần · 1 xếp nhầm cột.
+
+---
+
+## `tables` — 6 dòng (4 Vừa, 2 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 538 | Cố định cột trái (freeze) + kéo đổi độ rộng | Cột `width` đã lưu trong định nghĩa cột; thao tác kéo và freeze là việc giao diện | 🖥️ **xếp nhầm cột** |
+| 539 | **Nhóm dòng trong Lưới** (group by) | **CÓ ở máy chủ**: `group_by` trong cấu hình chế độ xem (`tables_http.rs:1497-1498`); tiêu đề nhóm gập được là phần giao diện | ✅ **bảng sai** (phần máy chủ) |
+| 540 | **Quyền cấp cột** — ẩn / khóa sửa theo vai trò | **CÓ**: `options.acl` theo vai trò với ba mức `hidden` / `read` / đầy đủ, hàm `access(col, role)`; **cột khóa chính luôn hiện** (tránh khóa chết bảng); cột công thức / tổng hợp **tự ẩn theo cột nguồn**. Có phép kiểm `quyen_cot_theo_vai_tro` (`tables_calc.rs:351`) | ✅ **bảng sai** — ghi chú *"máy chủ hiện chỉ phân quyền cấp bảng"* **sai**, và *"hiện phải tách thành hai bảng mới che được"* càng sai |
+| 541 | Chế độ xem chỉ đọc **chia sẻ được** (thu hẹp quyền dữ liệu) | `config.audience` có (`tables_http.rs:1472-1476`) nhưng đúng như dòng ghi: mới ẩn khỏi danh sách, chưa thu hẹp quyền dữ liệu | ⚠️ **đúng một phần** |
+| 626 | **Trường có điều kiện** trên biểu mẫu công khai | **CÓ**: `show_if` (`tables_http.rs:1638,1650` và kiểu dữ liệu `:1870`) — đúng dạng *"hiện trường B khi trường A có giá trị X"* | ✅ **bảng sai** |
+| 627 | Lịch theo tuần / theo khoảng + kéo thả đổi ngày | Kéo thả là giao diện; khoảng ngày bắt đầu–kết thúc cần thêm ở máy chủ | ⚠️ **đúng một phần** |
+
+**Tạm kết `tables`:** 0 đúng · 3 sai · 2 đúng một phần · 1 xếp nhầm cột.
+
+---
+
+## `esign` — 5 dòng (1 Vừa, 4 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 501 | **Gửi trình ký một chạm từ tệp trong kho Tài liệu** | **CÓ Ở CẢ HAI BẢN**: `POST /api/drive/files/{id}/send-to-esign` — Rust `drive.rs:2073`, Node `drive/extra.js:400` | ✅ **bảng sai** — và dòng này **mâu thuẫn với chính dòng 442** của cùng tệp (442 ghi "máy chủ đã có"); 442 đúng, 501 lỗi thời |
+| 589 | Ký số bằng **chứng thư CA thật** | Chỉ có điểm cắm `providers` với mục `ca` chưa cấu hình | ❌ **bảng đúng** |
+| 590 | Đặt khung mã QR / "ngày ký" ở **vị trí tùy chọn** | Mã QR do máy chủ tự sinh ở trang xác nhận cuối | ❌ **bảng đúng** |
+| 591 | Lưu vị trí chữ ký ở **trạng thái nháp** rồi mới gửi | Không có trạng thái nháp | ❌ **bảng đúng** |
+| 592 | Lọc hộp chờ ký theo loại lượt | Dòng tự ghi: `my_role` đã có trên từng dòng → lọc được phía giao diện | 🖥️ **xếp nhầm cột** |
+
+**Tạm kết `esign`:** 3 đúng · 1 sai · 1 xếp nhầm cột.
+
+---
+
+## `hrm` — 5 dòng (2 Vừa, 3 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 508 | **Gửi hợp đồng / quyết định qua thư** và **trình ký số** ngay từ hồ sơ | **Gửi thư: CÓ** — `hrm/extra.rs:196` gọi `queue_mail(..., "hrm.document", "{what} của bạn", …, &files)` kèm tệp đính kèm. **Trình ký: CÓ** — `esign` nhận `source_type` `hrm_contract` / `hrm_decision` (`esign.rs:203,297`) | ✅ **bảng sai** |
+| 509 | Duyệt quyết định theo **luồng + SLA** | Không có luồng duyệt riêng cho quyết định nhân sự | ❌ **bảng đúng** |
+| 599 | **Gợi ý mã nhân viên** khi tạo hồ sơ | `employee_code` là trường nhập tay; không có hàm sinh / gợi ý mã kế tiếp | ❌ **bảng đúng** |
+| 600 | Quản lý vi phạm nội quy lao động (nhóm quy định, biên bản) | Kỷ luật nằm ở thẻ Khen thưởng–Kỷ luật và sổ vi phạm `kpi`; không có nhóm quy định riêng | ⚠️ **đúng một phần** |
+| 601 | **Luồng riêng đổi email nhân sự** (xác nhận hai bước) | **CÓ**: `hrm/extra.rs:338` gửi `hrm.email_change` kèm **mã xác nhận hiệu lực 30 phút** — đúng là luồng hai bước | ✅ **bảng sai** — ghi chú *"hiện sửa thẳng qua hồ sơ"* **sai** |
+
+**Tạm kết `hrm`:** 2 đúng · 2 sai · 1 đúng một phần.
+
+> ⛔ **Kèm theo: dòng 443 ở mức ƯU TIÊN CAO cũng SAI.** Dòng đó ghi *"Bàn giao nhân sự … **không có
+> tuyến Rust nào** cho việc này"*, trạng thái *"Còn phụ thuộc Node / cần port Rust"*. Thực tế Rust
+> **đã port và còn làm nhiều hơn Node**: `GET/POST /api/hrm/handover/{uid}` (`hrm.rs:1701` →
+> `hrm/handover.rs`) vừa chuyển việc đang mở cho người kế nhiệm, vừa **thu hồi thật** vai trò, nhóm,
+> quyền trên từng đối tượng, phiên đăng nhập và mã truy cập API; chỉ trả **số lượng**, không trả tiêu
+> đề (người bàn giao không đương nhiên được đọc); không tự nhận bàn giao về mình, không tự thu hồi
+> quyền của chính mình.
+>
+> Ở lần soát mức Cao tôi đã **chấp nhận dòng này là ghi trung thực** mà không mở mã ra kiểm — vì
+> trạng thái của nó không phải chữ "Cần máy chủ" nên nó **lọt khỏi bộ lọc của tôi**. Tức là tôi đã đo
+> theo *chữ trong cột*, không theo *việc cần biết*.
+
+---
+
+## `tasks` — 5 dòng (2 Vừa, 3 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 542 | **Thư nhắc việc** theo mẫu gốc của Base | `tasks` không gọi `queue_mail`; nhắc hạn chỉ qua thông báo trong hệ thống | ❌ **bảng đúng** |
+| 543 | Ngăn kéo chi tiết trượt từ phải | Hoàn toàn là việc giao diện (dòng tự ghi `/ui` đã có ngăn kéo) | 🖥️ **xếp nhầm cột** |
+| 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành | Hiện là Đạt/Không đạt + nhận xét; dòng tự ghi là đủ cho quy chế KPI nội bộ | ❌ **bảng đúng** |
+| 629 | Đồng bộ lịch Google | Không có; dòng tự ghi là không bắt buộc | ❌ **bảng đúng** |
+| 630 | Nhập nhanh một dòng trên danh sách | Dòng tự ghi: **máy chủ đã đủ** (`POST /api/tasks` với giá trị mặc định) | 🖥️ **xếp nhầm cột** |
+
+**Tạm kết `tasks`:** 3 đúng · 0 sai · 2 xếp nhầm cột.
