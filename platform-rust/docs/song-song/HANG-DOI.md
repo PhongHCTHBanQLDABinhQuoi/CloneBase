@@ -68,6 +68,31 @@ ghi đó là cách yếu. Lần này xem **cả nhánh nội bộ**, bằng các
 
 ## Việc kế tiếp đã ĐO SẴN: port `/api/home/summary` (thẻ "Việc cần tôi xử lý")
 
+> 🔁 **ĐO LẠI 31/12 (lần đo trước chưa đủ chính xác):**
+>
+> **Nhỏ hơn tưởng về một mặt:** `dashboard.rs:1115 my_work()` chỉ dùng mảng **`cards`** của mỗi
+> khối, và còn **lọc bỏ** thẻ `kind == "info"`. Nó **KHÔNG dùng** các danh sách bản ghi
+> (`soon`, `absent`, `todo`…) — vốn là phần truy vấn nặng nhất của mỗi `summary()`. Nên **không
+> cần port các danh sách đó**, chỉ cần các thẻ đếm. Việc này cắt đi khoảng một nửa.
+>
+> **Lớn hơn tưởng về mặt khác:** **27 phân hệ · 84 thẻ** (không phải "28 hàm" chung chung).
+> Nhiều nhất: `docs` 9, `payroll` 6, `hrm` 5; rồi `assets`/`gpmb`/`ipm`/`kpi`/`meetings`/
+> `onboarding`/`recruit`/`tasks` mỗi cái 4.
+>
+> ⚠️ **ĐỪNG đếm thẻ bằng mẫu grep hẹp.** Mẫu `^\s+\{ label:` cho ra **11 phân hệ / 22 thẻ** —
+> **hụt gần 4 lần**, vì `payroll`, `assets`, `chat`… dựng thẻ bằng `cards.push({…})` hoặc thụt
+> lề khác. Đếm `label:` trong cả khối `summary` mới ra số thật. Cùng loại sai với việc ước số
+> phép thử bằng cách đếm dòng `ok(` (ước 167, thật 231).
+>
+> **Điều kiện tiên quyết: ĐÃ CÓ.** Chỉ `requests`, `timeoff`, `workflow` cần logic ủy quyền
+> trong `summary`, và Rust đã có (`requests/util.rs:313 principals_for`). Không có gì chặn.
+>
+> **Vẫn KHÔNG bắt đầu đêm 31/12:** 84 thẻ đều phải khớp **đúng nhãn, liên kết, tông màu** với
+> Node mới giữ được hợp đồng. Làm dở thì thẻ hiện **thiếu việc**, mà thiếu việc trông **y hệt**
+> "không có việc" — người dùng sẽ tin là mình rảnh. Đây là việc nhiều phiên, không phải việc
+> làm nốt trong đêm.
+
+
 **Trạng thái:** chưa ai nhận. **Kích thước: đã đo, không phải ước.**
 
 Hiện `dashboard.rs:1115 my_work()` gọi sang Node bằng cookie phiên của người xem. Đây là phụ thuộc
