@@ -343,7 +343,8 @@ fn render(files: &Files, data: &Map<String, Value>) -> Files {
 const QR_MARK: &str = "QRCODEMARK7F3A";
 
 /// Ảnh PNG xám 8 bit của mã QR (luồng zlib dạng "stored").
-fn qr_png(text: &str) -> Option<Vec<u8>> {
+/// Dùng chung: phân hệ Văn bản (`docs::docx`) chèn QR vào bản in bằng đúng ảnh này.
+pub(crate) fn qr_png(text: &str) -> Option<Vec<u8>> {
     let code = qrcode::QrCode::new(text.as_bytes()).ok()?;
     let w = code.width();
     let colors = code.to_colors();
@@ -390,7 +391,7 @@ fn qr_png(text: &str) -> Option<Vec<u8>> {
     Some(png)
 }
 
-fn drawing(rid: &str, id: usize) -> String {
+pub(crate) fn drawing(rid: &str, id: usize) -> String {
     let emu = 936_000; // 2,6 cm
     format!(
         "<w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\

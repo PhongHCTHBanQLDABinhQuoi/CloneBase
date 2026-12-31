@@ -5,6 +5,27 @@
 
 ---
 
+## Ngày 31/12/2026 (sáng)
+
+### Thêm được gì
+- **Tải lên cả thư mục trong Tài liệu:** trước đây chỉ chọn được từng tệp; nay chọn nguyên một thư
+  mục thì hệ thống tự dựng lại đúng cây thư mục bên trong. Tải **lại** cùng thư mục thì **dùng lại**
+  cây cũ chứ không đẻ ra "Báo cáo (2)". Chiều ngược lại — tải nhiều tệp về **dạng nén** — vốn đã có.
+- **Mã QR tra cứu trên bản in văn bản:** phiếu giải quyết văn bản đến và phiếu trình văn bản đi in ra
+  nay có **ảnh mã QR** dẫn thẳng tới hồ sơ trên hệ thống — quét là mở đúng văn bản đó, hợp với dự án
+  QR hồ sơ của Ban. *Sổ đăng ký cố ý không có QR: một quyển sổ không có mục nào để tra.* Nếu đơn vị
+  dùng mẫu in riêng mà bỏ ô `{{ma_qr}}` đi thì bản in vẫn chạy, chỉ là in mã tra cứu bằng chữ.
+- **Xuất Excel của Đào tạo chạy bằng chính bản Rust** (kế hoạch, học viên, báo cáo) — trước tưởng là
+  còn phải nhờ bản Node, đo lại thì đã tự làm được; nay có phép kiểm khóa lại để không hỏng ngầm.
+
+### Đáng lưu ý cho người quản trị
+- **Danh mục "khoảng cách so với Base/Lark" đã được soát lại toàn bộ.** Trong 135 mục từng ghi "cần
+  làm ở máy chủ", có **54 mục thật ra đã làm xong**, 19 mục là việc giao diện, 16 mục mới xong một
+  nửa — chỉ **45 mục** là còn thiếu thật. Cột trạng thái nay đã ghi lại đúng từng mục, nên **đừng
+  giao việc theo bản danh mục cũ**.
+
+---
+
 ## Ngày 31/12/2026 (rạng sáng)
 
 ### Thêm được gì / Sửa được gì

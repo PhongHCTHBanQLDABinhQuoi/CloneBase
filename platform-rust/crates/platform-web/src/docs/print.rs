@@ -83,6 +83,25 @@ async fn render(svc: &DocsService, tpl: &str, data: &Value, name: String) -> Res
     Ok(attachment(&name, DOCX, out))
 }
 
+/// Địa chỉ công khai của hệ thống: chỉ lấy từ cấu hình, thiếu thì lấy `Host` của chính yêu cầu đang
+/// chạy — **không đoán tên miền**. Cùng cách với `docs::send` và `workflow`.
+async fn app_base(svc: &DocsService, h: &HeaderMap) -> String {
+    let mut base = svc.setting("mail.app_url").await.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+    if base.is_empty() {
+        let head = |k: &str| h.get(k).and_then(|v| v.to_str().ok()).map(str::to_string);
+        base = format!("{}://{}", head("x-forwarded-proto").filter(|v| v == "https").unwrap_or_else(|| "http".into()), head("host").unwrap_or_default());
+    }
+    base.trim_end_matches('/').to_string()
+}
+
+/// Như `render` nhưng chèn **mã QR tra cứu** vào ô `{{ma_qr}}` của mẫu (mẫu nào không có ô đó thì in
+/// `lookup` bằng chữ). Chỉ dùng cho bản in CỦA MỘT VĂN BẢN — sổ đăng ký không có mục nào để tra.
+async fn render_qr(svc: &DocsService, tpl: &str, data: &Value, name: String, link: &str, lookup: &str) -> Res {
+    let template = template_bytes(svc, tpl).await?;
+    let out = docx::render_with_qr(&template, data, link, lookup).map_err(|e| bad(format!("Không điền được mẫu in: {e}")))?;
+    Ok(attachment(&name, DOCX, out))
+}
+
 async fn list(State(svc): Svc, AuthUser(_u): AuthUser) -> Res {
     let mut out = vec![];
     for (key, name, scope, vars) in templates::catalog() {
@@ -205,7 +224,7 @@ fn is_secret(d: &Value) -> bool {
     !matches!(db::s(d, "secrecy").as_str(), "" | "normal")
 }
 
-async fn incoming(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Res {
+async fn incoming(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>) -> Res {
     let not_found = || missing("Không tìm thấy văn bản đến");
     let d = svc.get_in(id).await.map_err(ise)?.ok_or_else(not_found)?;
     if !svc.can_view_in(&u, id).await {
@@ -259,10 +278,11 @@ async fn incoming(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -
     }));
     let (n, y) = (db::i(&d, "number"), db::i(&d, "year"));
     svc.audit(u.id, "doc_incoming.print", "doc_incoming", id, &format!("In phiếu giải quyết văn bản đến số {n}/{y} (.docx)")).await;
-    render(&svc, "phieu_giai_quyet", &data, format!("phieu-giai-quyet-van-ban-den-{n}-{y}.docx")).await
+    let link = format!("{}/ui/docs?den={id}", app_base(&svc, &h).await);
+    render_qr(&svc, "phieu_giai_quyet", &data, format!("phieu-giai-quyet-van-ban-den-{n}-{y}.docx"), &link, &format!("Số đến {n}/{y}")).await
 }
 
-async fn outgoing(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Res {
+async fn outgoing(State(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<i64>) -> Res {
     let not_found = || missing("Không tìm thấy văn bản đi");
     let d = svc.get_out(id).await.map_err(ise)?.ok_or_else(not_found)?;
     if !svc.can_view_out(&u, id).await {
@@ -340,7 +360,9 @@ async fn outgoing(State(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -
         "y_kien_ky_nhay": done("review_note", "reviewed_at", "ký nháy"), "y_kien_ky": done("sign_note", "signed_at", "ký"),
     }));
     svc.audit(u.id, "doc_outgoing.print", "doc_outgoing", id, &format!("In phiếu trình văn bản đi #{id} (.docx)")).await;
-    render(&svc, "phieu_trinh", &data, format!("phieu-trinh-van-ban-di-{id}.docx")).await
+    let link = format!("{}/ui/docs?di={id}", app_base(&svc, &h).await);
+    let lookup = Some(db::s(&d, "symbol")).filter(|x| !x.is_empty()).unwrap_or_else(|| format!("Văn bản đi #{id}"));
+    render_qr(&svc, "phieu_trinh", &data, format!("phieu-trinh-van-ban-di-{id}.docx"), &link, &lookup).await
 }
 
 /// Sổ đăng ký bản Word: dùng đúng dữ liệu (và quyền, che trích yếu mật) của sổ trên màn hình.

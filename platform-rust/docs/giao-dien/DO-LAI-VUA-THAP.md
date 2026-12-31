@@ -124,7 +124,7 @@
 | 498 | Khối **Hồ sơ ký điện tử liên quan** trong ngăn chi tiết tệp | `esign` có `file_id` ở nhiều bảng nhưng **không có tuyến tra hồ sơ ký theo `file_id`** | ❌ **bảng đúng** |
 | 499 | Đặt khung chữ ký / mã QR **trực tiếp trên trang PDF** | Thuộc `esign`; chưa thấy phần đặt khung trên trang | ❌ **bảng đúng** |
 | 500 | **Kéo thả** mục vào thư mục trên cây | Máy chủ đã có tuyến Di chuyển; kéo thả là việc giao diện | 🖥️ **xếp nhầm cột** |
-| 586 | **Tải lên cả thư mục** + tải nhiều tệp về dạng **nén** | **Nửa đã có**: `GET /api/drive/zip` (`drive.rs:2064` → `export.rs:108 zip_items`) tải tới 200 mục, cả tệp lẫn thư mục. **Tải lên** cả thư mục thì chưa (không có xử lý đường dẫn tương đối) | ⚠️ **đúng một phần** |
+| 586 | **Tải lên cả thư mục** + tải nhiều tệp về dạng **nén** | Nửa tải **về** đã có sẵn: `GET /api/drive/zip` (`drive.rs:2064` → `export.rs:108 zip_items`), tới 200 mục. Nửa tải **lên** **ĐÃ VÁ 31/12**: `POST /api/drive/folders/path` tạo hoặc **dùng lại** từng cấp theo `webkitRelativePath` (9 phép kiểm; drive 81 → 90 đạt) | ✅ **ĐÃ XONG** (vá 31/12) |
 | 587 | Xem trước Word / Excel trong ứng dụng | Không có; dòng tự ghi là đủ dùng khi tải về | ❌ **bảng đúng** |
 | 588 | **Xuất danh sách tài liệu ra Excel** (kiểm kê theo không gian) | **CÓ**: `GET /api/drive/export` (`drive.rs:2063` → `export.rs:52 export_list`), lọc theo `space` / `folder` / `dept` | ✅ **bảng sai** — ghi chú *"hiện chỉ có hộp Thống kê dung lượng"* **sai** |
 
@@ -139,7 +139,7 @@
 | 495 | Xuất danh sách / sổ ra **Excel (.xlsx) thật** | **CÓ**: lớp `as_xlsx` gắn vào router (`docs.rs:746`), `format=xlsx` được chấp nhận (`docs/csv.rs:11`) — cùng dữ liệu CSV, chuyển sang bảng tính | ✅ **bảng sai** — ghi chú trích đúng một **chú thích đã lỗi thời** trong `docs/csv.rs` |
 | 496 | Kho tri thức dạng cây (không gian, trang con, mục lục tự động) | `/api/wiki/*` thật sự chưa có | ❌ **bảng đúng** |
 | 497 | Xác nhận đã đọc cho trang quy chế trong kho tri thức | Phụ thuộc 496 | ❌ **bảng đúng** |
-| 582 | **Mã QR** trên bản in văn bản | `docs/print.rs` sinh .docx theo mẫu, không có phần QR | ❌ **bảng đúng** |
+| 582 | **Mã QR** trên bản in văn bản | Lúc đo thì đúng là chưa có. **ĐÃ VÁ 31/12**: `docs::docx::render_with_qr` chèn ảnh QR vào ô `{{ma_qr}}` của mẫu (dùng lại `qr_png` + thẻ `w:drawing` của `requests::docx` để hai bản in giống nhau); mẫu mặc định của **phiếu giải quyết** và **phiếu trình** đã có ô đó; **sổ đăng ký cố ý không có** (một quyển sổ không có mục nào để tra). Mẫu riêng bỏ ô đi thì in mã tra cứu bằng chữ, không hỏng. 5 phép kiểm (docs-esign 299 → 305) | ✅ **ĐÃ XONG** (vá 31/12) |
 | 583 | Soạn thảo theo khối, nhúng thẻ, nhắc @ | Chưa có; dòng tự ghi là ngoài nghiệp vụ văn thư NĐ 30 | ❌ **bảng đúng** |
 | 584 | Bình luận gắn **từng đoạn** + trạng thái đã giải quyết | Bình luận hiện ở cấp văn bản | ❌ **bảng đúng** |
 | 585 | Ký số bằng **chứng thư CA thật** | Chỉ có ký điện tử nội bộ | ❌ **bảng đúng** |

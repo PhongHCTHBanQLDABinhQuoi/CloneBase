@@ -126,6 +126,9 @@ fn phieu_giai_quyet() -> Vec<u8> {
         p("{{de_xuat}}", ind("justify"), N),
         p("- Ngày tháng đề xuất ý kiến: {{ngay_de_xuat}}", ind(""), N),
         sign("Người giải quyết", "{{nguoi_giai_quyet}}"),
+        // Ô mã QR tra cứu: máy chủ thay `{{ma_qr}}` bằng ẢNH QR dẫn tới chính văn bản này; mẫu nào
+        // bỏ ô này đi thì bản in vẫn chạy, chỉ là không có QR (xem `docs::docx::render_with_qr`).
+        p("Mã QR tra cứu: {{ma_qr}}", ind(""), sz(I, 10)),
     ]
     .concat();
     pack(&body, false)
@@ -162,6 +165,8 @@ fn phieu_trinh() -> Vec<u8> {
         table(&tr(&sign, false), &[4700, 4700], true),
         p("NGƯỜI TRÌNH", o("right", 240, 600), B),
         p("{{nguoi_soan}}", o("right", 0, 60), B),
+        // Ô mã QR tra cứu — xem chú thích ở `phieu_giai_quyet`.
+        p("Mã QR tra cứu: {{ma_qr}}", o("", 200, 0), sz(I, 10)),
     ]
     .concat();
     pack(&body, false)
@@ -197,9 +202,9 @@ pub(super) fn catalog() -> Vec<(&'static str, &'static str, &'static str, Vec<&'
     let book = |list: &'static str| vec!["co_quan_chu_quan", "co_quan", "ten_so", "tu_ngay", "den_ngay", "tong_so", "ngay_in", list];
     vec![
         ("phieu_giai_quyet", "Phiếu giải quyết văn bản đến", "Văn bản đến", vec!["co_quan_chu_quan", "co_quan", "dia_danh", "ngay_thang_nam", "loai_van_ban", "so_ky_hieu", "ngay_van_ban", "co_quan_ban_hanh", "trich_yeu", "so_den", "ngay_den", "do_khan_mat",
-            "y_kien_chi_dao", "chu_tri", "phoi_hop", "han_xu_ly", "ngay_chi_dao", "lanh_dao", "y_kien_phong", "ca_nhan_giai_quyet", "ngay_y_kien_phong", "lanh_dao_phong", "de_xuat", "ngay_de_xuat", "nguoi_giai_quyet", "ket_qua"]),
+            "y_kien_chi_dao", "chu_tri", "phoi_hop", "han_xu_ly", "ngay_chi_dao", "lanh_dao", "y_kien_phong", "ca_nhan_giai_quyet", "ngay_y_kien_phong", "lanh_dao_phong", "de_xuat", "ngay_de_xuat", "nguoi_giai_quyet", "ket_qua", "ma_qr"]),
         ("phieu_trinh", "Phiếu trình ký văn bản đi", "Văn bản đi", vec!["co_quan_chu_quan", "co_quan", "dia_danh", "ngay_thang_nam", "kinh_gui", "trich_yeu", "loai_van_ban", "so_ky_hieu", "don_vi_soan", "nguoi_soan", "nguoi_ky_nhay", "nguoi_ky", "hinh_thuc_ky",
-            "do_khan", "do_mat", "noi_nhan", "so_ban", "tra_loi_van_ban", "tai_lieu_kem", "noi_dung_trinh", "y_kien_ky_nhay", "y_kien_ky"]),
+            "do_khan", "do_mat", "noi_nhan", "so_ban", "tra_loi_van_ban", "tai_lieu_kem", "noi_dung_trinh", "y_kien_ky_nhay", "y_kien_ky", "ma_qr"]),
         ("so_den", "Sổ đăng ký văn bản đến", "Sổ văn bản", book("#ds: stt, ngay_den, so_den, tac_gia, so_ky_hieu, ngay_van_ban, trich_yeu, noi_nhan, ngay_chuyen, ky_nhan, ghi_chu")),
         ("so_di", "Sổ đăng ký văn bản đi", "Sổ văn bản", book("#ds: stt, so_ky_hieu, ngay_van_ban, trich_yeu, nguoi_ky, noi_nhan, ban_luu, so_ban, ngay_chuyen, ky_nhan, ghi_chu")),
         ("so_noi_bo", "Sổ đăng ký văn bản nội bộ", "Sổ văn bản", book("#ds: stt, so_ky_hieu, ngay_van_ban, trich_yeu, nguoi_ky, noi_nhan, ban_luu, ngay_chuyen, ky_nhan, ghi_chu")),

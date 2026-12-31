@@ -449,6 +449,33 @@ ok(r.status === 404, 'Người không có quyền xem không in được (404)')
 r = await clerk.get(`/api/docs/outgoing/${outR2}/print.docx`);
 tx = docxText(r.data);
 ok(r.status === 200 && tx.includes('PHIẾU TRÌNH') && tx.includes(sym1), 'In phiếu trình văn bản đi (.docx)');
+// Mã QR tra cứu trên bản in (tuyến riêng của bản Rust; Node in chữ thay ảnh ⇒ tự bỏ qua)
+// Khóa đúng hai điều: (1) mẫu mặc định CÓ ô {{ma_qr}}; (2) bản in thật có ảnh PNG kèm khai báo quan hệ.
+{
+  const dsTpl = await clerk.get('/api/docs/print/templates');
+  const coMaQr = (dsTpl.data || []).some((x) => (x.vars || []).includes('ma_qr'));
+  if (!coMaQr) {
+    console.log('  [bỏ qua] bản này chưa gắn biến ma_qr vào mẫu in');
+  } else {
+    const pr = await clerk.get(`/api/docs/incoming/${in1}/print.docx`);
+    const buf = Buffer.isBuffer(pr.data) ? pr.data : Buffer.from(pr.data);
+    const zip = buf.toString('latin1');
+    ok(pr.status === 200 && zip.includes('word/media/ma-qr-7f3a.png'), 'Bản in văn bản đến có ảnh mã QR trong tệp', { status: pr.status });
+    ok(zip.includes('rIdMaQr7f3a') && /Extension="png"/i.test(zip), 'Ảnh QR được khai báo quan hệ và kiểu nội dung', {});
+    // Không dừng ở "có tên tệp ảnh": phải đúng là ảnh PNG thật, đủ lớn. (docx do máy chủ sinh ra
+    // lưu KHÔNG NÉN nên ruột ảnh nằm nguyên trong tệp.)
+    const at = buf.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    ok(at > 0 && buf.length - at > 300 && buf.includes(Buffer.from('IEND')), 'Ruột ảnh QR là PNG thật (có chữ ký PNG và khối IEND)', { at, con_lai: buf.length - at });
+    ok(!docxText(buf).includes('QRCODEMARK7F3A'), 'Không còn dấu đánh chỗ đặt QR trong phần chữ', {});
+    const pr2 = await clerk.get(`/api/docs/outgoing/${outR2}/print.docx`);
+    const z2 = (Buffer.isBuffer(pr2.data) ? pr2.data : Buffer.from(pr2.data)).toString('latin1');
+    ok(pr2.status === 200 && z2.includes('word/media/ma-qr-7f3a.png'), 'Bản in văn bản đi cũng có ảnh mã QR', { status: pr2.status });
+    // Sổ đăng ký KHÔNG có QR: một quyển sổ không có mục nào để tra.
+    const so = await clerk.get(`/api/docs/registers/incoming/print.docx?from=${today}&to=${today}`);
+    const z3 = (Buffer.isBuffer(so.data) ? so.data : Buffer.from(so.data)).toString('latin1');
+    ok(so.status === 200 && !z3.includes('ma-qr-7f3a.png'), 'Sổ đăng ký không chèn mã QR', { status: so.status });
+  }
+}
 r = await clerk.get(`/api/docs/registers/incoming/print.docx?from=${today}&to=${today}`);
 tx = docxText(r.data);
 ok(r.status === 200 && tx.includes('SỔ ĐĂNG KÝ VĂN BẢN ĐẾN') && tx.includes('88/UBND-KT'), 'In sổ đăng ký văn bản đến (.docx) có dòng lặp');

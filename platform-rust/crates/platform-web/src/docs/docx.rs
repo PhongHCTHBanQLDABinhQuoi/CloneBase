@@ -421,6 +421,100 @@ pub(super) fn render(template: &[u8], data: &Value) -> Result<Vec<u8>, String> {
     Ok(create_zip(&files))
 }
 
+/// Mã đánh dấu chỗ đặt ảnh QR; sau khi điền mẫu xong mới thay bằng ảnh thật.
+const QR_MARK: &str = "QRCODEMARK7F3A";
+
+/// Điền mẫu rồi **chèn ảnh mã QR** vào đúng ô `{{ma_qr}}`. Mẫu không có ô đó, hoặc không dựng được
+/// ảnh, thì in mã tra cứu bằng chữ — bản in không bao giờ mất thông tin tra cứu.
+///
+/// Cùng cách làm với `requests::docx::render_with_qr` (phân hệ Đề xuất và Quy trình đã chạy), nhưng
+/// đi qua bộ điền mẫu RIÊNG của phân hệ Văn bản nên không đổi hành vi của hai phân hệ kia. Ảnh và thẻ
+/// `w:drawing` thì dùng lại y nguyên của `requests::docx` để hai bản in trông giống nhau.
+pub(super) fn render_with_qr(template: &[u8], data: &Value, qr_text: &str, lookup_text: &str) -> Result<Vec<u8>, String> {
+    let want = !qr_text.is_empty() && placeholders(template)?.iter().any(|k| k == "ma_qr");
+    let png = if want { crate::requests::docx::qr_png(qr_text) } else { None };
+    let mut d = data.clone();
+    if let Value::Object(m) = &mut d {
+        m.insert("ma_qr".into(), Value::String(if png.is_some() { QR_MARK.into() } else { lookup_text.to_string() }));
+    }
+    let mut files = open(template)?;
+    for (name, buf) in &mut files {
+        if is_part(name) {
+            let xml = merge_split(&String::from_utf8_lossy(buf));
+            *buf = replace_vars(&expand_rows(&xml, &d), &[&d]).into_bytes();
+        }
+    }
+    if let Some(png) = png {
+        insert_qr(&mut files, png);
+    }
+    files.sort_by_key(|f| f.0 != "[Content_Types].xml");
+    Ok(create_zip(&files))
+}
+
+/// Thay dấu `QR_MARK` trong các `<w:t>` bằng ảnh QR, rồi khai báo ảnh ở `_rels` và `[Content_Types]`.
+/// Giữ NGUYÊN phần chữ hai bên dấu (không escape lại) vì đó đã là XML đã escape sẵn.
+fn insert_qr(files: &mut Vec<(String, Vec<u8>)>, png: Vec<u8>) {
+    const RID: &str = "rIdMaQr7f3a";
+    const MEDIA: &str = "word/media/ma-qr-7f3a.png";
+    let mut used: Vec<String> = vec![];
+    let mut nid = 7301usize;
+    for (name, buf) in files.iter_mut() {
+        if !is_part(name) {
+            continue;
+        }
+        let xml = String::from_utf8_lossy(buf).to_string();
+        if !xml.contains(QR_MARK) {
+            continue;
+        }
+        let mut out = xml.clone();
+        // Duyệt NGƯỢC để các vị trí cắt phía trước không bị lệch sau mỗi lần thay.
+        for (a, b, c) in text_nodes(&xml).into_iter().rev() {
+            let body = &xml[b..c];
+            if !body.contains(QR_MARK) {
+                continue;
+            }
+            let o = preserve(&xml[a..b]);
+            let segs: Vec<&str> = body.split(QR_MARK).collect();
+            let mut rep = format!("{o}{}</w:t>", segs[0]);
+            for s in &segs[1..] {
+                rep.push_str(&format!("</w:r><w:r>{}</w:r><w:r>{o}{s}</w:t>", crate::requests::docx::drawing(RID, nid)));
+                nid += 1;
+            }
+            out.replace_range(a..c + 6, &rep);
+        }
+        *buf = out.into_bytes();
+        used.push(name.clone());
+    }
+    if used.is_empty() {
+        return;
+    }
+    files.push((MEDIA.into(), png));
+    let rel = format!("<Relationship Id=\"{RID}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/ma-qr-7f3a.png\"/></Relationships>");
+    for name in used {
+        let rel_name = format!("{}.rels", name.replacen("word/", "word/_rels/", 1));
+        let at = files.iter().position(|(n, _)| *n == rel_name).unwrap_or_else(|| {
+            files.push((rel_name.clone(), b"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"></Relationships>".to_vec()));
+            files.len() - 1
+        });
+        let mut xml = String::from_utf8_lossy(&files[at].1).to_string();
+        if !xml.contains(&format!("Id=\"{RID}\"")) {
+            xml = if xml.contains("</Relationships>") {
+                xml.replace("</Relationships>", &rel)
+            } else {
+                // Gốc tự đóng `<Relationships …/>`.
+                xml.trim_end().strip_suffix("/>").map_or(xml.clone(), |h| format!("{h}>{rel}"))
+            };
+            files[at].1 = xml.into_bytes();
+        }
+    }
+    if let Some((_, ct)) = files.iter_mut().find(|(n, _)| n == "[Content_Types].xml") {
+        let xml = String::from_utf8_lossy(ct).to_string();
+        if !xml.to_lowercase().contains("extension=\"png\"") {
+            *ct = xml.replace("</Types>", "<Default Extension=\"png\" ContentType=\"image/png\"/></Types>").into_bytes();
+        }
+    }
+}
+
 pub(super) fn placeholders(template: &[u8]) -> Result<Vec<String>, String> {
     let mut keys: Vec<String> = vec![];
     for (name, buf) in open(template)? {
