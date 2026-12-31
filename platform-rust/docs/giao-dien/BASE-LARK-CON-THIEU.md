@@ -19,9 +19,10 @@ Tìm **tuyến thật / lịch chạy thật** (không phải grep tên tính n�
 | 5 | `meetings` lưới rảnh/bận | `/api/meetings/availability`, và `meetings/goi6.rs:83` nhận
  `user_ids` → **đúng là xem song song nhiều người** | ✅ **bảng sai** |
 | 6 | `requests` nhắc duyệt thủ công | `/api/requests/{id}/remind` | ✅ **bảng sai** |
-| 7 | `training` PDF chứng nhận | `'/enrollments/:eid/certificate'` (Node) | ⚠️ tuyến **có**;
- **chưa kiểm** nó xuất PDF hay HTML |
-| 8 | `drive` huy hiệu "Khóa trình ký" | `drive.rs:2415` trả `sign_lock` | ⚠️ nhiều khả năng xong |
+| 7 | `training` PDF chứng nhận | `routes.js:711` có tuyến, nhưng trả **`res.json({…})`** — dữ
+ liệu, **không phải tệp PDF** | ❌ **BẢNG ĐÚNG** — máy chủ thực sự chưa kết xuất PDF |
+| 8 | `drive` huy hiệu "Khóa trình ký" | `drive_sign.rs:25` gắn cờ lên **các dòng tệp**,
+ `drive.rs:2415` gắn trong **ngăn chi tiết** — đúng **cả hai chỗ** bảng đòi | ✅ **bảng sai** |
 | 9 | `kpi` bằng chứng từ dòng tiêu chí | `/api/kpi/evaluations/{id}/evidence`, nhưng **không
  lọc theo tiêu chí** | ⚠️ **bảng đúng một phần**: có bằng chứng ở mức cả kỳ, thiếu mức từng tiêu chí |
 | 10–11 | `tables` cột Lookup / Rollup | `tables_calc.rs`: sắp xếp (`:295 sort_expr`), **đủ AVG /
@@ -29,7 +30,13 @@ Tìm **tuyến thật / lịch chạy thật** (không phải grep tên tính n�
  có `/api/tables/{id}/export` | ✅ **bảng sai** — Rollup *"chưa có ở máy chủ lẫn giao diện"* là **sai hẳn**;
  Lookup *"không sắp xếp"* cũng sai |
 
-**Tổng cuối: 8 mục bảng ghi sai hẳn, 2 mục gần chắc là sai, 1 mục bảng đúng một phần (`kpi`).**
+**TỔNG CUỐI, đã giải hết, không còn mục nào "có lẽ": 9 mục bảng ghi SAI, 1 mục bảng ĐÚNG
+(`training` — tuyến trả JSON chứ không xuất PDF), 1 mục bảng ĐÚNG MỘT PHẦN (`kpi` — bằng chứng ở mức
+cả kỳ, thiếu mức từng tiêu chí).**
+
+Đáng chú ý: khi giải nốt hai mục "gần chắc là sai", kết quả **tách về hai phía** — `drive` đúng là bảng
+sai, nhưng `training` thì **bảng đúng** và tôi đã xếp nhầm. Nếu dừng ở mức "gần chắc" và làm tròn cả hai
+thành "bảng sai", tỉ lệ đã thành 10/11 — **đẹp hơn và sai**.
 
 Một chi tiết đáng ghi: `tables_calc::resolve` gắn cột tính toán **theo người đọc**, nên cột Tra cứu
 **không làm rò giá trị** của bản ghi mà người đó không được xem — đúng tinh thần kiểm quyền hai lớp.
