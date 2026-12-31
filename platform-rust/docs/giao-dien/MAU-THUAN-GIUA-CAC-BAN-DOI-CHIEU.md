@@ -12,6 +12,50 @@
 
 ---
 
+## ✅ Đóng ba mâu thuẫn — 31/12/2026, đo trên `main` `1a0ba4a`
+
+### #12 — Tổng số phép kiểm: **34 bộ · 0 lỗi · 4827 + 231 = 5058 phép**
+
+Con số `4.709` ở `BAN-DO-SAN-PHAM.md:79` v.v. là mốc `2208b03`, **đã cũ**. Đã chạy lại **trọn
+34 bộ** nhiều lượt đêm 31/12.
+
+Hai điều các tài liệu cũ **không thể biết**, nên đừng so thẳng với `4.709`:
+1. Mọi con số trước đây **bỏ sót 231 phép** của các bước `local` — cổng kiểm không chạy chúng
+   khi có `--base`. Nay cổng tự chạy một lượt riêng (`PHEP-THU-KHONG-BAO-GIO-CHAY.md`).
+2. **Đừng cộng hai con số thành 5058 rồi tưởng đó là một lượt chạy.** Lượt cục bộ **chạy lại cả
+   bộ**, nên cộng thô ra 6420 là **đếm trùng**. `4827` là lượt cổng, `231` là phần **chênh**.
+
+### #11 — Đường ghi cấu hình: **đã ở Rust** (đóng từ `a233494`, xác nhận lại 31/12)
+
+`PUT /api/admin/settings` và `PUT /api/admin/mail` **không còn** rơi xuống Node. Đã đọc lại route
+ngày 31/12. Riêng `mail/test`, `logo`, `backups/{name}/restore` **vẫn ở Node**. Các tệp
+`DUONG-DI-CO-QUAN-MOI.md`, `KE-HOACH-CHUYEN-DUONG-GHI.md`, `GIOI-THIEU-SAN-PHAM.md:73–74` nói
+*"vẫn ở Node"* là **lệch thời điểm 30/12**, cần sửa.
+
+### #10 — Kiểm kê đóng cứng tên cơ quan: bốn con số kia **trộn phạm vi**
+
+Đo lại 31/12 (loại tệp phép thử và khối `#[cfg(test)]`):
+
+| Phạm vi | Dòng | Trạng thái |
+|---|---:|---|
+| **Rust** (`platform-rust/crates`) | **19** | **16 mục `GIU`** phủ hết, mỗi mục ghi lý do, có
+ phép thử `khong_dong_cung_phong_hcth_giua_cau()` canh **cả hai chiều** (chỗ chưa đăng ký *và*
+ mục thừa). Đây là **việc đã xong và tự ràng buộc**, không phải việc còn tồn. |
+| **Node** (`server/`) | **138** | Các đợt gỡ đóng cứng **chưa bao giờ đụng tới Node**. |
+| Tổng | 157 | |
+
+**Vì sao `86` / `71` / `59` / `~88` đều không sai mà cũng không đúng:** chúng đếm **phạm vi khác
+nhau ở thời điểm khác nhau** — có bản chỉ đếm Rust, có bản gộp cả Node, có bản cộng số đã gỡ qua
+từng đợt. Chênh `12` giữa `71` và `59` mà bảng này từng nêu **không phải chỗ bị bỏ sót**, mà là
+hệ quả của việc so hai cách đếm khác nhau.
+
+**138 dòng bên Node KHÔNG phải 138 lỗi.** Đó là mã **đang được thay thế** (strangler-fig): với
+phân hệ đã có trong `PORTED_MODULES`, bản Node không phục vụ lưu lượng nữa. Chỉ những phân hệ
+**chưa port** mới thực sự còn hiện chữ cứng cho người dùng. Lập đợt gỡ cho **Node** là sai thứ
+tự — port xong thì chúng tự hết.
+
+---
+
 ## Bảng tổng hợp **13 mâu thuẫn / lệch số thật**
 
 | # | Câu hỏi | Tệp A nói | Tệp B nói *(hoặc Bên C)* | Ngày mỗi tệp | Cần ai quyết |
