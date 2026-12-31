@@ -3,6 +3,41 @@
 > Tạo tự động từ mục **§4** của tất cả tệp đối chiếu phân hệ trong `platform-rust/docs/giao-dien/`.
 > Tài liệu này chỉ dùng để xếp thứ tự ưu tiên nghiệp vụ — **KHÔNG** sao chép mã, thương hiệu hay giao diện của sản phẩm bên ngoài.
 
+### Kết quả soát trọn **11 mục "Cần máy chủ"** — 31/12/2026
+
+Tìm **tuyến thật / lịch chạy thật** (không phải grep tên tính năng), ở **cả Node lẫn Rust**:
+
+| # | Mục | Chứng cứ | Kết luận |
+|---|---|---|---|
+| 1 | `delegation` nhật ký thay mặt | `/api/delegation/{id}/actions` + kiểm quyền 2 lớp + phép
+ thử chỉ-ghi-thêm | ✅ **bảng sai** |
+| 2 | `onboarding` nhắc 07:30 | `scheduler.daily('onboarding.probation','07…` + Rust
+ `start_scheduler` | ✅ **bảng sai** |
+| 3 | `automation` kích hoạt theo lịch | cả một tệp `automation/schedule.rs` | ✅ **bảng sai** |
+| 4 | `tables` thanh tổng hợp cuối bảng | `/api/tables/{id}/summary` → `C::summarize` |
+ ✅ **bảng sai** |
+| 5 | `meetings` lưới rảnh/bận | `/api/meetings/availability`, và `meetings/goi6.rs:83` nhận
+ `user_ids` → **đúng là xem song song nhiều người** | ✅ **bảng sai** |
+| 6 | `requests` nhắc duyệt thủ công | `/api/requests/{id}/remind` | ✅ **bảng sai** |
+| 7 | `training` PDF chứng nhận | `'/enrollments/:eid/certificate'` (Node) | ⚠️ tuyến **có**;
+ **chưa kiểm** nó xuất PDF hay HTML |
+| 8 | `drive` huy hiệu "Khóa trình ký" | `drive.rs:2415` trả `sign_lock` | ⚠️ nhiều khả năng xong |
+| 9 | `kpi` bằng chứng từ dòng tiêu chí | `/api/kpi/evaluations/{id}/evidence`, nhưng **không
+ lọc theo tiêu chí** | ⚠️ **bảng đúng một phần**: có bằng chứng ở mức cả kỳ, thiếu mức từng tiêu chí |
+| 10–11 | `tables` cột Lookup / Rollup | `tables_calc.rs:13` nhận cả hai kiểu |
+ ❓ **chưa kết luận** — phải kiểm **lọc / sắp xếp / xuất Excel** |
+
+**Tổng: 6 mục bảng ghi sai hẳn, 3 mục gần chắc là sai, 2 mục chưa kết luận.** Tức cột *"Cần máy chủ"*
+sai **ít nhất một nửa**, nhiều khả năng hơn. Khi trả lời HCTH *"còn bao nhiêu %"*, **đừng cộng 11 mục
+này vào phần việc máy chủ còn phải làm.**
+
+> **Nhưng đừng đổi thái cực.** Tuyến có **không bằng** tính năng đủ. Mục `kpi` là ví dụ sống: tuyến
+> `evidence` **có thật**, nhưng ở **sai độ chi tiết** so với thứ bảng đòi (cả kỳ đánh giá, không phải từng
+> dòng tiêu chí). Nếu chỉ đếm tuyến thì mục này đã bị tính nhầm là xong. **Mỗi mục phải kiểm đúng
+> năng lực bảng nói là thiếu**, không phải chỉ kiểm có tuyến hay không.
+
+---
+
 ## ⚠️ Rà lại 31/12/2026: khoảng một nửa số mục *"Cần máy chủ"* **đã có phần máy chủ**
 
 > **Đính chính đầu tiên là cho chính tôi.** Bản ghi đầu của mục này (commit `b113479`) đặt tiêu đề
