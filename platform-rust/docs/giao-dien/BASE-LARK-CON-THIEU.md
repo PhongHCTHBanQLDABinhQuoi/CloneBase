@@ -119,8 +119,14 @@ mọi câu trả lời đều sai theo. Đêm 31/12 soát thử vài mục **Cao
 
 **Việc cần làm:** soát nốt **7 mục** còn chưa kết luận trong 11 mục *"Cần máy chủ"*
 (`kpi`, `meetings`, `requests`, `training`, `drive`, và hai cột `tables`). **Không cần** soát 12
-mục *"Đã có API (chỉ UI)"* — chúng tự nhất quán. Chỉ sau đó con số *"28 còn phải làm thật"* mới
-đáng tin để trả lời HCTH — và nó sẽ **nhỏ hơn 28**.
+mục *"Đã có API (chỉ UI)"* — chúng tự nhất quán. Chỉ sau đó **cột *"Cần máy chủ"* của danh mục chi tiết** mới
+đáng tin.
+
+> ⛔ **Đừng gắn kết quả này vào con số "28".** Danh sách *"28 mục CÒN PHẢI LÀM THẬT"* (mục riêng,
+> ở trên) và **danh mục chi tiết 215 dòng** (xếp Cao/Vừa/Thấp, ở dưới) là **HAI thứ khác nhau**.
+> 11 mục vừa soát lấy từ **danh mục chi tiết**, và danh sách 28 **không chứa** `delegation`,
+> `automation`, `requests`, `kpi`, `training`. Nên kết quả này **không nói gì** về con số 28.
+> Tôi đã gắn nhầm ở `b113479`–`153c06e` và tự sửa ở đây.
 
 ---
 

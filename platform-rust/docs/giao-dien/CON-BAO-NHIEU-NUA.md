@@ -81,9 +81,13 @@ Chi tiết cả hai vế đều nằm ở [MAU-THUAN-GIUA-CAC-BAN-DOI-CHIEU.md](
    > `BASE-LARK-CON-THIEU.md` ghi *"Cần máy chủ"*: **8 mục bảng ghi sai hẳn** (máy chủ đã có tuyến
    > hoặc lịch chạy thật), **2 gần chắc là sai**, **1 đúng một phần** (`kpi`: có bằng chứng ở mức
    > cả kỳ, thiếu mức từng tiêu chí). **12 mục khác bảng đã tự ghi *"Đã có API (chỉ UI)"*** nên
-   > không cần soát. ⇒ **Con số "28 còn phải làm thật" cao hơn thực tế**, và phần lớn việc còn
+   > không cần soát. ⇒ **Cột *"Cần máy chủ"* của danh mục chi tiết không đáng tin**, và phần lớn việc còn
    > lại là **giao diện**, không phải máy chủ. Chứng cứ từng mục: `BASE-LARK-CON-THIEU.md`,
    > mục *"Kết quả soát trọn 11 mục"*.
+   >
+   > ⛔ **Không áp kết quả này cho con số "28".** 11 mục đó lấy từ **danh mục chi tiết 215 dòng**,
+   > không phải từ danh sách *"28 mục còn phải làm thật"* — danh sách đó **không chứa**
+   > `delegation`, `automation`, `requests`, `kpi`, `training`. Hai bảng khác nhau.
    >
    > ⚠️ **Đừng đổi sang thái cực kia:** *tuyến có* **không bằng** *tính năng đủ*. Mục `kpi` là ví dụ:
    > nếu chỉ đếm tuyến thì nó đã bị tính nhầm là xong. Cũng **chưa đo** 16 mục ưu tiên thấp hơn,
