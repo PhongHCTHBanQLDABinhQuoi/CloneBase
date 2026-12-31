@@ -199,7 +199,10 @@ try {
   # Dung CUNG $tmp nen van khong dung data/app.db that.
   # Xem docs/song-song/PHEP-THU-KHONG-BAO-GIO-CHAY.md
   if (-not $BoQuaCucBo) {
-    $coCucBo = @(& node (Join-Path $Repo 'tests\contract\run.mjs') --chi-ten-cuc-bo @Suites)
+    # Dung CUNG kieu ghim nhu $doiSo: ten phan he NO RA keo theo bo khac (vd 'admin' keo 'core'),
+    # nen neu truyen @Suites tho thi luot cuc bo chay LAP (do 31/12: core chay 3 lan, hrm 2 lan).
+    $thamCucBo = @(); foreach ($b in $Suites) { $thamCucBo += '--bo'; $thamCucBo += $b }
+    $coCucBo = @(& node (Join-Path $Repo 'tests\contract\run.mjs') --chi-ten-cuc-bo @thamCucBo)
     foreach ($b in $coCucBo) {
       if (-not $b) { continue }
       Write-Host "[gate] ---- luot cuc bo (buoc 'local') cho bo '$b'"
