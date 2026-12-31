@@ -835,7 +835,13 @@ async fn submit(State(s): State<AppState>, AuthUser(u): AuthUser, Path(id): Path
 }
 
 async fn approve(State(s): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, b: Body) -> R {
-    const SCHEMA: &[F] = &[f("quality", K::Enum(&["dat", "khong_dat"]), "Đánh giá chất lượng").req(), f("note", K::Str, "Ghi chú").max(2000)];
+    // `quality` chỉ bắt buộc khi CHƯA bật thang điểm — bật rồi thì chấm `score`, còn Đạt/Không đạt
+    // suy ra từ điểm tối thiểu, để mọi báo cáo và thống kê cũ vẫn đọc được như trước.
+    const SCHEMA: &[F] = &[
+        f("quality", K::Enum(&["dat", "khong_dat"]), "Đánh giá chất lượng"),
+        f("score", K::Num, "Điểm chất lượng").range(0, 100),
+        f("note", K::Str, "Ghi chú").max(2000),
+    ];
     let raw = body(b);
     let mut cx = Cx::write(&s, u, &h).await?;
     let t = cx.load_task(id).await?;
@@ -850,21 +856,55 @@ async fn approve(State(s): State<AppState>, AuthUser(u): AuthUser, Path(id): Pat
         return Err(forbidden("Người chủ trì không tự duyệt kết quả của mình"));
     }
     let data = Value::Object(validate(&raw, SCHEMA, false)?);
-    let quality = st(&data, "quality");
+    let cfg = cx.config().await?;
+    let scale = cfg["quality_scale"].as_i64().unwrap_or(0);
+    let pass = cfg["quality_pass"].as_i64().unwrap_or(0);
+    let score = data.get("score").and_then(Value::as_f64);
+    let (quality, score) = if scale > 0 {
+        let Some(sc) = score else { return Err(bad(format!("Cần chấm điểm chất lượng (thang {scale})"))) };
+        if !sc.is_finite() || sc < 0.0 || sc > scale as f64 {
+            return Err(bad(format!("Điểm chất lượng phải từ 0 đến {scale}")));
+        }
+        let q = st(&data, "quality");
+        // Chấm điểm rồi mà còn gửi kèm Đạt/Không đạt trái với điểm thì từ chối, đừng tự sửa của người ta.
+        let suy = if sc >= pass as f64 { "dat" } else { "khong_dat" };
+        if !q.is_empty() && q != suy {
+            return Err(bad(format!("Điểm {sc} ứng với \"{}\" theo mức tối thiểu {pass}, không khớp đánh giá đã gửi", if suy == "dat" { "Đạt" } else { "Không đạt" })));
+        }
+        (suy.to_string(), Some(sc))
+    } else {
+        if score.is_some() {
+            return Err(bad("Chưa bật thang điểm chấm chất lượng trong cấu hình phân hệ"));
+        }
+        let q = st(&data, "quality");
+        if q.is_empty() {
+            return Err(bad("Thiếu đánh giá chất lượng"));
+        }
+        (q.to_string(), None)
+    };
+    let quality = quality.as_str();
     let note = os(&data, "note");
     let warnings = cx.enforce_order(&t, true).await?;
     let now = cx.now.clone();
     let me = cx.user.id;
-    cx.update("tasks", id, json!({ "status": "done", "completed_at": now, "quality": quality, "quality_note": note, "approved_by": me, "approved_at": now, "updated_at": now })).await?;
+    cx.update("tasks", id, json!({ "status": "done", "completed_at": now, "quality": quality, "quality_score": score, "quality_note": note, "approved_by": me, "approved_at": now, "updated_at": now })).await?;
     cx.emit_status(id, "review").await?;
     cx.emit_task("task.done", id).await?;
-    let qt = if quality == "dat" { "Đạt" } else { "Không đạt" };
+    let qt = match (score, quality == "dat") {
+        (Some(sc), ok) => {
+            let diem = if sc.fract() == 0.0 { format!("{}", sc as i64) } else { format!("{sc}") };
+            format!("{diem}/{scale} ({})", if ok { "Đạt" } else { "Không đạt" })
+        }
+        (None, true) => "Đạt".to_string(),
+        (None, false) => "Không đạt".to_string(),
+    };
+    let qt = qt.as_str();
     let suffix = note.map(|n| format!(" ({n})")).unwrap_or_default();
     cx.hist(id, "approve", &format!("duyệt hoàn thành, chất lượng: {qt}{suffix}")).await?;
     let to = cx.watchers(id).await?;
     let head = format!("{} đã duyệt hoàn thành", cx.name);
     cx.notify_task(&t, &to, &head, Some(&format!("Chất lượng: {qt}"))).await?;
-    cx.audit("task.approve", "task", Some(id), &format!("Duyệt hoàn thành: {}", st(&t, "title")), Some(json!({ "quality": quality }))).await?;
+    cx.audit("task.approve", "task", Some(id), &format!("Duyệt hoàn thành: {}", st(&t, "title")), Some(json!({ "quality": quality, "score": score }))).await?;
     cx.done(json!({ "ok": true, "warnings": warnings })).await
 }
 
@@ -892,7 +932,7 @@ async fn return_task(State(s): State<AppState>, AuthUser(u): AuthUser, Path(id):
     let data = Value::Object(validate(&raw, SCHEMA, false)?);
     let note = st(&data, "note").to_string();
     let now = cx.now.clone();
-    cx.update("tasks", id, json!({ "status": "doing", "completed_at": null, "submitted_at": null, "quality": null, "progress": int(&t, "progress").min(90), "updated_at": now })).await?;
+    cx.update("tasks", id, json!({ "status": "doing", "completed_at": null, "submitted_at": null, "quality": null, "quality_score": null, "progress": int(&t, "progress").min(90), "updated_at": now })).await?;
     cx.emit_status(id, &status).await?;
     cx.hist(id, "return", &format!("trả lại yêu cầu làm lại/bổ sung: {note}")).await?;
     let head = format!("{} trả lại kết quả", cx.name);
@@ -935,7 +975,9 @@ async fn reopen(State(s): State<AppState>, AuthUser(u): AuthUser, Path(id): Path
         return Err(bad("Công việc đang mở"));
     }
     let now = cx.now.clone();
-    cx.update("tasks", id, json!({ "status": "doing", "completed_at": null, "updated_at": now })).await?;
+    // Mở lại thì lần duyệt trước không còn hiệu lực: xóa cả đánh giá lẫn điểm, đừng để điểm cũ
+    // bám lại vào lần hoàn thành sau (nhất là khi việc đó lần sau không cần duyệt).
+    cx.update("tasks", id, json!({ "status": "doing", "completed_at": null, "quality": null, "quality_score": null, "approved_by": null, "approved_at": null, "updated_at": now })).await?;
     cx.hist(id, "reopen", "mở lại công việc").await?;
     cx.emit_status(id, &status).await?;
     let to = cx.watchers(id).await?;
@@ -1158,10 +1200,11 @@ async fn delete_checklist(State(s): State<AppState>, AuthUser(u): AuthUser, Path
 /// Thống kê việc (cấp cao nhất) có hạn trong kỳ của một người — khớp `statsForUser`.
 async fn stats_for(cx: &mut Cx, user: i64, from: &str, to: &str) -> R<Value> {
     let rows = cx.all(
-        "SELECT status, due_date, submitted_at, completed_at, quality FROM tasks WHERE deleted_at IS NULL AND assignee_id = ? \
+        "SELECT status, due_date, submitted_at, completed_at, quality, quality_score FROM tasks WHERE deleted_at IS NULL AND assignee_id = ? \
          AND status <> 'cancelled' AND parent_id IS NULL AND due_date IS NOT NULL AND substr(due_date, 1, 10) BETWEEN ? AND ?",
         json!([user, from, to])).await?;
     let (mut done, mut on_time, mut ok, mut rated, mut early, mut overdue) = (0i64, 0i64, 0i64, 0i64, 0i64, 0i64);
+    let (mut diem_tong, mut diem_dem) = (0.0f64, 0i64);
     for t in &rows {
         let done_at = os(t, "submitted_at").or_else(|| os(t, "completed_at"));
         let due = st(t, "due_date");
@@ -1174,6 +1217,10 @@ async fn stats_for(cx: &mut Cx, user: i64, from: &str, to: &str) -> R<Value> {
             if let Some(q) = os(t, "quality") {
                 rated += 1;
                 ok += i64::from(q == "dat");
+                if let Some(sc) = t.get("quality_score").and_then(Value::as_f64) {
+                    diem_tong += sc;
+                    diem_dem += 1;
+                }
             }
         } else if due < cx.now.as_str() {
             overdue += 1;
@@ -1181,7 +1228,10 @@ async fn stats_for(cx: &mut Cx, user: i64, from: &str, to: &str) -> R<Value> {
     }
     let total = rows.len() as i64;
     let pct = |a: i64, b: i64| (b > 0).then(|| (a as f64 / b as f64 * 10000.0).round() / 100.0);
+    // Điểm trung bình chỉ tính trên những việc THỰC SỰ có điểm — tránh kéo tụt vì việc chấm kiểu cũ.
+    let diem_tb = (diem_dem > 0).then(|| (diem_tong / diem_dem as f64 * 100.0).round() / 100.0);
     Ok(json!({ "total": total, "completed": done, "onTime": on_time, "early": early, "overdueOpen": overdue, "qualityOk": ok, "qualityRated": rated,
+        "qualityScored": diem_dem, "qualityAvg": diem_tb,
         "completionRate": pct(done, total), "onTimeRate": pct(on_time, total), "qualityRate": pct(ok, if rated > 0 { rated } else { done }), "earlyRate": pct(early, total) }))
 }
 

@@ -327,6 +327,45 @@ const T0 = today();
   r = await mgr.put(`/api/tasks/${T3}`, { project_id: P2 }); ok(r.status === 200, 'Chuyển công việc sang dự án khác qua sửa', r.data);
   r = await mgr.get(`/api/tasks/${T3}`); ok(r.data.project_id === P2 && r.data.predecessors.length === 0, 'Chuyển dự án bỏ phụ thuộc cũ');
 
+  // ── Chấm điểm theo THANG ĐIỂM khi duyệt (chỉ cổng Rust; bản Node bỏ qua sạch) ──
+  r = await mgr.get('/api/tasks/config');
+  if (r.status === 200 && 'quality_scale' in r.data) {
+    ok(r.data.quality_scale === 0, 'Mặc định chưa bật thang điểm');
+    r = await admin.put('/api/tasks/config', { quality_scale: 1 }); ok(r.status === 400, 'Thang điểm 1 bị từ chối', r.data);
+    r = await admin.put('/api/tasks/config', { quality_pass: 5 }); ok(r.status === 400, 'Chưa bật thang điểm thì không đặt điểm tối thiểu', r.data);
+    r = await admin.put('/api/tasks/config', { quality_scale: 10, quality_pass: 6 }); ok(r.status === 200, 'Bật thang điểm 10, Đạt từ 6');
+    r = await admin.put('/api/tasks/config', { quality_pass: 20 }); ok(r.status === 400, 'Điểm tối thiểu không vượt thang điểm', r.data);
+
+    const mkDuyet = async (tieuDe) => {
+      let x = await mgr.post('/api/tasks', { title: tieuDe, assignee_id: U(N.s1), due_date: addDays(T0, 4) });
+      const tid = x.data.id;
+      await s1.post(`/api/tasks/${tid}/submit`, { result: 'xong' });
+      return tid;
+    };
+    const A = await mkDuyet('Việc chấm điểm 1');
+    r = await mgr.post(`/api/tasks/${A}/approve`, { quality: 'dat' }); ok(r.status === 400, 'Bật thang điểm thì phải chấm điểm', r.data);
+    r = await mgr.post(`/api/tasks/${A}/approve`, { score: 11 }); ok(r.status === 400, 'Điểm vượt thang điểm bị từ chối', r.data);
+    r = await mgr.post(`/api/tasks/${A}/approve`, { score: 3, quality: 'dat' }); ok(r.status === 400, 'Điểm 3 mà ghi Đạt thì từ chối, không tự sửa', r.data);
+    r = await mgr.post(`/api/tasks/${A}/approve`, { score: 8 }); ok(r.status === 200, 'Duyệt kèm điểm 8');
+    r = await mgr.get(`/api/tasks/${A}`);
+    ok(r.data.quality_score === 8 && r.data.quality === 'dat', 'Điểm 8 ≥ 6 ⇒ Đạt, báo cáo cũ vẫn đọc được', { s: r.data.quality_score, q: r.data.quality });
+    const B = await mkDuyet('Việc chấm điểm 2');
+    r = await mgr.post(`/api/tasks/${B}/approve`, { score: 4 }); ok(r.status === 200, 'Duyệt kèm điểm 4');
+    r = await mgr.get(`/api/tasks/${B}`); ok(r.data.quality === 'khong_dat', 'Điểm 4 < 6 ⇒ Không đạt');
+    r = await mgr.post(`/api/tasks/${B}/reopen`, { note: 'làm lại' });
+    if (r.status === 200) { r = await mgr.get(`/api/tasks/${B}`); ok(!r.data.quality_score && !r.data.quality, 'Mở lại việc thì xóa cả điểm lẫn đánh giá', { s: r.data.quality_score, q: r.data.quality }); }
+
+    r = await mgr.get(`/api/tasks/report?from=${T0.slice(0, 8)}01&to=${addDays(T0, 20)}`);
+    const dong = (r.data.rows || []).find((x) => x.user_id === U(N.s1) || x.key === U(N.s1));
+    if (dong) ok(dong.qualityAvg === null || typeof dong.qualityAvg === 'number', 'Thống kê có điểm trung bình', { tb: dong.qualityAvg, dem: dong.qualityScored });
+
+    r = await admin.put('/api/tasks/config', { quality_scale: 0 }); ok(r.status === 200, 'Tắt thang điểm');
+    r = await mgr.get('/api/tasks/config'); ok(r.data.quality_scale === 0 && r.data.quality_pass === 0, 'Tắt thang điểm thì xóa luôn điểm tối thiểu', r.data);
+    const C = await mkDuyet('Việc chấm điểm 3');
+    r = await mgr.post(`/api/tasks/${C}/approve`, { score: 5 }); ok(r.status === 400, 'Tắt thang điểm thì không nhận điểm', r.data);
+    r = await mgr.post(`/api/tasks/${C}/approve`, { quality: 'dat' }); ok(r.status === 200, 'Tắt thang điểm thì duyệt như cũ');
+  }
+
   const res = summary();
   process.exitCode = res.fail ? 1 : 0;
 })().catch((e) => { console.error('LOI KICH BAN', e); process.exit(1); });

@@ -356,7 +356,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 535 | Nhắc **sắp đến hạn** + **leo thang** khi quá hạn lâu | **CÓ**: `due_soon_and_escalate` (`requests/extra.rs:213`) và các cột `soon_reminded_at`, `escalated_at` trên `req_steps` (`:175`) | ✅ **bảng sai** — ghi chú *"mới nhắc khi đã quá hạn"* **sai** |
 | 536 | **Xin ý kiến** ngoài luồng + **chèn người duyệt trước/sau** | **CÓ CẢ HAI**: `POST /api/requests/{id}/consult` và `/consult/{cid}` (`requests.rs:162,163`, bảng `req_consults`); `insert_step` (`extra.rs:133`) ghi nhật ký *"chèn … duyệt {trước/sau} bước …"* | ✅ **bảng sai** |
 | 537 | **Bước ký điện tử nằm trong luồng** | Đã gắn một phần: phiếu ghi lịch sử `esign` khi trình ký (`http_ext.rs:875`) và hiện tiến độ người ký trong chi tiết (`http_req.rs:342`); chưa phải **một bước** của luồng | ⚠️ **đúng một phần** |
-| 623 | Người nhận bản sao **theo mốc** | Đã soát lại: `req_followers (request_id, user_id, seen_at)` — **không có cột mốc/bước**, nên người theo dõi vẫn nhận từ lúc được thêm | ❌ **bảng đúng** — *đã soát lại* |
+| 623 | Người nhận bản sao **theo mốc** | **CÓ, và còn kèm điều kiện**: luật `cond_followers` nằm trên **loại đề xuất** (không phải trên bảng người theo dõi — chỗ tôi đo nhầm). Mỗi luật có `at` = mốc: **để trống = lúc gửi** (`flow.rs:938`), `approved` = khi duyệt xong (`flow.rs:757`), `step:<mã bước>` = khi qua đúng bước đó (`flow.rs:819`); kèm **cây điều kiện theo trường của biểu mẫu** (`cond`), tối đa 20 luật × 50 người (`norm_cond_followers`, `flow.rs:261-285`). Khi tới mốc thì thêm người theo dõi, **ghi vào lịch sử** và báo cho họ (`add_milestone_followers`, `flow.rs:724`) | ✅ **bảng sai** — *soát lại 31/12* |
 | 624 | Trình dựng luồng dạng **cây rẽ nhánh** | Đã soát lại và **đúng**: bước chỉ có `condition` và `dept_condition` (`requests/flow.rs:209-223`) ⇒ **bỏ qua bước theo điều kiện**, không phải rẽ nhánh dạng cây | ❌ **bảng đúng** — *đã soát lại* |
 | 625 | Hộp thư hợp nhất 4 góc nhìn trong **một lời gọi** | Dòng tự ghi: giao diện ghép được từ các `scope` hiện có | 🖥️ **xếp nhầm cột** |
 
@@ -425,7 +425,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 |---:|---|---|---|
 | 542 | **Thư nhắc việc** theo mẫu gốc của Base | Dòng này ghi đúng *hiện tượng* nhưng **sai nguyên nhân**, và lần theo nó thì lòi ra **một lỗi nặng hơn hẳn** — xem hộp 🔴 bên dưới. Đường gửi thư cho thông báo **vốn đã có** ở Node (`mail.onNotify`, có nhóm nhận riêng cho từng người) nhưng **đã chết** với mọi thông báo do Rust ghi. **ĐÃ VÁ 31/12** tận gốc | ✅ **ĐÃ XONG** (vá 31/12) |
 | 543 | Ngăn kéo chi tiết trượt từ phải | Hoàn toàn là việc giao diện (dòng tự ghi `/ui` đã có ngăn kéo) | 🖥️ **xếp nhầm cột** |
-| 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành | Đã soát lại: `quality` là enum đúng hai giá trị `dat` / `khong_dat` (`tasks/core.rs:838`) — không có thang điểm | ❌ **bảng đúng** — *đã soát lại* |
+| 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành | **Đã vá 31/12.** Thêm cột `tasks.quality_score` (migration `0903`) và hai mục cấu hình phân hệ: `quality_scale` (0 = tắt, từ 2 đến 100) + `quality_pass` (điểm tối thiểu để tính là **Đạt**). Bật thang điểm thì khi duyệt **phải chấm điểm**, và Đạt/Không đạt **suy ra** từ điểm — nên mọi báo cáo cũ vẫn đọc được như trước. Gửi kèm đánh giá trái với điểm thì **từ chối**, không tự sửa của người duyệt. Thống kê có thêm `qualityAvg` + `qualityScored`, chỉ tính trên việc **thực sự có điểm**. Chấm hàng loạt cũng nhận điểm. Mở lại việc thì xóa cả điểm lẫn đánh giá và người duyệt. *(tasks: 225 → 242 đạt, 0 lỗi; bản Node bỏ qua sạch 225/0)* | ✅ **ĐÃ XONG** (vá 31/12) |
 | 629 | Đồng bộ lịch Google | **CÓ nguồn cấp lịch một chiều, Google đăng ký được**: `/api/portal/ical-token` cấp mã riêng từng người, `GET /api/public/portal/ical/{token}` trả tệp iCal, và nguồn lịch gồm cả **`tasks` + `task_participants`**, `mt_meetings`, `bk_bookings`, `to_requests`, `esign_docs` (`portal.rs:855-900`). Dán địa chỉ đó vào Google Lịch là thấy công việc. **Thiếu** là đồng bộ **hai chiều** (tạo/sửa sự kiện Google từ đây qua OAuth) | ✅ **bảng sai** — *soát lại 31/12* |
 | 630 | Nhập nhanh một dòng trên danh sách | Dòng tự ghi: **máy chủ đã đủ** (`POST /api/tasks` với giá trị mặc định) | 🖥️ **xếp nhầm cột** |
 
@@ -526,26 +526,26 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | automation | 6 | 0 | 3 | 2 | 1 | 0 |
 | news | 6 | 1 | 4 | 1 | 0 | 0 |
 | recruit | 6 | 1 | 4 | 1 | 0 | 0 |
-| requests | 6 | 2 | 2 | 1 | 1 | 0 |
+| requests | 6 | 1 | 3 | 1 | 1 | 0 |
 | tables | 6 | 0 | 3 | 2 | 1 | 0 |
 | esign | 5 | 1 | 2 | 1 | 1 | 0 |
 | hrm | 5 | 0 | 4 | 1 | 0 | 0 |
-| tasks | 5 | 1 | 2 | 0 | 2 | 0 |
+| tasks | 5 | 0 | 3 | 0 | 2 | 0 |
 | timeoff | 5 | 3 | 2 | 0 | 0 | 0 |
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **24** | **71** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **22** | **73** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
-| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **66** (49%) | |
-| ✅ **Đã vá trong chính đêm nay** | **5** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · **595 check-in tự động** · **596 mức tự tin từng KR** |
+| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **67** (50%) | |
+| ✅ **Đã vá trong chính đêm nay** | **6** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · **628 thang điểm công việc** |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **24** (18%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **22** (16%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 21 dòng trên tổng 134 — tức 16%.** *(595 và 596 đã vá xong trong đêm 31/12.)*
+> ⇒ **Việc viết mã còn lại: 19 dòng trên tổng 134 — tức 14%.** *(595, 596, 628 đã vá xong trong đêm 31/12; 623 soát lại thì vốn đã có sẵn.)*
 
-### 24 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 22 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -587,9 +587,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | payroll | 615 | Chính sách thuế **riêng từng nhân sự** |
 | payroll | 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** |
 | recruit | 622 | **Kho ứng viên tiềm năng** dùng lại giữa các đợt |
-| requests | 623 | Người nhận bản sao **theo mốc** |
 | requests | 624 | Trình dựng luồng dạng **cây rẽ nhánh** |
-| tasks | 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành |
 | timeoff | 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) |
 | timeoff | 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng |
 | timeoff | 632 | Phép thâm niên theo **nhiều phương pháp** |
@@ -597,8 +595,8 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 71 dòng ghi sai so với 21 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **24 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 73 dòng ghi sai so với 19 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **22 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

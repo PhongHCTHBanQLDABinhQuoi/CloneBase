@@ -325,7 +325,12 @@ impl Cx {
         let due = truthy(&self.setting("tasks.require_due").await?);
         let desc = truthy(&self.setting("tasks.require_description").await?);
         let hours = if hours.fract() == 0.0 { json!(hours as i64) } else { json!(hours) };
-        Ok(json!({ "code_prefix": self.prefix, "require_due": due, "require_description": desc, "hours_per_day": hours, "spi_warn": spi }))
+        // Thang điểm chấm chất lượng: 0 = tắt (chỉ Đạt / Không đạt như trước).
+        let scale = num(self.setting("tasks.quality_scale").await?).filter(|x| *x >= 2.0 && *x <= 100.0).unwrap_or(0.0) as i64;
+        let pass = num(self.setting("tasks.quality_pass").await?).unwrap_or(0.0) as i64;
+        let pass = if scale > 0 { pass.clamp(0, scale) } else { 0 };
+        Ok(json!({ "code_prefix": self.prefix, "require_due": due, "require_description": desc, "hours_per_day": hours, "spi_warn": spi,
+            "quality_scale": scale, "quality_pass": pass }))
     }
     /// Bắt buộc hạn / mô tả theo cấu hình chung và theo dự án.
     pub async fn check_required(&mut self, due: bool, description: &str, project: Option<i64>) -> R<()> {

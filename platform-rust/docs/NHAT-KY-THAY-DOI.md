@@ -7,6 +7,16 @@
 
 ## Ngày 31/12/2026 (trưa)
 
+**Công việc: chấm điểm theo thang điểm.** Trước đây duyệt hoàn thành chỉ chọn được *Đạt* hoặc
+*Không đạt*, nên không xếp được thứ hạng và không tính được điểm trung bình của một người hay
+một phòng trong kỳ. Nay phân hệ Công việc có hai mục cấu hình: **thang điểm** (để 0 là tắt, giữ
+nguyên như cũ) và **điểm tối thiểu để tính là Đạt**. Bật lên thì khi duyệt phải chấm điểm, còn
+*Đạt / Không đạt* **tự suy ra từ điểm** — nên mọi báo cáo đang dùng vẫn đọc được y như trước.
+Thống kê có thêm điểm trung bình, chỉ tính trên những việc thực sự có điểm, nên việc chấm theo
+kiểu cũ không kéo tụt con số. **Một thay đổi nhỏ cần biết:** mở lại một việc đã duyệt nay xóa cả
+điểm, đánh giá và người duyệt của lần trước — vì lần duyệt đó không còn hiệu lực.
+
+
 **Mục tiêu: mức tự tin cho TỪNG kết quả then chốt.** Trước đây mỗi lượt check-in chỉ chọn được
 một mức tự tin cho cả mục tiêu, nên một mục tiêu vừa có KR đúng hướng vừa có KR chệch hướng thì
 phải chọn một mức chung, mất đúng chỗ cần nhìn. Nay mỗi KR giữ mức tự tin riêng; lượt check-in

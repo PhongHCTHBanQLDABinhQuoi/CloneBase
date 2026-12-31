@@ -66,6 +66,8 @@ async fn put_config(State(s): State<AppState>, AuthUser(u): AuthUser, h: HeaderM
         f("require_description", K::Bool, "Bắt buộc mô tả"),
         f("hours_per_day", K::Num, "Số giờ làm việc một ngày").range(1, 24),
         f("spi_warn", K::Num, "Ngưỡng chỉ số tiến độ SPI").range(0, 1),
+        f("quality_scale", K::Num, "Thang điểm chấm chất lượng (0 = tắt)").range(0, 100),
+        f("quality_pass", K::Num, "Điểm tối thiểu để tính là Đạt").range(0, 100),
     ];
     let raw = body(b);
     let mut cx = Cx::write(&s, u, &h).await?;
@@ -79,11 +81,27 @@ async fn put_config(State(s): State<AppState>, AuthUser(u): AuthUser, h: HeaderM
     if data.get("spi_warn").and_then(Value::as_f64).is_some_and(|x| x < 0.5) {
         return Err(bad("Ngưỡng chỉ số tiến độ SPI tối thiểu 0.5"));
     }
+    // Thang điểm: 0 = tắt; từ 2 trở lên mới là một thang dùng được.
+    let cu = cx.config().await?;
+    let scale = match data.get("quality_scale").and_then(Value::as_f64) {
+        Some(x) if x != 0.0 && x < 2.0 => return Err(bad("Thang điểm chấm chất lượng tối thiểu 2 (hoặc 0 để tắt)")),
+        Some(x) => x as i64,
+        None => cu["quality_scale"].as_i64().unwrap_or(0),
+    };
+    if let Some(p) = data.get("quality_pass").and_then(Value::as_f64) {
+        if scale == 0 && p > 0.0 {
+            return Err(bad("Chưa bật thang điểm thì không đặt điểm tối thiểu để Đạt"));
+        }
+        if p as i64 > scale {
+            return Err(bad(format!("Điểm tối thiểu để Đạt không vượt quá thang điểm ({scale})")));
+        }
+    }
     for (k, v) in &data {
         if v.is_null() || v.as_str() == Some("") {
             continue;
         }
         let val = match k.as_str() {
+            "quality_scale" | "quality_pass" => json!(v.as_f64().unwrap_or(0.0) as i64),
             "code_prefix" => json!(v.as_str().unwrap_or("").to_uppercase()),
             "require_due" | "require_description" => json!(truthy(v)),
             _ => v.clone(),
@@ -92,6 +110,10 @@ async fn put_config(State(s): State<AppState>, AuthUser(u): AuthUser, h: HeaderM
             cx.prefix = val.as_str().unwrap_or("CV").to_string();
         }
         cx.set_setting(&format!("tasks.{k}"), &val).await?;
+    }
+    // Tắt thang điểm thì xóa luôn điểm tối thiểu, đừng để một con số mồ côi nằm lại.
+    if data.get("quality_scale").and_then(Value::as_f64) == Some(0.0) {
+        cx.set_setting("tasks.quality_pass", &json!(0)).await?;
     }
     cx.audit("tasks.config", "settings", None, "Cập nhật cấu hình phân hệ công việc", Some(Value::Object(data))).await?;
     let config = cx.config().await?;
@@ -519,6 +541,8 @@ struct Bulk {
     due: Option<String>,
     assignee: Value,
     target: Value,
+    /// `(điểm đã chấm, điểm tối thiểu để Đạt)` — chỉ có khi thang điểm đang bật và người dùng có chấm.
+    diem: Option<(f64, i64)>,
 }
 
 /// Một công việc trong thao tác hàng loạt. Trả cảnh báo; lỗi → người gọi hoàn tác savepoint.
@@ -591,9 +615,17 @@ async fn bulk_one(cx: &mut Cx, b: &Bulk, t: &Value, notify: &mut BTreeMap<i64, V
                     "status": "done", "progress": 100, "completed_at": now, "submitted_at": os(t, "submitted_at").unwrap_or(&now), "updated_at": now,
                     "result": os(t, "result").map(str::to_string).or_else(|| note.clone()).unwrap_or_else(|| "Hoàn thành (cập nhật hàng loạt)".into()),
                 });
-                let quality = os(&b.data, "quality").unwrap_or("dat");
+                // Thang điểm: chấm hàng loạt thì Đạt/Không đạt SUY RA từ điểm, không nhận hai thứ trái nhau.
+                // Không chấm điểm thì vẫn hoàn thành được như trước, chỉ là việc đó không vào điểm trung bình.
+                let quality = match b.diem {
+                    Some((sc, pass)) => if sc >= pass as f64 { "dat" } else { "khong_dat" },
+                    None => os(&b.data, "quality").unwrap_or("dat"),
+                };
                 if approved {
                     upd["quality"] = json!(quality);
+                    if let Some((sc, _)) = b.diem {
+                        upd["quality_score"] = json!(sc);
+                    }
                     upd["approved_by"] = json!(me);
                     upd["approved_at"] = json!(now);
                     upd["quality_note"] = json!(note);
@@ -741,6 +773,7 @@ async fn bulk(State(s): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, b:
         f("status", K::Enum(&["todo", "doing", "done", "cancelled", "reopen"]), "Trạng thái"),
         f("note", K::Str, "Ghi chú").max(2000),
         f("quality", K::Enum(&["dat", "khong_dat"]), "Chất lượng"),
+        f("score", K::Num, "Điểm chất lượng").range(0, 100),
         f("due_mode", K::Enum(&["set", "shift"]), "Cách đổi hạn"),
         f("due_date", K::Str, "Hạn mới").max(25),
         f("shift_days", K::Int, "Số ngày dời").range(-365, 365),
@@ -765,7 +798,18 @@ async fn bulk(State(s): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, b:
         return Err(bad("Mỗi lần thao tác tối đa 500 công việc"));
     }
     let action = os(&data, "action").ok_or_else(|| bad("Thao tác là bắt buộc"))?.to_string();
-    let mut bulk = Bulk { data: data.clone(), due: None, assignee: Value::Null, target: Value::Null };
+    let mut bulk = Bulk { data: data.clone(), due: None, assignee: Value::Null, target: Value::Null, diem: None };
+    if let Some(sc) = data.get("score").and_then(Value::as_f64) {
+        let cfg = cx.config().await?;
+        let scale = cfg["quality_scale"].as_i64().unwrap_or(0);
+        if scale == 0 {
+            return Err(bad("Chưa bật thang điểm chấm chất lượng trong cấu hình phân hệ"));
+        }
+        if !sc.is_finite() || sc < 0.0 || sc > scale as f64 {
+            return Err(bad(format!("Điểm chất lượng phải từ 0 đến {scale}")));
+        }
+        bulk.diem = Some((sc, cfg["quality_pass"].as_i64().unwrap_or(0)));
+    }
     match action.as_str() {
         "status" => {
             if os(&data, "status").is_none() {
