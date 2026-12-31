@@ -10,8 +10,15 @@
 > hôm nay**. Không còn dòng Cao nào mang trạng thái "Cần máy chủ".
 >
 > ⚠️ **Hai giới hạn, nói trước để không ai đọc quá lời:**
-> 1. **Mới đo mức ưu tiên Cao.** Các dòng Vừa / Thấp mang trạng thái "Cần máy chủ" **chưa đo** —
->    và vì cột này đã sai 10/11 lần ở mức Cao, **đừng tin nó** ở các mức còn lại cho tới khi đo.
+> 1. ~~**Mới đo mức ưu tiên Cao.**~~ **ĐÃ ĐO NỐT CẢ 135 dòng Vừa / Thấp** — kết quả ở
+>    [`DO-LAI-VUA-THAP.md`](DO-LAI-VUA-THAP.md): **55 đúng · 46 SAI HẲN · 15 đúng một phần ·
+>    20 xếp nhầm cột (việc giao diện)**. Tức **34% số dòng ghi sai** và chỉ **41% là khoảng cách
+>    thật ở máy chủ**. Tra **từng dòng** trong tệp đó trước khi nhận việc; **đừng suy** trạng thái
+>    một dòng từ tỉ lệ chung.
+>
+>    Thêm một dòng mức **Cao** bị sót: dòng 443 (`hrm` "Bàn giao nhân sự") **không** mang chữ "Cần
+>    máy chủ" nên lọt khỏi bộ lọc của lượt soát mức Cao, và tôi đã chấp nhận nó là ghi trung thực
+>    mà không mở mã. Thực tế Rust **đã port và làm nhiều hơn Node** — đã sửa tại dòng đó.
 > 2. **Đừng gắn kết quả này vào con số "28".** Danh mục chi tiết ở cuối tệp và mục "28 mục CÒN PHẢI
 >    LÀM THẬT" là **hai bảng khác nhau**; mục 28 **không chứa** `delegation`, `automation`,
 >    `requests`, `kpi`, `training`.

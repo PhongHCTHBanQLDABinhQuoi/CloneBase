@@ -7,8 +7,14 @@
 > kê **toàn bộ tuyến thật** ở **cả Node lẫn Rust** một lần, rồi đối chiếu từng dòng — không grep tên
 > tính năng, không đọc chú thích đầu tệp thay cho mã.
 >
-> ⚠️ **Kết quả sớm đã lật ngược giả định của chính tôi:** các dòng Vừa/Thấp **chính xác hơn hẳn** các
-> dòng Cao. **Đừng đem tỉ lệ 10/11 của mức Cao áp cho mức này.**
+> ✅ **ĐÃ ĐO XONG CẢ 135 DÒNG — xem "TỔNG KẾT" ở cuối tệp.** Kết quả: **55 đúng · 46 SAI HẲN ·
+> 15 đúng một phần · 20 xếp nhầm cột**. Tức **34% ghi sai** và chỉ **41% là khoảng cách thật ở
+> máy chủ**.
+>
+> ⚠️ **Giả định giữa chừng của tôi cũng sai.** Đo tới phân hệ thứ năm tôi đã viết ở đây rằng mức
+> Vừa/Thấp *"chính xác hơn hẳn"* mức Cao. Đo hết thì: **tốt hơn mức Cao (34% so với 10/11) nhưng
+> không hề đáng tin**. Đừng dùng tệp này để **suy** trạng thái của một dòng chưa đo — chỉ dùng
+> đúng kết luận đã ghi cho đúng dòng đó.
 
 ## Ký hiệu
 
@@ -283,3 +289,113 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 630 | Nhập nhanh một dòng trên danh sách | Dòng tự ghi: **máy chủ đã đủ** (`POST /api/tasks` với giá trị mặc định) | 🖥️ **xếp nhầm cột** |
 
 **Tạm kết `tasks`:** 3 đúng · 0 sai · 2 xếp nhầm cột.
+
+---
+
+## `timeoff` — 5 dòng (2 Vừa, 3 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) | Vẫn duyệt một cấp | ❌ **bảng đúng** |
+| 545 | **Duyệt hàng loạt** nhiều đơn một lần | **CÓ**: `POST /api/timeoff/requests/bulk-approve` (`timeoff.rs:260`) — tách hẳn với `/bulk` (tạo hàng loạt) ở dòng trên | ✅ **bảng sai** — ghi chú *"chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt"* **sai** |
+| 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng | Dùng "loại nghỉ" cố định theo quy chế; dòng tự ghi là đủ dùng | ❌ **bảng đúng** |
+| 632 | Phép thâm niên theo **nhiều phương pháp** | Chỉ một quy tắc, qua tham số `seniority_step_years` (`timeoff.rs:103`, `bal.rs:198`) | ❌ **bảng đúng** |
+| 633 | **Lịch vắng mặt nối với lịch họp bận/rảnh** | **CÓ**: lưới rảnh/bận của họp đọc thẳng đơn nghỉ đã duyệt và trả nhãn `busy` \| `timeoff` (`meetings/goi6.rs:76,105`), **cố ý không trả tiêu đề / địa điểm** | ✅ **bảng sai** — ghi chú *"chưa có liên thông với phân hệ họp"* **sai** |
+
+**Tạm kết `timeoff`:** 3 đúng · 2 sai.
+
+---
+
+## `training` — 5 dòng (3 Vừa, 2 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 546 | Xuất Excel **bằng Rust** | Đúng: `training` **chưa** gắn lớp `docs::csv::as_xlsx` (`booking`, `delegation`, `docs`, `assets_reports` đã gắn) → tắt Node thì ba nút xuất Excel hỏng | ❌ **bảng đúng** (và là việc **nhỏ**: chỉ thêm một `layer`) |
+| 547 | **Lộ trình học bắt buộc theo vị trí việc làm**, tự gán cho người mới | **CÓ**: đối tượng `"position"` (`training.rs:617`), tự ghi danh theo `hrm_profiles.job_position_id` (`:664`), có phép kiểm **`lo_trinh_ghi_danh_dung_vi_tri_va_khong_lap`** (`:795`) | ✅ **bảng sai** — ghi chú *"còn thiếu phần nối hai đầu"* **sai** |
+| 548 | Thống kê **tỷ lệ xác nhận quy chế theo phòng** | `ack_at` có trong bảng chi tiết và bản xuất, nhưng không có báo cáo gộp theo phòng | ❌ **bảng đúng** |
+| 634 | **Nhập Excel hàng loạt** câu hỏi vào ngân hàng | Chưa có | ❌ **bảng đúng** |
+| 635 | Nhận xét / đánh giá khóa học sau khi hoàn thành | Chưa có bảng lẫn tuyến | ❌ **bảng đúng** |
+
+**Tạm kết `training`:** 4 đúng · 1 sai.
+
+---
+
+## `workflow` — 5 dòng (3 Vừa, 2 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 549 | **Nhắc sắp đến hạn** + **leo thang** | **CÓ**: `workflow/cron.rs:76 soon_and_escalate` — báo *"Sắp đến hạn bước …"* (`:92`, loại `workflow.due_soon`) rồi leo thang khi `step_due_at` đã qua (`:97`) | ✅ **bảng sai** — ghi chú *"hiện chỉ nhắc khi ĐÃ quá hạn"* **sai** |
+| 550 | **Gửi email theo sự kiện bước** thật sự chạy | Đúng: `workflow` không gọi `queue_mail` ở bản Rust | ❌ **bảng đúng** |
+| 551 | **Bước ký điện tử nằm trong luồng** | Như dòng 537 của `requests`: đã gắn một phần, chưa phải một bước của luồng | ⚠️ **đúng một phần** |
+| 636 | Luồng **rẽ nhánh dạng cây** | Vẫn là chuỗi bước tuyến tính có điều kiện | ❌ **bảng đúng** |
+| 637 | **In mã QR tra cứu phiếu** trên bản in | **CÓ CẢ HAI ĐẦU**: `GET /api/workflow/jobs/{id}/qr` (`workflow.rs:516`) và biến mẫu in `ma_qr` — *"Ảnh mã QR dẫn tới phiếu (đặt trong một ô riêng)"* (`workflow/extras.rs:740`) | ✅ **bảng sai** — ghi chú *"chưa có cả ở máy chủ lẫn giao diện"* **sai hoàn toàn** |
+
+**Tạm kết `workflow`:** 3 đúng · 2 sai · 1 đúng một phần (6 kết luận cho 5 dòng vì 551 vừa đúng vừa thiếu).
+
+---
+
+## `attendance` · `delegation` · `kpi` · `dashboard` · `portal` — 12 dòng còn lại
+
+| Phân hệ | Dòng | Mục | Đo được | Kết luận |
+|---|---:|---|---|---|
+| attendance | 480 | Kết nối trực tiếp máy chấm công | Không có tuyến nhận dữ liệu từ máy | ❌ **bảng đúng** |
+| attendance | 575 | Ứng dụng di động chấm công riêng | Dòng tự ghi: đã có chấm công theo vị trí trên trình duyệt di động | ❌ **bảng đúng** (và **không cần làm**) |
+| attendance | 576 | Làm việc **theo giờ** | Đúng — khớp hạng mục còn thiếu thật đã ghi ở `PHASE-10-KE-HOACH.md` | ❌ **bảng đúng** |
+| attendance | 577 | Ngày nghỉ lễ ngay trong phân hệ chấm công | Lịch lễ quản lý ở Quản trị hệ thống và **bộ tính công đã đọc** (`attendance/engine.rs:244,266`) — chỉ là chỗ đặt nút | 🖥️ **xếp nhầm cột** |
+| delegation | 492 | **Sửa ủy quyền đang chạy** (gia hạn, đổi phạm vi) | **CÓ**: `PUT /api/delegation/{id}` (`delegation.rs:70`) | ✅ **bảng sai** — ghi chú *"hiện chỉ có tạo và hủy"* **sai** |
+| delegation | 493 | Ủy quyền theo **loại việc hẹp hơn** | Phạm vi vẫn ở mức phân hệ (`scope_name` / `parse_scopes`, `delegation.rs:86-103`) | ❌ **bảng đúng** |
+| delegation | 494 | Tự đề nghị tạo ủy quyền khi đơn nghỉ được duyệt | **Máy chủ đã có sẵn**: `GET /api/delegation/suggestions` (`delegation.rs:69`) — chỉ còn việc gọi ở giao diện | 🖥️ **xếp nhầm cột** |
+| kpi | 515 | **Bảng điều hành lãnh đạo tùy biến** (lưới thẻ chỉ số) | **CÓ**: `/api/dashboard/widgets`, `/api/dashboard/boards` (tạo/sửa/xóa) và `/api/dashboard/boards/{id}/data` (`dashboard.rs:285-288`) — chính là "layouts" mà đặc tả đề nghị | ✅ **bảng sai** — ghi chú *"máy chủ chưa có tuyến nào … chưa tồn tại"* **sai**; dòng này đo nhầm vì tìm theo **tên tuyến trong đặc tả** chứ không tìm theo **việc cần làm** |
+| kpi | 516 | Nút **"tính lại gợi ý"** khi phiếu còn nháp | Chưa có tuyến riêng; nhưng phần *"không biết số liệu chụp lúc nào"* đã được vá tối 31/12 (trường `takenAt` trong tuyến bằng chứng) | ⚠️ **đúng một phần** |
+| kpi | 517 | **Ảnh chụp bằng chứng tại thời điểm chốt kỳ** | **CÓ**: khi duyệt phiếu, `kpi.rs:1430` lưu `snapshot` gồm `evidence`, `deductions`, `flags`, `columns`, `violations`; tuyến bằng chứng trả `frozen: true` khi đọc ảnh chụp. Đã có phép kiểm hai lượt từ tối 31/12 | ✅ **bảng sai** — ghi chú *"phiếu tháng không lưu ảnh chụp số liệu nguồn"* **sai** |
+| dashboard | 491 | **Xuất bảng điều hành** ra Excel / PDF | Dòng tự ghi: *"đã có mã và tuyến xuất"*, chỉ thiếu bấm thử nút | 🖥️ **xếp nhầm cột** |
+| portal | 619 | Ghi chú / tài liệu / lịch riêng kiểu Xspace | Bản Node **cố ý không làm** — các chức năng này nằm ở `docs`, `chat`, `dashboard` | ❌ **bảng đúng** (và **không nên làm**) |
+
+**Tạm kết nhóm này:** 6 đúng · 3 sai · 1 đúng một phần · 3 xếp nhầm cột (13 kết luận / 12 dòng).
+
+---
+
+# 📊 TỔNG KẾT TOÀN BỘ 135 DÒNG "CẦN MÁY CHỦ" MỨC VỪA / THẤP
+
+| Phân hệ | Dòng | ❌ đúng | ✅ **sai** | ⚠️ một phần | 🖥️ nhầm cột |
+|---|---:|---:|---:|---:|---:|
+| admin | 9 | 5 | 1 | 1 | 2 |
+| payroll | 9 | 3 | 2 | 1 | 3 |
+| onboarding | 8 | 0 | **6** | 1 | 1 |
+| booking | 8 | 2 | 4 | 0 | 2 |
+| goals | 8 | 5 | 1 | 1 | 1 |
+| drive | 6 | 3 | 1 | 1 | 1 |
+| docs | 7 | **6** | 1 | 0 | 0 |
+| meetings | 7 | **0** | **6** | 0 | 1 |
+| automation | 6 | 1 | 2 | 2 | 1 |
+| news | 6 | 1 | 4 | 1 | 0 |
+| recruit | 6 | 3 | 2 | 1 | 0 |
+| requests | 6 | 2 | 2 | 1 | 1 |
+| tables | 6 | 0 | 3 | 2 | 1 |
+| esign | 5 | 3 | 1 | 0 | 1 |
+| hrm | 5 | 2 | 2 | 1 | 0 |
+| tasks | 5 | 3 | 0 | 0 | 2 |
+| timeoff | 5 | 3 | 2 | 0 | 0 |
+| training | 5 | 4 | 1 | 0 | 0 |
+| workflow | 5 | 3 | 2 | 1 | 0 |
+| attendance + delegation + kpi + dashboard + portal | 12 | 6 | 3 | 1 | 3 |
+| **CỘNG** | **135** | **55** | **46** | **15** | **20** |
+
+**Tỉ lệ:** trong 135 dòng, **46 dòng (34%) ghi SAI HẲN** — việc đã làm xong mà danh mục ghi là
+thiếu; thêm **20 dòng (15%)** không phải việc máy chủ (giao diện hoặc chỉ cần gọi tuyến sẵn có);
+**15 dòng (11%)** đúng một nửa. **Chỉ 55 dòng (41%) là khoảng cách thật ở máy chủ.**
+
+## Ba điều rút ra
+
+1. **Giả định ban đầu của tôi SAI.** Tôi vào đợt này với ý nghĩ "mức Vừa/Thấp chắc chính xác hơn mức
+   Cao" (mức Cao sai 10/11). Thực tế **34% vẫn sai** — tốt hơn mức Cao nhưng **không hề đáng tin**.
+   Ghi chú đó đã sửa ngay trong tệp này ở phần đầu.
+2. **Sai tập trung theo "gói".** `meetings` sai cả 6 vì **một gói** (`meetings/goi6.rs`) làm xong 6
+   dòng cùng lúc mà không ai cập nhật danh mục. `onboarding` sai 6/8 cũng vậy. Ngược lại `docs` đúng
+   6/7. Nên khi thấy **một dòng sai** trong phân hệ nào thì phải **đo lại cả phân hệ**, không suy ra
+   tỉ lệ chung.
+3. **Kiểu sai nguy hiểm nhất: dòng tự viết sẵn tên tuyến cần làm.** Dòng 519 (`meetings`) ghi *"cần
+   `POST /{id}/live/agenda/{aid}`"*, dòng 515 (`kpi`) ghi *"đặc tả đề nghị `/api/dashboard/overview`
+   và `/api/dashboard/layouts`, **chưa tồn tại**"*. Cả hai **việc đã có**, chỉ là **tên tuyến khác
+   đặc tả**. Ai đọc danh mục rồi đi tìm **đúng cái tên trong đặc tả** sẽ kết luận "chưa có" — và đó
+   chính là cách cả hai dòng này sai. **Phải đo theo VIỆC, không theo TÊN TUYẾN.**
