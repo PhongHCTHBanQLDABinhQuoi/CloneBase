@@ -82,8 +82,12 @@ if (laRust) {
   r = await mgr.post('/tasks', { title: 'Việc làm minh chứng KPI', assignee_id: U.staff.id, due_date: now });
   t.status(r, 200, 'giao việc có hạn trong kỳ'); taskId = r.data.id;
   const ct = (await hr.get('/timeoff/types')).data.find((x) => x.code === 'CT');
-  // Hôm nay có thể là ngày nghỉ: thử lần lượt các ngày trong tháng tới khi lập được đơn.
-  for (let d = Number(now.slice(8)); d >= 1 && !leaveId; d--) {
+  // Hôm nay có thể là ngày nghỉ. Dò CẢ THÁNG (không chỉ lùi về đầu tháng): vào mùng 1 mà trúng
+  // ngày lễ — đúng 01/01 Tết Dương lịch — thì lùi về chỉ còn đúng một ngày và cả bộ đổ.
+  const thangNay = Number(now.slice(8));
+  const thuTu = [...Array(31).keys()].map((i) => i + 1).sort((a, b) => Math.abs(a - thangNay) - Math.abs(b - thangNay));
+  for (const d of thuTu) {
+    if (leaveId) break;
     const day = `${now.slice(0, 8)}${String(d).padStart(2, '0')}`;
     r = await hr.post('/timeoff/requests', { user_id: U.staff.id, type_id: ct.id, from_date: day, to_date: day, reason: 'Đi họp bên ngoài', location: 'Hội trường thử' });
     if (r.status === 200) leaveId = r.data.id;

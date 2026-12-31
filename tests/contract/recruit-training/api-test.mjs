@@ -248,6 +248,63 @@ async function main() {
   ok((await U.staff.get('/api/recruit/reports')).status === 403, 'staff không xem báo cáo');
   r = await U.hr.get('/api/recruit/retention'); ok(r.status === 200 && r.data.due === 0, 'thời hạn lưu: chưa đến hạn', r.data);
   ok((await U.admin.get('/api/recruit/retention')).status === 403, 'quản trị không chạy ẩn danh');
+  // ── Kho ứng viên tiềm năng (chỉ cổng Rust; bản Node bỏ qua sạch) ──
+  {
+    const dò = await U.hr.get('/api/recruit/pool');
+    if (dò.status === 200 && Array.isArray(dò.data.items)) {
+      ok(!dò.data.items.some((x) => x.id === cB), 'kho nguồn chưa có ai trước khi đánh dấu');
+      ok((await U.member.post(`/api/recruit/candidates/${cB}/pool`, {})).status === 403, 'ủy viên không đưa hồ sơ vào kho nguồn');
+      r = await U.hr.post(`/api/recruit/candidates/${cA}/pool`, {});
+      ok(r.status === 400 && /nhân sự/.test(r.data.error || ''), 'người đã tiếp nhận làm nhân sự thì không giữ ở kho nguồn', r.data);
+      r = await U.hr.post(`/api/recruit/candidates/${cB}/pool`, { note: 'Hồ sơ tốt, thua sát nút' });
+      ok(r.status === 200 && r.data.pool === true, 'đưa hồ sơ chưa trúng tuyển vào kho nguồn', r.data);
+      r = await U.hr.get('/api/recruit/pool');
+      const trongKho = r.data.items.find((x) => x.id === cB) || {};
+      ok(trongKho.pool_note === 'Hồ sơ tốt, thua sát nút' && !!trongKho.campaign_name, 'kho nguồn kèm ghi chú và tên đợt gốc', trongKho);
+      r = await U.hr.get('/api/recruit/pool?q=khong-co-ai-ten-the-nay');
+      ok(r.data.items.length === 0, 'tìm trong kho nguồn theo từ khoá');
+      r = await U.hr.get(`/api/recruit/pool?q=${encodeURIComponent('Lê Thị Bình')}`);
+      ok(r.data.items.some((x) => x.id === cB), 'tìm đúng theo họ tên');
+
+      // Đợt mới để chép hồ sơ sang.
+      r = await U.hr.post('/api/recruit/campaigns', { title: 'Đợt tuyển dụng dùng lại nguồn', year: 2027, method: 'hdld' });
+      const cid2 = r.data && r.data.id;
+      if (cid2) {
+        await U.hr.post(`/api/recruit/campaigns/${cid2}/status`, { status: 'open' });
+        r = await U.hr.post(`/api/recruit/campaigns/${cid2}/candidates/from-pool`, { candidate_ids: [] });
+        ok(r.status === 400, 'không chọn hồ sơ nào thì từ chối');
+        r = await U.hr.post(`/api/recruit/campaigns/${cid2}/candidates/from-pool`, { candidate_ids: [cC] });
+        ok(r.status === 200 && r.data.skipped.some((x) => /kho nguồn/.test(x.reason)), 'hồ sơ không ở trong kho thì bỏ qua, nói rõ lý do', r.data);
+        r = await U.hr.post(`/api/recruit/campaigns/${cid2}/candidates/from-pool`, { candidate_ids: [cB] });
+        ok(r.status === 200 && r.data.added.length === 1, 'chép hồ sơ từ kho nguồn sang đợt mới', r.data);
+        const moi = r.data.added[0].id;
+        r = await U.hr.get(`/api/recruit/candidates/${moi}`);
+        ok(r.data.full_name === 'Lê Thị Bình' && r.data.campaign_id === cid2 && r.data.from_candidate_id === cB, 'hồ sơ mới giữ thông tin và nhớ hồ sơ gốc', { name: r.data.full_name, from: r.data.from_candidate_id });
+        ok(r.data.consent === 1 && r.data.round_seq === 1 && r.data.status === 'active' && r.data.source === 'pool', 'hồ sơ mới bắt đầu lại từ vòng 1, nguồn ghi là kho', r.data.source);
+        ok(!r.data.result && !r.data.total_score && !r.data.rank_no, 'kết quả và điểm của đợt cũ KHÔNG theo sang đợt mới', { result: r.data.result, total: r.data.total_score });
+        r = await U.hr.post(`/api/recruit/campaigns/${cid2}/candidates/from-pool`, { candidate_ids: [cB] });
+        ok(r.status === 200 && r.data.added.length === 0 && r.data.skipped.some((x) => /trùng/.test(x.reason)), 'chép lần hai thì báo trùng, không tạo bản sao', r.data);
+        // Ủy viên hội đồng của đợt cũ: THẤY đợt đó nhưng không có quyền quản hồ sơ → 403.
+        ok((await U.member.post(`/api/recruit/campaigns/${cid}/candidates/from-pool`, { candidate_ids: [cB] })).status === 403, 'ủy viên không chép hồ sơ từ kho (403)');
+        // Đợt mới không có ủy viên này trong hội đồng → không thấy đợt, trả 404 (không lộ đợt).
+        ok((await U.member.post(`/api/recruit/campaigns/${cid2}/candidates/from-pool`, { candidate_ids: [cB] })).status === 404, 'đợt không được xem thì không chép (404)');
+        r = await U.hr.post(`/api/recruit/campaigns/${cid2}/candidates/from-pool`, { candidate_ids: [cB], cpos_id: cpos });
+        ok(r.status === 400 && /không thuộc đợt/.test(r.data.error || ''), 'vị trí dự tuyển của đợt khác bị từ chối', r.data);
+        // Hồ sơ KHÔNG có đồng ý lưu thì không được giữ lại (đây là dữ liệu cá nhân).
+        r = await U.hr.post(`/api/recruit/campaigns/${cid2}/candidates`, { full_name: 'Ngô Không Đồng Ý', birth_date: '1992-02-02' });
+        const cKhong = r.data && r.data.id;
+        if (cKhong) {
+          r = await U.hr.post(`/api/recruit/candidates/${cKhong}/pool`, {});
+          ok(r.status === 400 && /đồng ý/.test(r.data.error || ''), 'chưa đồng ý lưu hồ sơ thì không đưa vào kho nguồn', r.data);
+        }
+      }
+      r = await U.hr.post(`/api/recruit/candidates/${cB}/pool`, { pool: false });
+      ok(r.status === 200 && r.data.pool === false, 'bỏ hồ sơ khỏi kho nguồn');
+      r = await U.hr.get('/api/recruit/pool');
+      ok(!r.data.items.some((x) => x.id === cB), 'bỏ rồi thì không còn trong kho');
+    }
+  }
+
   // Tìm kiếm, tổng quan
   r = await U.member.get('/api/search?q=Xét tuyển'); ok(r.status === 200, 'tìm kiếm toàn cục');
   ok(!JSON.stringify((await U.hr.get('/api/search?q=Trần Văn An')).data).includes('rc_candidate'), 'không tìm thấy ứng viên trong tìm kiếm toàn cục');

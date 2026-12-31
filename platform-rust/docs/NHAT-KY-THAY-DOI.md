@@ -1,7 +1,31 @@
 # Nhật ký thay đổi — dành cho người dùng
 
-> Cập nhật **31/12/2026** (Đợt dài 9 — Việc 3). Tổng hợp từ lịch sử `main`, **viết theo góc nhìn
+> Cập nhật **01/01/2027** (Đợt dài 9 — Việc 3). Tổng hợp từ lịch sử `main`, **viết theo góc nhìn
 > người dùng và người quản trị** (không chép thông điệp kỹ thuật).
+
+---
+
+## Ngày 01/01/2027
+
+**Nghỉ phép: mỗi loại nghỉ có phần khai riêng.** Trước đây đơn nghỉ nào cũng chỉ có lý do và
+ngày. Nay Phòng HCTH đặt được cho **từng loại nghỉ** một bộ ô phải khai riêng — ví dụ nghỉ việc
+riêng thì hỏi *quan hệ thân nhân* (chọn trong danh sách) và *ngày diễn ra*, nghỉ ốm thì hỏi *số
+ngày nằm viện*. Ô có thể là chữ, số, ngày, hoặc chọn trong danh sách, và đánh dấu được là bắt
+buộc. Người nộp đơn thấy đúng các ô của loại mình chọn, không lẫn sang loại khác; thiếu ô bắt
+buộc thì đơn không nộp được. Gỡ một ô đi thì các đơn cũ vẫn tra lại được giá trị đã khai, không
+mất dữ liệu. Mỗi loại nghỉ tối đa 20 ô.
+
+**Tuyển dụng: kho hồ sơ tiềm năng dùng lại cho đợt sau.** Trước đây hồ sơ của người trượt sát
+nút chỉ nằm lại trong đợt cũ; đợt sau phải mời nộp lại từ đầu. Nay Phòng HCTH đánh dấu *giữ ở
+kho nguồn* kèm ghi chú, rồi ở đợt sau chọn trong kho để chép hồ sơ sang. Hồ sơ chép sang **bắt
+đầu lại từ vòng 1**, không mang theo điểm hay kết quả đợt cũ, và nhớ hồ sơ gốc để tra ngược.
+Về dữ liệu cá nhân: **chỉ giữ được hồ sơ mà người nộp đã đồng ý cho lưu**, không giữ người đã
+tiếp nhận làm nhân sự, và mỗi lần đọc kho đều kiểm lại quyền xem đợt gốc — ai không được xem
+đợt nào thì không thấy hồ sơ của đợt đó trong kho.
+
+**Sửa lỗi theo ngày tháng.** Một số phép kiểm tự động gắn cứng tháng 01 hoặc lấy năm hiện tại
+nên sang ngày 01/01 thì báo sai (ngày vào sổ hoá ra là ngày tương lai, hoặc số đến/số đi bị tính
+sang năm trước). Đã sửa để chạy đúng vào bất kỳ ngày nào trong năm.
 
 ---
 

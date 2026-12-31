@@ -343,7 +343,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 534 | Bộ kịch bản liên ứng dụng dựng sẵn | Mới có một nối (trúng tuyển → hội nhập); phần còn lại là **bổ sung mẫu** cho `automation` | ⚠️ **đúng một phần** |
 | 620 | Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" | **CÓ**: cả một tệp `recruit/approval.rs` với khóa cấu hình `recruit.director_approval`; chỉ vai trò `director` (hoặc người được đặt làm giám đốc) duyệt được, **quyền `*` không duyệt thay** (`approval.rs:2,11`; `recruit.rs:546-556`) | ✅ **bảng sai** |
 | 621 | Trình soạn **mẫu thư tự động theo sự kiện** | **CÓ, và sửa được ngay trên hệ thống**: `PUT /api/recruit/settings` lưu `templates.invite` / `result_pass` / `result_fail` — tiêu đề 250 ký tự, nội dung 5000, có kiểm (`recruit/plan.rs:152-161`); khi có sự kiện thì điền biến rồi xếp vào `email_queue` với loại `recruit.{kind}` (`recruit.rs:838-845`). *Chỉ phủ 3 sự kiện — muốn nhiều hơn thì thêm khóa, không phải dựng mới* | ✅ **bảng sai** — *soát lại 31/12* |
-| 622 | **Kho ứng viên tiềm năng** dùng lại giữa các đợt | Đã soát lại: **không có** kho ứng viên tiềm năng. *(`grep -i "pool"` trả 21 dòng — toàn `SqlitePool`.)* Dòng này cũng ngược với nguyên tắc giữ ít dữ liệu cá nhân: giữ lại hồ sơ ứng viên trượt để dùng cho đợt sau cần căn cứ pháp lý riêng | ❌ **bảng đúng** — *đã soát lại* |
+| 622 | **Kho ứng viên tiềm năng** dùng lại giữa các đợt | **ĐÃ VÁ 01/01/2027.** Di cư `0907_recruit_pool.sql` thêm `pool`, `pool_note`, `pool_at`, `pool_by`, `from_candidate_id` vào `rc_candidates`. Ba tuyến mới ở `recruit/campaign.rs`: `POST /api/recruit/candidates/{id}/pool` (đưa vào / bỏ khỏi kho), `GET /api/recruit/pool` (tìm theo `?q=`), `POST /api/recruit/campaigns/{id}/candidates/from-pool` (chép sang đợt mới, tối đa 100 hồ sơ, bỏ qua trùng và báo rõ lý do). **Giữ nguyên tắc dữ liệu cá nhân:** chỉ giữ hồ sơ có `consent = 1`, không giữ người đã tiếp nhận làm nhân sự, và mỗi lần đọc đều kiểm lại quyền xem đợt gốc. Hồ sơ chép sang bắt đầu lại từ vòng 1, không mang theo kết quả hay điểm đợt cũ. **+19 phép kiểm** (249 → 268 đạt) | ✅ **đã vá** |
 
 **Tạm kết `recruit`:** 2 đúng · 3 sai · 1 đúng một phần.
 
@@ -439,7 +439,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 |---:|---|---|---|
 | 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) | Đã soát lại: **0 dòng** khớp `steps` / `step_index` / `approver_chain` trong cả phân hệ — chỉ `POST /api/timeoff/requests/{id}/approve`, duyệt một cấp | ❌ **bảng đúng** — *đã soát lại* |
 | 545 | **Duyệt hàng loạt** nhiều đơn một lần | **CÓ**: `POST /api/timeoff/requests/bulk-approve` (`timeoff.rs:260`) — tách hẳn với `/bulk` (tạo hàng loạt) ở dòng trên | ✅ **bảng sai** — ghi chú *"chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt"* **sai** |
-| 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng | Đã soát lại: `to_types` có **10 tham số chính sách** cho mỗi loại nghỉ (`paid`, `deduct_annual`, `counts_as_working`, `require_attachment`, `advance_days`, `approver_rule`, `approver_user_id`, `allow_urgent`, `max_days`, `color`) nhưng **không có** định nghĩa trường tùy chỉnh riêng | ❌ **bảng đúng** — *đã soát lại* |
+| 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng | **ĐÃ VÁ 01/01/2027.** Di cư `0906_timeoff_type_fields.sql` thêm `to_fields` (nhãn, kiểu `text`/`number`/`date`/`select`, danh sách chọn, bắt buộc, thứ tự) và `to_field_values`. Tuyến `/api/timeoff/types/{tid}/fields` (xem/thêm) và `/api/timeoff/fields/{fid}` (sửa/xóa) ở `timeoff/bal.rs`; `timeoff/req.rs` kiểm giá trị TRƯỚC khi mở giao dịch, lưu sau khi chốt ngày, và trả lại ở chi tiết đơn. Xóa trường là xóa mềm nên đơn cũ vẫn tra lại được giá trị đã khai. Tối đa 20 trường mỗi loại nghỉ; trường của loại khác bị từ chối. **+27 phép kiểm** (184 → 211 đạt) | ✅ **đã vá** |
 | 632 | Phép thâm niên theo **nhiều phương pháp** | **Đã vá 31/12.** Thêm `seniority_mode` với **ba cách tính**: `step` (cứ đủ N năm thêm 01 ngày — đúng Điều 114 Bộ luật Lao động, giữ làm mặc định), `table` (**bảng bậc** do cơ quan tự đặt, tối đa 20 bậc, mỗi bậc `{số năm, số ngày}`, lấy bậc cao nhất đã đạt), `off` (không cộng). Thêm `seniority_max` làm trần. Kiểm lúc lưu: mốc năm **không trùng**, số năm 0–50, số ngày 0–30, **chọn bảng bậc mà chưa nhập bậc nào thì từ chối** (không thì người ta tưởng đã cấu hình xong mà thật ra cộng 0 ngày); bảng tự **sắp theo mốc tăng dần**. *(timeoff-attendance: 171 → 184 đạt, 0 lỗi; Node bỏ qua sạch 171/0. Phép kiểm so hai cách trên cùng một người có 7 năm công tác: bậc thang 5 năm ra **1 ngày**, bảng bậc ra **2 ngày**.)* | ✅ **ĐÃ XONG** (vá 31/12) |
 | 633 | **Lịch vắng mặt nối với lịch họp bận/rảnh** | **CÓ**: lưới rảnh/bận của họp đọc thẳng đơn nghỉ đã duyệt và trả nhãn `busy` \| `timeoff` (`meetings/goi6.rs:76,105`), **cố ý không trả tiêu đề / địa điểm** | ✅ **bảng sai** — ghi chú *"chưa có liên thông với phân hệ họp"* **sai** |
 
@@ -535,17 +535,17 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **18** | **77** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **16** | **79** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
-| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **67** (50%) | |
-| ✅ **Đã vá trong chính đêm nay** | **9** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** |
+| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **68** (51%) | |
+| ✅ **Đã vá trong chính đêm nay** | **11** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **18** (13%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **16** (12%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 15 dòng trên tổng 134 — tức 11%.** *(503, 595, 596, 610, 628, 632 đã vá xong trong đêm 31/12; 475 và 623 soát lại thì vốn đã có sẵn.)*
+> ⇒ **Việc viết mã còn lại: 13 dòng trên tổng 134 — tức 10%.** *(503, 595, 596, 610, 622, 628, 631, 632 đã vá xong trong đêm 31/12 → 01/01; 475 và 623 soát lại thì vốn đã có sẵn.)*
 
-### 18 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 16 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -583,16 +583,14 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | payroll | 527 | Đồng bộ **hai chiều** lương ↔ hồ sơ nhân sự |
 | payroll | 615 | Chính sách thuế **riêng từng nhân sự** |
 | payroll | 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** |
-| recruit | 622 | **Kho ứng viên tiềm năng** dùng lại giữa các đợt |
 | requests | 624 | Trình dựng luồng dạng **cây rẽ nhánh** |
 | timeoff | 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) |
-| timeoff | 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng |
 | workflow | 636 | Luồng **rẽ nhánh dạng cây** |
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 77 dòng ghi sai so với 15 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **18 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 79 dòng ghi sai so với 13 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **16 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

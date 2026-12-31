@@ -5,7 +5,7 @@ use super::*;
 use crate::auth::AuthUser;
 use crate::meetings::{guard_csrf, Out};
 use crate::node_compat::{csv_response, ok};
-use crate::tables_svc::{ids_p, placeholders, unaccent};
+use crate::tables_svc::{ids_p, placeholders, ps_, unaccent};
 use crate::AppState;
 use axum::body::Body;
 use axum::extract::{Path, Query, Request, State};
@@ -1952,4 +1952,176 @@ mod tests {
             assert!(!results_published(&json!({ "status": st })), "{st}");
         }
     }
+}
+
+// ══ Kho ứng viên tiềm năng (dòng 622) ════════════════════════════════════════
+// Giữ lại hồ sơ đạt yêu cầu nhưng chưa trúng tuyển đợt này, để đợt sau mời lại.
+// Quyền: xem kho = quyền xem hồ sơ ứng viên của ÍT NHẤT MỘT đợt mà người đó được vào;
+// cụ thể hơn, mỗi hồ sơ trong kho chỉ hiện với ai được xem hồ sơ của chính đợt gốc.
+
+/// Đánh dấu / bỏ đánh dấu một hồ sơ là nguồn tiềm năng.
+pub(super) async fn pool_mark(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let (x, c, a) = load_candidate(&svc, &u, &id).await?;
+    need_manage_cand(&a)?;
+    let cid = vi(&c, "id");
+    let id = vi(&x, "id");
+    // Không gửi `pool` thì mặc định là ĐƯA VÀO kho.
+    let vao = b.get("pool").map_or(true, |v| v.as_bool().unwrap_or(v.as_i64() != Some(0)));
+    let note = b.get("note").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty()).map(|n| n.chars().take(500).collect::<String>());
+    if vao {
+        // Chỉ giữ nguồn khi ứng viên đã có ĐỒNG Ý cho lưu hồ sơ — đây là dữ liệu cá nhân.
+        if vi(&x, "consent") != 1 {
+            return Err(bad("Chỉ đưa vào kho nguồn khi ứng viên đã đồng ý cho lưu hồ sơ"));
+        }
+        if vo(&x, "hired_user_id").is_some() {
+            return Err(bad("Ứng viên đã được tiếp nhận làm nhân sự, không cần giữ ở kho nguồn"));
+        }
+        update(
+            &svc.db,
+            "rc_candidates",
+            id,
+            &[("pool", P::I(1)), ("pool_note", note.clone().map_or(P::N, s)), ("pool_at", t()), ("pool_by", P::I(u.id)), ("updated_at", t())],
+        )
+        .await?;
+        svc.hist(Some(cid), Some(id), u.id, "pool", "đưa vào kho ứng viên tiềm năng").await;
+    } else {
+        update(&svc.db, "rc_candidates", id, &[("pool", P::I(0)), ("pool_note", P::N), ("pool_at", P::N), ("pool_by", P::N), ("updated_at", t())]).await?;
+        svc.hist(Some(cid), Some(id), u.id, "pool", "bỏ khỏi kho ứng viên tiềm năng").await;
+    }
+    svc.audit(u.id, "recruit.candidate.pool", "rc_candidate", Some(id), if vao { "Đưa ứng viên vào kho nguồn" } else { "Bỏ ứng viên khỏi kho nguồn" }).await;
+    ok(json!({ "ok": true, "pool": vao }))
+}
+
+/// Danh sách hồ sơ trong kho nguồn — chỉ những hồ sơ thuộc đợt mà người xem được phép xem.
+pub(super) async fn pool_list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(q): Query<std::collections::HashMap<String, String>>) -> Out {
+    let tim = q.get("q").map(|x| x.trim().to_lowercase()).filter(|x| !x.is_empty());
+    let rows = all(
+        &svc.db,
+        "SELECT c.id, c.campaign_id, c.full_name, c.birth_date, c.gender, c.education_level, c.major, c.school, c.result, c.total_score, \
+                c.pool_note, c.pool_at, c.cpos_id, cp.title AS campaign_name, cp.code AS campaign_code, u.full_name AS pool_by_name \
+         FROM rc_candidates c LEFT JOIN rc_campaigns cp ON cp.id = c.campaign_id LEFT JOIN users u ON u.id = c.pool_by \
+         WHERE c.pool = 1 AND c.deleted_at IS NULL ORDER BY c.pool_at DESC, c.id DESC LIMIT 500",
+        &[],
+    )
+    .await;
+    let mut out = vec![];
+    let mut cache: std::collections::HashMap<i64, bool> = std::collections::HashMap::new();
+    for r in rows {
+        if let Some(k) = &tim {
+            let hay = format!("{} {} {}", vs(&r, "full_name"), vs(&r, "major"), vs(&r, "school")).to_lowercase();
+            if !hay.contains(k) {
+                continue;
+            }
+        }
+        let camp = vi(&r, "campaign_id");
+        let duoc = match cache.get(&camp) {
+            Some(v) => *v,
+            None => {
+                let v = campaign_by(&svc, &u, camp).await.is_ok();
+                cache.insert(camp, v);
+                v
+            }
+        };
+        if duoc {
+            out.push(r);
+        }
+    }
+    ok(json!({ "items": out }))
+}
+
+/// Chép hồ sơ từ kho nguồn sang một đợt đang mở.
+pub(super) async fn pool_import(
+    State(st): State<AppState>,
+    Extension(svc): Svc,
+    AuthUser(u): AuthUser,
+    Path(id): Path<String>,
+    h: HeaderMap,
+    Json(b): Json<Value>,
+) -> Out {
+    guard_csrf(&h)?;
+    let (c, a) = campaign_by(&svc, &u, pid(&id)?).await?;
+    need_manage_cand(&a)?;
+    not_locked(&c)?;
+    if vs(&c, "status") == "finalized" {
+        return Err(bad("Đợt đã xác định kết quả, không thêm ứng viên"));
+    }
+    let cid = vi(&c, "id");
+    let ids = int_list(b.get("candidate_ids"));
+    if ids.is_empty() {
+        return Err(bad("Chưa chọn hồ sơ nào trong kho nguồn"));
+    }
+    if ids.len() > 100 {
+        return Err(bad("Mỗi lần chép tối đa 100 hồ sơ"));
+    }
+    let cpos = vo(&b, "cpos_id").filter(|x| *x > 0);
+    if let Some(p) = cpos {
+        if one(&svc.db, "SELECT id FROM rc_campaign_positions WHERE id = ? AND campaign_id = ?", &[P::I(p), P::I(cid)]).await.is_none() {
+            return Err(bad("Vị trí dự tuyển không thuộc đợt này"));
+        }
+    }
+    let mut them = vec![];
+    let mut bo_qua = vec![];
+    for src in ids {
+        let Some(x) = svc.candidate(src).await else {
+            bo_qua.push(json!({ "id": src, "reason": "Không tìm thấy hồ sơ" }));
+            continue;
+        };
+        if vi(&x, "pool") != 1 {
+            bo_qua.push(json!({ "id": src, "reason": "Hồ sơ không nằm trong kho nguồn" }));
+            continue;
+        }
+        // Lớp 2: phải được xem hồ sơ của ĐỢT GỐC thì mới chép được sang đợt mình quản lý.
+        if campaign_by(&svc, &u, vi(&x, "campaign_id")).await.is_err() {
+            bo_qua.push(json!({ "id": src, "name": vs(&x, "full_name"), "reason": "Bạn không được xem hồ sơ của đợt gốc" }));
+            continue;
+        }
+        if vi(&x, "campaign_id") == cid {
+            bo_qua.push(json!({ "id": src, "name": vs(&x, "full_name"), "reason": "Hồ sơ vốn đã thuộc đợt này" }));
+            continue;
+        }
+        let trung = svc
+            .find_duplicates(cid, &vs(&x, "full_name"), &vs(&x, "birth_date"), &vs(&x, "phone"), &vs(&x, "email"), 0)
+            .await;
+        if trung.iter().any(|d| d["same_campaign"] == true) {
+            bo_qua.push(json!({ "id": src, "name": vs(&x, "full_name"), "reason": "Đợt này đã có hồ sơ trùng" }));
+            continue;
+        }
+        let g = |k: &str| -> String { vs(&x, k) };
+        let (bd, gd, ph, em, ad, ed, mj, sc, pc, nt, ca) =
+            (g("birth_date"), g("gender"), g("phone"), g("email"), g("address"), g("education_level"), g("major"), g("school"), g("priority_code"), g("note"), g("consent_at"));
+        let o = |v: &str| -> P { ps_(Some(v).filter(|x| !x.is_empty())) };
+        let ten = vs(&x, "full_name");
+        let cols: Vec<(&str, P)> = vec![
+            ("campaign_id", P::I(cid)),
+            ("cpos_id", cpos.map_or(P::N, P::I)),
+            ("full_name", s(ten.clone())),
+            ("birth_date", o(&bd)),
+            ("gender", o(&gd)),
+            ("phone", o(&ph)),
+            ("email", o(&em)),
+            ("address", o(&ad)),
+            ("education_level", o(&ed)),
+            ("major", o(&mj)),
+            ("school", o(&sc)),
+            ("priority_code", o(&pc)),
+            ("note", o(&nt)),
+            // Đồng ý lưu hồ sơ đã có từ đợt trước (điều kiện để vào kho), giữ nguyên mốc thời gian gốc.
+            ("consent", P::I(1)),
+            ("consent_at", o(&ca)),
+            ("source", s("pool")),
+            ("from_candidate_id", P::I(src)),
+            ("round_seq", P::I(1)),
+            ("status", s("active")),
+            ("created_by", P::I(u.id)),
+            ("created_at", t()),
+            ("updated_at", t()),
+        ];
+        let new = insert(&svc.db, "rc_candidates", &cols).await?;
+        svc.hist(Some(cid), Some(new), u.id, "create", &format!("chép từ kho ứng viên tiềm năng (hồ sơ gốc #{src})")).await;
+        svc.audit(u.id, "recruit.candidate.from_pool", "rc_candidate", Some(new), &format!("Chép hồ sơ #{src} từ kho nguồn sang đợt {}", vs(&c, "code"))).await;
+        emit(&st, "recruit.candidate.created", "rc_candidate", new, u.id);
+        them.push(json!({ "id": new, "from": src, "name": vs(&x, "full_name") }));
+    }
+    ok(json!({ "added": them, "skipped": bo_qua }))
 }

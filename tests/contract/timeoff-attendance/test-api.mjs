@@ -180,6 +180,83 @@ await hr.put('/api/timeoff/settings', { carry_max: null });
   }
 }
 
+// ── Trường khai báo riêng từng loại nghỉ (chỉ cổng Rust; bản Node bỏ qua sạch) ──
+{
+  // Loại nghỉ RIÊNG cho khối này: loại VS ở trên bị giới hạn 1 đơn/tháng nên đơn thứ hai bị từ
+  // chối vì lý do khác, làm phép kiểm phần khai thêm trông như đạt/hỏng nhầm chỗ.
+  const rKT = await hr.post('/api/timeoff/types', { code: 'KT', name: 'Việc riêng có khai thêm', kind: 'leave', paid: 1, fund_mode: 'none' });
+  const VS = (await hr.get('/api/timeoff/types')).data.find((t) => t.code === 'KT') || {};
+  const dò = VS.id ? await hr.get(`/api/timeoff/types/${VS.id}/fields`) : { status: 0 };
+  if (dò.status === 200 && Array.isArray(dò.data)) {
+    ok(rKT.status === 200, 'Thêm loại nghỉ riêng để kiểm phần khai thêm', rKT.data);
+    ok(dò.data.length === 0, 'Loại nghỉ mới chưa có trường khai báo nào');
+    r = await st.post(`/api/timeoff/types/${VS.id}/fields`, { label: 'Quan hệ thân nhân' });
+    ok(r.status === 403, 'Nhân viên không khai báo được trường (403)');
+    r = await hr.post(`/api/timeoff/types/${VS.id}/fields`, { label: '' });
+    ok(r.status === 400, 'Thiếu tên trường bị từ chối');
+    r = await hr.post(`/api/timeoff/types/${VS.id}/fields`, { label: 'x', type: 'file' });
+    ok(r.status === 400, 'Kiểu trường lạ bị từ chối', r.data);
+    r = await hr.post(`/api/timeoff/types/${VS.id}/fields`, { label: 'x', type: 'select', options: '' });
+    ok(r.status === 400, 'Danh sách chọn rỗng bị từ chối', r.data);
+    r = await hr.post('/api/timeoff/types/999999/fields', { label: 'x' });
+    ok(r.status === 404, 'Loại nghỉ không có thì không khai báo trường');
+
+    r = await hr.post(`/api/timeoff/types/${VS.id}/fields`, { label: 'Quan hệ thân nhân', type: 'select', options: 'Cha mẹ\nVợ chồng\nCon', required: true, sort_order: 1 });
+    ok(r.status === 200 && r.data.id, 'Khai báo trường bắt buộc dạng danh sách chọn', r.data);
+    const fQH = r.data.id;
+    r = await hr.post(`/api/timeoff/types/${VS.id}/fields`, { label: 'Số điện thoại liên hệ', type: 'text', sort_order: 2 });
+    const fSDT = r.data.id;
+    r = await hr.post(`/api/timeoff/types/${VS.id}/fields`, { label: 'Ngày giỗ', type: 'date', sort_order: 3 });
+    const fNgay = r.data.id;
+    r = await hr.post(`/api/timeoff/types/${VS.id}/fields`, { label: 'Số người đi cùng', type: 'number', sort_order: 4 });
+    const fSo = r.data.id;
+    r = await st.get(`/api/timeoff/types/${VS.id}/fields`);
+    ok(r.data.length === 4 && r.data[0].label === 'Quan hệ thân nhân' && r.data[0].required === 1, 'Nhân viên xem được danh sách trường phải khai, đúng thứ tự', r.data.map((x) => x.label));
+    r = await hr.get(`/api/timeoff/types/${PN.id}/fields`);
+    ok(r.data.length === 0, 'Trường khai báo RIÊNG từng loại: loại nghỉ phép năm không bị dính');
+
+    // Ngày RIÊNG cho khối này: nextWork(TODAY, 9) đã bị phần bàn giao ở dưới dùng, trùng ngày thì
+    // đơn bên đó bị từ chối vì chồng lịch và hỏng phép kiểm KHÔNG liên quan.
+    const D9 = nextWork(TODAY, 12);
+    const donVS = (body) => st.post('/api/timeoff/requests', { type_id: VS.id, from_date: D9, to_date: D9, reason: 'Việc gia đình', ...body });
+    r = await donVS({});
+    ok(r.status === 400 && /Quan hệ thân nhân/.test(r.data.error || ''), 'Không khai trường bắt buộc thì không nộp được đơn', r.data);
+    r = await donVS({ fields: { [fQH]: 'Anh em họ' } });
+    ok(r.status === 400 && /danh sách/.test(r.data.error || ''), 'Giá trị ngoài danh sách chọn bị từ chối', r.data);
+    r = await donVS({ fields: { [fQH]: 'Cha mẹ', [fNgay]: '31/12/2026' } });
+    ok(r.status === 400 && /YYYY-MM-DD/.test(r.data.error || ''), 'Ngày sai dạng bị từ chối', r.data);
+    r = await donVS({ fields: { [fQH]: 'Cha mẹ', [fSo]: 'hai người' } });
+    ok(r.status === 400 && /phải là số/.test(r.data.error || ''), 'Số không hợp lệ bị từ chối', r.data);
+    r = await donVS({ fields: { [fQH]: 'Cha mẹ', 999999: 'x' } });
+    ok(r.status === 400 && /không thuộc/.test(r.data.error || ''), 'Trường không thuộc loại nghỉ này bị từ chối', r.data);
+    r = await donVS({ fields: 'Cha mẹ' });
+    ok(r.status === 400, 'Phần khai thêm không phải đối tượng bị từ chối', r.data);
+
+    r = await donVS({ fields: { [fQH]: 'Vợ chồng', [fSDT]: '0909000111', [fSo]: 2 } });
+    ok(r.status === 200, 'Nộp đơn kèm phần khai thêm', r.data);
+    const donId = r.data.id;
+    r = await st.get(`/api/timeoff/requests/${donId}`);
+    const khai = r.data.fields || [];
+    ok(khai.length === 3 && khai[0].label === 'Quan hệ thân nhân' && khai[0].value === 'Vợ chồng', 'Chi tiết đơn trả đúng phần khai thêm, đúng thứ tự', khai);
+    ok(khai.some((x) => x.label === 'Số người đi cùng' && x.value === '2'), 'Giá trị số được ghi lại', khai);
+    r = await bich.get(`/api/timeoff/requests/${donId}`);
+    ok(r.status === 403, 'Người ngoài không xem được đơn, nên cũng không thấy phần khai thêm', r.status);
+
+    r = await st.put(`/api/timeoff/fields/${fSDT}`, { label: 'x' });
+    ok(r.status === 403, 'Nhân viên không sửa được trường (403)');
+    r = await hr.put(`/api/timeoff/fields/${fSDT}`, { label: 'Số điện thoại khi cần', type: 'text', sort_order: 2 });
+    ok(r.status === 200, 'Sửa tên trường');
+    r = await hr.del(`/api/timeoff/fields/${fNgay}`);
+    ok(r.status === 200, 'Xóa trường không còn hỏi nữa');
+    r = await hr.get(`/api/timeoff/types/${VS.id}/fields`);
+    ok(r.data.length === 3 && !r.data.some((x) => x.id === fNgay), 'Trường đã xóa không hỏi ở đơn mới');
+    r = await st.get(`/api/timeoff/requests/${donId}`);
+    ok((r.data.fields || []).length === 3, 'Đơn cũ vẫn tra lại được giá trị đã khai (xóa mềm)', r.data.fields);
+    r = await hr.del(`/api/timeoff/fields/${fNgay}`);
+    ok(r.status === 404, 'Xóa trường đã xóa thì báo không tìm thấy');
+  }
+}
+
 console.log('\n== Khóa đơn theo kỳ chốt công');
 const LM = prevMonth(MONTH, 2); const LD = `${LM}-15`; const LDw = isWk(LD) ? LD : nextWork(LD, 1);
 r = await hr.post('/api/timeoff/requests', { user_id: st.user.id, type_id: PN.id, from_date: LDw, to_date: LDw, reason: 'Bổ sung', relax_deadline: true });

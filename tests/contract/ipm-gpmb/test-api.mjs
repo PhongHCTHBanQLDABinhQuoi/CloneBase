@@ -169,16 +169,16 @@ async function main() {
 
   console.log('== IPM: hợp đồng');
   ok((await qlct.post('/api/ipm/contracts', { project_id: pid, package_id: gid2, contractor_id: kid, number: 'HD-X', sign_date: T })).status === 400, 'gói thầu khác dự án → 400');
-  r = await qlct.post('/api/ipm/contracts', { project_id: pid, package_id: gid, contractor_id: kid, number: `01/${Y}/HĐXL`, sign_date: `${Y}-03-01`, name: 'Thi công xây dựng', value: 29.5e9, contract_type: 'DGCD', start_date: `${Y}-03-05`, end_date: `${Y + 1}-03-05` });
+  r = await qlct.post('/api/ipm/contracts', { project_id: pid, package_id: gid, contractor_id: kid, number: `01/${Y}/HĐXL`, sign_date: plusDays(-60), name: 'Thi công xây dựng', value: 29.5e9, contract_type: 'DGCD', start_date: `${Y}-03-05`, end_date: `${Y + 1}-03-05` });
   ok(r.status === 200, 'thêm hợp đồng', JSON.stringify(r.data));
   const cid = r.data.id;
   ok((await qlct.post('/api/ipm/contracts', { project_id: pid, contractor_id: kid, number: `01/${Y}/hđxl`, sign_date: T })).status === 409, 'trùng số hợp đồng → 409');
   ok((await qlct.post('/api/ipm/contracts', { project_id: pid, contractor_id: kid, number: 'HD-Y', sign_date: T, start_date: T, end_date: plusDays(-10) })).status === 400, 'ngày kết thúc trước bắt đầu → 400');
-  const cid2 = (await qlct.post('/api/ipm/contracts', { project_id: pid, contractor_id: kid2, number: `02/${Y}/HĐTV`, sign_date: `${Y}-01-15`, value: 1e9 })).data.id;
-  ok((await qlct.post(`/api/ipm/contracts/${cid}/amendments`, { number: 'PL01', sign_date: `${Y}-06-01`, value_change: 500e6, new_end_date: `${Y + 1}-05-05`, content: 'Bổ sung khối lượng' })).status === 200, 'thêm phụ lục');
+  const cid2 = (await qlct.post('/api/ipm/contracts', { project_id: pid, contractor_id: kid2, number: `02/${Y}/HĐTV`, sign_date: plusDays(-50), value: 1e9 })).data.id;
+  ok((await qlct.post(`/api/ipm/contracts/${cid}/amendments`, { number: 'PL01', sign_date: plusDays(-30), value_change: 500e6, new_end_date: `${Y + 1}-05-05`, content: 'Bổ sung khối lượng' })).status === 200, 'thêm phụ lục');
   ok((await qlct.post(`/api/ipm/contracts/${cid}/guarantees`, { kind: 'performance', bank: 'VCB', expiry_date: plusDays(10) })).status === 403, 'QLCTXD không thêm bảo lãnh → 403');
-  ok((await kt.post(`/api/ipm/contracts/${cid}/guarantees`, { kind: 'performance', bank: 'Vietcombank', number: 'BL001', value: 1.475e9, issue_date: `${Y}-03-01`, expiry_date: plusDays(10) })).status === 200, 'KH-TC thêm bảo lãnh thực hiện HĐ');
-  ok((await kt.post(`/api/ipm/contracts/${cid}/guarantees`, { kind: 'advance', bank: 'BIDV', value: 6e9, issue_date: `${Y}-03-01`, expiry_date: plusDays(100) })).status === 200, 'KH-TC thêm bảo lãnh tạm ứng');
+  ok((await kt.post(`/api/ipm/contracts/${cid}/guarantees`, { kind: 'performance', bank: 'Vietcombank', number: 'BL001', value: 1.475e9, issue_date: plusDays(-60), expiry_date: plusDays(10) })).status === 200, 'KH-TC thêm bảo lãnh thực hiện HĐ');
+  ok((await kt.post(`/api/ipm/contracts/${cid}/guarantees`, { kind: 'advance', bank: 'BIDV', value: 6e9, issue_date: plusDays(-60), expiry_date: plusDays(100) })).status === 200, 'KH-TC thêm bảo lãnh tạm ứng');
   ok((await kt.post(`/api/ipm/contracts/${cid}/guarantees`, { kind: 'advance', bank: 'BIDV', issue_date: T, expiry_date: plusDays(-5) })).status === 400, 'bảo lãnh hết hạn trước phát hành → 400');
   ok((await qlct.get('/api/ipm/guarantees')).status === 403, 'QLCTXD không xem bảo lãnh');
   const gs = (await kt.get('/api/ipm/guarantees?days=30')).data;

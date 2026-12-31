@@ -48,6 +48,8 @@
 //! Sau đó: 0903_task_quality_score.sql (chấm điểm công việc theo thang điểm).
 //! Sau đó: 0904_goal_kr_table_source.sql (KR lấy số từ Bảng dữ liệu)
 //! Sau đó: 0905_news_rewards.sql (hai loại điểm + đổi điểm lấy quà)
+//! Sau đó: 0906_timeoff_type_fields.sql (trường khai báo riêng từng loại nghỉ)
+//! Sau đó: 0907_recruit_pool.sql (kho ứng viên tiềm năng)
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

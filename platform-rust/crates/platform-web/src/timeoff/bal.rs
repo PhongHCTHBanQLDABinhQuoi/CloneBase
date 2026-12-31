@@ -843,3 +843,179 @@ impl Pair for (axum::http::StatusCode, axum::Json<Value>) {
     fn into_response_pair(self) -> Resp { axum::response::IntoResponse::into_response(self) }
 }
 pub(super) fn _keep() { let _ = PERM_MANAGE; }
+
+// ══ Trường khai báo riêng từng loại nghỉ (dòng 631) ══════════════════════════
+// Mỗi loại nghỉ có thể hỏi thêm vài thông tin riêng (nghỉ ốm: số giấy nghỉ BHXH; việc riêng:
+// quan hệ thân nhân). Giá trị gắn theo đơn và **đi theo đúng luật xem của lý do nghỉ** —
+// lịch tổng quan không trả lý do thì cũng không trả các trường này.
+
+const FIELD_TYPES: &[&str] = &["text", "number", "date", "select"];
+
+fn field_cols(b: &Value, tid: i64) -> Result<Vec<(&'static str, B)>, String> {
+    let label = s_of(b, "label").trim().to_string();
+    if label.is_empty() || label.chars().count() > 200 {
+        return Err("Tên trường là bắt buộc (tối đa 200 ký tự)".into());
+    }
+    let ty = {
+        let t = s_of(b, "type");
+        if t.trim().is_empty() { "text".to_string() } else { t }
+    };
+    if !FIELD_TYPES.contains(&ty.as_str()) {
+        return Err("Kiểu trường không hợp lệ (chỉ: chữ, số, ngày, danh sách chọn)".into());
+    }
+    let options = s_of(b, "options").trim().to_string();
+    if ty == "select" && options.lines().all(|l| l.trim().is_empty()) {
+        return Err("Trường dạng danh sách chọn cần ít nhất một lựa chọn".into());
+    }
+    if options.chars().count() > 2000 {
+        return Err("Danh sách lựa chọn quá dài (tối đa 2000 ký tự)".into());
+    }
+    let required = b.get("required").map_or(false, |v| v.as_bool().unwrap_or(v.as_i64() == Some(1))) as i64;
+    let sort = i_of(b, "sort_order").unwrap_or(0);
+    Ok(vec![
+        ("type_id", tid.into()),
+        ("label", label.into()),
+        ("type", ty.into()),
+        ("options", (if options.is_empty() { None } else { Some(options) }).into()),
+        ("required", required.into()),
+        ("sort_order", sort.into()),
+    ])
+}
+
+/// Các trường đang dùng của một loại nghỉ, theo thứ tự hiển thị.
+pub async fn fields_of(db: &platform_core::PgPool, tid: i64) -> Vec<Value> {
+    rows(db, "SELECT id, type_id, label, type, options, required, sort_order FROM to_fields WHERE type_id = ? AND deleted_at IS NULL ORDER BY sort_order, id", &tb![tid])
+        .await
+        .unwrap_or_default()
+}
+
+pub async fn fields_get(Extension(svc): Svc, AuthUser(_u): AuthUser, Path(tid): Path<i64>) -> Out {
+    ok(json!(fields_of(&svc.0, tid).await))
+}
+
+async fn load_type(svc: &platform_core::PgPool, tid: i64) -> Result<Value, axum::response::Response> {
+    e(one(svc, "SELECT * FROM to_types WHERE id = ? AND deleted_at IS NULL", &tb![tid]).await)?
+        .ok_or_else(|| into_resp(not_found("Không tìm thấy loại nghỉ")))
+}
+
+pub async fn field_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(tid): Path<i64>, axum::Json(b): axum::Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let env = Env::load(&svc.0).await;
+    need_manage(&env, &u)?;
+    let t = load_type(&svc.0, tid).await?;
+    if fields_of(&svc.0, tid).await.len() >= 20 {
+        return Err(into_resp(bad("Mỗi loại nghỉ chỉ khai báo tối đa 20 trường")));
+    }
+    let mut cols = field_cols(&b, tid).map_err(|m| into_resp(bad(m)))?;
+    cols.push(("created_at", now_str().into()));
+    let id = e(insert(&svc.0, "to_fields", cols).await)?;
+    audit(&svc.0, u.id, "timeoff_field.create", "timeoff_type", Some(tid), &format!("Thêm trường \"{}\" cho loại nghỉ {}", s_of(&b, "label"), s_of(&t, "name"))).await;
+    ok(json!({"id": id}))
+}
+
+async fn load_field(svc: &platform_core::PgPool, fid: i64) -> Result<Value, axum::response::Response> {
+    e(one(svc, "SELECT * FROM to_fields WHERE id = ? AND deleted_at IS NULL", &tb![fid]).await)?
+        .ok_or_else(|| into_resp(not_found("Không tìm thấy trường khai báo")))
+}
+
+pub async fn field_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(fid): Path<i64>, axum::Json(b): axum::Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let env = Env::load(&svc.0).await;
+    need_manage(&env, &u)?;
+    let f = load_field(&svc.0, fid).await?;
+    let tid = i_of(&f, "type_id").unwrap_or(0);
+    // Không cho đổi trường sang loại nghỉ khác: giá trị đã nhập ở các đơn cũ sẽ lạc chỗ.
+    let cols = field_cols(&b, tid).map_err(|m| into_resp(bad(m)))?;
+    e(update_by_id(&svc.0, "to_fields", fid, cols).await)?;
+    audit(&svc.0, u.id, "timeoff_field.update", "timeoff_type", Some(tid), &format!("Sửa trường khai báo \"{}\"", s_of(&b, "label"))).await;
+    ok(json!({"ok": true}))
+}
+
+pub async fn field_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(fid): Path<i64>) -> Out {
+    guard_csrf(&h)?;
+    let env = Env::load(&svc.0).await;
+    need_manage(&env, &u)?;
+    let f = load_field(&svc.0, fid).await?;
+    // Xóa mềm: giá trị đã nhập ở các đơn cũ vẫn tra lại được, chỉ không hỏi nữa ở đơn mới.
+    e(update_by_id(&svc.0, "to_fields", fid, vec![("deleted_at", now_str().into())]).await)?;
+    audit(&svc.0, u.id, "timeoff_field.delete", "timeoff_type", i_of(&f, "type_id"), &format!("Xóa trường khai báo \"{}\"", s_of(&f, "label"))).await;
+    ok(json!({"ok": true}))
+}
+
+/// Kiểm giá trị người nộp khai, trả về cặp (mã trường, giá trị) để ghi cùng đơn.
+/// `vals` là đối tượng `{"<mã trường>": "<giá trị>"}`.
+pub async fn check_field_values(db: &platform_core::PgPool, tid: i64, vals: &Value) -> Result<Vec<(i64, String)>, String> {
+    let fields = fields_of(db, tid).await;
+    let m = vals.as_object();
+    if vals.is_null() || vals.as_object().is_some_and(|x| x.is_empty()) {
+        // Không khai gì: chỉ chặn nếu loại nghỉ có trường bắt buộc.
+        if let Some(f) = fields.iter().find(|f| i_of(f, "required") == Some(1)) {
+            return Err(format!("Loại nghỉ này bắt buộc khai “{}”", s_of(f, "label")));
+        }
+        return Ok(vec![]);
+    }
+    let Some(m) = m else {
+        return Err("Phần khai thêm phải là một đối tượng {mã trường: giá trị}".into());
+    };
+    for k in m.keys() {
+        let id: i64 = k.trim().parse().unwrap_or(0);
+        if !fields.iter().any(|f| i_of(f, "id") == Some(id)) {
+            return Err("Có trường khai thêm không thuộc loại nghỉ này".into());
+        }
+    }
+    let mut out = vec![];
+    for f in &fields {
+        let id = i_of(f, "id").unwrap_or(0);
+        let label = s_of(f, "label");
+        let raw = m.get(&id.to_string()).cloned().unwrap_or(Value::Null);
+        let v = match &raw {
+            Value::Null => String::new(),
+            Value::String(x) => x.trim().to_string(),
+            Value::Number(n) => n.to_string(),
+            Value::Bool(x) => x.to_string(),
+            _ => return Err(format!("Giá trị của “{label}” không hợp lệ")),
+        };
+        if v.is_empty() {
+            if i_of(f, "required") == Some(1) {
+                return Err(format!("Bắt buộc khai “{label}”"));
+            }
+            continue;
+        }
+        if v.chars().count() > 500 {
+            return Err(format!("“{label}” quá dài (tối đa 500 ký tự)"));
+        }
+        match s_of(f, "type").as_str() {
+            "number" => {
+                if v.parse::<f64>().map_or(true, |x: f64| !x.is_finite()) {
+                    return Err(format!("“{label}” phải là số"));
+                }
+            }
+            "date" => {
+                if !valid_date(&v) {
+                    return Err(format!("“{label}” phải là ngày dạng YYYY-MM-DD"));
+                }
+            }
+            "select" => {
+                let opts = s_of(f, "options");
+                if !opts.lines().any(|l| l.trim() == v) {
+                    return Err(format!("“{label}” phải chọn trong danh sách đã khai báo"));
+                }
+            }
+            _ => {}
+        }
+        out.push((id, v));
+    }
+    Ok(out)
+}
+
+/// Phần khai thêm của một đơn, kèm nhãn trường (gồm cả trường đã xóa mềm, để tra lại đơn cũ).
+pub async fn field_values_of(db: &platform_core::PgPool, rid: i64) -> Vec<Value> {
+    rows(
+        db,
+        "SELECT f.id, f.label, f.type, v.value FROM to_field_values v JOIN to_fields f ON f.id = v.field_id \
+         WHERE v.request_id = ? ORDER BY f.sort_order, f.id",
+        &tb![rid],
+    )
+    .await
+    .unwrap_or_default()
+}

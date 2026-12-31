@@ -172,6 +172,10 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
     let tname = s_of(tr, "name");
     let tfull = s_of(target, "full_name");
     let who_approver = env.name_of(Some(p.approver.id)).await; // đọc trước khi mở giao dịch (tránh chờ kết nối)
+    // Trường khai báo riêng của loại nghỉ (dòng 631): kiểm TRƯỚC khi mở giao dịch.
+    let extra_fields = super::bal::check_field_values(&env.db, i_of(tr, "id").unwrap_or(0), data.get("fields").unwrap_or(&Value::Null))
+        .await
+        .map_err(bad)?;
     let mut tx = env.db.begin().await.map_err(crate::meetings::db_err)?;
     let rid = insert(
         &mut *tx,
@@ -193,6 +197,9 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
     )
     .await?;
     save_days(&mut tx, rid, tid, &p).await?;
+    for (fid, val) in &extra_fields {
+        insert(&mut *tx, "to_field_values", vec![("request_id", rid.into()), ("field_id", (*fid).into()), ("value", val.clone().into())]).await?;
+    }
     attach_files(&mut tx, u.id, rid, data).await?;
     Env::save_allocations(&mut tx, rid, tid, &p.allocation).await?;
     let alloc = if p.allocation.is_empty() { String::new() } else { format!("; trừ {}", Env::allocation_text(&p.allocation)) };
@@ -452,6 +459,8 @@ pub async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i
     let manage = env.can_manage(&u);
     set(&mut x, "day_list", json!(day_list));
     set(&mut x, "history", json!(history));
+    // Phần khai thêm đi theo đúng luật xem của chi tiết đơn (lịch tổng quan không gọi tuyến này).
+    set(&mut x, "fields", json!(super::bal::field_values_of(&env.db, id).await));
     let xs = x.clone(); // bản đọc (tránh mượn đồng thời khi ghi vào x)
     set(&mut x, "type", e(env.get_type(i_of(&xs, "type_id").unwrap_or(0)).await)?.unwrap_or(Value::Null));
     set(&mut x, "period", if locked.is_empty() { Value::Null } else { json!({"months": locked.iter().map(|l| l.0.clone()).collect::<Vec<_>>(), "status": locked.iter().map(|l| l.1.clone()).collect::<Vec<_>>(), "override": env.can_override_period(&u)}) });

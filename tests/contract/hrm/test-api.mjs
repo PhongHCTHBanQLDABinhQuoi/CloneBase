@@ -368,7 +368,10 @@ async function run(U, depts) {
   r = await hr.del(`/hrm/leave-reasons/${used.id}`); ok('K2 không xóa lý do đang dùng', st(r, 400));
   r = await hr.post('/hrm/leave-reasons', { name: 'Lý do thử', category: 'other' }); r = await hr.del(`/hrm/leave-reasons/${r.data.id}`); ok('K3 thêm, xóa lý do', st(r, 200));
   r = await hr.post('/hrm/leave-reasons', { name: 'x', category: 'sai' }); ok('K4 nhóm lý do sai', st(r, 400));
-  const year = Number(TODAY.slice(0, 4)); const mon = Number(dayOff(-1).slice(5, 7));
+  // Lấy NĂM theo đúng ngày nghỉ việc đã ghi, không theo năm hiện tại: ngày 01/01 thì ngày nghỉ
+  // việc rơi vào tháng 12 NĂM TRƯỚC, hỏi báo cáo của năm nay sẽ ra tháng 12 ở tương lai (left = 0).
+  const ngayNghi = dayOff(-1);
+  const year = Number(ngayNghi.slice(0, 4)); const mon = Number(ngayNghi.slice(5, 7));
   r = await hr.get('/hrm/reports/movement', { year });
   ok('K5 biến động theo tháng', st(r, 200) && r.data.months.length === 12 && r.data.months[mon - 1].left >= 1 && r.data.by_seniority.length >= 6 && r.data.by_age.length >= 5, r.data.months && r.data.months[mon - 1]);
   r = await hr.raw(`/hrm/reports/movement?year=${year}&format=xlsx`); ok('K6 xuất Excel biến động', r.status === 200 && readXlsx(r.buf).length === 5);

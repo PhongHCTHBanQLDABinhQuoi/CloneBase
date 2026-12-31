@@ -8,6 +8,10 @@ const { buildXlsx, readXlsx } = require('./server/lib/xlsx.js');
 const { docxText, renderDocx } = require('./server/lib/docx-template.js');
 const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const Y = Number(today.slice(0, 4));
+// Ngày nhập sổ phải thỏa HAI điều cùng lúc: KHÔNG ở tương lai (máy chủ từ chối) và ĐÚNG NĂM
+// hiện tại (số đến, số đi đánh theo năm). Ngày duy nhất luôn thỏa cả hai là chính hôm nay —
+// gắn cứng tháng 01 thì sang 01/01 là ngày tương lai, mà lùi vài ngày thì rơi sang năm trước.
+const dmyNay = () => { const [y, m, d] = today.split('-'); return `${d}/${m}/${y}`; };
 const addDays = (n) => { const d = new Date(`${today}T00:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // Người thử chọn theo vai trò (không gắn cứng tên đăng nhập): văn thư, giám đốc, nhân viên HCTH, phụ trách HCTH, phụ trách KHTC
@@ -512,11 +516,11 @@ section('Nhập văn bản hàng loạt từ Excel');
 r = await clerk.get('/api/docs/import/template.xlsx?kind=in');
 ok(r.status === 200 && readXlsx(r.data)[0].rows[0].includes('Cơ quan ban hành'), 'Tải mẫu nhập văn bản đến');
 const inRows = [
-  { a: '', b: '05/01/' + Y, c: '01/BXD', d: '03/01/' + Y, e: 'Bộ Xây dựng', f: 'Thông tư', g: 'Hướng dẫn quản lý chi phí', h: 'Thường', i: 'Thường', j: 3, k: 'Lưu' },
-  { a: '', b: '06/01/' + Y, c: '02/BXD', d: '04/01/' + Y, e: 'Bộ Xây dựng', f: 'Công văn', g: 'Về việc báo cáo', h: 'Khẩn', i: 'Thường', j: 1, k: 'Đã xử lý' },
-  { a: '', b: '06/01/' + Y, c: '02/BXD', d: '04/01/' + Y, e: 'Bộ Xây dựng', f: 'Công văn', g: 'Về việc báo cáo (trùng)', h: 'Thường', i: 'Thường', j: 1, k: '' },
-  { a: '', b: '31/02/' + Y, c: '03/BXD', d: '', e: '', f: 'Công văn', g: '', h: 'Rất khẩn', i: '', j: '', k: '' },
-  { a: '1', b: '07/01/' + Y, c: '04/BXD', d: '', e: 'Sở Tài chính', f: 'Công văn', g: 'Trùng số đến', h: '', i: '', j: '', k: '' },
+  { a: '', b: dmyNay(), c: '01/BXD', d: dmyNay(), e: 'Bộ Xây dựng', f: 'Thông tư', g: 'Hướng dẫn quản lý chi phí', h: 'Thường', i: 'Thường', j: 3, k: 'Lưu' },
+  { a: '', b: dmyNay(), c: '02/BXD', d: dmyNay(), e: 'Bộ Xây dựng', f: 'Công văn', g: 'Về việc báo cáo', h: 'Khẩn', i: 'Thường', j: 1, k: 'Đã xử lý' },
+  { a: '', b: dmyNay(), c: '02/BXD', d: dmyNay(), e: 'Bộ Xây dựng', f: 'Công văn', g: 'Về việc báo cáo (trùng)', h: 'Thường', i: 'Thường', j: 1, k: '' },
+  { a: '', b: `31/02/${Y}`, c: '03/BXD', d: '', e: '', f: 'Công văn', g: '', h: 'Rất khẩn', i: '', j: '', k: '' },
+  { a: '1', b: dmyNay(), c: '04/BXD', d: '', e: 'Sở Tài chính', f: 'Công văn', g: 'Trùng số đến', h: '', i: '', j: '', k: '' },
 ];
 const inX = buildXlsx([{ name: 'VB den', columns: [['Số đến', 'a'], ['Ngày đến', 'b'], ['Số, ký hiệu', 'c'], ['Ngày văn bản', 'd'], ['Cơ quan ban hành', 'e'], ['Loại văn bản', 'f'], ['Trích yếu', 'g'], ['Độ khẩn', 'h'], ['Độ mật', 'i'], ['Số trang', 'j'], ['Tình trạng', 'k']].map(([label, key]) => ({ label, key })), rows: inRows }]);
 up = await clerk.upload(inX, 'nhap-den.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -535,9 +539,9 @@ ok(r.status === 404, 'Tệp đã nhập không dùng lại (404)');
 r = await clerk.get(`/api/docs/incoming?q=${encodeURIComponent('quan ly chi phi')}&year=`);
 ok(r.data.some((x) => x.symbol === '01/BXD' && x.status === 'archived' && x.type_code === 'TT'), 'Văn bản nhập vào sổ, trạng thái Lưu, nhận đúng loại');
 const outX = buildXlsx([{ name: 'VB di', columns: [['Số, ký hiệu', 'a'], ['Ngày ban hành', 'b'], ['Loại văn bản', 'c'], ['Trích yếu', 'd'], ['Phòng soạn thảo', 'e'], ['Người ký', 'f'], ['Nơi nhận', 'g'], ['Số bản', 'h']].map(([label, key]) => ({ label, key })), rows: [
-  { a: `500/QĐ-BQLDA`, b: `10/01/${Y}`, c: 'Quyết định', d: 'QĐ cũ chuyển đổi', e: 'HCTH', f: U.director.full_name, g: 'Như trên', h: 3 },
-  { a: sym1, b: `10/01/${Y}`, c: 'Quyết định', d: 'Trùng ký hiệu', e: 'HCTH', f: '', g: '', h: '' },
-  { a: 'ABC', b: `10/01/${Y}`, c: 'Công văn', d: 'Ký hiệu sai', e: 'Phòng không có', f: 'Người lạ', g: '', h: '' },
+  { a: `500/QĐ-BQLDA`, b: dmyNay(), c: 'Quyết định', d: 'QĐ cũ chuyển đổi', e: 'HCTH', f: U.director.full_name, g: 'Như trên', h: 3 },
+  { a: sym1, b: dmyNay(), c: 'Quyết định', d: 'Trùng ký hiệu', e: 'HCTH', f: '', g: '', h: '' },
+  { a: 'ABC', b: dmyNay(), c: 'Công văn', d: 'Ký hiệu sai', e: 'Phòng không có', f: 'Người lạ', g: '', h: '' },
 ] }]);
 up = await clerk.upload(outX, 'nhap-di.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 r = await clerk.post('/api/docs/import/preview', { kind: 'out', file_id: up.data[0].id });
