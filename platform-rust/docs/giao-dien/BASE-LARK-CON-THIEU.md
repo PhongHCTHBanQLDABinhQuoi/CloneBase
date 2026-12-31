@@ -3,7 +3,52 @@
 > Tạo tự động từ mục **§4** của tất cả tệp đối chiếu phân hệ trong `platform-rust/docs/giao-dien/`.
 > Tài liệu này chỉ dùng để xếp thứ tự ưu tiên nghiệp vụ — **KHÔNG** sao chép mã, thương hiệu hay giao diện của sản phẩm bên ngoài.
 
-## ⚠️ Rà lại 31/12/2026: bảng này **nói quá mức thiếu** — phải soát lại cả 28 mục
+## ⚠️ Rà lại 31/12/2026: khoảng một nửa số mục *"Cần máy chủ"* **đã có phần máy chủ**
+
+> **Đính chính đầu tiên là cho chính tôi.** Bản ghi đầu của mục này (commit `b113479`) đặt tiêu đề
+> *"bảng này nói quá mức thiếu, phải soát lại cả 28 mục"* — **rộng hơn bằng chứng tôi có**. Lúc viết câu đó tôi
+> mới xác minh dứt khoát **một** mục. Tệ hơn: bảng này **có cột riêng** nói phần máy chủ đã có hay chưa, và
+> **12/27** mục ưu tiên Cao ghi thẳng *"Đã có API (chỉ UI)"* — tức bảng **không hề nói quá** ở những
+> mục ấy. Tôi đã trách bảng vì một lỗi nó không mắc. Một cảnh báo nói quá cũng gây hại: nó đẩy người ta
+> đi soát lại 28 mục trong khi chỉ **11** mục đáng soát.
+
+**Phạm vi đúng:** trong **27 mục ưu tiên Cao** — 12 ghi *"Đã có API (chỉ UI)"* (**tự nhất quán, không
+cần soát**), 3 đã ghi **Xong**, 1 chờ port Rust, và **11 ghi *"Cần máy chủ"*** — chỉ 11 mục này mới
+khẳng định máy chủ **chưa có**, nên chỉ chúng mới sai được.
+
+Soát 11 mục đó ngày 31/12:
+
+| Mục | Đo lại |
+|---|---|
+| `delegation` nhật ký "xử lý thay mặt" | ✅ **ĐÃ XONG HẴN** — bảng `dl_action_log` + trigger từ 3
+ phân hệ (`0121_goi02_delegation.sql`), tuyến `/api/delegation/{id}/actions` (`delegation.rs:71`),
+ handler kiểm quyền **hai lớp**, phép thử khẳng định nhật ký **chỉ ghi thêm**. |
+| `onboarding` nhắc hết thử việc 07:30 | ✅ **ĐÃ XONG, CẢ HAI BÊN** —
+ `onboarding/index.js:148` có `ctx.scheduler.daily('onboarding.probation', '07…`, và Rust có
+ `onboarding.rs:777 start_scheduler`. |
+| `automation` kích hoạt theo lịch | ✅ có hẳn `automation/schedule.rs`: *"hằng ngày / hằng tuần /
+ hằng tháng (kể cả cuối tháng)"* và `schedule.date_reminder`. |
+| `tables` thanh tổng hợp cuối bảng | ✅ có tuyến `/api/tables/{id}/summary` (`tables_http.rs:68,975`)
+ gọi `C::summarize`. |
+| `drive` huy hiệu "Khóa trình ký" | ⚠️ `drive.rs:2415` đã trả `sign_lock`. **Nhiều khả năng xong.** |
+| `tables` cột Lookup / Rollup | ⚠️ `tables_calc.rs:13` nhận cả `"lookup"` và `"rollup"`. **CHƯA kết
+ luận được** — bảng nói cụ thể là *không lọc, không sắp xếp, không xuất Excel riêng*, tôi **chưa khiểm**. |
+| `kpi`, `meetings`, `requests`, `training` | ❓ **chưa kết luận** — grep chỉ chạm **chú thích đầu tệp
+ mô tả phân hệ**, không chạm mã thực thi. Cần mở từng tuyến để xác nhận. |
+
+**Tạm kết:** ít nhất **4/11** mục *"Cần máy chủ"* thực ra **đã có phần máy chủ** (2 mục chắc chắn, 2 mục
+gần chắc). Khoảng cách thật **nhỏ hơn** bảng ghi, nhưng **chỉ ở 11 mục này**, không phải toàn bảng.
+
+> ⚠️ **Hai chiều sai đều có giá:** *"có dấu vết trong mã"* **không bằng** *"dùng được từ giao diện"*.
+> Tôi suýt báo bốn mục là xong dựa trên một mẫu grep toàn kho mà phần lớn là **dương tính giả**
+> (`"rollup"` khớp `goals.rs`, `"footer"` khớp `citizen/tpl.rs`). Báo quá mức xong còn **tệ hơn**
+> nói quá mức thiếu: nói thiếu thì tốn công soát lại, nói xong thì HCTH tin là có rồi cho tới lúc
+> cần dùng mới biết không có.
+
+**Cách soát đúng** (grep tên tính năng **không ăn thua** — nó chạm chú thích đầu tệp): mở đúng phân hệ,
+tìm **tuyến thật hoặc lịch chạy thật**, loại bỏ dòng chú thích, và kiểm **đúng năng lực** mà bảng nói là
+thiếu. Tìm ở **cả Node lẫn Rust**: câu hỏi của HCTH là về sản phẩm người dùng thấy, nên tính năng nằm
+bên Node **vẫn là có**.
 
 HCTH hỏi nhiều nhất là *"còn bao nhiêu % nữa"*. Bảng này là nguồn trả lời, nên nếu nó nói quá thì
 mọi câu trả lời đều sai theo. Đêm 31/12 soát thử vài mục **Cao** và thấy:
@@ -29,10 +74,10 @@ mọi câu trả lời đều sai theo. Đêm 31/12 soát thử vài mục **Cao
 > hơn** bảng nói quá mức thiếu: nói thiếu thì tốn công soát lại, nói xong thì HCTH tin là có rồi
 > cho tới lúc cần dùng mới biết không có.
 
-**Việc cần làm:** soát **cả 28 mục** theo cách này — mở đúng phân hệ, tìm tuyến thật, và kiểm đúng
-năng lực mà bảng nói là thiếu (ví dụ Lookup: có **lọc / sắp xếp / xuất Excel** không), chứ không
-chỉ tìm xem chữ đó có xuất hiện ở đâu đó không. Chỉ sau đó con số *"28 còn phải làm thật"* mới
-đáng tin để trả lời HCTH.
+**Việc cần làm:** soát nốt **7 mục** còn chưa kết luận trong 11 mục *"Cần máy chủ"*
+(`kpi`, `meetings`, `requests`, `training`, `drive`, và hai cột `tables`). **Không cần** soát 12
+mục *"Đã có API (chỉ UI)"* — chúng tự nhất quán. Chỉ sau đó con số *"28 còn phải làm thật"* mới
+đáng tin để trả lời HCTH — và nó sẽ **nhỏ hơn 28**.
 
 ---
 
