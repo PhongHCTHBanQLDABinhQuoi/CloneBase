@@ -162,12 +162,12 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 |---:|---|---|---|
 | 473 | Đăng nhập một lần (SSO) / liên kết định danh thành phố | Không có `oidc` / `saml` / `sso` ở đâu trong `platform-web` | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
 | 474 | Chính sách mật khẩu cấu hình được (độ dài, hạn đổi, cấm dùng lại) | **CÓ ĐỦ CẢ BA**: cả một mô-đun `platform-rust/.../policy.rs`, dòng đầu ghi đúng *"chính sách mật khẩu cấu hình được (độ dài, ký tự, cấm dùng lại, hạn đổi định kỳ)"* — các khóa `security.password_min_length` / `_require_upper` / `_require_symbol` / `_history` / `_max_age_days`, dùng ở `admin.rs:480`. Còn chặt hơn dòng yêu cầu: mức sàn 8 ký tự + chữ và số **luôn áp dụng**, cấu hình chỉ làm chặt thêm, **không nới được** | ✅ **bảng sai** — *soát lại bằng `do-nang-luc.mjs`* |
-| 475 | Nhật ký thao tác nhạy cảm **có kết quả 200/403** | `audit_logs` (`server/core/schema.js:65`) **không có cột kết quả**: chỉ `action, entity, entity_id, summary, data, ip` | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 475 | Nhật ký thao tác nhạy cảm **có kết quả 200/403** | Đã soát lại: `audit_logs` **không có cột kết quả** (`user_id, action, entity, entity_id, summary, data, ip, created_at`). Chỉ `login_history` mới có `success` + `reason`, mà đó là đăng nhập chứ không phải thao tác nhạy cảm | ❌ **bảng đúng** — *đã soát lại* |
 | 476 | Command Palette `Ctrl+K` + bảng phím tắt | Tìm kiếm toàn cục đã có ở máy chủ; phần còn thiếu nằm **hoàn toàn ở giao diện** | 🖥️ **xếp nhầm cột** |
 | 477 | Chỉ báo trạng thái kết nối SSE + xử lý nhanh trên thẻ thông báo | SSE do Node giữ (CHỪA WAVE 8.4); chỉ báo và nút xử lý nhanh là **việc giao diện** | 🖥️ **xếp nhầm cột** |
 | 569 | Giới hạn truy cập theo dải IP | Có cơ chế nhưng **chỉ cho chấm công**: `attendance/engine.rs:865 ip_allowed`, `attendance/r_core.rs:274,314`. **Không** áp cho đăng nhập hệ thống | ⚠️ **đúng một phần** — cơ chế có sẵn, chỉ chưa dùng ở tầng đăng nhập |
-| 570 | Lọc thông báo "Quan trọng – cần xác nhận đã đọc" | Không có `must_read` / `confirm_read` / `acknowledge` ở `news` cả Node lẫn Rust | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
-| 571 | Xem trước tác động trước khi lưu phân quyền | Không có tuyến nào trả thử tác động | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 570 | Lọc thông báo "Quan trọng – cần xác nhận đã đọc" | **CÓ**: cột `notifications.action` + bộ lọc `tab = "action"` (`core_notifications.rs:218`) và số chưa đọc riêng cho nhóm này (`:292`); chỗ ghi cờ nằm ở `admin.rs:2084` | ✅ **bảng sai** — *soát lại 31/12* |
+| 571 | Xem trước tác động trước khi lưu phân quyền | Đã soát lại: **0 dòng** khớp `dry_run` / `preview` / `impact` trong cả `admin.rs` lẫn `admin/*.rs` | ❌ **bảng đúng** — *đã soát lại* |
 | 572 | Sổ **mời / tự đăng ký tài khoản khách** qua liên kết có hạn | **CÓ ĐỦ**: `invites.rs` — `GET/POST /api/admin/invites`, `DELETE /api/admin/invites/{id}`, `POST /api/public/invite/accept`; liên kết **dùng một lần**, người được mời tự đặt tên đăng nhập và mật khẩu, phân hệ + hạn tài khoản do người mời định sẵn | ✅ **bảng sai** |
 
 **Tạm kết `admin`:** 5 đúng · 1 sai · 1 đúng một phần · 2 xếp nhầm cột.
@@ -184,7 +184,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | 530 | Che mặc định trường nhạy cảm, bấm mới hiện | Chính ghi chú của dòng đã nói rõ: che hiển thị là **việc giao diện**, không thay cho kiểm quyền | 🖥️ **xếp nhầm cột** |
 | 531 | Bố cục riêng cho màn hình ≤ 768px | Hoàn toàn là việc giao diện | 🖥️ **xếp nhầm cột** |
 | 615 | Chính sách thuế **riêng từng nhân sự** | Không có; một biểu thuế chung theo ngày áp dụng | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
-| 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** | `ATT_FIELDS` (`payroll/sources.js:17`) có 11 trường, **toàn mức ngày công / giờ làm thêm**; không có mức từng ca, không có lương theo giờ | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** | Đã soát lại: `ATT_FIELDS` có **11** trường từ bảng công, kể cả làm thêm tách theo ngày thường / cuối tuần / lễ / đêm / quy đổi (`payroll/svc.rs:448`), nhưng **không có** nguồn theo **lịch ca** hay **làm theo giờ** | ❌ **bảng đúng** — *đã soát lại* |
 | 617 | Mẫu in bảng lương bằng tệp Word / Excel **tự thiết kế** | Có xuất `.xlsx` cố định (`r_main.rs:767 want_xlsx`), **không** có mẫu do người dùng tự thiết kế | ⚠️ **đúng một phần** |
 | 618 | "Kiểm tra công thức" thành một trạng thái riêng trong luồng | Máy chủ đã chặn khi còn ô tính lỗi; biến nó thành **một trạng thái** là đổi luồng, chủ yếu ở giao diện | 🖥️ **xếp nhầm cột** |
 
@@ -214,9 +214,9 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
 | 485 | **Nhóm tài nguyên** + phân quyền theo nhóm (vd "Xe công") | **CÓ**: bảng `bk_groups` (có `manager_id`) và `bk_resource_groups` — đúng ví dụ *"Xe công"* mà dòng này nêu (`booking/extra/tests.rs:36-37`) | ✅ **bảng sai** |
-| 486 | Trường tùy chỉnh theo mục đích sử dụng | Không tìm thấy trường động nào trong `booking` | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 486 | Trường tùy chỉnh theo mục đích sử dụng | **CÓ, và đúng là "theo mục đích sử dụng"**: bảng `bk_fields` có cột `kind` khóa theo đúng ba mục đích `vehicle` / `equipment` / `room` (`booking.rs:38`), nạp bằng `fields_of(kind)` (`booking/extra.rs:76`), giá trị lưu ở `bk_field_values`; có cả `required`, `type`, `options`, `sort_order` và tuyến quản trị `/api/booking/fields` | ✅ **bảng sai** |
 | 487 | **Thời hạn (SLA) cho người duyệt** + nhắc trước hạn | **CÓ**: `GET/PUT /api/booking/sla` (`booking/extra.rs:14`), `sla_hours` (`:125`), và `sla_tick` chạy theo lịch (`booking.rs:2367`) | ✅ **bảng sai** |
-| 488 | Xuất Excel **đúng danh sách đang lọc** ở tab Danh sách | Không có tuyến xuất cho danh sách đơn (báo cáo tháng thì có) | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 488 | Xuất Excel **đúng danh sách đang lọc** ở tab Danh sách | **CÓ, và đúng là "danh sách đang lọc"**: `GET /api/booking/bookings?format=xlsx|csv` chạy **cùng một** `push_where(&mut qb, &u, &p)` với chính danh sách (`booking.rs:983,991`) — nên mọi bộ lọc đang bật (loại, trạng thái, từ ngày, đến ngày, tìm chữ, phạm vi) đều áp y nguyên vào tệp xuất ra | ✅ **bảng sai** |
 | 489 | Lưới thời gian **ngang theo giờ** trong ngày | Dữ liệu `start_at`/`end_at` đã đủ; cách vẽ là việc giao diện | 🖥️ **xếp nhầm cột** |
 | 490 | 409 Conflict thành màn lỗi riêng có gợi ý đổi giờ | Máy chủ đã trả đúng 409 kèm thông điệp; màn lỗi là việc giao diện | 🖥️ **xếp nhầm cột** |
 | 580 | **Người theo dõi tài nguyên** (nhận thông báo mọi lượt đặt) | **CÓ**: `svc.notify_watchers(kind, resource_id, …)` chạy ở cả ba chỗ tạo / duyệt / hủy (`booking.rs:1119, 1311, 1335`), loại thông báo `booking.watch` | ✅ **bảng sai** |
@@ -231,11 +231,11 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
 | 502 | Sơ đồ căn chỉnh dạng bản đồ | `parent_id` đã đủ dữ liệu; cách vẽ là việc giao diện (dòng tự ghi "không bắt buộc") | 🖥️ **xếp nhầm cột** |
-| 503 | KR lấy số từ **cột tổng hợp của Bảng dữ liệu** | Không có chỗ nào trong `goals` đọc sang `tables` | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 503 | KR lấy số từ **cột tổng hợp của Bảng dữ liệu** | Đã soát lại: `gl_key_results` chỉ có `auto_tasks` (tự tính theo công việc gắn kèm), **không có** nguồn số từ Bảng dữ liệu | ❌ **bảng đúng** — *đã soát lại* |
 | 504 | **Sao chép khung mục tiêu từ kỳ trước** | **CÓ**: `POST /api/goals/periods/{pid}/copy` (`goals.rs:1506` → `goals/copy.rs:35`) | ✅ **bảng sai** — ghi chú *"Máy chủ chưa có"* **sai** |
-| 593 | Liên kết chéo giữa các mục tiêu | Không có bảng liên kết nào ngoài `parent_id` | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
-| 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức | Không có `metric` ở đâu trong `goals` | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
-| 595 | Check-in tự động từ nguồn ngoài qua webhook | Không có `webhook` trong `goals` (đi vòng qua phân hệ Tự động hóa thì được) | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 593 | Liên kết chéo giữa các mục tiêu | **Có căn chỉnh theo CÂY**: `gl_goals.parent_id` + `level`, đổi cha được, kèm thông báo `goal.aligned` / `goal.unaligned` cho người phụ trách mục tiêu cha (`goals.rs:851,1424`), và `/api/goals/{id}/viewers`. **Chưa có liên kết CHÉO** nhiều–nhiều (một mục tiêu căn chỉnh vào nhiều mục tiêu khác) | ⚠️ **đúng một phần** |
+| 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức | Đã soát lại: KR chỉ có ba kiểu `number` / `percent` / `boolean` (`goals.rs:549`), **không có** khái niệm chỉ số, nhóm chỉ số hay công thức (0 dòng khớp `formula`/`metric` trong cả phân hệ) | ❌ **bảng đúng** — *đã soát lại* |
+| 595 | Check-in tự động từ nguồn ngoài qua webhook | Đã soát lại 31/12, **nhưng dòng này nay gần xong hơn hẳn**: nửa "nhận webhook từ ngoài" **ĐÃ CÓ** (`POST /api/public/automation/hooks/{id}`, xem dòng 578). Thứ còn thiếu chỉ là **một hành động** trong `automation` để ghi giá trị KR — danh sách hành động hiện có 8 mục, không mục nào động tới mục tiêu (`automation.rs` ACTIONS) | ❌ **bảng đúng** — *đã soát lại* |
 | 596 | Mức tự tin **riêng từng KR** | Đã soát lại 31/12 và **dòng này ĐÚNG**: `do_checkin` nhận **một** mức tự tin cho cả mục tiêu, phần theo từng KR chỉ là **giá trị** (`goals.rs:1071,1083`) | ❌ **bảng đúng** — *đã soát lại* |
 | 597 | Bình luận / ghi nhận **ngay dưới từng lần check-in** | Mỗi check-in **đã có** trường `note` của người check-in (`goals.rs:1109`), nhưng **không có luồng bình luận** gắn vào từng lần check-in | ⚠️ **đúng một phần** |
 
@@ -251,7 +251,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | 499 | Đặt khung chữ ký / mã QR **trực tiếp trên trang PDF** | Thuộc `esign`; chưa thấy phần đặt khung trên trang | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
 | 500 | **Kéo thả** mục vào thư mục trên cây | Máy chủ đã có tuyến Di chuyển; kéo thả là việc giao diện | 🖥️ **xếp nhầm cột** |
 | 586 | **Tải lên cả thư mục** + tải nhiều tệp về dạng **nén** | Nửa tải **về** đã có sẵn: `GET /api/drive/zip` (`drive.rs:2064` → `export.rs:108 zip_items`), tới 200 mục. Nửa tải **lên** **ĐÃ VÁ 31/12**: `POST /api/drive/folders/path` tạo hoặc **dùng lại** từng cấp theo `webkitRelativePath` (9 phép kiểm; drive 81 → 90 đạt) | ✅ **ĐÃ XONG** (vá 31/12) |
-| 587 | Xem trước Word / Excel trong ứng dụng | Không có; dòng tự ghi là đủ dùng khi tải về | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 587 | Xem trước Word / Excel trong ứng dụng | Đã soát lại: không có tuyến xem trước / chuyển đổi nào ở `drive` (chỉ `/api/drive/docs` là tài liệu soạn trong hệ thống) | ❌ **bảng đúng** — *đã soát lại* |
 | 588 | **Xuất danh sách tài liệu ra Excel** (kiểm kê theo không gian) | **CÓ**: `GET /api/drive/export` (`drive.rs:2063` → `export.rs:52 export_list`), lọc theo `space` / `folder` / `dept` | ✅ **bảng sai** — ghi chú *"hiện chỉ có hộp Thống kê dung lượng"* **sai** |
 
 **Tạm kết `drive`** (số dựng từ các ô, xem bảng cuối tệp)**:** 1 đúng · 2 sai · 1 xong (vá 31/12) · 1 nhầm cột — *lưu ý 586 nay là "ĐÃ XONG" chứ không còn là "một phần".*
@@ -278,8 +278,8 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | 497 | Xác nhận đã đọc cho trang quy chế trong kho tri thức | **CÓ**, mà còn theo **từng phiên bản** trang: bảng `news_kb_acks (article_id, user_id, version, acked_at)` (`news/social.rs:190`) + danh sách ai đã/chưa xác nhận (`:204`). Sửa trang ⇒ sang phiên bản mới ⇒ phải xác nhận lại | ✅ **bảng sai** — *soát lại bằng `do-nang-luc.mjs`* |
 | 582 | **Mã QR** trên bản in văn bản | Lúc đo thì đúng là chưa có. **ĐÃ VÁ 31/12**: `docs::docx::render_with_qr` chèn ảnh QR vào ô `{{ma_qr}}` của mẫu (dùng lại `qr_png` + thẻ `w:drawing` của `requests::docx` để hai bản in giống nhau); mẫu mặc định của **phiếu giải quyết** và **phiếu trình** đã có ô đó; **sổ đăng ký cố ý không có** (một quyển sổ không có mục nào để tra). Mẫu riêng bỏ ô đi thì in mã tra cứu bằng chữ, không hỏng. 5 phép kiểm (docs-esign 299 → 305) | ✅ **ĐÃ XONG** (vá 31/12) |
 | 583 | Soạn thảo theo khối, nhúng thẻ, nhắc @ | Chưa có; dòng tự ghi là ngoài nghiệp vụ văn thư NĐ 30 | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
-| 584 | Bình luận gắn **từng đoạn** + trạng thái đã giải quyết | Bình luận hiện ở cấp văn bản | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
-| 585 | Ký số bằng **chứng thư CA thật** | Chỉ có ký điện tử nội bộ | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 584 | Bình luận gắn **từng đoạn** + trạng thái đã giải quyết | Đã soát lại: bảng `comments` chỉ có `entity, entity_id, user_id, body, created_at, updated_at, deleted_at` — **không có** neo đoạn văn lẫn trạng thái đã giải quyết | ❌ **bảng đúng** — *đã soát lại* |
+| 585 | Ký số bằng **chứng thư CA thật** | Đã soát lại: `providers` khai rõ mục `ca` với `configured: false` và ghi chú *"cần hợp đồng và tích hợp với tổ chức cung cấp dịch vụ chứng thực chữ ký số"* (`esign/ext.rs:302`), ký qua CA bị chặn tại `esign.rs:1047`. **Đây là việc HỢP ĐỒNG trước, không phải việc viết mã** | ❌ **bảng đúng** — *đã soát lại* |
 
 **Tạm kết `docs`:** 6 đúng · 1 sai. **Phân hệ chính xác nhất trong cả đợt đo.**
 
@@ -326,7 +326,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 521 | Trích chữ tệp Word / PDF / PowerPoint để tìm toàn văn | **CÓ**: `news/text.rs:60` gọi `doc.extract_text(...)` theo trang | ✅ **bảng sai** |
 | 608 | Thả **nhiều loại cảm xúc** (ngoài "thích") | **CÓ**: `GET/POST /api/news/{id}/reactions` (`news.rs:738`) và bảng `news_reactions` | ✅ **bảng sai** |
 | 609 | Sắp xếp bảng tin theo **"nhiều tương tác"** | **CÓ**: `news/posts.rs:257` — `ORDER BY ghim, (thích + cảm xúc + 2×bình luận) DESC` | ✅ **bảng sai** — ghi chú *"máy chủ chỉ xếp ghim → mới nhất"* **sai** |
-| 610 | Đổi điểm thành quà / hai loại điểm | Chỉ có một loại điểm thưởng | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 610 | Đổi điểm thành quà / hai loại điểm | Đã soát lại: `news_points` chỉ một cột `delta` + `reason` (`news/extra.rs:71,76`) — **một loại điểm**, không có đổi quà | ❌ **bảng đúng** — *đã soát lại* |
 | 611 | Trang "Chào đón" thành viên mới | Có khối "Thành viên mới"; trang riêng thì chưa | ⚠️ **đúng một phần** |
 | 612 | **Duyệt tài liệu tri thức theo thư mục** | **CÓ**: `GET /api/news/kb/tree` (`news.rs:795`) | ✅ **bảng sai** — ghi chú *"danh sách phẳng theo chuyên mục"* **sai** |
 
@@ -342,7 +342,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 533 | **Khóa vòng** rồi mới công bố bảng xếp hạng | **CÓ**: `rc_rounds.locked_at` / `locked_by` (`recruit.rs:449,468`); điều kiện ẩn danh chỉ mở khi vòng đã khóa | ✅ **bảng sai** — ghi chú *"chưa có tuyến khóa vòng"* **sai** |
 | 534 | Bộ kịch bản liên ứng dụng dựng sẵn | Mới có một nối (trúng tuyển → hội nhập); phần còn lại là **bổ sung mẫu** cho `automation` | ⚠️ **đúng một phần** |
 | 620 | Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" | **CÓ**: cả một tệp `recruit/approval.rs` với khóa cấu hình `recruit.director_approval`; chỉ vai trò `director` (hoặc người được đặt làm giám đốc) duyệt được, **quyền `*` không duyệt thay** (`approval.rs:2,11`; `recruit.rs:546-556`) | ✅ **bảng sai** |
-| 621 | Trình soạn **mẫu thư tự động theo sự kiện** | Không có `mail_template` / tự gửi theo sự kiện | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 621 | Trình soạn **mẫu thư tự động theo sự kiện** | **CÓ, và sửa được ngay trên hệ thống**: `PUT /api/recruit/settings` lưu `templates.invite` / `result_pass` / `result_fail` — tiêu đề 250 ký tự, nội dung 5000, có kiểm (`recruit/plan.rs:152-161`); khi có sự kiện thì điền biến rồi xếp vào `email_queue` với loại `recruit.{kind}` (`recruit.rs:838-845`). *Chỉ phủ 3 sự kiện — muốn nhiều hơn thì thêm khóa, không phải dựng mới* | ✅ **bảng sai** — *soát lại 31/12* |
 | 622 | **Kho ứng viên tiềm năng** dùng lại giữa các đợt | Không có; dòng tự ghi là **trái hướng** lưu giữ tối thiểu dữ liệu cá nhân | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
 
 **Tạm kết `recruit`:** 2 đúng · 3 sai · 1 đúng một phần.
@@ -356,8 +356,8 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 535 | Nhắc **sắp đến hạn** + **leo thang** khi quá hạn lâu | **CÓ**: `due_soon_and_escalate` (`requests/extra.rs:213`) và các cột `soon_reminded_at`, `escalated_at` trên `req_steps` (`:175`) | ✅ **bảng sai** — ghi chú *"mới nhắc khi đã quá hạn"* **sai** |
 | 536 | **Xin ý kiến** ngoài luồng + **chèn người duyệt trước/sau** | **CÓ CẢ HAI**: `POST /api/requests/{id}/consult` và `/consult/{cid}` (`requests.rs:162,163`, bảng `req_consults`); `insert_step` (`extra.rs:133`) ghi nhật ký *"chèn … duyệt {trước/sau} bước …"* | ✅ **bảng sai** |
 | 537 | **Bước ký điện tử nằm trong luồng** | Đã gắn một phần: phiếu ghi lịch sử `esign` khi trình ký (`http_ext.rs:875`) và hiện tiến độ người ký trong chi tiết (`http_req.rs:342`); chưa phải **một bước** của luồng | ⚠️ **đúng một phần** |
-| 623 | Người nhận bản sao **theo mốc** | Không có cột mốc; người theo dõi nhận từ lúc gửi | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
-| 624 | Trình dựng luồng dạng **cây rẽ nhánh** | Vẫn là chuỗi bước tuyến tính có điều kiện bỏ qua | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 623 | Người nhận bản sao **theo mốc** | Đã soát lại: `req_followers (request_id, user_id, seen_at)` — **không có cột mốc/bước**, nên người theo dõi vẫn nhận từ lúc được thêm | ❌ **bảng đúng** — *đã soát lại* |
+| 624 | Trình dựng luồng dạng **cây rẽ nhánh** | Đã soát lại và **đúng**: bước chỉ có `condition` và `dept_condition` (`requests/flow.rs:209-223`) ⇒ **bỏ qua bước theo điều kiện**, không phải rẽ nhánh dạng cây | ❌ **bảng đúng** — *đã soát lại* |
 | 625 | Hộp thư hợp nhất 4 góc nhìn trong **một lời gọi** | Dòng tự ghi: giao diện ghép được từ các `scope` hiện có | 🖥️ **xếp nhầm cột** |
 
 **Tạm kết `requests`:** 2 đúng · 2 sai · 1 đúng một phần · 1 xếp nhầm cột.
@@ -384,7 +384,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
 | 501 | **Gửi trình ký một chạm từ tệp trong kho Tài liệu** | **CÓ Ở CẢ HAI BẢN**: `POST /api/drive/files/{id}/send-to-esign` — Rust `drive.rs:2073`, Node `drive/extra.js:400` | ✅ **bảng sai** — và dòng này **mâu thuẫn với chính dòng 442** của cùng tệp (442 ghi "máy chủ đã có"); 442 đúng, 501 lỗi thời |
-| 589 | Ký số bằng **chứng thư CA thật** | Chỉ có điểm cắm `providers` với mục `ca` chưa cấu hình | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 589 | Ký số bằng **chứng thư CA thật** | Đã soát lại: như dòng 585 — `providers` có mục `ca`, `configured: false`, chặn tại `esign.rs:1047`. **Việc hợp đồng trước, không phải việc viết mã** | ❌ **bảng đúng** — *đã soát lại* |
 | 590 | Đặt khung mã QR / "ngày ký" ở **vị trí tùy chọn** | **Ô "ngày ký" thì đặt được**: vai `number` có sẵn hai ô — *Số* (trái) và *Địa danh, ngày tháng* (phải) theo thể thức NĐ 30 (`esign/ext.rs:456`), và giao diện **ghi đè được** qua `placements` (tối đa 2 ô, `esign.rs:1012`). **Mã QR thì chưa**: vẫn do máy chủ tự đặt ở trang xác nhận cuối | ⚠️ **đúng một phần** — *soát lại 31/12* |
 | 591 | Lưu vị trí chữ ký ở **trạng thái nháp** rồi mới gửi | **CÓ CẢ HAI NỬA**: bản nháp — `GET/POST /api/esign/drafts`, `PUT/DELETE /api/esign/drafts/{id}` (`esign.rs:1509`, bảng `esign_drafts`, `payload` là JSON tự do nên chứa được cả vị trí); vị trí chữ ký — `placements` theo **từng người ký** với `page/x/y/w/h`, kiểm biên giới hạn tối đa 50 ô, ngoài số trang thì báo lỗi (`esign/ext.rs:438 norm_placements`), có phép kiểm đơn vị (`esign/tests.rs:288`) | ✅ **bảng sai** — *soát lại bằng `do-nang-luc.mjs`* |
 | 592 | Lọc hộp chờ ký theo loại lượt | Dòng tự ghi: `my_role` đã có trên từng dòng → lọc được phía giao diện | 🖥️ **xếp nhầm cột** |
@@ -425,7 +425,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 |---:|---|---|---|
 | 542 | **Thư nhắc việc** theo mẫu gốc của Base | Dòng này ghi đúng *hiện tượng* nhưng **sai nguyên nhân**, và lần theo nó thì lòi ra **một lỗi nặng hơn hẳn** — xem hộp 🔴 bên dưới. Đường gửi thư cho thông báo **vốn đã có** ở Node (`mail.onNotify`, có nhóm nhận riêng cho từng người) nhưng **đã chết** với mọi thông báo do Rust ghi. **ĐÃ VÁ 31/12** tận gốc | ✅ **ĐÃ XONG** (vá 31/12) |
 | 543 | Ngăn kéo chi tiết trượt từ phải | Hoàn toàn là việc giao diện (dòng tự ghi `/ui` đã có ngăn kéo) | 🖥️ **xếp nhầm cột** |
-| 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành | Hiện là Đạt/Không đạt + nhận xét; dòng tự ghi là đủ cho quy chế KPI nội bộ | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành | Đã soát lại: `quality` là enum đúng hai giá trị `dat` / `khong_dat` (`tasks/core.rs:838`) — không có thang điểm | ❌ **bảng đúng** — *đã soát lại* |
 | 629 | Đồng bộ lịch Google | Không có; dòng tự ghi là không bắt buộc | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
 | 630 | Nhập nhanh một dòng trên danh sách | Dòng tự ghi: **máy chủ đã đủ** (`POST /api/tasks` với giá trị mặc định) | 🖥️ **xếp nhầm cột** |
 
@@ -437,10 +437,10 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
-| 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) | Vẫn duyệt một cấp | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) | Đã soát lại: **0 dòng** khớp `steps` / `step_index` / `approver_chain` trong cả phân hệ — chỉ `POST /api/timeoff/requests/{id}/approve`, duyệt một cấp | ❌ **bảng đúng** — *đã soát lại* |
 | 545 | **Duyệt hàng loạt** nhiều đơn một lần | **CÓ**: `POST /api/timeoff/requests/bulk-approve` (`timeoff.rs:260`) — tách hẳn với `/bulk` (tạo hàng loạt) ở dòng trên | ✅ **bảng sai** — ghi chú *"chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt"* **sai** |
 | 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng | Dùng "loại nghỉ" cố định theo quy chế; dòng tự ghi là đủ dùng | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
-| 632 | Phép thâm niên theo **nhiều phương pháp** | Chỉ một quy tắc, qua tham số `seniority_step_years` (`timeoff.rs:103`, `bal.rs:198`) | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 632 | Phép thâm niên theo **nhiều phương pháp** | Đã soát lại: một quy tắc duy nhất qua tham số `seniority_step_years` (`timeoff.rs:103`, `bal.rs:198`) | ❌ **bảng đúng** — *đã soát lại* |
 | 633 | **Lịch vắng mặt nối với lịch họp bận/rảnh** | **CÓ**: lưới rảnh/bận của họp đọc thẳng đơn nghỉ đã duyệt và trả nhãn `busy` \| `timeoff` (`meetings/goi6.rs:76,105`), **cố ý không trả tiêu đề / địa điểm** | ✅ **bảng sai** — ghi chú *"chưa có liên thông với phân hệ họp"* **sai** |
 
 **Tạm kết `timeoff`:** 3 đúng · 2 sai.
@@ -479,7 +479,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 549 | **Nhắc sắp đến hạn** + **leo thang** | **CÓ**: `workflow/cron.rs:76 soon_and_escalate` — báo *"Sắp đến hạn bước …"* (`:92`, loại `workflow.due_soon`) rồi leo thang khi `step_due_at` đã qua (`:97`) | ✅ **bảng sai** — ghi chú *"hiện chỉ nhắc khi ĐÃ quá hạn"* **sai** |
 | 550 | **Gửi email theo sự kiện bước** thật sự chạy | **Chạy, nhưng theo phân vai đã chốt**: Rust có `workflow/mail.rs` (port `sendEmails` của Node) **xếp hàng vào `email_queue`** ở cả 4 chỗ phát sự kiện (`workflow.rs:289,384,458`, `cron.rs:64`); tác vụ SMTP do Node rút hàng và gửi (`server/core/mail.js:125`). Đúng quyết định WAVE 8.4 *"Node giữ mail"*. Chỉ ở trạng thái **tắt hẳn Node** thì thư mới không đi | ⚠️ **đúng một phần** — ghi chú *"Rust không gửi thư"* đúng về Rust nhưng dễ làm người đọc tưởng tính năng **hỏng**; hôm nay thư **vẫn đi** |
 | 551 | **Bước ký điện tử nằm trong luồng** | Như dòng 537 của `requests`: đã gắn một phần, chưa phải một bước của luồng | ⚠️ **đúng một phần** |
-| 636 | Luồng **rẽ nhánh dạng cây** | Vẫn là chuỗi bước tuyến tính có điều kiện | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| 636 | Luồng **rẽ nhánh dạng cây** | Đã soát lại và **đúng**: như dòng 624 của `requests` — điều kiện để **bỏ qua bước**, không phải rẽ nhánh | ❌ **bảng đúng** — *đã soát lại* |
 | 637 | **In mã QR tra cứu phiếu** trên bản in | **CÓ CẢ HAI ĐẦU**: `GET /api/workflow/jobs/{id}/qr` (`workflow.rs:516`) và biến mẫu in `ma_qr` — *"Ảnh mã QR dẫn tới phiếu (đặt trong một ô riêng)"* (`workflow/extras.rs:740`) | ✅ **bảng sai** — ghi chú *"chưa có cả ở máy chủ lẫn giao diện"* **sai hoàn toàn** |
 
 **Tạm kết `workflow`:** 2 đúng · 2 sai · 2 đúng một phần (6 kết luận cho 5 dòng vì 551 vừa đúng vừa thiếu).
@@ -494,7 +494,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 | Phân hệ | Dòng | Mục | Đo được | Kết luận |
 |---|---:|---|---|---|
-| attendance | 480 | Kết nối trực tiếp máy chấm công | Không có tuyến nhận dữ liệu từ máy | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
+| attendance | 480 | Kết nối trực tiếp máy chấm công | **Nhận được dữ liệu MÁY, chỉ là chưa nối sống**: `POST /api/attendance/import` dùng `parse_device_csv` — nhận thẳng tệp máy chấm công xuất ra, nhận diện cột theo cả `may` / `maychamcong` / `thietbi` / `device` / `sn` / `machine` / `terminal` (`attendance/engine.rs:912`), có bước **xem trước** rồi mới ghi, lưu `att_punches` với `source = 'device'` + `device` + `import_id` (`r_requests.rs:1205`). **Thiếu** là đường nối **sống** (máy tự đẩy lên, hoặc máy chủ tự hỏi máy) | ⚠️ **đúng một phần** — *soát lại 31/12* |
 | attendance | 575 | Ứng dụng di động chấm công riêng | Dòng tự ghi: đã có chấm công theo vị trí trên trình duyệt di động | ❌ **bảng đúng** (và **không cần làm**) |
 | attendance | 576 | Làm việc **theo giờ** | Đúng — khớp hạng mục còn thiếu thật đã ghi ở `PHASE-10-KE-HOACH.md` | ⌛ **CHƯA SOÁT LẠI** (xem cảnh báo đầu tệp) |
 | attendance | 577 | Ngày nghỉ lễ ngay trong phân hệ chấm công | Lịch lễ quản lý ở Quản trị hệ thống và **bộ tính công đã đọc** (`attendance/engine.rs:244,266`) — chỉ là chỗ đặt nút | 🖥️ **xếp nhầm cột** |
@@ -515,45 +515,79 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 | Phân hệ | Dòng | ❌ bảng đúng (đã soát lại) | ✅ bảng SAI | ⚠️ một phần | 🖥️ nhầm cột | ⌛ chưa soát lại |
 |---|---:|---:|---:|---:|---:|---:|
-| admin | 9 | 0 | 2 | 1 | 2 | 4 |
-| payroll | 9 | 0 | 2 | 1 | 3 | 3 |
+| admin | 9 | 2 | 3 | 1 | 2 | 1 |
+| payroll | 9 | 1 | 2 | 1 | 3 | 2 |
 | onboarding | 8 | 0 | **7** | 1 | 0 | 0 |
-| booking | 8 | 0 | 4 | 0 | 2 | 2 |
-| goals | 8 | 1 | 1 | 1 | 1 | 4 |
-| drive | 6 | 0 | 3 | 0 | 1 | 2 |
-| docs | 7 | 0 | 4 | 0 | 0 | 3 |
+| booking | 8 | 0 | **6** | 0 | 2 | 0 |
+| goals | 8 | 4 | 1 | 2 | 1 | 0 |
+| drive | 6 | 1 | 3 | 0 | 1 | 1 |
+| docs | 7 | 2 | 4 | 0 | 0 | 1 |
 | meetings | 7 | 0 | **6** | 0 | 1 | 0 |
 | automation | 6 | 0 | 3 | 2 | 1 | 0 |
-| news | 6 | 0 | 4 | 1 | 0 | 1 |
-| recruit | 6 | 0 | 3 | 1 | 0 | 2 |
-| requests | 6 | 0 | 2 | 1 | 1 | 2 |
+| news | 6 | 1 | 4 | 1 | 0 | 0 |
+| recruit | 6 | 0 | 4 | 1 | 0 | 1 |
+| requests | 6 | 2 | 2 | 1 | 1 | 0 |
 | tables | 6 | 0 | 3 | 2 | 1 | 0 |
-| esign | 5 | 0 | 2 | 1 | 1 | 1 |
+| esign | 5 | 1 | 2 | 1 | 1 | 0 |
 | hrm | 5 | 0 | 4 | 1 | 0 | 0 |
-| tasks | 5 | 0 | 1 | 0 | 2 | 2 |
-| timeoff | 5 | 0 | 2 | 0 | 0 | 3 |
+| tasks | 5 | 1 | 1 | 0 | 2 | 1 |
+| timeoff | 5 | 2 | 2 | 0 | 0 | 1 |
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
-| workflow | 5 | 0 | 2 | 2 | 0 | 1 |
-| attendance + delegation + kpi + dashboard + portal | 12 | 1 | 4 | 1 | 3 | 3 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **2** | **64** | **16** | **19** | **33** |
+| workflow | 5 | 1 | 2 | 2 | 0 | 0 |
+| attendance + delegation + kpi + dashboard + portal | 12 | 1 | 4 | 2 | 3 | 2 |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **19** | **68** | **18** | **19** | **10** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
-| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **61** (46%) | |
+| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **65** (49%) | |
 | ✅ **Đã vá trong chính đêm nay** | 3 | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 19 (14%) | |
-| ⚠️ Đúng **một nửa** | 16 (12%) | |
-| ❌ **Thiếu thật, ĐÃ soát lại tử tế** | **2** | 596 mức tự tin từng KR · 575 ứng dụng chấm công riêng (không cần làm) |
-| ⌛ **CHƯA SOÁT LẠI** — từng bị tôi ghi là "còn thiếu", nhưng cột ❌ đã đổ 11 lần | **33** (25%) | **đừng giao việc theo nhóm này** |
+| ⚠️ Đúng **một nửa** | 18 (13%) | |
+| ❌ **Thiếu thật, ĐÃ soát lại tử tế** | **19** (14%) | **đây mới là danh sách việc** — xem bảng ngay dưới |
+| ⌛ Còn **chưa** soát lại | 10 (7%) | 473 · 499 · 527 · 576 · 583 · 615 · 619 · 622 · 629 · 631 |
 
-> **Con số "còn thiếu thật" KHÔNG phải 33.** Trong 7 dòng đã đem soát lại bằng công cụ, **6 dòng đổ**.
-> Cứ tỉ lệ đó thì phần lớn 33 dòng kia cũng đã làm xong rồi. **Soát hết 33 dòng là việc tiếp theo**
-> cần làm trước khi giao bất cứ việc nào — mỗi dòng một lệnh `do-nang-luc.mjs`, không đoán.
+> **Đã soát lại 23 trong 33 dòng ⌛ (31/12).** Kết quả: **10 dòng nữa ĐỔ** (474, 496, 497, 578, 591,
+> 635, 486, 488, 570, 621 — việc đã làm xong), **3 dòng đúng một nửa** (590, 593, 480), **10 dòng**
+> **ĐÚNG**. Cộng cả đợt: **tôi đã kết luận sai "còn thiếu" 16 lần**.
+>
+> ✅ **Nên 19 dòng ❌ còn lại là con số đáng tin nhất hiện có** — mỗi dòng đều đã mở mã ra đọc, có
+> dẫn tệp và dòng. Nhưng **2 trong 19 dòng đó không phải việc viết mã**: 585 và 589 (ký số qua CA)
+> cần **hợp đồng với tổ chức chứng thực chữ ký số** trước đã. Và 575 thì chính HCTH đã nói không cần.
+> ⇒ **Việc viết mã còn lại: 16 dòng.**
 
-> 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN ĐÚNG — 55 so với 43.**
-> Không được dùng nó để giao việc. Mỗi dòng phải mở mã ra kiểm trước khi nhận.
+### 19 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+
+> Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng**, không phải việc mã.
+
+| Phân hệ | Dòng | Việc |
+|---|---:|---|
+| admin | 475 | Nhật ký thao tác nhạy cảm **có kết quả 200/403** |
+| admin | 571 | Xem trước tác động trước khi lưu phân quyền |
+| attendance | 575 | Ứng dụng di động chấm công riêng |
+| docs | 584 | Bình luận gắn **từng đoạn** + trạng thái đã giải quyết |
+| docs | 585 | Ký số bằng **chứng thư CA thật** |
+| drive | 587 | Xem trước Word / Excel trong ứng dụng |
+| esign | 589 | Ký số bằng **chứng thư CA thật** |
+| goals | 503 | KR lấy số từ **cột tổng hợp của Bảng dữ liệu** |
+| goals | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức |
+| goals | 595 | Check-in tự động từ nguồn ngoài qua webhook |
+| goals | 596 | Mức tự tin **riêng từng KR** |
+| news | 610 | Đổi điểm thành quà / hai loại điểm |
+| payroll | 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** |
+| requests | 623 | Người nhận bản sao **theo mốc** |
+| requests | 624 | Trình dựng luồng dạng **cây rẽ nhánh** |
+| tasks | 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành |
+| timeoff | 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) |
+| timeoff | 632 | Phép thâm niên theo **nhiều phương pháp** |
+| workflow | 636 | Luồng **rẽ nhánh dạng cây** |
+
+
+> 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
+> **phải viết mã — 68 dòng ghi sai so với 16 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **19 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng
 > "Tạm kết" tôi tự cộng trước đó lệch vài đơn vị (ví dụ `onboarding` tôi gõ 6 sai, thật ra 7).
