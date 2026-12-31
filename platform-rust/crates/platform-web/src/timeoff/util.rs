@@ -381,13 +381,16 @@ pub const PARTS: [(&str, &str); 3] = [("full", "Cả ngày"), ("am", "Buổi sá
 pub const STATUS: [(&str, &str); 4] = [("pending", "Chờ duyệt"), ("approved", "Đã duyệt"), ("rejected", "Không duyệt"), ("cancelled", "Đã hủy")];
 pub const FUNDS: [(&str, &str); 3] = [("carried", "Phép tồn năm trước"), ("annual", "Phép năm"), ("comp", "Nghỉ bù")];
 pub const FUND_MODES: [(&str, &str); 3] = [("none", "Không trừ quỹ phép"), ("pool", "Trừ quỹ phép theo thứ tự cấu hình"), ("comp", "Chỉ trừ quỹ nghỉ bù")];
-pub const RULES: [(&str, &str); 5] = [
+pub const RULES: [(&str, &str); 6] = [
     ("duration", "Theo thời lượng: đến nửa buổi do Phụ trách phòng; 01 ngày do Lãnh đạo Ban phụ trách; trên 01 ngày do Giám đốc"),
     ("dept_head", "Phụ trách phòng"),
     ("leader", "Lãnh đạo Ban phụ trách phòng"),
     ("director", "Giám đốc"),
     ("user", "Người duyệt chỉ định"),
+    ("steps", "Duyệt nhiều bước theo cấu hình của loại nghỉ"),
 ];
+/// Cấp duyệt dùng được cho một bước trong luồng nhiều bước (dòng 544).
+pub const STEP_LEVELS: [&str; 4] = ["head", "leader", "director", "user"];
 pub const KINDS: [(&str, &str); 2] = [("leave", "Nghỉ"), ("business", "Công tác / đi họp ngoài cơ quan")];
 pub const LEDGER_KINDS: [(&str, &str); 11] = [
     ("grant", "Cấp phép năm"), ("accrual", "Cộng dồn phép hằng tháng"), ("deduct", "Trừ phép (đơn được duyệt)"), ("refund", "Hoàn phép (hủy đơn đã duyệt)"),

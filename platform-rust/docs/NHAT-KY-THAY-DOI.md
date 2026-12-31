@@ -23,6 +23,16 @@ Về dữ liệu cá nhân: **chỉ giữ được hồ sơ mà người nộp �
 tiếp nhận làm nhân sự, và mỗi lần đọc kho đều kiểm lại quyền xem đợt gốc — ai không được xem
 đợt nào thì không thấy hồ sơ của đợt đó trong kho.
 
+**Nghỉ phép: duyệt nhiều bước.** Trước đây mỗi đơn nghỉ chỉ qua **một** người duyệt, chọn theo
+thời lượng hoặc chỉ định sẵn. Nay Phòng HCTH đặt được cho từng loại nghỉ một **chuỗi bước** —
+ví dụ Phụ trách phòng xem xét trước, rồi Lãnh đạo Ban, rồi Giám đốc quyết. Mỗi bước có thể đặt
+ngưỡng số ngày, nên cùng một loại nghỉ chỉ cần một bước với đơn ngắn và đi hết chuỗi với đơn
+dài. Duyệt xong một bước thì đơn **chưa** được duyệt hẳn mà chuyển sang người ở bước kế, và
+người nộp nhận thông báo đơn đang ở đâu; chỉ bước cuối mới trừ quỹ phép. Từ chối ở bất kỳ bước
+nào là đơn hỏng luôn, không đi tiếp. Nếu một bước chưa có người thật (phòng chưa có phụ trách)
+thì bước đó được bỏ qua để đơn không kẹt. Chi tiết đơn hiện rõ bước nào ai đã duyệt, lúc nào,
+ghi chú gì; gỡ một bước khỏi cấu hình thì đơn cũ vẫn tra lại được chuỗi đã đi qua.
+
 **Sửa lỗi theo ngày tháng.** Một số phép kiểm tự động gắn cứng tháng 01 hoặc lấy năm hiện tại
 nên sang ngày 01/01 thì báo sai (ngày vào sổ hoá ra là ngày tương lai, hoặc số đến/số đi bị tính
 sang năm trước). Đã sửa để chạy đúng vào bất kỳ ngày nào trong năm.

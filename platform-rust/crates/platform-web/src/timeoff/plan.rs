@@ -12,7 +12,16 @@ pub struct Approver {
     pub level: &'static str,
     pub basis: String,
     pub self_approve: bool,
+    /// Bước đang chờ, chỉ có khi loại nghỉ cấu hình duyệt nhiều bước (dòng 544).
+    pub step_seq: Option<i64>,
 }
+/// Tên gọi từng cấp duyệt, dùng cho câu giải thích gửi người dùng.
+pub const LEVEL_NAMES: [(&str, &str); 4] = [
+    ("head", "Phụ trách phòng"),
+    ("leader", "Lãnh đạo Ban phụ trách phòng"),
+    ("director", "Giám đốc"),
+    ("user", "Người duyệt chỉ định"),
+];
 pub struct Span {
     pub hours: f64,
     pub minutes: i64,
@@ -57,6 +66,56 @@ impl Env {
     pub async fn get_req(&self, id: i64) -> R<Option<Value>> {
         one(&self.db, "SELECT * FROM to_requests WHERE id = ? AND deleted_at IS NULL", &tb![id]).await
     }
+    /// Các bước duyệt đã cấu hình cho một loại nghỉ, đã lọc theo số ngày của đơn (dòng 544).
+    /// Bước có `min_days` thì chỉ áp dụng khi đơn nghỉ từ ngần ấy ngày trở lên, nên cùng một
+    /// loại nghỉ có thể một bước với đơn ngắn và nhiều bước với đơn dài.
+    pub async fn steps_of(&self, type_id: i64, days: f64) -> R<Vec<Value>> {
+        let all = rows(
+            &self.db,
+            "SELECT s.*, u.full_name AS user_name FROM to_type_steps s LEFT JOIN users u ON u.id = s.user_id \
+             WHERE s.type_id = ? AND s.deleted_at IS NULL ORDER BY s.seq",
+            &tb![type_id],
+        )
+        .await?;
+        Ok(all.into_iter().filter(|x| x.get("min_days").and_then(Value::as_f64).map_or(true, |m| days + 1e-9 >= m)).collect())
+    }
+    /// Người thật đứng sau một cấp duyệt. Không nhận chính người nộp đơn và người đã nghỉ việc.
+    async fn user_at_level(&self, uid: i64, level: &str, user_id: Option<i64>) -> Option<i64> {
+        let a = match level {
+            "head" => self.dept_head_of(uid).await,
+            "leader" => self.dept_leader_of(uid).await,
+            "director" => self.director_id().await,
+            "user" => user_id.filter(|x| *x != 0),
+            _ => None,
+        };
+        match a.filter(|a| *a != uid) {
+            Some(a) if self.is_active(a).await => Some(a),
+            _ => None,
+        }
+    }
+    /// Bước kế tiếp còn hiệu lực sau bước `sau_buoc` (None = tìm bước đầu tiên).
+    /// Bỏ qua bước không tìm được người duyệt thật (ví dụ phòng chưa có phụ trách), để đơn
+    /// không kẹt vì một mắt xích trống.
+    pub async fn next_step(&self, uid: i64, type_id: i64, days: f64, sau_buoc: Option<i64>) -> R<Option<(i64, &'static str, i64, String)>> {
+        for x in self.steps_of(type_id, days).await? {
+            let seq = i_of(&x, "seq").unwrap_or(0);
+            if sau_buoc.map_or(false, |s| seq <= s) {
+                continue;
+            }
+            let lv = s_of(&x, "level");
+            let level: &'static str = match lv.as_str() {
+                "head" => "head",
+                "leader" => "leader",
+                "user" => "user",
+                _ => "director",
+            };
+            if let Some(a) = self.user_at_level(uid, level, i_of(&x, "user_id")).await {
+                let ghi = opt_s(&x, "note").unwrap_or_default();
+                return Ok(Some((seq, level, a, ghi)));
+            }
+        }
+        Ok(None)
+    }
     /// Người duyệt: head → leader → director; trùng người nộp/không hoạt động → lên cấp trên.
     pub async fn resolve_approver(&self, uid: i64, t: &Value, days: f64) -> R<Approver> {
         let director = self.director_id().await;
@@ -87,9 +146,27 @@ impl Env {
                 level = "leader";
                 basis = format!("Loại “{tname}”: Lãnh đạo Ban phụ trách phòng phê duyệt");
             }
+            // Duyệt nhiều bước (dòng 544): người duyệt của đơn là người ở BƯỚC ĐẦU còn hiệu lực.
+            // Chưa cấu hình bước nào, hoặc không bước nào có người duyệt thật, thì rơi xuống
+            // nhánh mặc định bên dưới (Giám đốc) để đơn vẫn nộp được.
+            "steps" => {
+                let tid = i_of(t, "id").unwrap_or(0);
+                let tong = self.steps_of(tid, days).await?.len();
+                if let Some((seq, lv, a, ghi)) = self.next_step(uid, tid, days, None).await? {
+                    let ten = LEVEL_NAMES.iter().find(|(k, _)| *k == lv).map(|(_, v)| *v).unwrap_or("Người duyệt");
+                    let b = format!(
+                        "Loại “{tname}” duyệt {tong} bước; bước {seq}/{tong}: {ten} ({}){}",
+                        self.name_of(Some(a)).await,
+                        if ghi.is_empty() { String::new() } else { format!(" — {ghi}") }
+                    );
+                    return Ok(Approver { id: a, level: lv, basis: b, self_approve: false, step_seq: Some(seq) });
+                }
+                level = "director";
+                basis = format!("Loại “{tname}”: chưa cấu hình được bước duyệt nào nên Giám đốc phê duyệt");
+            }
             "user" if i_of(t, "approver_user_id").map_or(false, |a| a != 0 && a != uid) && self.is_active(i_of(t, "approver_user_id").unwrap_or(0)).await => {
                 let a = i_of(t, "approver_user_id").unwrap_or(0);
-                return Ok(Approver { id: a, level: "user", basis: format!("Loại “{tname}”: người duyệt chỉ định {}", self.name_of(Some(a)).await), self_approve: false });
+                return Ok(Approver { id: a, level: "user", basis: format!("Loại “{tname}”: người duyệt chỉ định {}", self.name_of(Some(a)).await), self_approve: false, step_seq: None });
             }
             _ => {
                 level = "director";
@@ -112,13 +189,13 @@ impl Env {
                 if self.is_active(a).await {
                     let escalated = i > start;
                     let b = if escalated { format!("{basis}; {} là chính người nộp đơn hoặc chưa được phân công nên chuyển lên {}", level_name(order[start]), level_name(lv)) } else { basis };
-                    return Ok(Approver { id: a, level: lv, basis: b, self_approve: false });
+                    return Ok(Approver { id: a, level: lv, basis: b, self_approve: false, step_seq: None });
                 }
             }
         }
         if director == Some(uid) {
             let cap_tren = cau_hinh::chu_quan_ngan_rieng(&self.db).await.unwrap_or_else(|| format!("UBND phường {}", cau_hinh::DIA_DANH_MAC_DINH));
-            return Ok(Approver { id: uid, level: "self", basis: format!("Đơn của Giám đốc: tự đăng ký, ghi nhận để báo cáo {cap_tren}"), self_approve: true });
+            return Ok(Approver { id: uid, level: "self", basis: format!("Đơn của Giám đốc: tự đăng ký, ghi nhận để báo cáo {cap_tren}"), self_approve: true, step_seq: None });
         }
         Err(bad("Chưa xác định được người duyệt (thiếu cấu hình phụ trách phòng / lãnh đạo phụ trách / Giám đốc). Liên hệ quản trị hệ thống."))
     }

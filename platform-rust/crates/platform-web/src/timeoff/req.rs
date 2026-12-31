@@ -189,7 +189,7 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
             ("to_date", p.to.clone().into()), ("to_part", p.to_part.clone().into()), ("days", p.total.into()), ("return_date", p.return_date.clone().into()),
             ("is_urgent", (if p.urgent { 1i64 } else { 0 }).into()), ("urgent_deadline", p.deadline.clone().into()), ("reason", s_of(data, "reason").trim().to_string().into()),
             ("location", opt_s(data, "location").into()), ("handover_user_id", i_of(data, "handover_user_id").filter(|h| *h != 0).into()), ("handover_note", opt_s(data, "handover_note").into()),
-            ("status", (if is_self { "approved" } else { "pending" }).into()), ("approver_id", p.approver.id.into()), ("approver_level", p.approver.level.into()), ("approver_basis", p.approver.basis.clone().into()),
+            ("step_seq", p.approver.step_seq.into()), ("status", (if is_self { "approved" } else { "pending" }).into()), ("approver_id", p.approver.id.into()), ("approver_level", p.approver.level.into()), ("approver_basis", p.approver.basis.clone().into()),
             ("decided_by", (if is_self { Some(tid) } else { None }).into()), ("decided_at", (if is_self { Some(t.clone()) } else { None }).into()),
             ("decision_note", (if is_self { Some(format!("Giám đốc tự đăng ký; ghi nhận, {phong} tổng hợp báo cáo {}", cap_tren.clone().unwrap_or_else(|| format!("UBND phường {}", cau_hinh::DIA_DANH_MAC_DINH)))) } else { None }).into()),
             ("self_registered", (if is_self { 1i64 } else { 0 }).into()), ("created_by", u.id.into()), ("created_at", t.clone().into()), ("updated_at", t.clone().into()),
@@ -197,6 +197,12 @@ async fn create_request(env: &Env, u: &User, target: &Value, data: &Value, relax
     )
     .await?;
     save_days(&mut tx, rid, tid, &p).await?;
+    // Duyệt nhiều bước (dòng 544): ghi sẵn bước đang chờ để người dùng thấy đơn đang ở đâu.
+    if let Some(seq) = p.approver.step_seq {
+        insert(&mut *tx, "to_request_steps", vec![
+            ("request_id", rid.into()), ("seq", seq.into()), ("level", p.approver.level.into()), ("approver_id", p.approver.id.into()),
+        ]).await?;
+    }
     for (fid, val) in &extra_fields {
         insert(&mut *tx, "to_field_values", vec![("request_id", rid.into()), ("field_id", (*fid).into()), ("value", val.clone().into())]).await?;
     }
@@ -461,6 +467,8 @@ pub async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i
     set(&mut x, "history", json!(history));
     // Phần khai thêm đi theo đúng luật xem của chi tiết đơn (lịch tổng quan không gọi tuyến này).
     set(&mut x, "fields", json!(super::bal::field_values_of(&env.db, id).await));
+    // Chuỗi bước duyệt đã đi qua (dòng 544): trống nếu loại nghỉ duyệt một cấp như cũ.
+    set(&mut x, "steps", json!(super::bal::request_steps(&env.db, id).await));
     let xs = x.clone(); // bản đọc (tránh mượn đồng thời khi ghi vào x)
     set(&mut x, "type", e(env.get_type(i_of(&xs, "type_id").unwrap_or(0)).await)?.unwrap_or(Value::Null));
     set(&mut x, "period", if locked.is_empty() { Value::Null } else { json!({"months": locked.iter().map(|l| l.0.clone()).collect::<Vec<_>>(), "status": locked.iter().map(|l| l.1.clone()).collect::<Vec<_>>(), "override": env.can_override_period(&u)}) });
@@ -571,6 +579,45 @@ pub async fn approve(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, P
     if note.as_ref().map_or(false, |n| n.chars().count() > 2000) {
         return Err(into_resp(bad("Ghi chú tối đa 2000 ký tự")));
     }
+    // ── Duyệt nhiều bước (dòng 544) ──────────────────────────────────────────────────────
+    // Loại nghỉ có cấu hình chuỗi bước: duyệt xong một bước thì đơn CHƯA được duyệt hẳn mà
+    // chuyển sang người ở bước kế. Chỉ bước cuối mới trừ quỹ phép và đổi trạng thái.
+    if let Some(cur) = i_of(&x, "step_seq") {
+        let tid_loai = i_of(&x, "type_id").unwrap_or(0);
+        let nguoi_nghi = i_of(&x, "user_id").unwrap_or(0);
+        let so_ngay = f_of(&x, "days");
+        if let Some((seq, lv, ke, ghi)) = e(env.next_step(nguoi_nghi, tid_loai, so_ngay, Some(cur)).await)? {
+            let tong = e(env.steps_of(tid_loai, so_ngay).await)?.len();
+            let uname = u_name(&env, u.id).await;
+            let ten_ke = env.name_of(Some(ke)).await;
+            let mut tx = e(env.db.begin().await.map_err(crate::meetings::db_err))?;
+            e(sqlx::query("UPDATE to_request_steps SET decision = 'approve', decided_by = ?, decided_at = ?, note = ? WHERE request_id = ? AND seq = ?")
+                .bind(u.id).bind(now_str()).bind(note.clone()).bind(id).bind(cur)
+                .execute(&mut *tx).await.map_err(crate::meetings::db_err))?;
+            e(insert(&mut *tx, "to_request_steps", vec![
+                ("request_id", id.into()), ("seq", seq.into()), ("level", lv.into()), ("approver_id", ke.into()),
+            ]).await)?;
+            let can_cu = format!(
+                "Loại “{}” duyệt {tong} bước; bước {seq}/{tong}: {} ({ten_ke}){}",
+                s_of(&x, "type_name"),
+                super::plan::LEVEL_NAMES.iter().find(|(k, _)| *k == lv).map(|(_, v)| *v).unwrap_or("Người duyệt"),
+                if ghi.is_empty() { String::new() } else { format!(" — {ghi}") }
+            );
+            e(update_by_id(&mut *tx, "to_requests", id, vec![
+                ("step_seq", seq.into()), ("approver_id", ke.into()), ("approver_level", lv.into()),
+                ("approver_basis", can_cu.clone().into()), ("updated_at", now_str().into()),
+            ]).await)?;
+            e(hist(&mut *tx, id, u.id, "approve_step",
+                &format!("duyệt bước {cur}, chuyển sang bước {seq}/{tong}: {ten_ke}{}", note.as_ref().map(|n| format!(". {n}")).unwrap_or_default()),
+                None).await)?;
+            e(tx.commit().await.map_err(crate::meetings::db_err))?;
+            let desc = describe(&x);
+            notify(&env.db, &[ke], "timeoff.pending", &format!("Đơn {} của {} chờ bạn duyệt (bước {seq}/{tong})", s_of(&x, "type_name").to_lowercase(), env.name_of(Some(nguoi_nghi)).await), &desc, id, Some(u.id)).await;
+            notify(&env.db, &[nguoi_nghi], "timeoff.step", &format!("{uname} đã duyệt bước {cur}/{tong}, đơn chuyển sang {ten_ke}"), &desc, id, Some(u.id)).await;
+            audit(&env.db, u.id, "timeoff.approve_step", "timeoff_request", Some(id), &format!("Duyệt bước {cur}/{tong}, chuyển sang {ten_ke}")).await;
+            return ok(json!({"ok": true, "step": seq, "steps": tong, "next_approver": ke, "approved": false}));
+        }
+    }
     let day_rows = e(rows(&env.db, "SELECT date, part, portion, from_time, to_time, hours FROM to_request_days WHERE request_id = ? ORDER BY date", &tb![id]).await)?;
     let days: Vec<super::fund::DayPlan> = day_rows.iter().map(|d| super::fund::DayPlan { date: s_of(d, "date"), part: s_of(d, "part"), portion: f_of(d, "portion"), from_time: opt_s(d, "from_time"), to_time: opt_s(d, "to_time"), hours: f_opt(d, "hours") }).collect();
     let dates: Vec<String> = days.iter().map(|d| d.date.clone()).collect();
@@ -592,6 +639,11 @@ pub async fn approve(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, P
         e(env.ledger_for_request(&mut tx, &x, a, "deduct", Some(u.id), None).await)?;
     }
     let at = alloc.as_ref().filter(|a| !a.is_empty()).map(|a| format!("; trừ {}", Env::allocation_text(a))).unwrap_or_default();
+    if let Some(cur) = i_of(&x, "step_seq") {
+        e(sqlx::query("UPDATE to_request_steps SET decision = 'approve', decided_by = ?, decided_at = ?, note = ? WHERE request_id = ? AND seq = ?")
+            .bind(u.id).bind(now_str()).bind(note.clone()).bind(id).bind(cur)
+            .execute(&mut *tx).await.map_err(crate::meetings::db_err))?;
+    }
     e(hist(&mut *tx, id, u.id, "approve", &format!("duyệt đơn{}{at}{}", if mode == Some("director") { " (Giám đốc duyệt thay)" } else { "" }, note.as_ref().map(|n| format!(": {n}")).unwrap_or_default()), on_behalf).await)?;
     e(tx.commit().await.map_err(crate::meetings::db_err))?;
     let y = e(env.get_req(id).await)?.unwrap_or(Value::Null);
@@ -636,6 +688,12 @@ pub async fn reject(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Pa
     let who = match on_behalf { Some(o) => format!("{uname} (thay mặt {})", env.name_of(Some(o)).await), None => uname.clone() };
     let mut tx = e(env.db.begin().await.map_err(crate::meetings::db_err))?;
     e(update_by_id(&mut *tx, "to_requests", id, vec![("status", "rejected".into()), ("decided_by", u.id.into()), ("decided_on_behalf_of", on_behalf.into()), ("decided_at", now_str().into()), ("decision_note", reason.clone().into()), ("updated_at", now_str().into())]).await)?;
+    // Nhiều bước (dòng 544): từ chối ở bất kỳ bước nào là đơn hỏng luôn, không đi tiếp.
+    if let Some(cur) = i_of(&x, "step_seq") {
+        e(sqlx::query("UPDATE to_request_steps SET decision = 'reject', decided_by = ?, decided_at = ?, note = ? WHERE request_id = ? AND seq = ?")
+            .bind(u.id).bind(now_str()).bind(reason.clone()).bind(id).bind(cur)
+            .execute(&mut *tx).await.map_err(crate::meetings::db_err))?;
+    }
     e(hist(&mut *tx, id, u.id, "reject", &format!("không duyệt: {reason}"), on_behalf).await)?;
     e(tx.commit().await.map_err(crate::meetings::db_err))?;
     let (desc, uid, tl) = (describe(&x), i_of(&x, "user_id").unwrap_or(0), s_of(&x, "type_name").to_lowercase());

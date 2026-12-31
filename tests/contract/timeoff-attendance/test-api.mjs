@@ -182,6 +182,67 @@ await hr.put('/api/timeoff/settings', { carry_max: null });
 
 // ── Trường khai báo riêng từng loại nghỉ (chỉ cổng Rust; bản Node bỏ qua sạch) ──
 {
+  // ── Luồng duyệt NHIỀU BƯỚC theo loại nghỉ (dòng 544; chỉ cổng Rust) ──────────────────
+  {
+    const rLoai = await hr.post('/api/timeoff/types', { code: 'B3', name: 'Nghỉ duyệt nhiều bước', kind: 'leave', paid: 1, fund_mode: 'none', approver_rule: 'steps' });
+    const B3 = (await hr.get('/api/timeoff/types')).data.find((t) => t.code === 'B3') || {};
+    const dòB = B3.id ? await hr.get(`/api/timeoff/types/${B3.id}/steps`) : { status: 0 };
+    if (dòB.status === 200 && Array.isArray(dòB.data)) {
+      ok(rLoai.status === 200 && dòB.data.length === 0, 'Loại nghỉ nhiều bước: mới tạo thì chưa có bước nào', { tao: rLoai.status, so: dòB.data.length });
+      ok((await st.post(`/api/timeoff/types/${B3.id}/steps`, { seq: 1, level: 'head' })).status === 403, 'Nhân viên không đặt bước duyệt (403)');
+      ok((await hr.post(`/api/timeoff/types/${B3.id}/steps`, { seq: 1, level: 'khong-co-cap-nay' })).status === 400, 'Cấp duyệt lạ bị từ chối');
+      ok((await hr.post(`/api/timeoff/types/${B3.id}/steps`, { seq: 0, level: 'head' })).status === 400, 'Thứ tự bước ngoài khoảng bị từ chối');
+      ok((await hr.post(`/api/timeoff/types/${B3.id}/steps`, { seq: 1, level: 'user' })).status === 400, 'Bước giao người chỉ định mà không chọn người bị từ chối');
+      r = await hr.post(`/api/timeoff/types/${B3.id}/steps`, { seq: 1, level: 'head', note: 'Phòng xem xét trước' });
+      ok(r.status === 200, 'Đặt bước 1: Phụ trách phòng', r.data);
+      const b1 = r.data.id;
+      ok((await hr.post(`/api/timeoff/types/${B3.id}/steps`, { seq: 1, level: 'director' })).status === 400, 'Trùng thứ tự bước bị từ chối');
+      r = await hr.post(`/api/timeoff/types/${B3.id}/steps`, { seq: 2, level: 'director', min_days: 2 });
+      ok(r.status === 200, 'Đặt bước 2: Giám đốc, chỉ áp dụng từ 2 ngày trở lên', r.data);
+      r = await hr.get(`/api/timeoff/types/${B3.id}/steps`);
+      ok(r.data.length === 2 && r.data[0].seq === 1 && r.data[0].note === 'Phòng xem xét trước' && r.data[1].min_days === 2, 'Danh sách bước đúng thứ tự, kèm ngưỡng ngày', r.data);
+
+      // Đơn NGẮN (1 ngày): ngưỡng 2 ngày của bước 2 chưa chạm, nên chỉ một bước.
+      const Dn = nextWork(TODAY, 14);
+      r = await st.post('/api/timeoff/requests', { type_id: B3.id, from_date: Dn, to_date: Dn, reason: 'Việc nhà' });
+      ok(r.status === 200 && r.data.approver_id === boss.user.id, 'Đơn 1 ngày: bước đầu là Phụ trách phòng', { ap: r.data.approver_id, boss: boss.user.id });
+      const Rn = r.data.id;
+      r = await boss.post(`/api/timeoff/requests/${Rn}/approve`, { note: 'Đồng ý' });
+      ok(r.status === 200 && r.data.approved !== false, 'Đơn ngắn: bước 1 duyệt là xong, không chuyển tiếp', r.data);
+      ok((await st.get(`/api/timeoff/requests/${Rn}`)).data.status === 'approved', 'Đơn ngắn đã duyệt hẳn');
+
+      // Đơn DÀI (3 ngày làm việc): qua đủ hai bước.
+      const Dd = nextWork(TODAY, 15); const Dd2 = nextWork(Dd, 2);
+      r = await st.post('/api/timeoff/requests', { type_id: B3.id, from_date: Dd, to_date: Dd2, reason: 'Việc gia đình dài ngày' });
+      ok(r.status === 200 && r.data.days === 3 && r.data.approver_id === boss.user.id, 'Đơn 3 ngày: vẫn bắt đầu ở Phụ trách phòng', { ngay: r.data.days, ap: r.data.approver_id });
+      const Rd = r.data.id;
+      ok((await hr.post(`/api/timeoff/requests/${Rd}/approve`, {})).status === 403, 'Người không ở bước hiện tại thì không duyệt được');
+      r = await boss.post(`/api/timeoff/requests/${Rd}/approve`, { note: 'Phòng đồng ý' });
+      ok(r.status === 200 && r.data.approved === false && r.data.step === 2 && r.data.next_approver === dir.user.id, 'Duyệt bước 1 thì CHUYỂN sang Giám đốc, chưa duyệt hẳn', r.data);
+      r = await st.get(`/api/timeoff/requests/${Rd}`);
+      ok(r.data.status === 'pending' && r.data.approver_id === dir.user.id && r.data.step_seq === 2, 'Đơn vẫn chờ duyệt, người duyệt đã đổi sang Giám đốc', { tt: r.data.status, ap: r.data.approver_id, b: r.data.step_seq });
+      ok(r.data.steps.length === 2 && r.data.steps[0].decision === 'approve' && r.data.steps[0].note === 'Phòng đồng ý' && !r.data.steps[1].decision, 'Chi tiết đơn ghi rõ bước nào đã duyệt, bước nào đang chờ', r.data.steps);
+      r = await dir.post(`/api/timeoff/requests/${Rd}/approve`, { note: 'Giám đốc đồng ý' });
+      ok(r.status === 200 && r.data.approved !== false, 'Giám đốc duyệt bước cuối', r.data);
+      r = await st.get(`/api/timeoff/requests/${Rd}`);
+      ok(r.data.status === 'approved' && r.data.steps.every((x) => x.decision === 'approve'), 'Hết chuỗi bước thì đơn mới được duyệt hẳn', r.data.steps);
+
+      // Từ chối ở bước đầu: đơn hỏng luôn, không đi tiếp.
+      const Dt = nextWork(TODAY, 18); const Dt2 = nextWork(Dt, 2);
+      r = await st.post('/api/timeoff/requests', { type_id: B3.id, from_date: Dt, to_date: Dt2, reason: 'Thử từ chối' });
+      const Rt = r.data.id;
+      r = await boss.post(`/api/timeoff/requests/${Rt}/reject`, { reason: 'Phòng đang thiếu người' });
+      ok(r.status === 200, 'Từ chối ở bước 1', r.data);
+      r = await st.get(`/api/timeoff/requests/${Rt}`);
+      ok(r.data.status === 'rejected' && r.data.steps[0].decision === 'reject' && r.data.steps.length === 1, 'Từ chối một bước là hỏng cả đơn, không chuyển tiếp', r.data.steps);
+
+      // Gỡ bước: xóa mềm nên đơn cũ vẫn đọc lại được chuỗi bước đã đi.
+      ok((await hr.del(`/api/timeoff/steps/${b1}`)).status === 200, 'Gỡ bước duyệt');
+      ok((await hr.get(`/api/timeoff/types/${B3.id}/steps`)).data.length === 1, 'Gỡ rồi thì bước không còn trong cấu hình');
+      ok((await st.get(`/api/timeoff/requests/${Rd}`)).data.steps.length === 2, 'Đơn cũ vẫn tra lại được chuỗi bước đã đi qua');
+    }
+  }
+
   // Loại nghỉ RIÊNG cho khối này: loại VS ở trên bị giới hạn 1 đơn/tháng nên đơn thứ hai bị từ
   // chối vì lý do khác, làm phép kiểm phần khai thêm trông như đạt/hỏng nhầm chỗ.
   const rKT = await hr.post('/api/timeoff/types', { code: 'KT', name: 'Việc riêng có khai thêm', kind: 'leave', paid: 1, fund_mode: 'none' });

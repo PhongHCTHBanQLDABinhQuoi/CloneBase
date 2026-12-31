@@ -255,6 +255,8 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/timeoff/types/{tid}", put(bal::type_update).delete(bal::type_delete))
         .route("/api/timeoff/types/{tid}/fields", get(bal::fields_get).post(bal::field_create))
         .route("/api/timeoff/fields/{fid}", put(bal::field_update).delete(bal::field_delete))
+        .route("/api/timeoff/types/{tid}/steps", get(bal::steps_get).post(bal::step_create))
+        .route("/api/timeoff/steps/{sid}", put(bal::step_update).delete(bal::step_delete))
         .route("/api/timeoff/settings", get(bal::settings_get).put(bal::settings_put))
         .route("/api/timeoff/preview", get(req::preview))
         .route("/api/timeoff/requests", get(list).post(create))

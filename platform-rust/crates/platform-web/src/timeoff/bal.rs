@@ -1019,3 +1019,124 @@ pub async fn field_values_of(db: &platform_core::PgPool, rid: i64) -> Vec<Value>
     .await
     .unwrap_or_default()
 }
+
+// ── Bước duyệt của loại nghỉ (dòng 544) ─────────────────────────────────────────────────────
+// Phòng HCTH đặt chuỗi bước cho từng loại nghỉ, ví dụ Phụ trách phòng → Lãnh đạo Ban → Giám
+// đốc. Bước có thể đặt ngưỡng số ngày: đơn ngắn chỉ qua bước đầu, đơn dài mới đi hết chuỗi.
+fn step_cols(b: &Value, tid: i64) -> Result<Vec<(&'static str, B)>, String> {
+    let level = {
+        let l = s_of(b, "level");
+        if l.trim().is_empty() { "head".to_string() } else { l }
+    };
+    if !STEP_LEVELS.contains(&level.as_str()) {
+        return Err("Cấp duyệt của bước không hợp lệ".into());
+    }
+    let user_id = i_of(b, "user_id").filter(|x| *x != 0);
+    if level == "user" && user_id.is_none() {
+        return Err("Bước giao cho người duyệt chỉ định thì phải chọn người".into());
+    }
+    let seq = i_of(b, "seq").ok_or("Thiếu thứ tự bước")?;
+    if !(1..=20).contains(&seq) {
+        return Err("Thứ tự bước từ 1 đến 20".into());
+    }
+    let min_days = f_opt(b, "min_days");
+    if min_days.is_some_and(|m| !(0.0..=400.0).contains(&m)) {
+        return Err("Ngưỡng số ngày của bước từ 0 đến 400".into());
+    }
+    let note = s_of(b, "note").trim().to_string();
+    if note.chars().count() > 500 {
+        return Err("Ghi chú của bước tối đa 500 ký tự".into());
+    }
+    Ok(vec![
+        ("type_id", tid.into()),
+        ("seq", seq.into()),
+        ("user_id", (if level == "user" { user_id } else { None }).into()),
+        ("level", level.into()),
+        ("min_days", min_days.into()),
+        ("note", (if note.is_empty() { None } else { Some(note) }).into()),
+    ])
+}
+
+/// Các bước đã cấu hình của một loại nghỉ, kèm tên người duyệt chỉ định.
+pub async fn steps_of(db: &platform_core::PgPool, tid: i64) -> Vec<Value> {
+    rows(
+        db,
+        "SELECT s.id, s.type_id, s.seq, s.level, s.user_id, s.min_days, s.note, u.full_name AS user_name \
+         FROM to_type_steps s LEFT JOIN users u ON u.id = s.user_id \
+         WHERE s.type_id = ? AND s.deleted_at IS NULL ORDER BY s.seq, s.id",
+        &tb![tid],
+    )
+    .await
+    .unwrap_or_default()
+}
+
+pub async fn steps_get(Extension(svc): Svc, AuthUser(_u): AuthUser, Path(tid): Path<i64>) -> Out {
+    ok(json!(steps_of(&svc.0, tid).await))
+}
+
+pub async fn step_create(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(tid): Path<i64>, axum::Json(b): axum::Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let env = Env::load(&svc.0).await;
+    need_manage(&env, &u)?;
+    let t = load_type(&svc.0, tid).await?;
+    let cur = steps_of(&svc.0, tid).await;
+    if cur.len() >= 20 {
+        return Err(into_resp(bad("Mỗi loại nghỉ chỉ đặt tối đa 20 bước duyệt")));
+    }
+    let mut cols = step_cols(&b, tid).map_err(|m| into_resp(bad(m)))?;
+    let seq = i_of(&b, "seq").unwrap_or(0);
+    if cur.iter().any(|x| i_of(x, "seq") == Some(seq)) {
+        return Err(into_resp(bad(format!("Loại nghỉ này đã có bước thứ {seq}"))));
+    }
+    cols.push(("created_at", now_str().into()));
+    let id = e(insert(&svc.0, "to_type_steps", cols).await)?;
+    audit(&svc.0, u.id, "timeoff_step.create", "timeoff_type", Some(tid), &format!("Thêm bước duyệt {seq} cho loại nghỉ {}", s_of(&t, "name"))).await;
+    ok(json!({"id": id}))
+}
+
+async fn load_step(svc: &platform_core::PgPool, sid: i64) -> Result<Value, axum::response::Response> {
+    e(one(svc, "SELECT * FROM to_type_steps WHERE id = ? AND deleted_at IS NULL", &tb![sid]).await)?
+        .ok_or_else(|| into_resp(not_found("Không tìm thấy bước duyệt")))
+}
+
+pub async fn step_update(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(sid): Path<i64>, axum::Json(b): axum::Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let env = Env::load(&svc.0).await;
+    need_manage(&env, &u)?;
+    let st = load_step(&svc.0, sid).await?;
+    let tid = i_of(&st, "type_id").unwrap_or(0);
+    // Không đổi bước sang loại nghỉ khác, và không trùng thứ tự với bước khác cùng loại.
+    let cols = step_cols(&b, tid).map_err(|m| into_resp(bad(m)))?;
+    let seq = i_of(&b, "seq").unwrap_or(0);
+    if steps_of(&svc.0, tid).await.iter().any(|x| i_of(x, "seq") == Some(seq) && i_of(x, "id") != Some(sid)) {
+        return Err(into_resp(bad(format!("Loại nghỉ này đã có bước thứ {seq}"))));
+    }
+    e(update_by_id(&svc.0, "to_type_steps", sid, cols).await)?;
+    audit(&svc.0, u.id, "timeoff_step.update", "timeoff_type", Some(tid), &format!("Sửa bước duyệt {seq}")).await;
+    ok(json!({"ok": true}))
+}
+
+pub async fn step_delete(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderMap, Path(sid): Path<i64>) -> Out {
+    guard_csrf(&h)?;
+    let env = Env::load(&svc.0).await;
+    need_manage(&env, &u)?;
+    let st = load_step(&svc.0, sid).await?;
+    // Xóa mềm: nhật ký bước của các đơn cũ vẫn đọc được.
+    e(update_by_id(&svc.0, "to_type_steps", sid, vec![("deleted_at", now_str().into())]).await)?;
+    audit(&svc.0, u.id, "timeoff_step.delete", "timeoff_type", i_of(&st, "type_id"), &format!("Xóa bước duyệt {}", i_of(&st, "seq").unwrap_or(0))).await;
+    ok(json!({"ok": true}))
+}
+
+/// Nhật ký bước duyệt của một đơn: bước nào ai duyệt, lúc nào.
+pub async fn request_steps(db: &platform_core::PgPool, rid: i64) -> Vec<Value> {
+    rows(
+        db,
+        "SELECT s.seq, s.level, s.approver_id, s.decision, s.decided_by, s.decided_at, s.note, \
+                u.full_name AS approver_name, d.full_name AS decided_by_name \
+         FROM to_request_steps s LEFT JOIN users u ON u.id = s.approver_id LEFT JOIN users d ON d.id = s.decided_by \
+         WHERE s.request_id = ? ORDER BY s.seq",
+        &tb![rid],
+    )
+    .await
+    .unwrap_or_default()
+}
