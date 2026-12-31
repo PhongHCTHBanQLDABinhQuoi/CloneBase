@@ -208,7 +208,12 @@ async function runSuite(suite) {
     for (const step of suite.steps) {
       if (step.db && !env.DB_PATH) { res.skipped.push(`${step.file} (cần DB_PATH)`); continue; }
       if (step.local && opt.base) { res.skipped.push(`${step.file} (chỉ chạy khi runner tự khởi động máy chủ)`); continue; }
-      const tepTuyetDoi = path.resolve(HERE, suite.dir, step.file);
+      // Khoá chống-trùng phải gồm CẢ `args`: cùng một tệp chạy nhiều pha là có chủ đích.
+      // `docs-esign` chạy test-events.mjs hai lần — `setup` gieo trạng thái, rồi các bộ khác
+      // chạy, rồi `check` kiểm sự kiện đã phát đúng chưa. Khoá chỉ theo đường dẫn thì pha
+      // `check` bị bỏ qua -- tức MẤT đúng cái mục đích của thiết kế hai pha đó, mà bảng vẫn ĐẠT.
+      const tepTuyetDoi = path.resolve(HERE, suite.dir, step.file)
+        + ((step.args || []).length ? ` ${(step.args || []).join(' ')}` : '');
       if (opt.base && daChayTep.has(tepTuyetDoi)) {
         res.skipped.push(`${step.file} (đã chạy ở bộ khác trong lượt này — chung một CSDL)`);
         continue;
