@@ -77,5 +77,17 @@ Chi tiết cả hai vế đều nằm ở [MAU-THUAN-GIUA-CAC-BAN-DOI-CHIEU.md](
 3. **Cách chấm lại danh sách 178 khoảng cách Base/Lark:** còn có mục ghi lệch giữa "Xong" và "chưa
    làm", và có tài liệu cũ ghi `assets ≈ 92%` **`[ƯỚC — không rõ công thức]`**.
 
+   > ✅ **Đã đo một phần — 31/12/2026.** Soát trọn **11 mục ưu tiên Cao** mà
+   > `BASE-LARK-CON-THIEU.md` ghi *"Cần máy chủ"*: **8 mục bảng ghi sai hẳn** (máy chủ đã có tuyến
+   > hoặc lịch chạy thật), **2 gần chắc là sai**, **1 đúng một phần** (`kpi`: có bằng chứng ở mức
+   > cả kỳ, thiếu mức từng tiêu chí). **12 mục khác bảng đã tự ghi *"Đã có API (chỉ UI)"*** nên
+   > không cần soát. ⇒ **Con số "28 còn phải làm thật" cao hơn thực tế**, và phần lớn việc còn
+   > lại là **giao diện**, không phải máy chủ. Chứng cứ từng mục: `BASE-LARK-CON-THIEU.md`,
+   > mục *"Kết quả soát trọn 11 mục"*.
+   >
+   > ⚠️ **Đừng đổi sang thái cực kia:** *tuyến có* **không bằng** *tính năng đủ*. Mục `kpi` là ví dụ:
+   > nếu chỉ đếm tuyến thì nó đã bị tính nhầm là xong. Cũng **chưa đo** 16 mục ưu tiên thấp hơn,
+   > nên **chưa có con số % mới** — chỉ biết con số cũ **cao hơn thực tế**, không biết đúng bao nhiêu.
+
 *(Riêng việc **lý do thất bại ở quy trình** — cho nhập tự do hay chặn theo danh sách — cần nhóm kỹ
 thuật Backend chốt.)*
