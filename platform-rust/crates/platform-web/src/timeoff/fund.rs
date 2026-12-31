@@ -249,7 +249,6 @@ impl Env {
     pub async fn entitlement(&self, uid: i64, year: i64) -> Value {
         let u = self.user_row(uid).await.ok().flatten().unwrap_or(json!({}));
         let base = self.cfg.f("annual_base");
-        let step = self.cfg.f("seniority_step_years");
         let joined = u.get("joined_at").and_then(Value::as_str).map(|s| s[..s.len().min(10)].to_string()).filter(|s| valid_date(s));
         let (mut seniority, mut months, mut service_years, mut first_month) = (0.0, 12.0, Value::Null, 1.0);
         if let Some(j) = &joined {
@@ -259,7 +258,7 @@ impl Env {
                 first_month = 13.0;
             } else {
                 service_years = json!(year - jy);
-                seniority = if step > 0.0 { ((year - jy) as f64 / step).floor() } else { 0.0 };
+                seniority = self.cfg.seniority_days((year - jy) as f64);
                 if jy == year {
                     months = ((12 - jm + 1) - if jd > 15 { 1 } else { 0 }).max(0) as f64;
                     first_month = 13.0 - months;

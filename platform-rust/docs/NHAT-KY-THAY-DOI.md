@@ -7,6 +7,14 @@
 
 ## Ngày 31/12/2026 (trưa)
 
+**Nghỉ phép: phép thâm niên nay có ba cách tính.** Trước chỉ có một cách — cứ đủ 5 năm thêm 01
+ngày (đúng Điều 114 Bộ luật Lao động, và vẫn là **mặc định**, không ai phải đổi gì). Nay thêm
+cách **bảng bậc** để cơ quan tự đặt mốc, ví dụ đủ 3 năm +1, đủ 5 năm +2, đủ 10 năm +4 — lấy bậc
+cao nhất mà người đó đã đạt; thêm cả lựa chọn **tắt hẳn** và một **trần** số ngày thâm niên.
+Chọn bảng bậc mà chưa nhập bậc nào thì hệ thống từ chối lưu, để không ai tưởng đã cấu hình xong
+trong khi thực tế cộng 0 ngày.
+
+
 **Công việc: chấm điểm theo thang điểm.** Trước đây duyệt hoàn thành chỉ chọn được *Đạt* hoặc
 *Không đạt*, nên không xếp được thứ hạng và không tính được điểm trung bình của một người hay
 một phòng trong kỳ. Nay phân hệ Công việc có hai mục cấu hình: **thang điểm** (để 0 là tắt, giữ

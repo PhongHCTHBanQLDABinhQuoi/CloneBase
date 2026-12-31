@@ -216,6 +216,47 @@ pub async fn settings_put(Extension(svc): Svc, AuthUser(u): AuthUser, h: HeaderM
         if m != "annual" && m != "monthly" { return Err(into_resp(bad("Chính sách cấp phép năm không hợp lệ"))); }
         data.insert("accrual_mode".into(), json!(m));
     }
+    // ── Cách tính phép thâm niên ──
+    if let Some(m) = opt_s(&b, "seniority_mode") {
+        if !["step", "table", "off"].contains(&m.as_str()) {
+            return Err(into_resp(bad("Cách tính phép thâm niên không hợp lệ")));
+        }
+        data.insert("seniority_mode".into(), json!(m));
+    }
+    if let Some(arr) = b.get("seniority_table").and_then(Value::as_array) {
+        if arr.len() > 20 {
+            return Err(into_resp(bad("Bảng bậc thâm niên tối đa 20 bậc")));
+        }
+        let n = |v: &Value| v.as_f64().or_else(|| v.as_str().and_then(|t| t.parse().ok()));
+        let mut list: Vec<Value> = vec![];
+        for (i, x) in arr.iter().enumerate() {
+            let (Some(y), Some(d)) = (n(&x["years"]), n(&x["days"])) else {
+                return Err(into_resp(bad(format!("Bậc thâm niên thứ {}: cần số năm và số ngày", i + 1))));
+            };
+            if !(0.0..=50.0).contains(&y) || y.fract() != 0.0 {
+                return Err(into_resp(bad(format!("Bậc thâm niên thứ {}: số năm phải là số nguyên từ 0 đến 50", i + 1))));
+            }
+            if !(0.0..=30.0).contains(&d) {
+                return Err(into_resp(bad(format!("Bậc thâm niên thứ {}: số ngày cộng thêm phải từ 0 đến 30", i + 1))));
+            }
+            if list.iter().any(|z| z["years"].as_f64() == Some(y)) {
+                return Err(into_resp(bad(format!("Bậc thâm niên thứ {}: trùng mốc {} năm", i + 1, y as i64))));
+            }
+            list.push(json!({"years": y as i64, "days": d}));
+        }
+        list.sort_by_key(|z| z["years"].as_i64().unwrap_or(0));
+        data.insert("seniority_table".into(), json!(list));
+    }
+    if let Some(v) = e(num("seniority_max", 0.0, 30.0, "Trần ngày phép thâm niên"))? { data.insert("seniority_max".into(), json!(v)); }
+    else if b.get("seniority_max").map_or(false, Value::is_null) { data.insert("seniority_max".into(), Value::Null); }
+    // Chọn bảng bậc thì phải có bậc, không thì người ta tưởng đã cấu hình xong mà thật ra cộng 0 ngày.
+    let che_do = data.get("seniority_mode").and_then(Value::as_str).map(String::from).unwrap_or_else(|| env.cfg.s("seniority_mode"));
+    if che_do == "table" {
+        let bac = data.get("seniority_table").cloned().unwrap_or_else(|| env.cfg.get("seniority_table"));
+        if bac.as_array().map_or(true, |a| a.is_empty()) {
+            return Err(into_resp(bad("Chọn cách tính theo bảng bậc thì phải nhập ít nhất một bậc thâm niên")));
+        }
+    }
     if let Some(arr) = b.get("deduct_order").and_then(Value::as_array) {
         let mut list: Vec<String> = vec![];
         for x in arr.iter().filter_map(Value::as_str) {

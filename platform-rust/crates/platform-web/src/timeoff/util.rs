@@ -281,6 +281,9 @@ pub fn setting_defaults() -> Map<String, Value> {
         ("hours_per_day", json!(8)), ("hour_rounding", json!(30)), ("work_start", json!("07:30")), ("work_end", json!("17:00")),
         ("break_start", json!("11:30")), ("break_end", json!("13:00")), ("accrual_mode", json!("annual")), ("carry_max", Value::Null),
         ("deduct_order", json!(DEFAULT_ORDER)), ("comp_expiry_months", json!(6)),
+        // Cách tính phép thâm niên: "step" = cứ đủ N năm thêm 01 ngày (Điều 114 Bộ luật Lao động,
+        // mặc định của ta); "table" = bảng bậc do cơ quan tự đặt; "off" = không cộng thâm niên.
+        ("seniority_mode", json!("step")), ("seniority_table", json!([])), ("seniority_max", Value::Null),
     ] {
         m.insert(k.to_string(), v);
     }
@@ -319,6 +322,37 @@ impl Cfg {
     }
     pub fn monthly(&self) -> bool {
         self.s("accrual_mode") == "monthly"
+    }
+    /// Số ngày phép cộng thêm do thâm niên, theo đúng cách tính cơ quan đang chọn.
+    /// `service_years` = số năm đã làm tính đến năm đang xét.
+    pub fn seniority_days(&self, service_years: f64) -> f64 {
+        if service_years < 0.0 {
+            return 0.0;
+        }
+        let d = match self.s("seniority_mode").as_str() {
+            "off" => 0.0,
+            "table" => {
+                // Bảng bậc: lấy bậc CAO NHẤT mà số năm làm việc đã đạt tới.
+                let mut best = 0.0;
+                for x in self.get("seniority_table").as_array().cloned().unwrap_or_default() {
+                    let n = |v: &Value| v.as_f64().or_else(|| v.as_str().and_then(|t| t.parse().ok())).unwrap_or(0.0);
+                    let (y, days) = (n(&x["years"]), n(&x["days"]));
+                    if service_years >= y && days > best {
+                        best = days;
+                    }
+                }
+                best
+            }
+            // Mặc định "step": cứ đủ `seniority_step_years` năm thì thêm 01 ngày.
+            _ => {
+                let step = self.f("seniority_step_years");
+                if step > 0.0 { (service_years / step).floor() } else { 0.0 }
+            }
+        };
+        match self.get("seniority_max").as_f64() {
+            Some(m) if m >= 0.0 => d.min(m),
+            _ => d,
+        }
     }
     pub fn deduct_order(&self) -> Vec<String> {
         let list: Vec<String> = self.get("deduct_order").as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();

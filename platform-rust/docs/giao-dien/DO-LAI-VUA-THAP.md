@@ -440,7 +440,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) | Đã soát lại: **0 dòng** khớp `steps` / `step_index` / `approver_chain` trong cả phân hệ — chỉ `POST /api/timeoff/requests/{id}/approve`, duyệt một cấp | ❌ **bảng đúng** — *đã soát lại* |
 | 545 | **Duyệt hàng loạt** nhiều đơn một lần | **CÓ**: `POST /api/timeoff/requests/bulk-approve` (`timeoff.rs:260`) — tách hẳn với `/bulk` (tạo hàng loạt) ở dòng trên | ✅ **bảng sai** — ghi chú *"chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt"* **sai** |
 | 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng | Đã soát lại: `to_types` có **10 tham số chính sách** cho mỗi loại nghỉ (`paid`, `deduct_annual`, `counts_as_working`, `require_attachment`, `advance_days`, `approver_rule`, `approver_user_id`, `allow_urgent`, `max_days`, `color`) nhưng **không có** định nghĩa trường tùy chỉnh riêng | ❌ **bảng đúng** — *đã soát lại* |
-| 632 | Phép thâm niên theo **nhiều phương pháp** | Đã soát lại: một quy tắc duy nhất qua tham số `seniority_step_years` (`timeoff.rs:103`, `bal.rs:198`) | ❌ **bảng đúng** — *đã soát lại* |
+| 632 | Phép thâm niên theo **nhiều phương pháp** | **Đã vá 31/12.** Thêm `seniority_mode` với **ba cách tính**: `step` (cứ đủ N năm thêm 01 ngày — đúng Điều 114 Bộ luật Lao động, giữ làm mặc định), `table` (**bảng bậc** do cơ quan tự đặt, tối đa 20 bậc, mỗi bậc `{số năm, số ngày}`, lấy bậc cao nhất đã đạt), `off` (không cộng). Thêm `seniority_max` làm trần. Kiểm lúc lưu: mốc năm **không trùng**, số năm 0–50, số ngày 0–30, **chọn bảng bậc mà chưa nhập bậc nào thì từ chối** (không thì người ta tưởng đã cấu hình xong mà thật ra cộng 0 ngày); bảng tự **sắp theo mốc tăng dần**. *(timeoff-attendance: 171 → 184 đạt, 0 lỗi; Node bỏ qua sạch 171/0. Phép kiểm so hai cách trên cùng một người có 7 năm công tác: bậc thang 5 năm ra **1 ngày**, bảng bậc ra **2 ngày**.)* | ✅ **ĐÃ XONG** (vá 31/12) |
 | 633 | **Lịch vắng mặt nối với lịch họp bận/rảnh** | **CÓ**: lưới rảnh/bận của họp đọc thẳng đơn nghỉ đã duyệt và trả nhãn `busy` \| `timeoff` (`meetings/goi6.rs:76,105`), **cố ý không trả tiêu đề / địa điểm** | ✅ **bảng sai** — ghi chú *"chưa có liên thông với phân hệ họp"* **sai** |
 
 **Tạm kết `timeoff`:** 3 đúng · 2 sai.
@@ -531,21 +531,21 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | esign | 5 | 1 | 2 | 1 | 1 | 0 |
 | hrm | 5 | 0 | 4 | 1 | 0 | 0 |
 | tasks | 5 | 0 | 3 | 0 | 2 | 0 |
-| timeoff | 5 | 3 | 2 | 0 | 0 | 0 |
+| timeoff | 5 | 2 | 3 | 0 | 0 | 0 |
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **22** | **73** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **21** | **74** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **67** (50%) | |
-| ✅ **Đã vá trong chính đêm nay** | **6** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · **628 thang điểm công việc** |
+| ✅ **Đã vá trong chính đêm nay** | **7** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · **632 phép thâm niên nhiều cách** |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **22** (16%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **21** (16%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 19 dòng trên tổng 134 — tức 14%.** *(595, 596, 628 đã vá xong trong đêm 31/12; 623 soát lại thì vốn đã có sẵn.)*
+> ⇒ **Việc viết mã còn lại: 18 dòng trên tổng 134 — tức 13%.** *(595, 596, 628, 632 đã vá xong trong đêm 31/12; 623 soát lại thì vốn đã có sẵn.)*
 
-### 22 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 21 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -590,13 +590,12 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | requests | 624 | Trình dựng luồng dạng **cây rẽ nhánh** |
 | timeoff | 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) |
 | timeoff | 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng |
-| timeoff | 632 | Phép thâm niên theo **nhiều phương pháp** |
 | workflow | 636 | Luồng **rẽ nhánh dạng cây** |
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 73 dòng ghi sai so với 19 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **22 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 74 dòng ghi sai so với 18 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **21 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

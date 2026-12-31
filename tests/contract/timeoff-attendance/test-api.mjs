@@ -140,6 +140,46 @@ ok(r.status === 200 && r.data.max_days === 5 && r.data.capped > 0, 'Kết chuy�
 r = await st.get(`/api/timeoff/balances?year=${Number(TODAY.slice(0, 4)) + 1}`); ok(r.data.carried_over === 5, 'Năm sau nhận đúng 5 ngày phép tồn', r.data.carried_over);
 await hr.put('/api/timeoff/settings', { carry_max: null });
 
+// ── Phép thâm niên: nhiều cách tính (chỉ cổng Rust; bản Node bỏ qua sạch) ──
+{
+  const cfg = (await hr.get('/api/timeoff/settings')).data;
+  if ('seniority_mode' in cfg) {
+    ok(cfg.seniority_mode === 'step', 'Mặc định tính thâm niên theo "cứ đủ N năm thêm 01 ngày" (Điều 114)');
+    r = await hr.put('/api/timeoff/settings', { seniority_mode: 'xyz' }); ok(r.status === 400, 'Cách tính thâm niên lạ bị từ chối', r.data);
+    r = await hr.put('/api/timeoff/settings', { seniority_mode: 'table' }); ok(r.status === 400, 'Chọn bảng bậc mà chưa nhập bậc nào thì từ chối', r.data);
+    r = await hr.put('/api/timeoff/settings', { seniority_table: [{ years: 3, days: 40 }] }); ok(r.status === 400, 'Số ngày cộng thêm vượt trần bị từ chối', r.data);
+    r = await hr.put('/api/timeoff/settings', { seniority_table: [{ years: 3, days: 1 }, { years: 3, days: 2 }] }); ok(r.status === 400, 'Trùng mốc năm bị từ chối', r.data);
+    r = await hr.put('/api/timeoff/settings', { seniority_table: [{ years: 5, days: 2 }, { years: 3, days: 1 }, { years: 10, days: 4 }] });
+    ok(r.status === 200, 'Nhập bảng bậc thâm niên');
+    const sap = (await hr.get('/api/timeoff/settings')).data.seniority_table;
+    ok(Array.isArray(sap) && sap.map((x) => x.years).join(',') === '3,5,10', 'Bảng bậc được sắp theo mốc năm tăng dần', sap);
+
+    // So hai cách tính TRÊN CÙNG MỘT NGƯỜI — phải có ngày vào làm thì mới có thâm niên để so.
+    const ent = async () => (await st.get('/api/timeoff/balances')).data;
+    const namNay = Number(TODAY.slice(0, 4));
+    const vaoLam = `${namNay - 7}-01-10`;
+    r = await admin.put(`/api/admin/users/${st.user.id}`, { joined_at: vaoLam });
+    ok(r.status === 200, 'Đặt ngày vào làm 7 năm trước để tính thâm niên', r.data);
+    let b = await ent();
+    const namLam = b.service_years ?? b.serviceYears;
+    ok(namLam === 7, 'Quỹ phép tính ra đúng 7 năm công tác', { namLam, joined_at: b.joined_at });
+    if (typeof namLam === 'number') {
+      await hr.put('/api/timeoff/settings', { seniority_mode: 'step', seniority_step_years: 5 });
+      const theoStep = (await ent()).seniority;
+      ok(theoStep === Math.floor(namLam / 5), `Cách "cứ đủ 5 năm": ${namLam} năm làm ⇒ ${Math.floor(namLam / 5)} ngày`, { seniority: theoStep, namLam });
+      await hr.put('/api/timeoff/settings', { seniority_mode: 'table' });
+      const mong = namLam >= 10 ? 4 : namLam >= 5 ? 2 : namLam >= 3 ? 1 : 0;
+      const theoBang = (await ent()).seniority;
+      ok(theoBang === mong, `Cách "bảng bậc": ${namLam} năm làm ⇒ ${mong} ngày`, { seniority: theoBang, namLam });
+      await hr.put('/api/timeoff/settings', { seniority_max: 1 });
+      ok((await ent()).seniority === Math.min(mong, 1), 'Trần ngày phép thâm niên chặn đúng', (await ent()).seniority);
+      await hr.put('/api/timeoff/settings', { seniority_max: null, seniority_mode: 'off' });
+      ok((await ent()).seniority === 0, 'Tắt thâm niên thì không cộng ngày nào');
+    }
+    await hr.put('/api/timeoff/settings', { seniority_mode: 'step', seniority_table: [] });
+  }
+}
+
 console.log('\n== Khóa đơn theo kỳ chốt công');
 const LM = prevMonth(MONTH, 2); const LD = `${LM}-15`; const LDw = isWk(LD) ? LD : nextWork(LD, 1);
 r = await hr.post('/api/timeoff/requests', { user_id: st.user.id, type_id: PN.id, from_date: LDw, to_date: LDw, reason: 'Bổ sung', relax_deadline: true });
