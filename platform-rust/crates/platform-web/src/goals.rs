@@ -749,7 +749,7 @@ async fn goals_list(Extension(svc): Svc, AuthUser(u): AuthUser, axum::extract::Q
         if !svc.can_view(&u, &goal).await {
             continue;
         }
-        let krs: Vec<Value> = sqlx::query("SELECT id, goal_id, title, kind, start_value, target_value, current_value, unit, weight, owner_id, auto_tasks, progress, due_date, last_checkin_at, sort_order FROM gl_key_results WHERE deleted_at IS NULL AND goal_id = ? ORDER BY sort_order, id")
+        let krs: Vec<Value> = sqlx::query("SELECT id, goal_id, title, kind, start_value, target_value, current_value, unit, weight, owner_id, auto_tasks, progress, confidence, due_date, last_checkin_at, sort_order FROM gl_key_results WHERE deleted_at IS NULL AND goal_id = ? ORDER BY sort_order, id")
             .bind(goal.id).fetch_all(&svc.db).await.map_err(|e| into_resp(db_err(e)))?.iter().map(row_json).collect();
         let can_edit = svc.can_edit(&u, &goal).await;
         let period_open = g["period_status"] == "open";
@@ -894,8 +894,10 @@ struct Kr {
     owner_id: Option<i64>,
     auto_tasks: i64,
     progress: f64,
+    /// Mức tự tin RIÊNG của KR này (`on_track` / `at_risk` / `off_track`), `None` khi chưa đặt.
+    confidence: Option<String>,
 }
-const KR_SELECT: &str = "SELECT id, goal_id, title, kind, start_value, target_value, current_value, owner_id, auto_tasks, progress FROM gl_key_results";
+const KR_SELECT: &str = "SELECT id, goal_id, title, kind, start_value, target_value, current_value, owner_id, auto_tasks, progress, confidence FROM gl_key_results";
 
 impl GoalService {
     async fn kr(&self, id: i64) -> Result<Option<Kr>, sqlx::Error> {
@@ -1068,7 +1070,10 @@ async fn kr_delete(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u):
     ok(json!({ "ok": true }))
 }
 
-async fn do_checkin(svc: &GoalService, u: &User, g: &Goal, confidence: &str, note: Option<String>, values: &serde_json::Map<String, Value>) -> Result<Value, axum::response::Response> {
+/// Ghi một lượt check-in. `confidences` là mức tự tin RIÊNG của từng KR (khóa = id KR dạng chuỗi);
+/// để trống thì chỉ còn mức tự tin chung của mục tiêu như trước. Một KR có thể đổi mức tự tin mà
+/// KHÔNG đổi giá trị — vẫn được ghi một dòng trong `gl_checkin_values` để lần sau xem lại được.
+async fn do_checkin(svc: &GoalService, u: &User, g: &Goal, confidence: &str, note: Option<String>, values: &serde_json::Map<String, Value>, confidences: &serde_json::Map<String, Value>) -> Result<Value, axum::response::Response> {
     if !svc.can_checkin(u, g).await {
         return Err(into_resp(forbidden("Chỉ người phụ trách mục tiêu hoặc người phụ trách KR được check-in")));
     }
@@ -1101,6 +1106,20 @@ async fn do_checkin(svc: &GoalService, u: &User, g: &Goal, confidence: &str, not
             changes.push((k.clone(), v));
         }
     }
+    // Mức tự tin riêng từng KR: kiểm quyền và giá trị y như với con số.
+    let mut kr_conf: Vec<(Kr, String)> = Vec::new();
+    for (raw_id, raw) in confidences {
+        let kid: i64 = raw_id.parse().unwrap_or(0);
+        let k = krs.iter().find(|k| k.id == kid).ok_or_else(|| into_resp(bad("Kết quả then chốt không thuộc mục tiêu này")))?;
+        if !edit_all && k.owner_id != Some(u.id) {
+            return Err(into_resp(forbidden(&format!("Bạn không phụ trách kết quả then chốt \"{}\"", k.title))));
+        }
+        match raw.as_str() {
+            Some(c) if CONFIDENCE.contains(&c) => kr_conf.push((k.clone(), c.to_string())),
+            None if raw.is_null() => {}
+            _ => return Err(into_resp(bad(format!("Mức tự tin của \"{}\" không hợp lệ", k.title)))),
+        }
+    }
     let note_short: Option<String> = note.as_deref().map(|n| n.chars().take(150).collect());
     let t = now_str();
     let proxy = g.owner_id != u.id && !svc.is_kr_owner(u, g.id).await;
@@ -1114,8 +1133,19 @@ async fn do_checkin(svc: &GoalService, u: &User, g: &Goal, confidence: &str, not
         sqlx::query("UPDATE gl_key_results SET current_value = ?, last_checkin_at = ?, updated_at = ? WHERE id = ?").bind(v).bind(&t).bind(&t).bind(k.id).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
         let p = svc.kr_progress(k.id).await.map_err(|e| into_resp(db_err(e)))?.unwrap_or(0.0);
         sqlx::query("UPDATE gl_key_results SET progress = ? WHERE id = ?").bind(p).bind(k.id).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
-        sqlx::query("INSERT INTO gl_checkin_values (checkin_id, kr_id, value_before, value_after, progress_before, progress_after) VALUES (?, ?, ?, ?, ?, ?)")
-            .bind(cid).bind(k.id).bind(k.current_value).bind(v).bind(k.progress).bind(p).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+        let c = kr_conf.iter().find(|(x, _)| x.id == k.id).map(|(_, c)| c.clone());
+        sqlx::query("INSERT INTO gl_checkin_values (checkin_id, kr_id, value_before, value_after, progress_before, progress_after, confidence) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(cid).bind(k.id).bind(k.current_value).bind(v).bind(k.progress).bind(p).bind(c).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    }
+    // KR chỉ đổi mức tự tin, con số giữ nguyên: vẫn ghi một dòng để sau xem lại được.
+    for (k, c) in &kr_conf {
+        if !changes.iter().any(|(x, _)| x.id == k.id) {
+            sqlx::query("INSERT INTO gl_checkin_values (checkin_id, kr_id, value_before, value_after, progress_before, progress_after, confidence) VALUES (?, ?, ?, ?, ?, ?, ?)")
+                .bind(cid).bind(k.id).bind(k.current_value).bind(k.current_value).bind(k.progress).bind(k.progress).bind(c).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+        }
+    }
+    for (k, c) in &kr_conf {
+        sqlx::query("UPDATE gl_key_results SET confidence = ?, updated_at = ? WHERE id = ?").bind(c).bind(&t).bind(k.id).execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
     }
     svc.recalc_goal(g.id).await.map_err(|e| into_resp(db_err(e)))?;
     let after: f64 = sqlx::query_scalar("SELECT progress FROM gl_goals WHERE id = ?").bind(g.id).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
@@ -1145,9 +1175,47 @@ async fn do_checkin(svc: &GoalService, u: &User, g: &Goal, confidence: &str, not
     Ok(tidy(json!({ "id": cid, "progress": after, "proxy": proxy })))
 }
 
+/// Ba mức tự tin, dùng cho cả mục tiêu lẫn từng kết quả then chốt.
+const CONFIDENCE: [&str; 3] = ["on_track", "at_risk", "off_track"];
+
+/// Ghi một lượt check-in cho MỘT kết quả then chốt từ bên ngoài màn hình Mục tiêu —
+/// hiện dùng cho hành động `goal_checkin` của Tự động hóa (luật chạy dưới quyền người lưu luật,
+/// nên quyền check-in vẫn được kiểm y như khi người đó tự bấm).
+///
+/// `value` là con số đã thay biến xong (`None` = chỉ đổi mức tự tin, giữ nguyên con số).
+/// Trả về `(tiến độ mục tiêu sau khi ghi, tên KR)`.
+pub(crate) async fn checkin_kr_from_automation(
+    db: &PgPool,
+    u: &User,
+    kr_id: i64,
+    value: Option<f64>,
+    confidence: &str,
+    note: Option<String>,
+) -> Result<(f64, String), String> {
+    let svc = GoalService::new(db.clone());
+    let k = svc.kr(kr_id).await.map_err(|e| e.to_string())?.ok_or("Không tìm thấy kết quả then chốt")?;
+    let g = svc.get(k.goal_id).await.map_err(|e| e.to_string())?.ok_or("Không tìm thấy mục tiêu của kết quả then chốt")?;
+    if !svc.can_checkin(u, &g).await {
+        return Err(format!("{} không có quyền check-in mục tiêu \"{}\"", svc.name_of(u.id).await, g.title));
+    }
+    if k.auto_tasks != 0 {
+        return Err(format!("Kết quả then chốt \"{}\" đang tự tính theo công việc gắn kèm, không nhận giá trị từ ngoài", k.title));
+    }
+    let mut values = serde_json::Map::new();
+    if let Some(v) = value {
+        values.insert(k.id.to_string(), json!(v));
+    }
+    let mut confs = serde_json::Map::new();
+    confs.insert(k.id.to_string(), Value::String(confidence.to_string()));
+    let out = do_checkin(&svc, u, &g, confidence, note, &values, &confs)
+        .await
+        .map_err(|_| format!("Không ghi được check-in cho \"{}\"", k.title))?;
+    Ok((out.get("progress").and_then(Value::as_f64).unwrap_or(0.0), k.title))
+}
+
 fn parse_confidence(b: &Value) -> Result<String, axum::response::Response> {
     match b.get("confidence").and_then(|v| v.as_str()) {
-        Some(c) if ["on_track", "at_risk", "off_track"].contains(&c) => Ok(c.to_string()),
+        Some(c) if CONFIDENCE.contains(&c) => Ok(c.to_string()),
         _ => Err(into_resp(bad("Mức tự tin không hợp lệ"))),
     }
 }
@@ -1162,7 +1230,12 @@ async fn goal_checkin(Extension(svc): Svc, State(st): State<AppState>, AuthUser(
         _ => return Err(into_resp(bad("Giá trị check-in không hợp lệ"))),
     };
     let note = b.get("note").and_then(|v| v.as_str()).map(|s| s.to_string()).filter(|s| !s.is_empty());
-    let out = do_checkin(&svc, &u, &g, &conf, note, &values).await?;
+    let confidences = match b.get("confidences") {
+        None | Some(Value::Null) => serde_json::Map::new(),
+        Some(Value::Object(m)) => m.clone(),
+        _ => return Err(into_resp(bad("Mức tự tin từng kết quả then chốt không hợp lệ"))),
+    };
+    let out = do_checkin(&svc, &u, &g, &conf, note, &values, &confidences).await?;
     emit(&st, "goal.updated", g.id, u.id);
     ok(out)
 }
@@ -1174,7 +1247,10 @@ async fn kr_checkin(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u)
     let mut m = serde_json::Map::new();
     m.insert(k.id.to_string(), b.get("value").cloned().unwrap_or(Value::Null));
     let note = b.get("note").and_then(|v| v.as_str()).map(|s| s.to_string()).filter(|s| !s.is_empty());
-    let out = do_checkin(&svc, &u, &g, &conf, note, &m).await?;
+    // Lượt check-in cho MỘT kết quả then chốt: mức tự tin ghi cho chính KR đó, không chỉ cho mục tiêu.
+    let mut mc = serde_json::Map::new();
+    mc.insert(k.id.to_string(), Value::String(conf.clone()));
+    let out = do_checkin(&svc, &u, &g, &conf, note, &m, &mc).await?;
     emit(&st, "goal.updated", g.id, u.id);
     ok(out)
 }
@@ -1237,7 +1313,7 @@ async fn goal_detail(Extension(svc): Svc, State(app): State<AppState>, AuthUser(
     }
     g["ancestors"] = json!(anc);
     // KR + công việc liên kết (tiêu đề chỉ lộ khi là người được giao/tạo — chưa có kiểm quyền Công việc đầy đủ)
-    let mut krs = svc.rows_json("SELECT k.id, k.goal_id, k.title, k.kind, k.start_value, k.target_value, k.current_value, k.unit, k.weight, k.owner_id, k.auto_tasks, k.progress, k.due_date, k.last_checkin_at, k.sort_order, ow.full_name AS owner_name FROM gl_key_results k LEFT JOIN users ow ON ow.id = k.owner_id WHERE k.goal_id = ? AND k.deleted_at IS NULL ORDER BY k.sort_order, k.id", &[id]).await.map_err(dbe)?;
+    let mut krs = svc.rows_json("SELECT k.id, k.goal_id, k.title, k.kind, k.start_value, k.target_value, k.current_value, k.unit, k.weight, k.owner_id, k.auto_tasks, k.progress, k.confidence, k.due_date, k.last_checkin_at, k.sort_order, ow.full_name AS owner_name FROM gl_key_results k LEFT JOIN users ow ON ow.id = k.owner_id WHERE k.goal_id = ? AND k.deleted_at IS NULL ORDER BY k.sort_order, k.id", &[id]).await.map_err(dbe)?;
     let tasks_ready = svc.tasks_ready().await;
     let now = now_str();
     for k in krs.iter_mut() {

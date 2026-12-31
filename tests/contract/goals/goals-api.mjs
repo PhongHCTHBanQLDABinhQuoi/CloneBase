@@ -71,6 +71,29 @@ t.ok(r.status === 200 && r.data.progress === 80, 'tiến độ lan lên cấp Ba
 r = await staff.get(`/goals/${g}`);
 t.ok(r.data.krs.length === 1 && r.data.checkins.length === 2 && r.data.perm.edit === true && r.data.ancestors.length === 2, 'chi tiết', r.data.perm);
 
+// ---- mức tự tin RIÊNG TỪNG KR (chỉ cổng Rust; bản Node bỏ qua sạch)
+{
+  const det = await staff.get(`/goals/${g}`);
+  const coRieng = det.status === 200 && Array.isArray(det.data.krs) && det.data.krs[0] && 'confidence' in det.data.krs[0];
+  if (coRieng) {
+    const krOf = async () => (await staff.get(`/goals/${g}`)).data.krs.find((x) => x.id === kr);
+    t.status(await staff.post(`/goals/${g}/checkins`, { confidence: 'on_track', confidences: { [kr]: 'sai' } }), 400, 'mức tự tin riêng của KR sai thì từ chối');
+    t.status(await staff.post(`/goals/${g}/checkins`, { confidence: 'on_track', confidences: { [kr + 99999]: 'at_risk' } }), 400, 'không đặt mức tự tin cho KR của mục tiêu khác');
+    t.status(await staff.post(`/goals/${g}/checkins`, { confidence: 'on_track', confidences: 'x' }), 400, 'mức tự tin riêng phải là đối tượng');
+    const truoc = await krOf();
+    r = await staff.post(`/goals/${g}/checkins`, { confidence: 'on_track', confidences: { [kr]: 'at_risk' } });
+    t.status(r, 200, 'check-in chỉ đổi mức tự tin của KR, không đổi con số');
+    const sau = await krOf();
+    t.ok(sau.confidence === 'at_risk' && sau.current_value === truoc.current_value, 'KR có mức tự tin riêng, con số giữ nguyên', { conf: sau.confidence, truoc: truoc.current_value, sau: sau.current_value });
+    const ds = (await staff.get(`/goals/${g}`)).data;
+    t.ok(ds.goal ? ds.goal.confidence === 'on_track' : ds.confidence === 'on_track', 'mục tiêu vẫn giữ mức tự tin chung riêng của nó', ds.confidence || (ds.goal || {}).confidence);
+    r = await mgr.post(`/goals/krs/${kr}/checkins`, { confidence: 'off_track', value: '8' });
+    t.status(r, 200, 'check-in một KR');
+    t.ok((await krOf()).confidence === 'off_track', 'check-in một KR ghi mức tự tin vào chính KR đó');
+    t.status(await staff2.post(`/goals/${g}/checkins`, { confidence: 'on_track', confidences: { [kr]: 'at_risk' } }), 403, 'người ngoài không đặt mức tự tin cho KR');
+  }
+}
+
 // ---- thông báo tới người liên quan
 r = await staff.get('/notifications');
 const notes = Array.isArray(r.data) ? r.data : r.data.rows || r.data.items || [];

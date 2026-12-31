@@ -5,6 +5,22 @@
 
 ---
 
+## Ngày 31/12/2026 (trưa)
+
+**Mục tiêu: mức tự tin cho TỪNG kết quả then chốt.** Trước đây mỗi lượt check-in chỉ chọn được
+một mức tự tin cho cả mục tiêu, nên một mục tiêu vừa có KR đúng hướng vừa có KR chệch hướng thì
+phải chọn một mức chung, mất đúng chỗ cần nhìn. Nay mỗi KR giữ mức tự tin riêng; lượt check-in
+cho một KR cũng ghi mức tự tin vào chính KR đó. KR chỉ đổi mức tự tin mà không đổi con số vẫn
+được lưu lại để sau xem lại được. Mức tự tin chung của mục tiêu **giữ nguyên như cũ**.
+
+**Mục tiêu: nhận check-in tự động từ hệ thống ngoài.** Tự động hóa có thêm hành động
+*"Check-in kết quả then chốt của Mục tiêu"*: chọn một KR, lấy con số từ biến của sự kiện, kèm
+mức tự tin và ghi chú. Ghép với tuyến nhận webhook sẵn có, một hệ thống bên ngoài nay đẩy số
+vào thẳng KR được, không phải gõ tay. Ba điều đã chặn sẵn: luật chạy dưới quyền người lưu luật
+nên **quyền check-in kiểm ngay lúc lưu**; KR đang tự tính theo công việc gắn kèm thì **từ chối**
+nhận số từ ngoài; và nếu biến thay ra rỗng thì luật **báo lỗi** chứ không âm thầm bỏ qua — để
+không ai tưởng luật đang chạy trong khi con số đứng yên.
+
 ## Ngày 31/12/2026 (sáng)
 
 ### Thêm được gì

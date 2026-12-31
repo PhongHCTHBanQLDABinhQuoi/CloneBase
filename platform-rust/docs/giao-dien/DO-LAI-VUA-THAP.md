@@ -235,8 +235,8 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | 504 | **Sao chép khung mục tiêu từ kỳ trước** | **CÓ**: `POST /api/goals/periods/{pid}/copy` (`goals.rs:1506` → `goals/copy.rs:35`) | ✅ **bảng sai** — ghi chú *"Máy chủ chưa có"* **sai** |
 | 593 | Liên kết chéo giữa các mục tiêu | **Có căn chỉnh theo CÂY**: `gl_goals.parent_id` + `level`, đổi cha được, kèm thông báo `goal.aligned` / `goal.unaligned` cho người phụ trách mục tiêu cha (`goals.rs:851,1424`), và `/api/goals/{id}/viewers`. **Chưa có liên kết CHÉO** nhiều–nhiều (một mục tiêu căn chỉnh vào nhiều mục tiêu khác) | ⚠️ **đúng một phần** |
 | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức | Đã soát lại: KR chỉ có ba kiểu `number` / `percent` / `boolean` (`goals.rs:549`), **không có** khái niệm chỉ số, nhóm chỉ số hay công thức (0 dòng khớp `formula`/`metric` trong cả phân hệ) | ❌ **bảng đúng** — *đã soát lại* |
-| 595 | Check-in tự động từ nguồn ngoài qua webhook | Đã soát lại 31/12, **nhưng dòng này nay gần xong hơn hẳn**: nửa "nhận webhook từ ngoài" **ĐÃ CÓ** (`POST /api/public/automation/hooks/{id}`, xem dòng 578). Thứ còn thiếu chỉ là **một hành động** trong `automation` để ghi giá trị KR — danh sách hành động hiện có 8 mục, không mục nào động tới mục tiêu (`automation.rs` ACTIONS) | ❌ **bảng đúng** — *đã soát lại* |
-| 596 | Mức tự tin **riêng từng KR** | Đã soát lại 31/12 và **dòng này ĐÚNG**: `do_checkin` nhận **một** mức tự tin cho cả mục tiêu, phần theo từng KR chỉ là **giá trị** (`goals.rs:1071,1083`) | ❌ **bảng đúng** — *đã soát lại* |
+| 595 | Check-in tự động từ nguồn ngoài qua webhook | **Đã vá 31/12.** Thêm hành động `goal_checkin` cho Tự động hóa: chọn một KR, con số lấy từ biến của sự kiện (`{{so_ho_so}}`), kèm mức tự tin và ghi chú. Nửa "nhận webhook từ ngoài" vốn đã có (dòng 578) ⇒ **nay chạy thông cả đường**. Quyền kiểm **ngay lúc lưu luật** (luật chạy dưới quyền người lưu), KR đang tự tính theo công việc thì từ chối, và **biến thay ra rỗng thì BÁO LỖI** chứ không âm thầm bỏ qua — kể cả khi rỗng vì tên biến thuộc nhóm bị chặn do nhạy cảm (`so_luong`). *(automation: 125 → 143 đạt, 0 lỗi; bản Node bỏ qua sạch 108/0)* | ✅ **ĐÃ XONG** (vá 31/12) |
+| 596 | Mức tự tin **riêng từng KR** | **Đã vá 31/12.** Thêm cột `gl_key_results.confidence` + `gl_checkin_values.confidence` (migration `0902`). Lượt check-in nhận thêm `confidences: {"<id KR>": "at_risk"}`, kiểm quyền từng KR y như kiểm con số. KR **chỉ đổi mức tự tin mà không đổi con số** vẫn được ghi một dòng trong `gl_checkin_values` để sau xem lại được. Tuyến check-in một KR (`POST /api/goals/krs/{kid}/checkins`) nay ghi mức tự tin vào **chính KR đó** chứ không chỉ vào mục tiêu. *(goals: 64 → 73 đạt, 0 lỗi; bản Node bỏ qua sạch 64/0)* | ✅ **ĐÃ XONG** (vá 31/12) |
 | 597 | Bình luận / ghi nhận **ngay dưới từng lần check-in** | Mỗi check-in **đã có** trường `note` của người check-in (`goals.rs:1109`), nhưng **không có luồng bình luận** gắn vào từng lần check-in | ⚠️ **đúng một phần** |
 
 **Tạm kết `goals`:** 5 đúng · 1 sai · 1 đúng một phần · 1 xếp nhầm cột. **Phân hệ chính xác nhất tới giờ.**
@@ -519,7 +519,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | payroll | 9 | 3 | 2 | 1 | 3 | 0 |
 | onboarding | 8 | 0 | **7** | 1 | 0 | 0 |
 | booking | 8 | 0 | **6** | 0 | 2 | 0 |
-| goals | 8 | 4 | 1 | 2 | 1 | 0 |
+| goals | 8 | 2 | 3 | 2 | 1 | 0 |
 | drive | 6 | 1 | 3 | 0 | 2 | 0 |
 | docs | 7 | 3 | 4 | 0 | 0 | 0 |
 | meetings | 7 | 0 | **6** | 0 | 1 | 0 |
@@ -535,17 +535,17 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **26** | **69** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **24** | **71** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **66** (49%) | |
-| ✅ **Đã vá trong chính đêm nay** | 3 | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc |
+| ✅ **Đã vá trong chính đêm nay** | **5** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · **595 check-in tự động** · **596 mức tự tin từng KR** |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **26** (19%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **24** (18%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 23 dòng trên tổng 134 — tức 17%.**
+> ⇒ **Việc viết mã còn lại: 21 dòng trên tổng 134 — tức 16%.** *(595 và 596 đã vá xong trong đêm 31/12.)*
 
-### 26 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 24 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -582,8 +582,6 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | esign | 589 | Ký số bằng **chứng thư CA thật** |
 | goals | 503 | KR lấy số từ **cột tổng hợp của Bảng dữ liệu** |
 | goals | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức |
-| goals | 595 | Check-in tự động từ nguồn ngoài qua webhook |
-| goals | 596 | Mức tự tin **riêng từng KR** |
 | news | 610 | Đổi điểm thành quà / hai loại điểm |
 | payroll | 527 | Đồng bộ **hai chiều** lương ↔ hồ sơ nhân sự |
 | payroll | 615 | Chính sách thuế **riêng từng nhân sự** |
@@ -599,8 +597,8 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 69 dòng ghi sai so với 23 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **26 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 71 dòng ghi sai so với 21 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **24 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

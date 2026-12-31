@@ -44,6 +44,7 @@
 //! Sau đó: 0801_tables_row_rules.sql (bảng dữ liệu: luật xem dòng theo giá trị trường).
 //! Sau đó: 0802_news_kb_review.sql (kho tri thức: duyệt bài trước khi đăng).
 //! Sau đó: 0901_role_hierarchy.sql (vai trò cha, phạm vi quản lý theo vai trò).
+//! Sau đó: 0902_goal_kr_confidence.sql (mức tự tin riêng từng kết quả then chốt).
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

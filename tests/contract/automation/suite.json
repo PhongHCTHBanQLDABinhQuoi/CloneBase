@@ -19,6 +19,9 @@
     {
       "file": "test-webhook-host.js",
       "db": true
+    },
+    {
+      "file": "test-goal-checkin.js"
     }
   ]
 }

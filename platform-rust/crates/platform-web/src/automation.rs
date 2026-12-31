@@ -117,6 +117,7 @@ const ACTIONS: &[(&str, &str)] = &[
     ("create_record", "Tạo bản ghi bảng dữ liệu"),
     ("chat", "Gửi tin vào kênh Tin nhắn"),
     ("webhook", "Gọi webhook ngoài (ký HMAC-SHA256)"),
+    ("goal_checkin", "Check-in kết quả then chốt của Mục tiêu"),
 ];
 fn action_label(t: &str) -> String {
     ACTIONS.iter().find(|a| a.0 == t).map_or(t.to_string(), |a| a.1.to_string())
@@ -768,7 +769,7 @@ impl AutomationService {
     fn unsupported(a: &Value) -> Option<String> {
         let t = a.get("type").and_then(|x| x.as_str()).unwrap_or("");
         match t {
-            "notify" | "create_task" | "create_record" | "chat" | "create_workflow_job" | "create_request" | "workflow" | "webhook" => None,
+            "notify" | "create_task" | "create_record" | "chat" | "create_workflow_job" | "create_request" | "workflow" | "webhook" | "goal_checkin" => None,
             _ => Some(format!("hành động “{}” chưa hỗ trợ ở bản Rust", action_label(t))),
         }
     }
@@ -818,6 +819,37 @@ impl AutomationService {
                 self.notify_send(&[assignee], "task.assigned", &format!("Bạn được giao việc: {title}"), None, Some(&format!("/tasks/{id}")), Some("task"), Some(id), Some(user.id)).await;
                 let hạn = due.map(|d| format!(", hạn {}", fmt_date(&d))).unwrap_or_default();
                 Ok((format!("Đã tạo công việc #{id} giao {}{hạn}", self.user_name(assignee).await), Some(json!({"type": "task", "id": id, "link": format!("/tasks/{id}")}))))
+            }
+            "goal_checkin" => {
+                if !self.has_table("gl_key_results").await { return Err("Module Mục tiêu chưa sẵn sàng".into()); }
+                let kid = to_int(cfg.get("kr_id")).unwrap_or(0);
+                if kid <= 0 { return Err("Chưa chọn kết quả then chốt".into()); }
+                // Con số có thể lấy từ biến của sự kiện, ví dụ `{{so_ho_so}}` — thay biến xong mới đọc số.
+                // Phân biệt hai chuyện khác hẳn nhau: cấu hình ĐỂ TRỐNG = chỉ đổi mức tự tin; còn cấu hình
+                // có biến mà thay ra RỖNG (biến không có trong sự kiện, hoặc tên biến nghe như dữ liệu nhạy
+                // cảm nên bị chặn) thì phải BÁO LỖI — nếu không, người quản trị tưởng luật đang chạy được.
+                let cau_hinh = gs("value");
+                let raw = self.render(&cau_hinh, scope, 60).await;
+                let txt = raw.trim().replace(',', "");
+                let value = if txt.is_empty() {
+                    if !cau_hinh.trim().is_empty() {
+                        return Err(format!("Giá trị check-in lấy từ “{}” nhưng sự kiện không có dữ liệu đó (hoặc tên biến thuộc nhóm bị chặn vì nhạy cảm)", cau_hinh.trim()));
+                    }
+                    None
+                } else {
+                    match txt.parse::<f64>() {
+                        Ok(v) if v.is_finite() => Some(v),
+                        _ => return Err(format!("Giá trị check-in \"{raw}\" không phải là số")),
+                    }
+                };
+                let conf = { let c = gs("confidence"); if c.is_empty() { "on_track".to_string() } else { c } };
+                let note = self.render(&gs("note"), scope, 150).await;
+                let (progress, ten) = crate::goals::checkin_kr_from_automation(
+                    &self.db, user, kid, value, &conf,
+                    Some(note).filter(|n: &String| !n.trim().is_empty()),
+                ).await?;
+                let doi = match value { Some(v) => format!(" = {v}"), None => String::new() };
+                Ok((format!("Đã check-in \"{ten}\"{doi}, tiến độ mục tiêu {progress}%"), None))
             }
             "create_workflow_job" => {
                 if !self.has_table("wf_jobs").await { return Err("Module Quy trình chưa sẵn sàng".into()); }
@@ -1336,6 +1368,21 @@ impl AutomationService {
                     if op == "fail" && reason.trim().is_empty() { return bad(&format!("{whr}: cần nhập lý do thất bại")); }
                     let asg = match c.get("assignee").filter(|x| x.get("kind").map_or(false, |k| !k.is_null())) { Some(x) => self.norm_recipient(x, &format!("{whr} (người xử lý bước sau)")).await?, None => Value::Null };
                     json!({"op": op, "job": job, "note": cs("note", 1000), "reason": reason, "assignee": asg})
+                }
+                "goal_checkin" => {
+                    if !self.has_table("gl_key_results").await { return bad(&format!("{whr}: module Mục tiêu chưa cài đặt")); }
+                    let kid = to_int(c.get("kr_id")).unwrap_or(0);
+                    let kr = if kid > 0 { one(&self.db, "SELECT id, goal_id, title, auto_tasks FROM gl_key_results WHERE id = ? AND deleted_at IS NULL", &[P::I(kid)]).await } else { None };
+                    let Some(kr) = kr else { return bad(&format!("{whr}: chọn kết quả then chốt")) };
+                    if vi(&kr, "auto_tasks") != 0 { return bad(&format!("{whr}: kết quả then chốt này đang tự tính theo công việc gắn kèm, không nhận giá trị từ ngoài")); }
+                    // Luật chạy dưới quyền người lưu luật ⇒ kiểm quyền ngay lúc lưu, đừng để đến lúc chạy mới hỏng.
+                    let gsvc = crate::goals::GoalService::new(self.db.clone());
+                    let duoc = match gsvc.get(vi(&kr, "goal_id")).await { Ok(Some(g)) => gsvc.can_checkin(user, &g).await, _ => false };
+                    if !duoc { return forb(&format!("{whr}: bạn không có quyền check-in mục tiêu của kết quả then chốt này")); }
+                    let conf = val_str(c.get("confidence"));
+                    let conf = if conf.is_empty() { "on_track".to_string() } else { conf };
+                    if !["on_track", "at_risk", "off_track"].contains(&conf.as_str()) { return bad(&format!("{whr}: mức tự tin không hợp lệ")); }
+                    json!({"kr_id": kid, "value": cs("value", 60), "confidence": conf, "note": cs("note", 150)})
                 }
                 "create_record" => {
                     if !self.has_table("tbl_tables").await { return bad(&format!("{whr}: module Bảng dữ liệu chưa cài đặt")); }
