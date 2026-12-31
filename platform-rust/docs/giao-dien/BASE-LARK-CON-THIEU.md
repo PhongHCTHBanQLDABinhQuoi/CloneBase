@@ -3,6 +3,39 @@
 > Tạo tự động từ mục **§4** của tất cả tệp đối chiếu phân hệ trong `platform-rust/docs/giao-dien/`.
 > Tài liệu này chỉ dùng để xếp thứ tự ưu tiên nghiệp vụ — **KHÔNG** sao chép mã, thương hiệu hay giao diện của sản phẩm bên ngoài.
 
+## ⚠️ Rà lại 31/12/2026: bảng này **nói quá mức thiếu** — phải soát lại cả 28 mục
+
+HCTH hỏi nhiều nhất là *"còn bao nhiêu % nữa"*. Bảng này là nguồn trả lời, nên nếu nó nói quá thì
+mọi câu trả lời đều sai theo. Đêm 31/12 soát thử vài mục **Cao** và thấy:
+
+| Mục | Bảng ghi | Đo lại 31/12 |
+|---|---|---|
+| `delegation` nhật ký "xử lý thay mặt" | *"Máy chủ chưa có tuyến trả danh sách này"* |
+ ✅ **ĐÃ XONG HẲN** — bảng `dl_action_log` + trigger từ 3 phân hệ (`0121_goi02_delegation.sql`),
+ tuyến `/api/delegation/{id}/actions` (`delegation.rs:71`), handler kiểm quyền **hai lớp**, và
+ phép thử khẳng định nhật ký **chỉ ghi thêm** (UPDATE/DELETE phải thất bại). **Bảng đã lạc hậu.** |
+| `automation` kích hoạt theo lịch + nhắc trước | *"Cần máy chủ"* | ⚠️ có
+ `automation/schedule.rs` — *"hằng ngày / hằng tuần / hằng tháng (kể cả cuối tháng)"* và
+ `schedule.date_reminder`. **Nhiều khả năng đã xong**, cần xác nhận nốt phần "nhắc trước". |
+| `tables` thanh tổng hợp cuối bảng | *"Máy chủ chưa có tuyến trả số tổng hợp"* | ⚠️ có tuyến
+ `/api/tables/{id}/summary` (`tables_http.rs:68,975`) gọi `C::summarize`. **Nhiều khả năng đã xong.** |
+| `tables` cột Lookup / Rollup | *"Chưa có ở máy chủ lẫn giao diện"* (Rollup) | ⚠️ `tables_calc.rs:13`
+ đã nhận cả `"lookup"` và `"rollup"`. **CHƯA kết luận được** — bảng nói cụ thể là *không lọc,
+ không sắp xếp, không xuất Excel riêng*, và điều đó tôi **chưa kiểm**. |
+
+> ⚠️ **Đừng sửa quá tay.** "Có dấu vết trong mã" **không bằng** "tính năng dùng được từ giao diện".
+> Tôi đã suýt báo cả bốn mục là xong, dựa trên một mẫu grep toàn kho mà phần lớn là **dương tính
+> giả** (`"rollup"` khớp `goals.rs`, `"footer"` khớp `citizen/tpl.rs`). Báo quá mức xong còn **tệ
+> hơn** bảng nói quá mức thiếu: nói thiếu thì tốn công soát lại, nói xong thì HCTH tin là có rồi
+> cho tới lúc cần dùng mới biết không có.
+
+**Việc cần làm:** soát **cả 28 mục** theo cách này — mở đúng phân hệ, tìm tuyến thật, và kiểm đúng
+năng lực mà bảng nói là thiếu (ví dụ Lookup: có **lọc / sắp xếp / xuất Excel** không), chứ không
+chỉ tìm xem chữ đó có xuất hiện ở đâu đó không. Chỉ sau đó con số *"28 còn phải làm thật"* mới
+đáng tin để trả lời HCTH.
+
+---
+
 ## ĐẾM LẠI TOÀN BỘ — 29/12/2026 (phiên điều phối)
 
 > Đếm bằng máy trên §4 của 26 tệp phân hệ, rồi **đối chiếu chéo với các bảng gói bên dưới**.
