@@ -147,6 +147,19 @@ async function main() {
       ok((await U.out.post(`/api/training/enrollments/${en.id}/certificate/send`)).status === 404, 'người khác không gửi được chứng nhận qua thư');
     }
   }
+
+  // 31/12: danh mục khoảng cách ghi "training còn phải xuất Excel bằng Rust, hiện mọi `format=xlsx`
+  // đều chuyển tiếp sang Node" — SAI: `table_file` tự sinh xlsx bằng `rust_xlsxwriter`. Phép kiểm này
+  // khóa điều đó lại: tệp trả về phải là bảng tính THẬT (zip `PK`), không phải CSV đổi tên, và phải
+  // do chính máy chủ đang chạy sinh ra. Node cũng xuất được nên không cần bỏ qua ở đây.
+  for (const [nhan, duong_dan] of [['học viên', `/api/training/courses/${k1}/enrollments?format=xlsx`], ['báo cáo', '/api/training/reports?by=course&format=xlsx']]) {
+    const res = await U.hr.req('GET', duong_dan, undefined, { raw: true });
+    const buf = Buffer.from(await res.arrayBuffer());
+    const cd = res.headers.get('content-disposition') || '';
+    ok(res.status === 200 && buf.subarray(0, 2).toString('latin1') === 'PK' && buf.length > 500,
+      `xuất ${nhan} ra Excel: thân phản hồi là bảng tính thật`, { status: res.status, so_byte: buf.length, dau_tep: buf.subarray(0, 4).toString('latin1') });
+    ok(cd.includes('.xlsx') && !cd.includes('.csv'), `xuất ${nhan} ra Excel: tên tệp đính kèm đúng đuôi .xlsx`, cd);
+  }
   // số lần làm
   r = await U.staff.post(`/api/training/quizzes/${qz}/start`); ok(r.status === 200, 'làm lại lần 2');
   await U.staff.post(`/api/training/attempts/${r.data.id}/submit`, { answers: {} });

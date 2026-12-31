@@ -11,8 +11,8 @@
 >
 > ⚠️ **Hai giới hạn, nói trước để không ai đọc quá lời:**
 > 1. ~~**Mới đo mức ưu tiên Cao.**~~ **ĐÃ ĐO NỐT CẢ 135 dòng Vừa / Thấp** — kết quả ở
->    [`DO-LAI-VUA-THAP.md`](DO-LAI-VUA-THAP.md): **55 đúng · 46 SAI HẲN · 15 đúng một phần ·
->    20 xếp nhầm cột (việc giao diện)**. Tức **34% số dòng ghi sai** và chỉ **41% là khoảng cách
+>    [`DO-LAI-VUA-THAP.md`](DO-LAI-VUA-THAP.md): **54 đúng · 47 SAI HẲN · 15 đúng một phần ·
+>    20 xếp nhầm cột (việc giao diện)**. Tức **35% số dòng ghi sai** và chỉ **40% là khoảng cách
 >    thật ở máy chủ**. Tra **từng dòng** trong tệp đó trước khi nhận việc; **đừng suy** trạng thái
 >    một dòng từ tỉ lệ chung.
 >
@@ -550,7 +550,7 @@ Xong 16 · Một phần 2 · Chưa làm 17 · Không làm, ngoài phạm vi 6. C
 | **Vừa** | `tasks` | Ngăn kéo chi tiết trượt từ phải, giữ nguyên danh sách phía sau | Lark Tasks | Vừa | Cần máy chủ | `/ui` đã có ngăn kéo nhưng nội dung quá mỏng; nên giữ kiểu này cho xem nhanh, kèm nút "mở trang đầy đủ". |
 | **Vừa** | `timeoff` | Luồng duyệt nhiều kiểu (cố định nhiều bước / linh động / có điều kiện) | Base Timeoff | Vừa | Cần máy chủ | Hiện duyệt MỘT cấp, chọn người theo thời lượng hoặc chỉ định; có ủy quyền duyệt thay. |
 | **Vừa** | `timeoff` | Duyệt hàng loạt nhiều đơn một lần | Base Timeoff | Vừa | Cần máy chủ | Máy chủ chỉ có tạo hàng loạt (`/requests/bulk`), chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt từng đơn. |
-| **Vừa** | `training` | Xuất Excel **bằng Rust** (hiện mọi `format=xlsx` đều chuyển tiếp sang Node) | Chuẩn Node | Vừa | Cần máy chủ | Khi tắt Node thì ba nút xuất Excel (kế hoạch, học viên, báo cáo) sẽ hỏng; CSV vẫn chạy. |
+| **Vừa** | `training` | Xuất Excel **bằng Rust** (hiện mọi `format=xlsx` đều chuyển tiếp sang Node) | Chuẩn Node | Vừa | **ĐÃ CÓ** (đo 31/12) | ✅ Ghi chú cũ SAI: `training/http.rs:41 table_file` sinh xlsx bằng `rust_xlsxwriter` cho CẢ BA nút xuất (kế hoạch `:441`, học viên `:926`, báo cáo `:1559`). Đã khóa bằng phép kiểm hợp đồng (112 đạt ở Rust, 106 ở Node). — Khi tắt Node thì ba nút xuất Excel (kế hoạch, học viên, báo cáo) sẽ hỏng; CSV vẫn chạy. |
 | **Vừa** | `training` | **Lộ trình học bắt buộc theo vị trí việc làm** — tự gán bộ khóa cho người mới khi hội nhập xong | Lark (chuỗi Tuyển dụng → Hội nhập → Đào tạo, đặc tả mục 3) | Vừa | Cần máy chủ | Máy chủ đã phát sự kiện `training.completed` và `onboarding` có sự kiện việc hoàn tất; còn thiếu phần nối hai đầu và bảng cấu hình "vị trí ↔ bộ khóa bắt buộc". |
 | **Vừa** | `training` | Thống kê **tỷ lệ xác nhận quy chế theo phòng** thành báo cáo riêng | Lark (Training Hub) | Vừa | Cần máy chủ | Báo cáo hiện có `ack_at` trong bảng chi tiết nhưng không có cách xem nhanh "phòng nào còn bao nhiêu người chưa xác nhận quy chế X" — đây là số liệu hay bị hỏi khi ban hành quy chế mới. |
 | **Vừa** | `workflow` | **Nhắc sắp đến hạn** (trước khi quá hạn bước) và **leo thang** lên quản lý quy trình khi quá hạn lâu | Lark Approval / Base Workflow | Vừa | Cần máy chủ | Hiện chỉ nhắc khi **đã** quá hạn (08:05 ngày làm việc, mỗi phiếu một lần/ngày). |

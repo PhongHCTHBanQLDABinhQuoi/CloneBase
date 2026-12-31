@@ -7,8 +7,8 @@
 > kê **toàn bộ tuyến thật** ở **cả Node lẫn Rust** một lần, rồi đối chiếu từng dòng — không grep tên
 > tính năng, không đọc chú thích đầu tệp thay cho mã.
 >
-> ✅ **ĐÃ ĐO XONG CẢ 135 DÒNG — xem "TỔNG KẾT" ở cuối tệp.** Kết quả: **55 đúng · 46 SAI HẲN ·
-> 15 đúng một phần · 20 xếp nhầm cột**. Tức **34% ghi sai** và chỉ **41% là khoảng cách thật ở
+> ✅ **ĐÃ ĐO XONG CẢ 135 DÒNG — xem "TỔNG KẾT" ở cuối tệp.** Kết quả: **54 đúng · 47 SAI HẲN ·
+> 15 đúng một phần · 20 xếp nhầm cột**. Tức **35% ghi sai** và chỉ **40% là khoảng cách thật ở
 > máy chủ**.
 >
 > ⚠️ **Giả định giữa chừng của tôi cũng sai.** Đo tới phân hệ thứ năm tôi đã viết ở đây rằng mức
@@ -310,13 +310,24 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
-| 546 | Xuất Excel **bằng Rust** | Đúng: `training` **chưa** gắn lớp `docs::csv::as_xlsx` (`booking`, `delegation`, `docs`, `assets_reports` đã gắn) → tắt Node thì ba nút xuất Excel hỏng | ❌ **bảng đúng** (và là việc **nhỏ**: chỉ thêm một `layer`) |
+| 546 | Xuất Excel **bằng Rust** | **CÓ**: `training/http.rs:41 table_file` sinh xlsx bằng `rust_xlsxwriter` (`docgen::xlsx_bytes`), dùng ở **cả ba** nút xuất — kế hoạch (`:441`), học viên (`:926`), báo cáo (`:1559`). **Đã khóa bằng phép kiểm** chạy thật: training 108→112 đạt ở Rust, 102→106 ở Node | ✅ **bảng sai** — xem hộp ⛔ bên dưới: **chính tôi cũng kết luận sai dòng này một lần** |
 | 547 | **Lộ trình học bắt buộc theo vị trí việc làm**, tự gán cho người mới | **CÓ**: đối tượng `"position"` (`training.rs:617`), tự ghi danh theo `hrm_profiles.job_position_id` (`:664`), có phép kiểm **`lo_trinh_ghi_danh_dung_vi_tri_va_khong_lap`** (`:795`) | ✅ **bảng sai** — ghi chú *"còn thiếu phần nối hai đầu"* **sai** |
 | 548 | Thống kê **tỷ lệ xác nhận quy chế theo phòng** | `ack_at` có trong bảng chi tiết và bản xuất, nhưng không có báo cáo gộp theo phòng | ❌ **bảng đúng** |
 | 634 | **Nhập Excel hàng loạt** câu hỏi vào ngân hàng | Chưa có | ❌ **bảng đúng** |
 | 635 | Nhận xét / đánh giá khóa học sau khi hoàn thành | Chưa có bảng lẫn tuyến | ❌ **bảng đúng** |
 
-**Tạm kết `training`:** 4 đúng · 1 sai.
+**Tạm kết `training`:** 3 đúng · 2 sai.
+
+> ⛔ **SAI LẦN THỨ BẢY — và là lần tự mâu thuẫn rõ nhất.** Vài phút trước khi viết dòng 546 ở trên,
+> tôi vừa tự ghi bài học *"phải đo theo VIỆC, không theo TÊN TUYẾN"* ở cuối tệp này. Rồi tôi grep
+> `as_xlsx`, thấy `training` **không** nằm trong danh sách phân hệ gắn lớp đó, và kết luận ngay
+> *"❌ bảng đúng"*. Thực ra `training` **không cần** lớp ấy: nó có **bộ sinh xlsx riêng bằng Rust**.
+> Tôi đã đo theo **cơ chế mình đoán sẵn**, đúng y kiểu sai mình vừa mô tả.
+>
+> Cách vá (theo đúng quy tắc đã nhận từ các lần trước): **không chỉ sửa chữ, mà thêm PHÉP KIỂM** —
+> 4 phép kiểm mới trong `tests/contract/training/api-test.mjs` đòi `format=xlsx` trả **zip `PK` thật**
+> (không phải CSV đổi tên) và tên tệp đính kèm đúng đuôi `.xlsx`, chạy cho **cả hai bản**. Từ nay nếu
+> ai làm hỏng phần xuất xlsx của Rust thì gate gãy, chứ không còn im lặng như trước.
 
 ---
 
@@ -376,14 +387,14 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | hrm | 5 | 2 | 2 | 1 | 0 |
 | tasks | 5 | 3 | 0 | 0 | 2 |
 | timeoff | 5 | 3 | 2 | 0 | 0 |
-| training | 5 | 4 | 1 | 0 | 0 |
+| training | 5 | 3 | 2 | 0 | 0 |
 | workflow | 5 | 3 | 2 | 1 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 6 | 3 | 1 | 3 |
-| **CỘNG** | **135** | **55** | **46** | **15** | **20** |
+| **CỘNG** | **135** | **54** | **47** | **15** | **20** |
 
-**Tỉ lệ:** trong 135 dòng, **46 dòng (34%) ghi SAI HẲN** — việc đã làm xong mà danh mục ghi là
+**Tỉ lệ:** trong 135 dòng, **47 dòng (35%) ghi SAI HẲN** — việc đã làm xong mà danh mục ghi là
 thiếu; thêm **20 dòng (15%)** không phải việc máy chủ (giao diện hoặc chỉ cần gọi tuyến sẵn có);
-**15 dòng (11%)** đúng một nửa. **Chỉ 55 dòng (41%) là khoảng cách thật ở máy chủ.**
+**15 dòng (11%)** đúng một nửa. **Chỉ 54 dòng (40%) là khoảng cách thật ở máy chủ.**
 
 ## Ba điều rút ra
 
