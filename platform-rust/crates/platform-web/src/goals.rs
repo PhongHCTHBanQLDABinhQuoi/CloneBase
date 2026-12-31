@@ -395,6 +395,57 @@ impl GoalService {
         Ok(())
     }
 
+    /// Lấy lại số cho một KR có nguồn là Bảng dữ liệu. Không trả lỗi ra ngoài: ghi lý do vào
+    /// `src_error` để màn hình mục tiêu nói rõ vì sao số đứng im, thay vì im lặng hiển thị số cũ.
+    pub async fn refresh_src_kr(&self, kr_id: i64) {
+        let Ok(Some(r)) = sqlx::query("SELECT src_table_id, src_field, src_user_id FROM gl_key_results WHERE id = ? AND deleted_at IS NULL")
+            .bind(kr_id)
+            .fetch_optional(&self.db)
+            .await
+        else {
+            return;
+        };
+        let (Some(tid), Some(field), Some(uid)) = (
+            r.get::<Option<i64>, _>("src_table_id"),
+            r.get::<Option<String>, _>("src_field"),
+            r.get::<Option<i64>, _>("src_user_id"),
+        ) else {
+            return;
+        };
+        let ket = match platform_core::rbac::load_user(&self.db, uid).await {
+            Ok(Some(nguoi)) => crate::tables_http::aggregate_for(&self.db, &nguoi, tid, &field).await,
+            _ => Err("Người được chỉ định lấy số không còn hoạt động".to_string()),
+        };
+        let now = now_str();
+        match ket {
+            Ok(v) => {
+                let _ = sqlx::query("UPDATE gl_key_results SET current_value = ?, src_error = NULL, src_at = ?, updated_at = ? WHERE id = ?")
+                    .bind(v).bind(&now).bind(&now).bind(kr_id)
+                    .execute(&self.db)
+                    .await;
+            }
+            Err(m) => {
+                let _ = sqlx::query("UPDATE gl_key_results SET src_error = ?, src_at = ? WHERE id = ?")
+                    .bind(m).bind(&now).bind(kr_id)
+                    .execute(&self.db)
+                    .await;
+            }
+        }
+        let _ = self.recalc_kr(kr_id).await;
+    }
+
+    /// Lấy lại số cho mọi KR của một mục tiêu có nguồn là Bảng dữ liệu.
+    pub async fn refresh_src_goal(&self, goal_id: i64) {
+        let ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM gl_key_results WHERE goal_id = ? AND deleted_at IS NULL AND src_table_id IS NOT NULL")
+            .bind(goal_id)
+            .fetch_all(&self.db)
+            .await
+            .unwrap_or_default();
+        for id in ids {
+            self.refresh_src_kr(id).await;
+        }
+    }
+
     /// Tính lại một KR (giá trị hoặc việc liên kết) rồi lan lên mục tiêu.
     pub async fn recalc_kr(&self, kr_id: i64) -> Result<Option<f64>, sqlx::Error> {
         let Some(p) = self.kr_progress(kr_id).await? else { return Ok(None) };
@@ -893,11 +944,12 @@ struct Kr {
     current_value: f64,
     owner_id: Option<i64>,
     auto_tasks: i64,
+    src_table_id: Option<i64>,
     progress: f64,
     /// Mức tự tin RIÊNG của KR này (`on_track` / `at_risk` / `off_track`), `None` khi chưa đặt.
     confidence: Option<String>,
 }
-const KR_SELECT: &str = "SELECT id, goal_id, title, kind, start_value, target_value, current_value, owner_id, auto_tasks, progress, confidence FROM gl_key_results";
+const KR_SELECT: &str = "SELECT id, goal_id, title, kind, start_value, target_value, current_value, owner_id, auto_tasks, src_table_id, progress, confidence FROM gl_key_results";
 
 impl GoalService {
     async fn kr(&self, id: i64) -> Result<Option<Kr>, sqlx::Error> {
@@ -941,6 +993,35 @@ fn normalize_kr(b: &Value, kind: &str, base: Option<&Kr>) -> Result<(f64, f64, O
     Ok((start, target, unit, cur))
 }
 
+/// Đọc cấu hình "lấy số từ Bảng dữ liệu" trong thân yêu cầu.
+/// `Ok(None)` = không nhắc tới; `Ok(Some(None))` = yêu cầu gỡ nguồn; `Ok(Some(Some(..)))` = đặt nguồn.
+#[allow(clippy::type_complexity)]
+fn read_src(b: &Value) -> Result<Option<Option<(i64, String)>>, String> {
+    if b.get("src_table_id").is_none() && b.get("src_field").is_none() {
+        return Ok(None);
+    }
+    let tid = b.get("src_table_id").and_then(Value::as_i64);
+    let field = b.get("src_field").and_then(Value::as_str).map(str::trim).unwrap_or("");
+    // Gỡ nguồn: gửi src_table_id = null (hoặc 0).
+    if tid.unwrap_or(0) <= 0 && field.is_empty() {
+        return Ok(Some(None));
+    }
+    let Some(tid) = tid.filter(|x| *x > 0) else {
+        return Err("Thiếu bảng dữ liệu để lấy số".into());
+    };
+    if field.is_empty() {
+        return Err("Thiếu ô tổng hợp để lấy số (ví dụ: đếm dòng, hoặc tổng của một cột)".into());
+    }
+    let hop_le = field == "count"
+        || field
+            .split_once(':')
+            .is_some_and(|(c, a)| c.strip_prefix('c').is_some_and(|x| x.parse::<i64>().is_ok()) && ["count", "sum", "avg", "min", "max"].contains(&a));
+    if !hop_le {
+        return Err("Ô tổng hợp phải là “count” hoặc dạng “c<mã cột>:<sum|avg|min|max|count>”".into());
+    }
+    Ok(Some(Some((tid, field.to_string()))))
+}
+
 async fn kr_create(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let g = svc.load_goal(&u, id).await?;
@@ -964,6 +1045,14 @@ async fn kr_create(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u):
         return Err(into_resp(bad("Người phụ trách KR không hợp lệ")));
     }
     let (start, target, unit, cur) = normalize_kr(&b2, &kind, None).map_err(|m| into_resp(bad(m)))?;
+    let src = read_src(&b).map_err(|m| into_resp(bad(m)))?.flatten();
+    if let Some((tid, field)) = &src {
+        if auto {
+            return Err(into_resp(bad("Một kết quả then chốt chỉ lấy số từ MỘT nguồn: hoặc theo việc liên kết, hoặc theo Bảng dữ liệu")));
+        }
+        // Kiểm NGAY lúc lưu, bằng chính quyền của người đang đặt cấu hình.
+        crate::tables_http::aggregate_for(&svc.db, &u, *tid, field).await.map_err(|m| into_resp(bad(m)))?;
+    }
     let max: i64 = sqlx::query_scalar("SELECT COALESCE(MAX(sort_order), 0) FROM gl_key_results WHERE goal_id = ?").bind(id).fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
     let now = now_str();
     let kid: i64 = sqlx::query_scalar(
@@ -974,6 +1063,12 @@ async fn kr_create(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u):
     .bind(owner).bind(auto as i64).bind(b.get("due_date").and_then(|v| v.as_str()).filter(|d| !d.is_empty()).map(|d| d.to_string()))
     .bind(b.get("sort_order").and_then(|v| v.as_i64()).unwrap_or(max + 1)).bind(u.id).bind(&now).bind(&now)
     .fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    if let Some((tid, field)) = &src {
+        sqlx::query("UPDATE gl_key_results SET src_table_id = ?, src_field = ?, src_user_id = ? WHERE id = ?")
+            .bind(tid).bind(field).bind(u.id).bind(kid)
+            .execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+        svc.refresh_src_kr(kid).await;
+    }
     svc.recalc_kr(kid).await.map_err(|e| into_resp(db_err(e)))?;
     if owner != u.id {
         svc.notify(&[owner], "goal.kr", format!("Bạn phụ trách kết quả then chốt: {title}"), Some(format!("Mục tiêu: {}", g.title)), id, u.id).await;
@@ -1044,8 +1139,25 @@ async fn kr_update(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u):
             qb.push(", current_value = ").push_bind(c);
         }
     }
+    let src = read_src(&b).map_err(|m| into_resp(bad(m)))?;
+    match &src {
+        Some(Some((tid, field))) => {
+            if auto {
+                return Err(into_resp(bad("Một kết quả then chốt chỉ lấy số từ MỘT nguồn: hoặc theo việc liên kết, hoặc theo Bảng dữ liệu")));
+            }
+            crate::tables_http::aggregate_for(&svc.db, &u, *tid, field).await.map_err(|m| into_resp(bad(m)))?;
+            qb.push(", src_table_id = ").push_bind(*tid).push(", src_field = ").push_bind(field.clone()).push(", src_user_id = ").push_bind(u.id);
+        }
+        Some(None) => {
+            qb.push(", src_table_id = NULL, src_field = NULL, src_user_id = NULL, src_error = NULL, src_at = NULL");
+        }
+        None => {}
+    }
     qb.push(" WHERE id = ").push_bind(kid);
     qb.build().execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    if matches!(src, Some(Some(_))) {
+        svc.refresh_src_kr(kid).await;
+    }
     svc.recalc_kr(kid).await.map_err(|e| into_resp(db_err(e)))?;
     if let Some(o) = new_owner {
         let t = b.get("title").and_then(|v| v.as_str()).unwrap_or(&k.title);
@@ -1093,7 +1205,7 @@ async fn do_checkin(svc: &GoalService, u: &User, g: &Goal, confidence: &str, not
         if !edit_all && k.owner_id != Some(u.id) {
             return Err(into_resp(forbidden(&format!("Bạn không phụ trách kết quả then chốt \"{}\"", k.title))));
         }
-        if k.auto_tasks != 0 || raw.is_null() || raw.as_str() == Some("") {
+        if k.auto_tasks != 0 || k.src_table_id.is_some() || raw.is_null() || raw.as_str() == Some("") {
             continue;
         }
         let v = if k.kind == "boolean" {
@@ -1201,6 +1313,9 @@ pub(crate) async fn checkin_kr_from_automation(
     if k.auto_tasks != 0 {
         return Err(format!("Kết quả then chốt \"{}\" đang tự tính theo công việc gắn kèm, không nhận giá trị từ ngoài", k.title));
     }
+    if k.src_table_id.is_some() {
+        return Err(format!("Kết quả then chốt \"{}\" đang tự lấy số từ Bảng dữ liệu, không nhận giá trị từ ngoài", k.title));
+    }
     let mut values = serde_json::Map::new();
     if let Some(v) = value {
         values.insert(k.id.to_string(), json!(v));
@@ -1289,6 +1404,8 @@ async fn goal_detail(Extension(svc): Svc, State(app): State<AppState>, AuthUser(
     for k in autos {
         svc.recalc_kr(k).await.map_err(dbe)?;
     }
+    // KR lấy số từ Bảng dữ liệu: lấy lại số ngay khi xem (tính theo quyền của người được chỉ định).
+    svc.refresh_src_goal(id).await;
     svc.recalc_goal(id).await.map_err(dbe)?;
     let row = sqlx::query(sqlx::AssertSqlSafe(format!("{GOAL_SQL} WHERE g.id = ?"))).bind(id).fetch_one(&svc.db).await.map_err(dbe)?;
     let mut g = row_json(&row);
@@ -1313,7 +1430,7 @@ async fn goal_detail(Extension(svc): Svc, State(app): State<AppState>, AuthUser(
     }
     g["ancestors"] = json!(anc);
     // KR + công việc liên kết (tiêu đề chỉ lộ khi là người được giao/tạo — chưa có kiểm quyền Công việc đầy đủ)
-    let mut krs = svc.rows_json("SELECT k.id, k.goal_id, k.title, k.kind, k.start_value, k.target_value, k.current_value, k.unit, k.weight, k.owner_id, k.auto_tasks, k.progress, k.confidence, k.due_date, k.last_checkin_at, k.sort_order, ow.full_name AS owner_name FROM gl_key_results k LEFT JOIN users ow ON ow.id = k.owner_id WHERE k.goal_id = ? AND k.deleted_at IS NULL ORDER BY k.sort_order, k.id", &[id]).await.map_err(dbe)?;
+    let mut krs = svc.rows_json("SELECT k.id, k.goal_id, k.title, k.kind, k.start_value, k.target_value, k.current_value, k.unit, k.weight, k.owner_id, k.auto_tasks, k.src_table_id, k.src_field, k.src_error, k.src_at, k.progress, k.confidence, k.due_date, k.last_checkin_at, k.sort_order, ow.full_name AS owner_name FROM gl_key_results k LEFT JOIN users ow ON ow.id = k.owner_id WHERE k.goal_id = ? AND k.deleted_at IS NULL ORDER BY k.sort_order, k.id", &[id]).await.map_err(dbe)?;
     let tasks_ready = svc.tasks_ready().await;
     let now = now_str();
     for k in krs.iter_mut() {

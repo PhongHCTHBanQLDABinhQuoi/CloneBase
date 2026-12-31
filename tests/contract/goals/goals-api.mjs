@@ -94,6 +94,63 @@ t.ok(r.data.krs.length === 1 && r.data.checkins.length === 2 && r.data.perm.edit
   }
 }
 
+// ---- KR lấy số từ Bảng dữ liệu (chỉ cổng Rust; bản Node bỏ qua sạch)
+{
+  const bang = await staff.post('/tables', { name: `Hồ sơ nghiệm thu ${tag}` });
+  // Mục tiêu RIÊNG cho phần này: các KR thêm vào đây sẽ đổi tiến độ, mà phần bảng điểm bên dưới đo tiến độ của `g`.
+  const rB = await mk(staff, { title: `Nguồn bảng ${tag}`, level: 'personal', visibility: 'private' });
+  t.status(rB, 200, 'mục tiêu riêng để kiểm nguồn Bảng dữ liệu');
+  const gB = rB.data.id;
+  const det0 = await staff.get(`/goals/${g}`);
+  const coNguon = bang.status === 200 && det0.status === 200 && Array.isArray(det0.data.krs) && det0.data.krs[0] && 'src_table_id' in det0.data.krs[0];
+  t.ok(det0.status === 200 && Array.isArray(det0.data.krs) && det0.data.krs.length > 0, 'mục tiêu dò có KR để kiểm được cột nguồn (nếu không thì cả khối dưới bị bỏ qua âm thầm)', det0.data.krs && det0.data.krs.length);
+  if (coNguon) {
+    const T = bang.data.id;
+    const tbl = (await staff.get(`/tables/${T}`)).data;
+    const prim = tbl.columns[0];
+    const cTien = (await staff.post(`/tables/${T}/columns`, { name: 'Giá trị', type: 'number', options: { decimals: 0 } })).data.id;
+    const them = (ten, tien) => staff.post(`/tables/${T}/records`, { data: { [`c${prim.id}`]: ten, [`c${cTien}`]: tien } });
+    await them('Hồ sơ A', 10);
+    await them('Hồ sơ B', 25);
+
+    // Cấu hình sai bị chặn ngay lúc lưu, không đợi tới lúc xem mới báo.
+    t.status(await staff.post(`/goals/${gB}/krs`, { title: 'KR nguồn thiếu ô', kind: 'number', target_value: 10, src_table_id: T }), 400, 'thiếu ô tổng hợp bị từ chối');
+    t.status(await staff.post(`/goals/${gB}/krs`, { title: 'KR ô lạ', kind: 'number', target_value: 10, src_table_id: T, src_field: 'tong_hop' }), 400, 'ô tổng hợp sai dạng bị từ chối');
+    t.status(await staff.post(`/goals/${gB}/krs`, { title: 'KR cột lạ', kind: 'number', target_value: 10, src_table_id: T, src_field: 'c999999:sum' }), 400, 'cột không có bị từ chối');
+    t.status(await staff.post(`/goals/${gB}/krs`, { title: 'KR bảng lạ', kind: 'number', target_value: 10, src_table_id: 999999, src_field: 'count' }), 400, 'bảng không có (hoặc không được xem) bị từ chối');
+    t.status(await staff.post(`/goals/${gB}/krs`, { title: 'KR hai nguồn', kind: 'number', target_value: 10, auto_tasks: true, src_table_id: T, src_field: 'count' }), 400, 'một KR không lấy số từ hai nguồn cùng lúc');
+    // Người ngoài không được mượn mục tiêu để soi bảng của người khác.
+    t.status(await staff2.post(`/goals/${gDept}/krs`, { title: 'KR soi bảng', kind: 'number', target_value: 10, src_table_id: T, src_field: 'count' }), 403, 'người ngoài không gắn nguồn vào mục tiêu không phải của mình');
+
+    r = await staff.post(`/goals/${gB}/krs`, { title: 'Số hồ sơ nghiệm thu', kind: 'number', start_value: 0, target_value: 4, src_table_id: T, src_field: 'count' });
+    t.status(r, 200, 'thêm KR lấy số từ Bảng dữ liệu');
+    const krB = r.data.id;
+    const lay = async (id) => (await staff.get(`/goals/${gB}`)).data.krs.find((x) => x.id === id) || {};
+    let kb = await lay(krB);
+    t.ok(kb.current_value === 2 && !kb.src_error, 'số lấy đúng: đếm 2 dòng', { current_value: kb.current_value, src_error: kb.src_error });
+    t.ok(kb.progress === 50, 'tiến độ KR theo số lấy về (2/4 = 50%)', kb.progress);
+
+    await them('Hồ sơ C', 5);
+    kb = await lay(krB);
+    t.ok(kb.current_value === 3, 'thêm dòng thì số tự cập nhật khi xem lại', kb.current_value);
+
+    // Không cho ghi đè bằng tay: số do bảng quyết, không thì hai nguồn đá nhau.
+    r = await staff.post(`/goals/krs/${krB}/checkins`, { confidence: 'on_track', value: 99 });
+    t.ok(r.status >= 400 || (await lay(krB)).current_value === 3, 'check-in tay không ghi đè được số lấy từ bảng', { status: r.status });
+
+    r = await staff.post(`/goals/${gB}/krs`, { title: 'Tổng giá trị', kind: 'number', start_value: 0, target_value: 100, src_table_id: T, src_field: `c${cTien}:sum` });
+    t.status(r, 200, 'thêm KR tổng một cột số');
+    t.ok((await lay(r.data.id)).current_value === 40, 'tổng cột số đúng (10+25+5)', (await lay(r.data.id)).current_value);
+
+    // Gỡ nguồn thì KR trở lại nhập tay.
+    t.status(await staff.put(`/goals/krs/${krB}`, { src_table_id: null, src_field: null }), 200, 'gỡ nguồn Bảng dữ liệu khỏi KR');
+    t.ok((await lay(krB)).src_table_id == null, 'KR đã gỡ nguồn');
+    t.status(await staff.post(`/goals/krs/${krB}/checkins`, { confidence: 'on_track', value: 1 }), 200, 'gỡ nguồn xong thì check-in tay lại được');
+  }
+  // Dọn mục tiêu riêng này, không thì bảng điểm và phép xóa kỳ ở dưới đếm nhầm.
+  if (gB) await staff.del(`/goals/${gB}`);
+}
+
 // ---- thông báo tới người liên quan
 r = await staff.get('/notifications');
 const notes = Array.isArray(r.data) ? r.data : r.data.rows || r.data.items || [];

@@ -46,6 +46,7 @@
 //! Sau đó: 0901_role_hierarchy.sql (vai trò cha, phạm vi quản lý theo vai trò).
 //! Sau đó: 0902_goal_kr_confidence.sql (mức tự tin riêng từng kết quả then chốt).
 //! Sau đó: 0903_task_quality_score.sql (chấm điểm công việc theo thang điểm).
+//! Sau đó: 0904_goal_kr_table_source.sql (KR lấy số từ Bảng dữ liệu)
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

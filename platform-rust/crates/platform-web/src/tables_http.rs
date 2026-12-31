@@ -954,7 +954,44 @@ async fn records_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id):
     ok(json!({ "total": total, "page": page, "size": size, "records": records }))
 }
 /// Cột người dùng được đọc (đã gắn phần tính Tra cứu/Tổng hợp) và id các cột bị ẩn với vai trò đó.
-async fn readable_cols(db: &SqlitePool, u: &platform_core::User, tid: i64, role: &str) -> (Vec<Col>, HashSet<i64>) {
+/// Một con số tổng hợp của Bảng dữ liệu, tính **theo quyền của người được ghi trong cấu hình**
+/// chứ không phải người đang xem. Phân hệ khác (Mục tiêu) gọi vào đây để lấy số, nên tuyệt đối
+/// không được để lọt dữ liệu của bảng mà người đó không có quyền xem.
+///
+/// `field` nhận `count` (đếm dòng) hoặc `c<mã cột>:<sum|avg|min|max|count>`.
+pub(crate) async fn aggregate_for(db: &SqlitePool, u: &platform_core::User, tid: i64, field: &str) -> Result<f64, String> {
+    let Ok((_t, role)) = load_table(db, u, tid, "viewer").await else {
+        return Err("Người được chỉ định không còn quyền xem bảng dữ liệu này".into());
+    };
+    let (cols, _secret) = readable_cols(db, u, tid, role).await;
+    let mut where_ = "r.table_id = ? AND r.deleted_at IS NULL".to_string();
+    let params = vec![P::I(tid)];
+    if let Some(sc) = rows::scope(db, u, tid, role, "r").await {
+        where_.push_str(&format!(" AND ({sc})"));
+    }
+    let field = field.trim();
+    if field == "count" {
+        let n: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) FROM tbl_records r WHERE {where_}")))
+            .bind(tid)
+            .fetch_one(db)
+            .await
+            .map_err(|e| format!("Không đếm được số dòng: {e}"))?;
+        return Ok(n as f64);
+    }
+    let fields = C::parse_fields(field, &cols);
+    let Some((col, agg)) = fields.first() else {
+        return Err("Cột tổng hợp không còn, đã đổi kiểu, hoặc người được chỉ định không được xem cột đó".into());
+    };
+    let vals = C::summarize(db, &[(*col, *agg)], &where_, &params).await;
+    // `summarize` trả {"<cột>": {"agg": .., "value": ..}}; ô rỗng (chưa có dòng nào) thì value = null,
+    // tính là 0. Nhưng KHÔNG có khóa nào thì là lỗi thật, đừng lặng lẽ trả 0.
+    let Some(o) = vals.values().next() else {
+        return Err("Không tính được số từ cột này".into());
+    };
+    Ok(o.get("value").and_then(Value::as_f64).unwrap_or(0.0))
+}
+
+pub(crate) async fn readable_cols(db: &SqlitePool, u: &platform_core::User, tid: i64, role: &str) -> (Vec<Col>, HashSet<i64>) {
     let mut cols = columns_of(db, tid).await;
     let (hidden, _) = C::restricted(&cols, role);
     cols.retain(|c| !hidden.contains(&c.id));

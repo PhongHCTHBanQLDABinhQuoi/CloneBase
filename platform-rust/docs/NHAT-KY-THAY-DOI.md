@@ -7,6 +7,15 @@
 
 ## Ngày 31/12/2026 (trưa)
 
+**Mục tiêu: kết quả then chốt tự lấy số từ Bảng dữ liệu.** Trước đây mỗi con số phải có người
+gõ vào bằng tay mỗi kỳ check-in. Nay một KR có thể trỏ thẳng vào một ô tổng hợp của Bảng dữ
+liệu — đếm số dòng, hoặc tổng/trung bình/lớn nhất/nhỏ nhất của một cột số — và số tự cập nhật
+mỗi lần mở mục tiêu. Về quyền: con số **luôn tính theo quyền của người đặt cấu hình**, không
+phải người đang xem mục tiêu, nên không ai dùng mục tiêu để nhìn trộm bảng mà mình không được
+xem. Nếu sau này nguồn hỏng (người đó hết quyền hoặc nghỉ, cột bị xóa), hệ thống ghi rõ lý do
+lên màn hình thay vì cứ hiện số cũ như không có chuyện gì.
+
+
 **Nghỉ phép: phép thâm niên nay có ba cách tính.** Trước chỉ có một cách — cứ đủ 5 năm thêm 01
 ngày (đúng Điều 114 Bộ luật Lao động, và vẫn là **mặc định**, không ai phải đổi gì). Nay thêm
 cách **bảng bậc** để cơ quan tự đặt mốc, ví dụ đủ 3 năm +1, đủ 5 năm +2, đủ 10 năm +4 — lấy bậc

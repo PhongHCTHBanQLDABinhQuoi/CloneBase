@@ -231,7 +231,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
 | 502 | Sơ đồ căn chỉnh dạng bản đồ | `parent_id` đã đủ dữ liệu; cách vẽ là việc giao diện (dòng tự ghi "không bắt buộc") | 🖥️ **xếp nhầm cột** |
-| 503 | KR lấy số từ **cột tổng hợp của Bảng dữ liệu** | Đã soát lại: `gl_key_results` chỉ có `auto_tasks` (tự tính theo công việc gắn kèm), **không có** nguồn số từ Bảng dữ liệu | ❌ **bảng đúng** — *đã soát lại* |
+| 503 | KR lấy số từ **cột tổng hợp của Bảng dữ liệu** | **Đã vá 31/12.** KR nhận cấu hình `src_table_id` + `src_field` (`count`, hoặc `c<mã cột>:<sum|avg|min|max|count>`) để **tự lấy số từ ô tổng hợp của Bảng dữ liệu**; số được lấy lại mỗi lần xem mục tiêu, check-in tay bị chặn (số do bảng quyết), gỡ nguồn thì trở lại nhập tay. **Kiểm quyền:** con số luôn tính theo quyền của `src_user_id` — người đặt cấu hình — **không phải người đang xem mục tiêu**, nên không ai mượn mục tiêu để soi bảng mình không được xem; phạm vi dòng (`rows::scope`) và cột bị ẩn đều được áp. Cấu hình sai bị chặn **ngay lúc lưu**. Nguồn hỏng về sau (mất quyền, xóa cột, người đó nghỉ) ghi vào `src_error` để màn hình nói rõ vì sao số đứng im thay vì im lặng hiện số cũ. *(goals: 73 → 91 đạt, 0 lỗi; Node bỏ qua sạch 66/0. tables + tables-quyen vẫn 268/0.)* | ✅ **ĐÃ XONG** (vá 31/12) |
 | 504 | **Sao chép khung mục tiêu từ kỳ trước** | **CÓ**: `POST /api/goals/periods/{pid}/copy` (`goals.rs:1506` → `goals/copy.rs:35`) | ✅ **bảng sai** — ghi chú *"Máy chủ chưa có"* **sai** |
 | 593 | Liên kết chéo giữa các mục tiêu | **Có căn chỉnh theo CÂY**: `gl_goals.parent_id` + `level`, đổi cha được, kèm thông báo `goal.aligned` / `goal.unaligned` cho người phụ trách mục tiêu cha (`goals.rs:851,1424`), và `/api/goals/{id}/viewers`. **Chưa có liên kết CHÉO** nhiều–nhiều (một mục tiêu căn chỉnh vào nhiều mục tiêu khác) | ⚠️ **đúng một phần** |
 | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức | Đã soát lại: KR chỉ có ba kiểu `number` / `percent` / `boolean` (`goals.rs:549`), **không có** khái niệm chỉ số, nhóm chỉ số hay công thức (0 dòng khớp `formula`/`metric` trong cả phân hệ) | ❌ **bảng đúng** — *đã soát lại* |
@@ -519,7 +519,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | payroll | 9 | 3 | 2 | 1 | 3 | 0 |
 | onboarding | 8 | 0 | **7** | 1 | 0 | 0 |
 | booking | 8 | 0 | **6** | 0 | 2 | 0 |
-| goals | 8 | 2 | 3 | 2 | 1 | 0 |
+| goals | 8 | 1 | 4 | 2 | 1 | 0 |
 | drive | 6 | 1 | 3 | 0 | 2 | 0 |
 | docs | 7 | 3 | 4 | 0 | 0 | 0 |
 | meetings | 7 | 0 | **6** | 0 | 1 | 0 |
@@ -535,17 +535,17 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **20** | **75** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **19** | **76** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **67** (50%) | |
-| ✅ **Đã vá trong chính đêm nay** | **7** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · **632 phép thâm niên nhiều cách** |
+| ✅ **Đã vá trong chính đêm nay** | **8** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · **503 KR lấy số từ Bảng dữ liệu** |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **20** (15%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **19** (14%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 17 dòng trên tổng 134 — tức 13%.** *(595, 596, 628, 632 đã vá xong trong đêm 31/12; 623 soát lại thì vốn đã có sẵn.)*
+> ⇒ **Việc viết mã còn lại: 16 dòng trên tổng 134 — tức 12%.** *(503, 595, 596, 628, 632 đã vá xong trong đêm 31/12; 475 và 623 soát lại thì vốn đã có sẵn.)*
 
-### 20 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 19 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -579,7 +579,6 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | docs | 585 | Ký số bằng **chứng thư CA thật** |
 | drive | 587 | Xem trước Word / Excel trong ứng dụng |
 | esign | 589 | Ký số bằng **chứng thư CA thật** |
-| goals | 503 | KR lấy số từ **cột tổng hợp của Bảng dữ liệu** |
 | goals | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức |
 | news | 610 | Đổi điểm thành quà / hai loại điểm |
 | payroll | 527 | Đồng bộ **hai chiều** lương ↔ hồ sơ nhân sự |
@@ -593,8 +592,8 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 75 dòng ghi sai so với 17 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **20 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 76 dòng ghi sai so với 16 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **19 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng
