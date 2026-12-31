@@ -4,6 +4,43 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## CHỐT 31/12/2026, commit `e422cf2` — **34 bộ · 0 lỗi · 4827 + 231 = 5058 phép**
+
+> ✅ **Lần đầu chữ “0 lỗi” này ĐÁNG TIN.** Các mốc trước (`84f6d68` → `2ae9042`) đúng về số,
+> nhưng đúng nhờ **bảng từng bộ** và **phép cộng tay**, không nhờ cổng kiểm — vì dòng tổng kết
+> khi ấy **có thể in “0 bo co loi” trong khi bộ kiểm vừa báo lỗi** (xem mục dưới).
+
+**Số học khớp cả chuỗi:** 4827 − 4825 = 2, *đúng bằng* hai khẳng định mới của `admin`.
+Đối chiếu tổng bắt được loại hỏng mà chữ “0 lỗi” không thấy: nếu một bộ **thôi kiểm** thay vì
+**báo lỗi**, tổng tụt xuống mà bảng vẫn xanh.
+
+### Lỗi cổng kiểm: báo “0 lỗi” khi ĐANG CÓ LỖI — ĐÃ VÁ ở `e422cf2`
+
+Do tôi (Claude) gây ra ở `84f6d68`, **ngay trong bản vá chống “phép thử không bao giờ chạy”** —
+một lỗi hỏng-im-lặng nằm trong bản vá chống hỏng-im-lặng.
+
+| | Trước | Sau |
+|---|---|---|
+| Bắt mã thoát | đọc `$LASTEXITCODE` ở cuối, **lấy nhầm mã lệnh liệt kê** (luôn 0) | bắt ngay vào `$maChinh` |
+| Cờ `-BoQuaCucBo` | **không chuyển tiếp** xuống lượt trong → vô tác dụng | đã chuyển tiếp |
+
+**Hệ quả cũ:** một bộ **có lỗi** mà **không có bước `local`** được tính là ĐẠT ở dòng tổng kết.
+
+**Cách nghiệm thu — phần đáng chép lại hơn cả bản vá:** chạy bộ đang xanh **không chứng minh
+được gì**, vì cả bản hỏng lẫn bản vá đều in “0 bo co loi”. Phải cho cơ chế báo lỗi **một lỗi
+thật** để báo. Đã dùng một bộ tạm cố ý hỏng (1 phép đạt, 1 phép sai), đo xong thì **xoá**:
+
+| Phép | Kết quả |
+|---|---|
+| một bộ lẻ | `LỖI 1 đạt 1 lỗi`, mã thoát **1** |
+| **một hỏng + một xanh** (đúng kịch bản đã hỏng) | `XONG 2 bo \| **1** bo co loi`, mã thoát **1** |
+| chạy kèm `-BoQuaCucBo` | kiểm luôn nửa lỗi chuyển tiếp cờ |
+
+> Chạy **một bộ lẻ là chưa đủ**: dòng tổng kết chỉ in ở lượt ngoài, nên phép thứ hai mới chạm
+> đúng chỗ hỏng. Dừng ở phép đầu thì lại tự nhận là xong.
+
+---
+
 ## Rà toàn bộ nhánh 31/12 (cuối đêm): **không còn việc lane nào chưa gộp**
 
 Lần rà trước chỉ xem **10 nhánh trên GitHub** và chỉ đối chiếu **theo tiêu đề commit** — tôi đã tự
