@@ -49,7 +49,13 @@ pub async fn catalog(db: &SqlitePool) -> Value {
     hrm.push(json!({ "key": "hrm.tnvk", "label": "Phần trăm thâm niên vượt khung (%)", "kind": "number", "available": tn.is_some(),
         "note": match &tn { Some(t) => format!("Trường hồ sơ: {t}"), None => "Hồ sơ nhân sự chưa có trường này; cột để nhập tay cho đến khi được bổ sung".to_string() } }));
     hrm.push(json!({ "key": "hrm.salary_step", "label": "Bậc lương", "kind": "number", "available": names.contains("salary_step") }));
-    let mut skip: HashSet<String> = ["salary_coef", "position_allowance", "salary_step"].iter().map(|s| s.to_string()).collect();
+    // Chính sách thuế TNCN riêng từng nhân sự (dòng 615). Khai tường minh để có nhãn tiếng Việt
+    // đúng nghĩa, vì phần quét tự động chỉ nhận cột phụ cấp / hệ số.
+    hrm.push(json!({ "key": "hrm.tax_policy", "label": "Chính sách thuế TNCN của người này (0 biểu lũy tiến, 1 khoán theo tỷ lệ, 2 không khấu trừ)",
+        "kind": "number", "available": names.contains("tax_policy") }));
+    hrm.push(json!({ "key": "hrm.tax_rate", "label": "Tỷ lệ khấu trừ thuế khoán riêng của người này (%)", "kind": "number",
+        "available": names.contains("tax_rate"), "note": "Bỏ trống thì bảng lương lấy tỷ lệ khoán mặc định" }));
+    let mut skip: HashSet<String> = ["salary_coef", "position_allowance", "salary_step", "tax_policy", "tax_rate"].iter().map(|s| s.to_string()).collect();
     if let Some(t) = &tn {
         skip.insert(t.clone());
     }

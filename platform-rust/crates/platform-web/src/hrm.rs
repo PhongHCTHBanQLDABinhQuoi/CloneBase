@@ -162,6 +162,10 @@ const FIELDS: &[Fld] = &[
     f("position_allowance", "Phụ cấp chức vụ (hệ số)", "employment", Ty::Num(0.0, 5.0)),
     f("seniority_pct", "Phụ cấp thâm niên vượt khung (%)", "employment", Ty::Num(0.0, 100.0)),
     f("other_allowance", "Phụ cấp khác", "employment", Ty::S(200)),
+    // Chính sách thuế TNCN riêng của người này (dòng 615): 0 biểu lũy tiến, 1 khoán theo tỷ lệ,
+    // 2 không khấu trừ. Bảng lương lấy làm mặc định, vẫn sửa tay được cho từng kỳ.
+    f("tax_policy", "Chính sách thuế TNCN", "employment", Ty::Int(0, 2)),
+    f("tax_rate", "Tỷ lệ khấu trừ thuế khoán (%)", "employment", Ty::Num(0.0, 100.0)),
     f("job_position_id", "Vị trí việc làm (danh mục)", "employment", Ty::Int(1, NOLIM)),
     f("job_position", "Vị trí việc làm", "employment", Ty::S(200)),
     f("recruited_at", "Ngày tuyển dụng", "employment", Ty::Date),

@@ -51,6 +51,7 @@
 //! Sau đó: 0906_timeoff_type_fields.sql (trường khai báo riêng từng loại nghỉ)
 //! Sau đó: 0907_recruit_pool.sql (kho ứng viên tiềm năng)
 //! Sau đó: 0908_timeoff_steps.sql (luồng duyệt nhiều bước theo loại nghỉ)
+//! Sau đó: 0909_hrm_tax_policy.sql (chính sách thuế TNCN riêng từng nhân sự)
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

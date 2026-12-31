@@ -39,6 +39,13 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Lương: chính sách thuế TNCN riêng từng người.** Trước đây cả bảng lương chỉ có một cách tính
+thuế — biểu lũy tiến. Nhưng thực tế không phải ai cũng tính theo biểu đó: hợp đồng dưới ba tháng
+khấu trừ khoán 10% trên thu nhập chịu thuế, cá nhân không cư trú 20%, và có người thuộc diện
+không khấu trừ (tự quyết toán). Nay mỗi hồ sơ nhân sự đặt được chính sách thuế riêng kèm tỷ lệ
+riêng; bảng lương tự lấy làm mặc định, và vẫn sửa tay được cho riêng một kỳ nếu tháng đó khác.
+Chính sách là của riêng từng người: đổi của một người không ảnh hưởng ai khác trong cùng kỳ.
+
 **Sửa lỗi theo ngày tháng.** Một số phép kiểm tự động gắn cứng tháng 01 hoặc lấy năm hiện tại
 nên sang ngày 01/01 thì báo sai (ngày vào sổ hoá ra là ngày tương lai, hoặc số đến/số đi bị tính
 sang năm trước). Đã sửa để chạy đúng vào bất kỳ ngày nào trong năm.

@@ -182,6 +182,70 @@ const R0 = (x) => Math.round(x);
   r = await hr.get(`/payroll/periods/${p12}`); ok(r.data.def.tax.brackets.length === 7 && r.data.def.constants.find((c) => c.code === 'GT_BAN_THAN').value === 11000000, 'Kỳ 12/2025: biểu thuế 7 bậc, giảm trừ 11 triệu');
   r = await hr.del(`/payroll/periods/${p12}`); ok(r.status === 200, 'Xóa kỳ nháp');
 
+  // ── Chính sách thuế RIÊNG từng nhân sự (dòng 615; chỉ cổng Rust) ──────────────────────
+  // Mẫu "viên chức" gieo sẵn trong CSDL có thể do máy chủ KHÁC gieo (trong cổng kiểm, Node khởi
+  // động trước và gieo bản dựng sẵn của nó), nên phải tự dựng mẫu MỚI từ bản dựng sẵn của chính
+  // máy chủ đang kiểm thì mới thấy được cột mới.
+  {
+    let rT = await hr.post('/payroll/templates', { name: 'Thử chính sách thuế riêng', preset: 'vien_chuc' });
+    const tidT = rT.data && rT.data.id;
+    const defT = tidT ? (await hr.get(`/payroll/templates/${tidT}`)).data : {};
+    const coCot = (defT.columns || []).some((c) => c.code === 'CS_THUE');
+    if (coCot) {
+      ok((defT.constants || []).some((c) => c.code === 'TL_THUE_KHOAN' && c.value === 10), 'Có tỷ lệ khấu trừ khoán mặc định 10%', (defT.constants || []).find((c) => c.code === 'TL_THUE_KHOAN'));
+      ok(defT.columns.find((c) => c.code === 'CS_THUE').source === 'hrm.tax_policy'
+        && defT.columns.find((c) => c.code === 'TL_THUE_RIENG').source === 'hrm.tax_rate', 'Chính sách thuế lấy từ hồ sơ nhân sự');
+
+      rT = await hr.post('/payroll/periods', { template_id: tidT, month: 9, year: 2026, add_all: true, name: 'Kỳ thử chính sách thuế' });
+      const pT = rT.data && rT.data.id;
+      ok(rT.status === 200 && pT, 'Lập kỳ lương từ mẫu thử', rT.data);
+      let PT = (await hr.get(`/payroll/periods/${pT}`)).data;
+      const aT = PT.rows.find((x) => x.user_id === s2.id);
+      // Cho s2 một khoản thu nhập khác để có thuế mà so sánh.
+      rT = await hr.put(`/payroll/periods/${pT}/rows/${aT.id}`, { code: 'THU_NHAP_KHAC', value: '20.000.000' });
+      const tnct = rT.data.row.calc.TN_CHIU_THUE; const thueBac = rT.data.row.calc.THUE;
+      ok(thueBac > 0 && tnct > 0, 'Mặc định: tính theo biểu lũy tiến', { tnct, thue: thueBac });
+
+      // 1 = khấu trừ khoán. Không đặt tỷ lệ riêng ⇒ lấy 10% mặc định, tính trên THU NHẬP CHỊU THUẾ.
+      rT = await hr.put(`/payroll/periods/${pT}/rows/${aT.id}`, { code: 'CS_THUE', value: '1' });
+      ok(rT.status === 200 && rT.data.row.calc.THUE === R0(tnct * 0.1), 'Khoán 10%: thuế tính trên thu nhập chịu thuế, không theo biểu', { thue: rT.data.row.calc.THUE, cho: R0(tnct * 0.1) });
+
+      // Tỷ lệ riêng của người này (VD cá nhân không cư trú 20%) thắng tỷ lệ mặc định.
+      rT = await hr.put(`/payroll/periods/${pT}/rows/${aT.id}`, { code: 'TL_THUE_RIENG', value: '20' });
+      ok(rT.status === 200 && rT.data.row.calc.THUE === R0(tnct * 0.2), 'Tỷ lệ riêng 20% thắng tỷ lệ khoán mặc định', rT.data.row.calc.THUE);
+      ok(rT.data.row.calc.THUC_LINH === rT.data.row.calc.TONG_THU_NHAP - (rT.data.row.calc.BH_BAT_BUOC + R0(tnct * 0.2)), 'Thực lĩnh đổi theo thuế khoán', rT.data.row.calc.THUC_LINH);
+
+      // 2 = không khấu trừ (tự quyết toán).
+      rT = await hr.put(`/payroll/periods/${pT}/rows/${aT.id}`, { code: 'CS_THUE', value: '2' });
+      ok(rT.status === 200 && rT.data.row.calc.THUE === 0, 'Không khấu trừ: thuế bằng 0 dù vẫn có thu nhập chịu thuế', rT.data.row.calc.THUE);
+
+      // Người khác trong CÙNG kỳ không bị ảnh hưởng: chính sách là của riêng từng người.
+      PT = (await hr.get(`/payroll/periods/${pT}`)).data;
+      const aK = PT.rows.find((x) => x.user_id === s1.id);
+      ok(Number(aK.data.CS_THUE || 0) === 0, 'Người khác vẫn theo biểu lũy tiến', aK.data.CS_THUE);
+
+      // Trả về biểu lũy tiến thì thuế quay lại đúng số cũ.
+      rT = await hr.put(`/payroll/periods/${pT}/rows/${aT.id}`, { code: 'CS_THUE', value: '0' });
+      ok(rT.status === 200 && rT.data.row.calc.THUE === thueBac, 'Đổi lại biểu lũy tiến: thuế về đúng số cũ', { thue: rT.data.row.calc.THUE, cu: thueBac });
+
+      // Chính sách MẶC ĐỊNH đặt ở hồ sơ nhân sự, kỳ lương lập sau tự lấy.
+      const rHs = await hr.put(`/hrm/people/${s2.id}`, { tax_policy: 1, tax_rate: 15 });
+      ok(rHs.status === 200, 'Lưu chính sách thuế vào hồ sơ nhân sự', rHs.data);
+      ok((await hr.get(`/hrm/people/${s2.id}`)).data.profile.tax_policy === 1, 'Hồ sơ đọc lại đúng chính sách thuế');
+      ok((await hr.put(`/hrm/people/${s2.id}`, { tax_policy: 7 })).status === 400, 'Chính sách thuế ngoài khoảng bị từ chối');
+      ok((await hr.put(`/hrm/people/${s2.id}`, { tax_rate: 150 })).status === 400, 'Tỷ lệ khấu trừ ngoài khoảng bị từ chối');
+      rT = await hr.post('/payroll/periods', { template_id: tidT, month: 10, year: 2026, add_all: true, name: 'Kỳ sau khi đặt hồ sơ' });
+      const pS = rT.data && rT.data.id;
+      if (pS) {
+        const aS = (await hr.get(`/payroll/periods/${pS}`)).data.rows.find((x) => x.user_id === s2.id);
+        ok(aS && Number(aS.data.CS_THUE) === 1 && Number(aS.data.TL_THUE_RIENG) === 15, 'Kỳ lương mới tự lấy chính sách thuế từ hồ sơ', aS && aS.data);
+        await hr.del(`/payroll/periods/${pS}`);
+      }
+      await hr.put(`/hrm/people/${s2.id}`, { tax_policy: 0 });
+      await hr.del(`/payroll/periods/${pT}`);
+    }
+  }
+
   // ---------------------------------------------------------------- 6. Trình, duyệt, in, chuyển khoản
   r = await hr.post(`/payroll/periods/${pid}/submit`); ok(r.status === 200, 'Trình duyệt');
   r = await hr.post(`/payroll/periods/${pid}/sync`); ok(r.status === 400, 'Không cập nhật dữ liệu nguồn khi không còn nháp');
