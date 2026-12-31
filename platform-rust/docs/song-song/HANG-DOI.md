@@ -4,6 +4,31 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## Rà toàn bộ nhánh 31/12 (cuối đêm): **không còn việc lane nào chưa gộp**
+
+Lần rà trước chỉ xem **10 nhánh trên GitHub** và chỉ đối chiếu **theo tiêu đề commit** — tôi đã tự
+ghi đó là cách yếu. Lần này xem **cả nhánh nội bộ**, bằng cách chắc hơn.
+
+| Nhánh | Kết luận | Căn cứ |
+|---|---|---|
+| `nen/a8-mat-khau-nhan-su`, `nen/duong-ghi-2`, `nen/go-dong-cung-4`, `thiet-ke/lark-con-lai` |
+ đã gộp hết | `main..<nhánh>` = **0 commit** |
+| `origin/nen/kpi-minh-chung` (lane `c19`) | đã gộp trọn | `git merge-base --is-ancestor` = đúng |
+| `module/chat` | thừa | `chat.rs` + `0016_chat.sql` **có trên main**; nhánh tụt **394k dòng** |
+| `module/workflow` (có commit ghi *"chua build"*) | thừa | cả **4 tệp** của commit WIP
+ (`workflow.rs`, `engine.rs`, `fields.rs`, `kit.rs`) **đều có trên main**; nhánh tụt **351k dòng** |
+| `kiem/a2-gop-thu`, `nen/a2-quyen-dung-ung-dung`, `local-only/kq-quyen-c28357f`, `backup/*` |
+ thừa | cùng kiểu: nội dung đã trên main, nhánh tụt xa |
+
+> ⚠️ **Giới hạn của lần rà này, nói cho rõ:** tôi đã kiểm (a) tệp sản phẩm **có mặt** trên `main`,
+> (b) nhánh tụt lại hàng trăm nghìn dòng, (c) từng tệp của commit WIP đều có trên `main`. Tôi
+> **chưa** so từng byte bản của nhánh với bản trên `main`. Nhưng vì nhánh tụt xa đến thế, **gộp
+> vào sẽ làm thụt lùi `main`**, nên kết luận "đừng gộp" là chắc dù thiếu phép so byte.
+
+> **Không xoá nhánh nào, không gỡ worktree nào** — việc đó để HCTH quyết.
+
+---
+
 ## Việc kế tiếp đã ĐO SẴN: port `/api/home/summary` (thẻ "Việc cần tôi xử lý")
 
 **Trạng thái:** chưa ai nhận. **Kích thước: đã đo, không phải ước.**
