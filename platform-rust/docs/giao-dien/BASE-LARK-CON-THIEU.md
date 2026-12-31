@@ -11,8 +11,8 @@
 >
 > ⚠️ **Hai giới hạn, nói trước để không ai đọc quá lời:**
 > 1. ~~**Mới đo mức ưu tiên Cao.**~~ **ĐÃ ĐO NỐT CẢ 135 dòng Vừa / Thấp** — kết quả ở
->    [`DO-LAI-VUA-THAP.md`](DO-LAI-VUA-THAP.md): **54 đúng · 47 SAI HẲN · 15 đúng một phần ·
->    20 xếp nhầm cột (việc giao diện)**. Tức **35% số dòng ghi sai** và chỉ **40% là khoảng cách
+>    [`DO-LAI-VUA-THAP.md`](DO-LAI-VUA-THAP.md): **53 đúng · 47 SAI HẲN · 16 đúng một phần ·
+>    20 xếp nhầm cột (việc giao diện)**. Tức **35% số dòng ghi sai** và chỉ **39% là khoảng cách
 >    thật ở máy chủ**. Tra **từng dòng** trong tệp đó trước khi nhận việc; **đừng suy** trạng thái
 >    một dòng từ tỉ lệ chung.
 >

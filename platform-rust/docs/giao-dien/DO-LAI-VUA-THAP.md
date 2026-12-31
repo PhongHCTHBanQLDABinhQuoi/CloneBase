@@ -7,8 +7,8 @@
 > kê **toàn bộ tuyến thật** ở **cả Node lẫn Rust** một lần, rồi đối chiếu từng dòng — không grep tên
 > tính năng, không đọc chú thích đầu tệp thay cho mã.
 >
-> ✅ **ĐÃ ĐO XONG CẢ 135 DÒNG — xem "TỔNG KẾT" ở cuối tệp.** Kết quả: **54 đúng · 47 SAI HẲN ·
-> 15 đúng một phần · 20 xếp nhầm cột**. Tức **35% ghi sai** và chỉ **40% là khoảng cách thật ở
+> ✅ **ĐÃ ĐO XONG CẢ 135 DÒNG — xem "TỔNG KẾT" ở cuối tệp.** Kết quả: **53 đúng · 47 SAI HẲN ·
+> 16 đúng một phần · 20 xếp nhầm cột**. Tức **35% ghi sai** và chỉ **39% là khoảng cách thật ở
 > máy chủ**.
 >
 > ⚠️ **Giả định giữa chừng của tôi cũng sai.** Đo tới phân hệ thứ năm tôi đã viết ở đây rằng mức
@@ -336,12 +336,16 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
 | 549 | **Nhắc sắp đến hạn** + **leo thang** | **CÓ**: `workflow/cron.rs:76 soon_and_escalate` — báo *"Sắp đến hạn bước …"* (`:92`, loại `workflow.due_soon`) rồi leo thang khi `step_due_at` đã qua (`:97`) | ✅ **bảng sai** — ghi chú *"hiện chỉ nhắc khi ĐÃ quá hạn"* **sai** |
-| 550 | **Gửi email theo sự kiện bước** thật sự chạy | Đúng: `workflow` không gọi `queue_mail` ở bản Rust | ❌ **bảng đúng** |
+| 550 | **Gửi email theo sự kiện bước** thật sự chạy | **Chạy, nhưng theo phân vai đã chốt**: Rust có `workflow/mail.rs` (port `sendEmails` của Node) **xếp hàng vào `email_queue`** ở cả 4 chỗ phát sự kiện (`workflow.rs:289,384,458`, `cron.rs:64`); tác vụ SMTP do Node rút hàng và gửi (`server/core/mail.js:125`). Đúng quyết định WAVE 8.4 *"Node giữ mail"*. Chỉ ở trạng thái **tắt hẳn Node** thì thư mới không đi | ⚠️ **đúng một phần** — ghi chú *"Rust không gửi thư"* đúng về Rust nhưng dễ làm người đọc tưởng tính năng **hỏng**; hôm nay thư **vẫn đi** |
 | 551 | **Bước ký điện tử nằm trong luồng** | Như dòng 537 của `requests`: đã gắn một phần, chưa phải một bước của luồng | ⚠️ **đúng một phần** |
 | 636 | Luồng **rẽ nhánh dạng cây** | Vẫn là chuỗi bước tuyến tính có điều kiện | ❌ **bảng đúng** |
 | 637 | **In mã QR tra cứu phiếu** trên bản in | **CÓ CẢ HAI ĐẦU**: `GET /api/workflow/jobs/{id}/qr` (`workflow.rs:516`) và biến mẫu in `ma_qr` — *"Ảnh mã QR dẫn tới phiếu (đặt trong một ô riêng)"* (`workflow/extras.rs:740`) | ✅ **bảng sai** — ghi chú *"chưa có cả ở máy chủ lẫn giao diện"* **sai hoàn toàn** |
 
-**Tạm kết `workflow`:** 3 đúng · 2 sai · 1 đúng một phần (6 kết luận cho 5 dòng vì 551 vừa đúng vừa thiếu).
+**Tạm kết `workflow`:** 2 đúng · 2 sai · 2 đúng một phần (6 kết luận cho 5 dòng vì 551 vừa đúng vừa thiếu).
+
+> 📌 Đây là **kiểu sai thứ tư**, khác ba kiểu ở cuối tệp: dòng ghi **đúng về một bản** ("Rust không
+> gửi thư") nhưng **sai về hệ thống** (thư vẫn đi, do Node gửi theo phân vai đã chốt). Khi đọc một
+> dòng nói "bản X chưa có", phải hỏi thêm: *việc đó hôm nay có chạy không, và ai đang làm?*
 
 ---
 
@@ -388,13 +392,13 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | tasks | 5 | 3 | 0 | 0 | 2 |
 | timeoff | 5 | 3 | 2 | 0 | 0 |
 | training | 5 | 3 | 2 | 0 | 0 |
-| workflow | 5 | 3 | 2 | 1 | 0 |
+| workflow | 5 | 2 | 2 | 2 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 6 | 3 | 1 | 3 |
-| **CỘNG** | **135** | **54** | **47** | **15** | **20** |
+| **CỘNG** | **135** | **53** | **47** | **16** | **20** |
 
 **Tỉ lệ:** trong 135 dòng, **47 dòng (35%) ghi SAI HẲN** — việc đã làm xong mà danh mục ghi là
 thiếu; thêm **20 dòng (15%)** không phải việc máy chủ (giao diện hoặc chỉ cần gọi tuyến sẵn có);
-**15 dòng (11%)** đúng một nửa. **Chỉ 54 dòng (40%) là khoảng cách thật ở máy chủ.**
+**16 dòng (12%)** đúng một nửa. **Chỉ 53 dòng (39%) là khoảng cách thật ở máy chủ.**
 
 ## Ba điều rút ra
 
