@@ -154,3 +154,63 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 607 | Lịch hợp nhất ngày / tuần / tháng | Dòng tự ghi là giao diện ghép được từ `/week` + `/rooms/schedule` | 🖥️ **xếp nhầm cột** |
 
 **Tạm kết `meetings`:** 0 đúng · 6 sai · 1 xếp nhầm cột.
+
+---
+
+## `automation` — 6 dòng (4 Vừa, 2 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 481 | Bộ kịch bản liên ứng dụng dựng sẵn phong phú | Dòng tự ghi: bộ máy luật đã tổng quát, chỉ cần **bổ sung mẫu** — là việc nội dung, không phải việc máy chủ | 🖥️ **xếp nhầm cột** |
+| 482 | Trình dựng luồng dạng khối; bước sau dùng kết quả bước trước | Phần bố cục là giao diện; phần "biến đầu ra bước trước" chưa thấy ở máy chủ | ⚠️ **đúng một phần** |
+| 483 | Gửi **thẻ tương tác** vào kênh tin nhắn (có nút xác nhận) | **CÓ**: `chat.send_with_card(...)` và `confirm_card(...)` (`automation/watch.rs:174,176`), có cả phép kiểm người ngoài kênh không bấm được | ✅ **bảng sai** — ghi chú *"hiện chỉ gửi tin văn bản"* **sai** |
+| 484 | Thêm sự kiện nguồn **quá hạn** | **CÓ**: `schedule.on.task_overdue` và `schedule.on.request_overdue` (`automation/schedule.rs:16,17`), kèm mẫu dựng sẵn `task_overdue_remind` (`templates_more.rs:17`) | ✅ **bảng sai** — ghi chú *"chưa có sự kiện quá hạn"* **sai** |
+| 578 | **Nhận webhook từ ngoài** làm nguồn kích hoạt | Không có tuyến nhận webhook vào | ❌ **bảng đúng** |
+| 579 | Nhật ký **từng bước** có thời lượng, chạy lại riêng từng bước | Dòng tự ghi: đã có kết quả từng hành động + chạy lại hành động lỗi — "đủ dùng" | ⚠️ **đúng một phần** |
+
+**Tạm kết `automation`:** 1 đúng · 2 sai · 2 đúng một phần · 1 xếp nhầm cột.
+
+---
+
+## `news` — 6 dòng (1 Vừa, 5 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 521 | Trích chữ tệp Word / PDF / PowerPoint để tìm toàn văn | **CÓ**: `news/text.rs:60` gọi `doc.extract_text(...)` theo trang | ✅ **bảng sai** |
+| 608 | Thả **nhiều loại cảm xúc** (ngoài "thích") | **CÓ**: `GET/POST /api/news/{id}/reactions` (`news.rs:738`) và bảng `news_reactions` | ✅ **bảng sai** |
+| 609 | Sắp xếp bảng tin theo **"nhiều tương tác"** | **CÓ**: `news/posts.rs:257` — `ORDER BY ghim, (thích + cảm xúc + 2×bình luận) DESC` | ✅ **bảng sai** — ghi chú *"máy chủ chỉ xếp ghim → mới nhất"* **sai** |
+| 610 | Đổi điểm thành quà / hai loại điểm | Chỉ có một loại điểm thưởng | ❌ **bảng đúng** |
+| 611 | Trang "Chào đón" thành viên mới | Có khối "Thành viên mới"; trang riêng thì chưa | ⚠️ **đúng một phần** |
+| 612 | **Duyệt tài liệu tri thức theo thư mục** | **CÓ**: `GET /api/news/kb/tree` (`news.rs:795`) | ✅ **bảng sai** — ghi chú *"danh sách phẳng theo chuyên mục"* **sai** |
+
+**Tạm kết `news`:** 1 đúng · 4 sai · 1 đúng một phần.
+
+---
+
+## `recruit` — 6 dòng (3 Vừa, 3 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 532 | **Chấm ẩn danh** theo mã ứng viên | **CÓ**: cột `rc_campaigns.anonymous_scoring` được dùng để chặn (`recruit.rs:449`) | ✅ **bảng sai** |
+| 533 | **Khóa vòng** rồi mới công bố bảng xếp hạng | **CÓ**: `rc_rounds.locked_at` / `locked_by` (`recruit.rs:449,468`); điều kiện ẩn danh chỉ mở khi vòng đã khóa | ✅ **bảng sai** — ghi chú *"chưa có tuyến khóa vòng"* **sai** |
+| 534 | Bộ kịch bản liên ứng dụng dựng sẵn | Mới có một nối (trúng tuyển → hội nhập); phần còn lại là **bổ sung mẫu** cho `automation` | ⚠️ **đúng một phần** |
+| 620 | Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" | Không có bước phê duyệt riêng | ❌ **bảng đúng** |
+| 621 | Trình soạn **mẫu thư tự động theo sự kiện** | Không có `mail_template` / tự gửi theo sự kiện | ❌ **bảng đúng** |
+| 622 | **Kho ứng viên tiềm năng** dùng lại giữa các đợt | Không có; dòng tự ghi là **trái hướng** lưu giữ tối thiểu dữ liệu cá nhân | ❌ **bảng đúng** (và **không nên làm**) |
+
+**Tạm kết `recruit`:** 3 đúng · 2 sai · 1 đúng một phần.
+
+---
+
+## `requests` — 6 dòng (3 Vừa, 3 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 535 | Nhắc **sắp đến hạn** + **leo thang** khi quá hạn lâu | **CÓ**: `due_soon_and_escalate` (`requests/extra.rs:213`) và các cột `soon_reminded_at`, `escalated_at` trên `req_steps` (`:175`) | ✅ **bảng sai** — ghi chú *"mới nhắc khi đã quá hạn"* **sai** |
+| 536 | **Xin ý kiến** ngoài luồng + **chèn người duyệt trước/sau** | **CÓ CẢ HAI**: `POST /api/requests/{id}/consult` và `/consult/{cid}` (`requests.rs:162,163`, bảng `req_consults`); `insert_step` (`extra.rs:133`) ghi nhật ký *"chèn … duyệt {trước/sau} bước …"* | ✅ **bảng sai** |
+| 537 | **Bước ký điện tử nằm trong luồng** | Đã gắn một phần: phiếu ghi lịch sử `esign` khi trình ký (`http_ext.rs:875`) và hiện tiến độ người ký trong chi tiết (`http_req.rs:342`); chưa phải **một bước** của luồng | ⚠️ **đúng một phần** |
+| 623 | Người nhận bản sao **theo mốc** | Không có cột mốc; người theo dõi nhận từ lúc gửi | ❌ **bảng đúng** |
+| 624 | Trình dựng luồng dạng **cây rẽ nhánh** | Vẫn là chuỗi bước tuyến tính có điều kiện bỏ qua | ❌ **bảng đúng** |
+| 625 | Hộp thư hợp nhất 4 góc nhìn trong **một lời gọi** | Dòng tự ghi: giao diện ghép được từ các `scope` hiện có | 🖥️ **xếp nhầm cột** |
+
+**Tạm kết `requests`:** 2 đúng · 2 sai · 1 đúng một phần · 1 xếp nhầm cột.
