@@ -36,6 +36,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--verbose' || a === '-v') opt.verbose = true;
   else if (a === '--list') opt.list = true;
   else if (a === '--chi-ten') opt.chiTen = true;
+  else if (a === '--chi-ten-cuc-bo') opt.chiTenCucBo = true;
   else if (a === '--bo') (opt.dirs ||= []).push(val());
   else if (a === '-h' || a === '--help') { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 11).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(0); }
   else if (a.startsWith('-')) { console.error(`Tùy chọn không hợp lệ: ${a}`); process.exit(2); }
@@ -75,6 +76,13 @@ if (opt.dirs && opt.dirs.length) {
 // và chạy từng bộ trên một CSDL sạch riêng.
 if (opt.chiTen) {
   for (const s of selected) console.log(s.dir);
+  process.exit(0);
+}
+
+// `--chi-ten-cuc-bo`: chi in ten nhung bo CO buoc "local". gate-mod.ps1 dung de chay rieng mot
+// luot khong `--base` cho chung, vi o che do `--base` chung bi bo qua (xem cho bo qua ben duoi).
+if (opt.chiTenCucBo) {
+  for (const s of selected) if ((s.steps || []).some((x) => x.local)) console.log(s.dir);
   process.exit(0);
 }
 

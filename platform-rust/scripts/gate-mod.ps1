@@ -38,6 +38,7 @@ param(
   [Parameter(Mandatory=$true)][int]$RustPort,
   [switch]$NodeControl,
   [switch]$MotBo,            # noi bo: da la mot bo don, khong no ra nua
+  [switch]$BoQuaCucBo,       # bo qua luot rieng chay cac buoc "local" (mac dinh: CO chay)
   [string]$Repo = 'D:\code banqlda\CloneBase',
   [int]$BootTimeoutSec = 150
 )
@@ -192,6 +193,20 @@ try {
   if ($MotBo) { $doiSo = @(); foreach ($b in $Suites) { $doiSo += '--bo'; $doiSo += $b } }
   else        { $doiSo = $Suites }
   & node tests/contract/run.mjs --base $target @doiSo
+  # LUOT RIENG cho cac buoc "local": run.mjs bo qua chung khi co --base (run.mjs:190), nen
+  # tu truoc toi nay chung CHUA TUNG chay trong cong kiem -- 231 phep that (do 31/12), trong do
+  # payroll chiem 154. Bo --base thi runner tu dung may chu nen chung moi chay.
+  # Dung CUNG $tmp nen van khong dung data/app.db that.
+  # Xem docs/song-song/PHEP-THU-KHONG-BAO-GIO-CHAY.md
+  if (-not $BoQuaCucBo) {
+    $coCucBo = @(& node (Join-Path $Repo 'tests\contract\run.mjs') --chi-ten-cuc-bo @Suites)
+    foreach ($b in $coCucBo) {
+      if (-not $b) { continue }
+      Write-Host "[gate] ---- luot cuc bo (buoc 'local') cho bo '$b'"
+      & node tests/contract/run.mjs --bo $b
+      if ($LASTEXITCODE -ne 0) { $maBoKiem = $LASTEXITCODE }
+    }
+  }
   # Giu ma thoat ngay: thieu dong 'exit $maBoKiem' o cuoi thi 'powershell -File gate-mod.ps1'
   # tra 0 du bo kiem bao LOI.
   $maBoKiem = $LASTEXITCODE
