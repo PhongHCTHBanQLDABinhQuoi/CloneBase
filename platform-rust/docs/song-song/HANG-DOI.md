@@ -32,6 +32,14 @@ phân hệ, và **ghim phép thử trước khi gộp** như lane động cơ c�
 
 ## Mốc đo ĐẦY ĐỦ đầu tiên — 31/12/2026, commit `aa0cb56`
 
+> ✅ **Đo lại trên `62d3208`** (sau khi thêm cờ `chiCongRust` và ghim `--bo`): **34 bộ · 0 lỗi ·
+> 4819 phép lượt cổng** — khớp *chính xác*, không hồi quy. Lượt cục bộ còn **6** thay vì 11
+> (hết chạy lặp), và **không bộ nào báo "ĐẠT 0 phép"** nữa.
+>
+> Lượt quét lại này cần thiết: tôi sửa khung kiểm **ba lần** sau mốc đo trên mà chỉ thử 8/34 bộ.
+> Sửa khung kiểm là loại sửa nguy hiểm riêng — nếu nó làm một bộ *thôi kiểm*, cái hỏng không báo gì,
+> bảng vẫn xanh. Đúng thứ vừa bỏ cả đêm để bịt ở hai chỗ khác.
+
 **34 bộ ĐẠT · 0 lỗi · 4819 phép (lượt cổng) + 231 phép (lượt cục bộ) = 5050 phép.**
 
 Lần đầu con số bao gồm **cả** các bước `local` — trước nay chúng bị bỏ qua trong mọi lượt quét.
