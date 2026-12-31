@@ -104,3 +104,53 @@
 | 597 | Bình luận / ghi nhận **ngay dưới từng lần check-in** | Mỗi check-in **đã có** trường `note` của người check-in (`goals.rs:1109`), nhưng **không có luồng bình luận** gắn vào từng lần check-in | ⚠️ **đúng một phần** |
 
 **Tạm kết `goals`:** 5 đúng · 1 sai · 1 đúng một phần · 1 xếp nhầm cột. **Phân hệ chính xác nhất tới giờ.**
+
+---
+
+## `drive` — 6 dòng đo (3 Vừa, 3 Thấp; dòng 442 đã ghi sẵn là xong)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 498 | Khối **Hồ sơ ký điện tử liên quan** trong ngăn chi tiết tệp | `esign` có `file_id` ở nhiều bảng nhưng **không có tuyến tra hồ sơ ký theo `file_id`** | ❌ **bảng đúng** |
+| 499 | Đặt khung chữ ký / mã QR **trực tiếp trên trang PDF** | Thuộc `esign`; chưa thấy phần đặt khung trên trang | ❌ **bảng đúng** |
+| 500 | **Kéo thả** mục vào thư mục trên cây | Máy chủ đã có tuyến Di chuyển; kéo thả là việc giao diện | 🖥️ **xếp nhầm cột** |
+| 586 | **Tải lên cả thư mục** + tải nhiều tệp về dạng **nén** | **Nửa đã có**: `GET /api/drive/zip` (`drive.rs:2064` → `export.rs:108 zip_items`) tải tới 200 mục, cả tệp lẫn thư mục. **Tải lên** cả thư mục thì chưa (không có xử lý đường dẫn tương đối) | ⚠️ **đúng một phần** |
+| 587 | Xem trước Word / Excel trong ứng dụng | Không có; dòng tự ghi là đủ dùng khi tải về | ❌ **bảng đúng** |
+| 588 | **Xuất danh sách tài liệu ra Excel** (kiểm kê theo không gian) | **CÓ**: `GET /api/drive/export` (`drive.rs:2063` → `export.rs:52 export_list`), lọc theo `space` / `folder` / `dept` | ✅ **bảng sai** — ghi chú *"hiện chỉ có hộp Thống kê dung lượng"* **sai** |
+
+**Tạm kết `drive`:** 3 đúng · 1 sai · 1 đúng một phần · 1 xếp nhầm cột.
+
+---
+
+## `docs` — 7 dòng (3 Vừa, 4 Thấp)
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 495 | Xuất danh sách / sổ ra **Excel (.xlsx) thật** | **CÓ**: lớp `as_xlsx` gắn vào router (`docs.rs:746`), `format=xlsx` được chấp nhận (`docs/csv.rs:11`) — cùng dữ liệu CSV, chuyển sang bảng tính | ✅ **bảng sai** — ghi chú trích đúng một **chú thích đã lỗi thời** trong `docs/csv.rs` |
+| 496 | Kho tri thức dạng cây (không gian, trang con, mục lục tự động) | `/api/wiki/*` thật sự chưa có | ❌ **bảng đúng** |
+| 497 | Xác nhận đã đọc cho trang quy chế trong kho tri thức | Phụ thuộc 496 | ❌ **bảng đúng** |
+| 582 | **Mã QR** trên bản in văn bản | `docs/print.rs` sinh .docx theo mẫu, không có phần QR | ❌ **bảng đúng** |
+| 583 | Soạn thảo theo khối, nhúng thẻ, nhắc @ | Chưa có; dòng tự ghi là ngoài nghiệp vụ văn thư NĐ 30 | ❌ **bảng đúng** |
+| 584 | Bình luận gắn **từng đoạn** + trạng thái đã giải quyết | Bình luận hiện ở cấp văn bản | ❌ **bảng đúng** |
+| 585 | Ký số bằng **chứng thư CA thật** | Chỉ có ký điện tử nội bộ | ❌ **bảng đúng** |
+
+**Tạm kết `docs`:** 6 đúng · 1 sai. **Phân hệ chính xác nhất trong cả đợt đo.**
+
+---
+
+## `meetings` — 7 dòng (3 Vừa, 4 Thấp) — ⚠️ **KHÔNG CÒN KHOẢNG CÁCH THẬT NÀO**
+
+Cả bảy dòng đều đã được làm trong **`meetings/goi6.rs`** (*"Gói 6 (mức Base/Lark)"*, tuyến riêng của
+bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập nhật sau gói đó.
+
+| Dòng | Mục | Đo được | Kết luận |
+|---:|---|---|---|
+| 518 | Xuất lịch **`.ics`**, cập nhật khi đổi giờ / hủy | `GET /api/meetings/{id}/ics` (`goi6.rs:11`) + `ics_sequence` (`:163`) — đúng cả phần `ical_seq` mà dòng này đòi | ✅ **bảng sai** |
+| 519 | **Chế độ điều hành họp trực tiếp** (`live_state`, `active_agenda_id`, `agenda_started_at`) | `POST /api/meetings/{id}/live` (`goi6.rs:13`); `extras` trả đúng bộ ba trường đó (`:145`) | ✅ **bảng sai** — dòng này còn tự viết sẵn tên tuyến cần làm, mà tuyến **đã có** |
+| 520 | **Việc tồn từ kỳ trước** của chuỗi họp | `GET /api/meetings/{id}/carry-over` (`goi6.rs:12`, `:210`) | ✅ **bảng sai** |
+| 604 | Trạng thái "đang họp / đã kết thúc" | Máy chủ tự suy `live` / đã kết thúc (`goi6.rs:154,157`), không còn để giao diện tự đoán | ✅ **bảng sai** |
+| 605 | Phản hồi **`tentative`** ("Có thể tham dự") + xin dự trực tuyến | `meetings.rs:2054,2080,2082` nhận `tentative`; dự trực tuyến có `remote_user_ids` (`goi6.rs:143`) | ✅ **bảng sai** |
+| 606 | Họp trực tuyến: đường dẫn phòng họp trên thẻ | `PUT /api/meetings/{id}/online` (`goi6.rs:14`), `online_link` trả trong `extras` (`:143`) | ✅ **bảng sai** |
+| 607 | Lịch hợp nhất ngày / tuần / tháng | Dòng tự ghi là giao diện ghép được từ `/week` + `/rooms/schedule` | 🖥️ **xếp nhầm cột** |
+
+**Tạm kết `meetings`:** 0 đúng · 6 sai · 1 xếp nhầm cột.
