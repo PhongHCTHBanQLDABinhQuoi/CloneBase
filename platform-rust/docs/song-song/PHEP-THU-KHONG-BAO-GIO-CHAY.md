@@ -1,3 +1,36 @@
+# ĐÃ CHẠY — 31/12/2026, HCTH cho phép
+
+**Tất cả ĐẠT, 0 lỗi.** Không phép nào hỏng. Nhưng số thật **lớn hơn** ước lượng bằng đọc mã:
+
+| Bộ | Cổng (bỏ qua tệp `local`) | Cục bộ (chạy hết) | Thêm |
+|---|---:|---:|---:|
+| `core` | 404 | **420** | +16 |
+| `hrm` | 275 | **294** | +19 |
+| `meetings-booking` | 134 | **143** | +9 |
+| `payroll` | 150 | **304** | +154 |
+| `requests-workflow` | 174 | **191** | +17 |
+| `tasks` | 225 | **241** | +16 |
+| **Tổng** | 1362 | **1593** | **+231** |
+
+Tôi ước bằng đọc mã là **~167**; chạy thật ra **231**. Riêng `payroll` ước 69 mà thật là **+154**.
+Đếm `ok(`/`eq(` trong mã **đếm hụt**, vì một dòng gọi có thể sinh nhiều khẳng định trong vòng lặp.
+
+> Nên câu đúng bây giờ là: **34 bộ / 4819 phép ở chế độ cổng, cộng 231 phép nữa chạy riêng, tất cả đạt.**
+
+**Cách chạy lại** (dữ liệu tạm, KHÔNG đụng `data/app.db` thật):
+
+```
+DATA_DIR=<thư-mục-tạm> DB_PATH=<thư-mục-tạm>/app.db SEED_DEMO=true \
+  ADMIN_PASSWORD=<mk-tạm> DEFAULT_PASSWORD=<mk-tạm> node tests/contract/run.mjs <bộ>
+```
+
+Bỏ `--base` thì runner tự dựng máy chủ, nên bước `local` mới chạy.
+
+> **Còn lại:** cho các bước này vào một lượt riêng của cổng kiểm, để chúng không nằm ngoài phép đo
+> định kỳ. Hiện phải chạy tay bằng lệnh trên.
+
+---
+
 # 167 khẳng định chưa bao giờ chạy trong cổng kiểm
 
 > Đo ngày **31/12/2026** trên `1c36340`. Cách đo: đọc `tests/contract/run.mjs` và mọi `suite.json`.
