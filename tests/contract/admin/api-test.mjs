@@ -260,4 +260,34 @@ ok((await admin('GET', '/api/admin/usage?from=2030-02-01&to=2030-01-01')).status
 r = await admin('GET', '/api/admin/usage/export?format=xlsx');
 ok(r.status === 200 && String(r.data).startsWith('PK'), 'xuất Excel báo cáo', r.status);
 
+// ── Nhật ký thao tác nhạy cảm KÈM KẾT QUẢ (chỉ cổng Rust; bản Node bỏ qua sạch) ──
+r = await admin('GET', '/api/admin/security-log?size=5');
+if (r.status === 200 && r.data && Array.isArray(r.data.items)) {
+  ok((await staff('GET', '/api/admin/security-log')).status === 403, 'nhân viên không xem được nhật ký thao tác nhạy cảm');
+  const soTruoc = r.data.total;
+  // Một lần BỊ TỪ CHỐI phải để lại dấu vết — đây mới là thứ nhật ký này sinh ra để ghi.
+  const bo = await staff('GET', '/api/admin/users');
+  ok(bo.status === 403, 'nhân viên bị từ chối khi gọi tuyến quản trị');
+  r = await admin('GET', '/api/admin/security-log?size=50');
+  const tuChoi = r.data.items.find((x) => x.status === 403 && String(x.path).includes('/api/admin/'));
+  ok(!!tuChoi, 'lượt bị từ chối 403 được ghi lại kèm đường dẫn', r.data.items.slice(0, 3));
+  ok(typeof tuChoi.user_id === 'number' && !!tuChoi.method && !!tuChoi.created_at, 'bản ghi có đủ ai, làm gì, lúc nào', tuChoi);
+  ok(r.data.total > soTruoc, 'số bản ghi tăng lên sau thao tác bị từ chối', { truoc: soTruoc, sau: r.data.total });
+  // Thao tác ghi THÀNH CÔNG ở khu quản trị cũng được ghi, kèm kết quả 2xx.
+  const p2 = await admin('POST', '/api/admin/positions', { name: `Chức danh nhật ký ${Date.now() % 100000}` });
+  if (p2.status === 200) {
+    r = await admin('GET', '/api/admin/security-log?size=50');
+    ok(r.data.items.some((x) => x.status >= 200 && x.status < 300 && String(x.path).includes('/api/admin/positions') && x.method === 'POST'),
+      'lệnh ghi thành công ở khu quản trị cũng được ghi kèm kết quả 2xx', r.data.items.slice(0, 3));
+    await admin('DELETE', `/api/admin/positions/${p2.data.id}`);
+    r = await admin('GET', '/api/admin/security-log?size=50');
+    ok(r.data.items.some((x) => x.method === 'DELETE' && String(x.path).includes('/api/admin/positions')), 'lệnh xóa được ghi');
+  }
+  // Đọc thường thì KHÔNG ghi — nếu ghi tất thì nhật ký loãng, mất tác dụng.
+  const truocDoc = (await admin('GET', '/api/admin/security-log?size=1')).data.total;
+  await admin('GET', '/api/admin/departments');
+  const sauDoc = (await admin('GET', '/api/admin/security-log?size=1')).data.total;
+  ok(sauDoc === truocDoc, 'xem danh sách phòng ban (đọc thường) không làm phình nhật ký', { truoc: truocDoc, sau: sauDoc });
+}
+
 process.exit(E.report(pass, fail));

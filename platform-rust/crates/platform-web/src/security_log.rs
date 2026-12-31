@@ -78,7 +78,7 @@ async fn page(db: &PgPool, q: &HashMap<String, String>) -> Result<Value, sqlx::E
     let page: i64 = g("page").parse().unwrap_or(1).clamp(1, 100_000);
     let count_sql = format!("SELECT COUNT(*) FROM security_log s {FILTER}");
     let list_sql = format!(
-        "SELECT s.id, s.method, s.path, s.status, s.ip, s.created_at, u.full_name FROM security_log s LEFT JOIN users u ON u.id = s.user_id {FILTER} ORDER BY s.id DESC LIMIT 50 OFFSET ?6"
+        "SELECT s.id, s.user_id, s.method, s.path, s.status, s.ip, s.created_at, u.full_name FROM security_log s LEFT JOIN users u ON u.id = s.user_id {FILTER} ORDER BY s.id DESC LIMIT 50 OFFSET ?6"
     );
     let total: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(count_sql))
         .bind(&result).bind(user_id).bind(&from).bind(&to).bind(&needle)
@@ -92,7 +92,10 @@ async fn page(db: &PgPool, q: &HashMap<String, String>) -> Result<Value, sqlx::E
         .iter()
         .map(|r| {
             json!({
-                "id": r.get::<i64, _>("id"), "method": r.get::<String, _>("method"), "path": r.get::<String, _>("path"),
+                // Giữ cả `user_id`: tên có thể trống khi tài khoản đã bị xóa, mà nhật ký bảo mật thì
+                // phải trả lời được "AI" trong mọi trường hợp.
+                "id": r.get::<i64, _>("id"), "user_id": r.get::<i64, _>("user_id"),
+                "method": r.get::<String, _>("method"), "path": r.get::<String, _>("path"),
                 "status": r.get::<i64, _>("status"), "ip": r.get::<Option<String>, _>("ip"),
                 "created_at": r.get::<String, _>("created_at"), "user_name": r.get::<Option<String>, _>("full_name"),
             })
