@@ -4,6 +4,32 @@
 > **lane (làn)** của mình, xong một việc thì theo **GIAO THỨC XONG VIỆC** (bên dưới) rồi tự lấy việc
 > kế tiếp trong lane đó. Cập nhật 15/12/2026.
 
+## Mốc đo ĐẦY ĐỦ đầu tiên — 31/12/2026, commit `aa0cb56`
+
+**34 bộ ĐẠT · 0 lỗi · 4819 phép (lượt cổng) + 231 phép (lượt cục bộ) = 5050 phép.**
+
+Lần đầu con số bao gồm **cả** các bước `local` — trước nay chúng bị bỏ qua trong mọi lượt quét.
+Cổng kiểm nay tự chạy lượt riêng cho chúng, không phải nhớ chạy tay.
+
+| Bộ | Lượt cổng | Lượt cục bộ | Thêm |
+|---|---:|---:|---:|
+| `core` | 404 | 420 | +16 |
+| `hrm` | 275 | 294 | +19 |
+| `meetings-booking` | 134 | 143 | +9 |
+| `payroll` | 150 | **304** | **+154** |
+| `requests-workflow` | 174 | 191 | +17 |
+| `tasks` | 225 | 241 | +16 |
+
+> ⚠️ **ĐỪNG cộng hai cột.** Lượt cục bộ **chạy lại cả bộ**, nên cộng vào là đếm trùng — lệnh cộng
+> thô của tôi ra **7880**, sai. Số đúng là 4819 + phần **chênh** (231). Hai cách đo độc lập (chạy
+> tay từng tệp, và lượt quét toàn bộ) cho cùng con số 231, nên nó đáng tin.
+
+> Tôi từng **ước bằng đọc mã** là ~167: sai, vì đếm dòng gọi `ok(`/`eq(` **đếm hụt** — một dòng
+> trong vòng lặp sinh nhiều khẳng định. `payroll` ước 69 mà thật là +154. **Đừng ước số phép thử
+> bằng cách đếm dòng gọi; chạy nó.**
+
+---
+
 ## Mốc đo mới nhất — 31/12/2026 ~05h, commit `2b6b432`
 
 **34 bộ ĐẠT · 0 lỗi · 4819 phép** (mốc trước: 4749 trên `9247f09`).
