@@ -2064,6 +2064,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/drive/zip", get(export::zip_items))
         .route("/api/drive/stats", get(stats))
         .route("/api/drive/folders", post(folder_create))
+        .route("/api/drive/folders/path", post(folder_path))
         .route("/api/drive/folders/{id}", get(folder_get).put(folder_update))
         .route("/api/drive/files", post(files_create))
         .route("/api/drive/files/{id}", get(file_get).put(file_update))
@@ -2301,6 +2302,70 @@ async fn folder_create(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): St
     svc.audit(Some(u.id), "drive.folder.create", "drive_folder", Some(id), &format!("Tạo thư mục \"{name}\" ({loc})"), None).await;
     emit(&st, "drive.folder.created", u.id, "drive.folder", json!({"id": id}));
     js(json!({"id": id, "name": name}))
+}
+/// Số cấp tối đa của một đường dẫn tải lên — chặn đường dẫn dị dạng, không phải giới hạn nghiệp vụ.
+const MAX_PATH_DEPTH: usize = 10;
+
+/// Tạo (hoặc **dùng lại**) chuỗi thư mục theo đường dẫn tương đối — phục vụ **tải lên cả thư mục**.
+/// Trình duyệt gửi `webkitRelativePath` dạng `BaoCao/2026/quy1`; giao diện gọi tuyến này MỘT lần cho
+/// mỗi đường dẫn rồi tải từng tệp vào `id` trả về bằng `POST /api/drive/files` sẵn có.
+///
+/// Khác `folder_create` ở đúng một điểm quan trọng: **dùng lại** thư mục trùng tên thay vì đổi thành
+/// "A (2)" — nếu không, mỗi tệp trong cùng một thư mục sẽ sinh ra một cây mới. Quyền do
+/// `resolve_container` kiểm (phải có quyền THÊM ở gốc); các cấp con nằm trong chính cây đó.
+/// Tuyến RIÊNG của bản Rust (Node không có) nên không đổi JSON của tuyến cũ.
+async fn folder_path(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    csrf(&h)?;
+    let raw = b.get("path").and_then(|x| x.as_str()).unwrap_or("");
+    let segs: Vec<&str> = raw.split(['/', '\\']).map(str::trim).filter(|x| !x.is_empty()).collect();
+    if segs.is_empty() {
+        return bad_field("path", "Đường dẫn thư mục là bắt buộc");
+    }
+    if segs.len() > MAX_PATH_DEPTH {
+        return bad_field("path", "Đường dẫn quá sâu (tối đa 10 cấp)");
+    }
+    if segs.iter().any(|x| *x == "." || *x == "..") {
+        return bad_field("path", "Đường dẫn không hợp lệ");
+    }
+    let space = b.get("space").and_then(|x| x.as_str());
+    if let Some(sp) = space {
+        if !SPACES.contains(&sp) {
+            return bad("Không gian lưu trữ không hợp lệ");
+        }
+    }
+    let cx = svc.cx(&u).await;
+    let mut c = svc
+        .resolve_container(&cx, to_int(b.get("parent_id")).filter(|x| *x > 0), Some(space.unwrap_or("my")), to_int(b.get("dept_id")))
+        .await?;
+    let (mut created, mut names): (Vec<String>, Vec<String>) = (vec![], vec![]);
+    for seg in segs {
+        let name = DriveService::clean_name(seg)?;
+        let (w, mut q) = DriveService::container_where(&c, "parent_id", "d");
+        q.push(P::S(name.clone()));
+        let found = one(&svc.db, &format!("SELECT d.id FROM drive_folders d WHERE d.deleted_at IS NULL AND {w} AND d.name = ? COLLATE NOCASE"), &q).await;
+        let id = match found {
+            Some(f) => vi(&f, "id"),
+            None => {
+                let t = now_str();
+                let id = insert_id(&svc.db, "INSERT INTO drive_folders (space, owner_id, department_id, parent_id, name, created_by, created_at, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    &[P::S(c.space.clone()), pi(c.owner_id), pi(c.department_id), pi(c.folder_id), P::S(name.clone()), P::I(u.id), P::S(t.clone()), P::I(u.id), P::S(t)]).await?;
+                created.push(name.clone());
+                emit(&st, "drive.folder.created", u.id, "drive.folder", json!({"id": id}));
+                id
+            }
+        };
+        names.push(name);
+        c = Cont { space: c.space.clone(), owner_id: c.owner_id, department_id: c.department_id, folder_id: Some(id), level: c.level, folder: None };
+    }
+    let id = c.folder_id.unwrap_or(0);
+    if !created.is_empty() {
+        let loc = match svc.get_folder(id).await {
+            Some(f) => svc.location(&cx, "folder", &f).await,
+            None => String::new(),
+        };
+        svc.audit(Some(u.id), "drive.folder.create", "drive_folder", Some(id), &format!("Tải lên cả thư mục: tạo \"{}\" ({loc})", created.join("/")), None).await;
+    }
+    js(json!({"id": id, "path": names.join("/"), "created": created}))
 }
 async fn folder_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
     let cx = svc.cx(&u).await;

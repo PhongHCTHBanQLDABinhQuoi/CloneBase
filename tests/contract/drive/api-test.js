@@ -209,5 +209,34 @@ const { readZip } = require(E.repoPath('server/lib/zip.js'));
     check(`GET /api/drive/${p}`, r.status === 200, r.data);
   }
 
+  // --- Tải lên cả thư mục (tuyến riêng của bản Rust; Node chưa có ⇒ tự bỏ qua)
+  // Khóa đúng điểm dễ sai nhất: gọi LẠI cùng đường dẫn phải DÙNG LẠI cây cũ, không đẻ ra "A (2)".
+  console.log('\n--- Tải lên cả thư mục');
+  {
+    const probe = await staff.post('/api/drive/folders/path', { path: 'BaoCao/2026/quy1', space: 'my' });
+    if (probe.status === 404) {
+      console.log('  [bỏ qua] bản này chưa có tuyến tạo cây thư mục theo đường dẫn');
+    } else {
+      check('Tạo cây thư mục theo đường dẫn', probe.status === 200 && probe.data.path === 'BaoCao/2026/quy1' && probe.data.created.length === 3 && probe.data.id > 0, probe.data);
+      const lai = await staff.post('/api/drive/folders/path', { path: 'BaoCao/2026/quy1', space: 'my' });
+      check('Gọi lại cùng đường dẫn: DÙNG LẠI cây cũ, không tạo thêm', lai.status === 200 && lai.data.id === probe.data.id && lai.data.created.length === 0, lai.data);
+      const them = await staff.post('/api/drive/folders/path', { path: 'BaoCao/2026/quy2', space: 'my' });
+      check('Nhánh mới chỉ tạo đúng cấp còn thiếu', them.status === 200 && them.data.created.length === 1 && them.data.id !== probe.data.id, them.data);
+      const hoa = await staff.post('/api/drive/folders/path', { path: 'baocao/2026/quy1', space: 'my' });
+      check('Không phân biệt hoa thường: vẫn ra đúng thư mục cũ', hoa.status === 200 && hoa.data.id === probe.data.id && hoa.data.created.length === 0, hoa.data);
+      // Tệp tải vào phải nằm đúng trong thư mục lá, không rơi về gốc.
+      const f = await staff.upload('bc-quy1.txt', Buffer.from('noi dung'), 'text/plain');
+      const dat = await staff.post('/api/drive/files', { file_ids: [f.id], folder_id: probe.data.id });
+      const ds = await staff.get(`/api/drive/list?folder=${probe.data.id}`);
+      check('Tệp nằm đúng trong thư mục lá của đường dẫn', dat.status === 200 && ds.status === 200 && ds.data.files.some((x) => x.name === 'bc-quy1.txt'), { dat: dat.data, files: ds.data.files });
+      for (const [nhan, body] of [['rỗng', { path: '   ', space: 'my' }], ['leo cấp trên', { path: 'a/../b', space: 'my' }], ['quá sâu', { path: Array.from({ length: 11 }, (_, i) => `c${i}`).join('/'), space: 'my' }]]) {
+        const x = await staff.post('/api/drive/folders/path', body);
+        check(`Đường dẫn ${nhan} bị từ chối (400)`, x.status === 400, x.data);
+      }
+      const ngoai = await mgrKt.post('/api/drive/folders/path', { path: 'Len/Lut', parent_id: probe.data.id });
+      check('Người ngoài phạm vi không tạo được cây trong thư mục của người khác', ngoai.status === 403 || ngoai.status === 404, ngoai.data);
+    }
+  }
+
   process.exitCode = summary() ? 1 : 0;
 })().catch((e) => { console.error('LỖI KỊCH BẢN:', e); summary(); process.exitCode = 2; });
