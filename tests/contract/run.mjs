@@ -190,6 +190,18 @@ async function runSuite(suite) {
       else delete env.DATA_DIR;
       for (const k of ['QTDH_ADMIN_PW', 'QTDH_DEFAULT_PW', 'QTDH_TEST_PW']) if (!env[k]) throw new Error(`Chế độ --base cần biến môi trường ${k}`);
       await waitReady(opt.base, null, '(máy chủ có sẵn)', 15000);
+      // Bộ chỉ chạy được trên cổng Rust (khai `chiCongRust` trong suite.json): trên bản Node nó
+      // KHÔNG kiểm được gì. Trước đây mỗi tệp tự dò `/health` rồi báo 0/0 — nên bảng hiện chữ
+      // ĐẠT với 0 phép, TRÔNG NHƯ ĐẠT mà thực ra không kiểm gì. Cùng họ với lỗ bước `local`.
+      // Nay khai báo rõ và ghi vào `skipped`, để nó hiện ở khối cảnh báo cuối lượt.
+      if (suite.chiCongRust) {
+        const h = await fetch(`${opt.base}/health`).then((r) => r.json()).catch(() => null);
+        if (!h || !('sqlite' in h)) {
+          res.skipped.push(`cả bộ (chỉ chạy được trên cổng Rust; máy chủ này là bản Node)`);
+          await new Promise((r) => setTimeout(r, 50));
+          return res;
+        }
+      }
     }
     env.QTDH_PERSONA_CACHE = path.join(LOG_ROOT, `${suite.dir}.personas.json`);
     try { fs.rmSync(env.QTDH_PERSONA_CACHE, { force: true }); } catch { /* */ }

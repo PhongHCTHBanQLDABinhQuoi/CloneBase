@@ -1,6 +1,14 @@
 {
   "title": "Quyền dùng ứng dụng theo cơ quan (chỉ cổng Rust)",
-  "modules": ["apps"],
+  "modules": [
+    "apps"
+  ],
   "order": 60,
-  "steps": [{ "file": "api-test.mjs", "db": true }]
+  "steps": [
+    {
+      "file": "api-test.mjs",
+      "db": true
+    }
+  ],
+  "chiCongRust": true
 }
