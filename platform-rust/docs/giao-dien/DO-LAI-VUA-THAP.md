@@ -167,7 +167,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | 477 | Chỉ báo trạng thái kết nối SSE + xử lý nhanh trên thẻ thông báo | SSE do Node giữ (CHỪA WAVE 8.4); chỉ báo và nút xử lý nhanh là **việc giao diện** | 🖥️ **xếp nhầm cột** |
 | 569 | Giới hạn truy cập theo dải IP | Có cơ chế nhưng **chỉ cho chấm công**: `attendance/engine.rs:865 ip_allowed`, `attendance/r_core.rs:274,314`. **Không** áp cho đăng nhập hệ thống | ⚠️ **đúng một phần** — cơ chế có sẵn, chỉ chưa dùng ở tầng đăng nhập |
 | 570 | Lọc thông báo "Quan trọng – cần xác nhận đã đọc" | **CÓ**: cột `notifications.action` + bộ lọc `tab = "action"` (`core_notifications.rs:218`) và số chưa đọc riêng cho nhóm này (`:292`); chỗ ghi cờ nằm ở `admin.rs:2084` | ✅ **bảng sai** — *soát lại 31/12* |
-| 571 | Xem trước tác động trước khi lưu phân quyền | Đã soát lại: **0 dòng** khớp `dry_run` / `preview` / `impact` trong cả `admin.rs` lẫn `admin/*.rs` | ❌ **bảng đúng** — *đã soát lại* |
+| 571 | Xem trước tác động trước khi lưu phân quyền | **DÒNG NÀY GHI SAI — đã có sẵn.** `crates/platform-web/src/role_impact.rs` (tuyến `POST /api/admin/roles/{id}/impact`, nối ở `main.rs:454`) tính sẵn: quyền nào thêm/bớt, bao nhiêu người đang mang vai trò, bao nhiêu người **thực sự** mất hoặc được thêm quyền — có trừ nguồn khác (vai trò khác, thừa kế qua nhóm còn hạn), và người mang `*` thì không tính. **Vì sao soát sai:** tôi tìm trong `admin.rs` và `admin/*.rs`, nhưng tệp nằm ở **gốc** `src/`, không nằm trong thư mục phân hệ — đúng kiểu *"sai khi TÌM, không sai khi ĐỌC"*. **Có bổ sung 01/01/2027:** trước đây chỉ trả CON SỐ, nay trả thêm `losing_users` / `gaining_users` — **đích danh ai mất quyền nào** (người gọi đã phải có `admin.roles.manage`), vì con số thì không quyết được gì. Thêm phép kiểm hợp đồng (trước đó tuyến này **không có phép kiểm hợp đồng nào**, chỉ một phép kiểm đơn vị): **+9 phép kiểm** (223 → 232 đạt), kèm phép kiểm "xem trước KHÔNG làm thay đổi phân quyền thật" | ✅ **đã có sẵn** |
 | 572 | Sổ **mời / tự đăng ký tài khoản khách** qua liên kết có hạn | **CÓ ĐỦ**: `invites.rs` — `GET/POST /api/admin/invites`, `DELETE /api/admin/invites/{id}`, `POST /api/public/invite/accept`; liên kết **dùng một lần**, người được mời tự đặt tên đăng nhập và mật khẩu, phân hệ + hạn tài khoản do người mời định sẵn | ✅ **bảng sai** |
 
 **Tạm kết `admin`:** 5 đúng · 1 sai · 1 đúng một phần · 2 xếp nhầm cột.
@@ -535,17 +535,17 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **15** | **80** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **14** | **81** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
-| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **68** (51%) | |
+| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
 | ✅ **Đã vá trong chính đêm nay** | **12** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **15** (11%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **14** (10%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 12 dòng trên tổng 134 — tức 9%.** *(503, 544, 595, 596, 610, 622, 628, 631, 632 đã vá xong trong đêm 31/12 → 01/01; 475 và 623 soát lại thì vốn đã có sẵn.)*
+> ⇒ **Việc viết mã còn lại: 11 dòng trên tổng 134 — tức 8%.** *(503, 544, 595, 596, 610, 622, 628, 631, 632 đã vá xong trong đêm 31/12 → 01/01; 475, 571 và 623 soát lại thì vốn đã có sẵn.)*
 
-### 15 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 14 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -571,7 +571,6 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | Phân hệ | Dòng | Việc |
 |---|---:|---|
 | admin | 473 | Đăng nhập một lần (SSO) / liên kết định danh thành phố |
-| admin | 571 | Xem trước tác động trước khi lưu phân quyền |
 | attendance | 575 | Ứng dụng di động chấm công riêng |
 | attendance | 576 | Làm việc **theo giờ** |
 | docs | 583 | Soạn thảo theo khối, nhúng thẻ, nhắc @ |
@@ -588,8 +587,8 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 80 dòng ghi sai so với 12 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **15 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 81 dòng ghi sai so với 11 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **14 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

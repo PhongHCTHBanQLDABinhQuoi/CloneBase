@@ -32,21 +32,37 @@ async fn impact(db: &PgPool, role_id: i64, next: &[String]) -> Result<Option<Val
     let next: BTreeSet<String> = next.iter().cloned().collect();
     let added: Vec<&String> = next.difference(&current).collect();
     let removed: Vec<&String> = current.difference(&next).collect();
-    let holders: Vec<i64> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-        "SELECT DISTINCT x.user_id FROM ({GRANTS}) x JOIN users u ON u.id = x.user_id AND u.status = 'active' AND u.deleted_at IS NULL WHERE x.role_id = ?1"
+    // Lấy luôn HỌ TÊN: người quản trị cần biết ĐÍCH DANH ai mất quyền, chứ con số thì không
+    // quyết được gì. Người gọi đã phải có `admin.roles.manage` nên đây là người cùng cơ quan.
+    let rows: Vec<(i64, String)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT DISTINCT x.user_id, COALESCE(u.full_name, u.username) FROM ({GRANTS}) x \
+         JOIN users u ON u.id = x.user_id AND u.status = 'active' AND u.deleted_at IS NULL \
+         WHERE x.role_id = ?1 ORDER BY 2"
     )))
     .bind(role_id)
     .fetch_all(db)
     .await?;
+    let holders: Vec<i64> = rows.iter().map(|x| x.0).collect();
     let other_sql = format!("SELECT DISTINCT rp.perm_code FROM ({GRANTS}) x JOIN role_permissions rp ON rp.role_id = x.role_id WHERE x.user_id = ?1 AND x.role_id <> ?2");
-    let (mut losing, mut gaining) = (0, 0);
-    for uid in &holders {
+    let (mut losing, mut gaining): (Vec<Value>, Vec<Value>) = (vec![], vec![]);
+    for (uid, ten) in &rows {
         let other: BTreeSet<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(other_sql.clone())).bind(uid).bind(role_id).fetch_all(db).await?.into_iter().collect();
         let everything = other.contains("*");
-        losing += i64::from(!everything && removed.iter().any(|p| !other.contains(*p)));
-        gaining += i64::from(!everything && added.iter().any(|p| !other.contains(*p)));
+        // Quyền còn đến từ nguồn khác (vai trò khác, nhóm) thì người này KHÔNG thực sự mất.
+        let mat: Vec<&String> = if everything { vec![] } else { removed.iter().copied().filter(|p| !other.contains(*p)).collect() };
+        let them: Vec<&String> = if everything { vec![] } else { added.iter().copied().filter(|p| !other.contains(*p)).collect() };
+        if !mat.is_empty() {
+            losing.push(json!({ "id": uid, "full_name": ten, "perms": mat }));
+        }
+        if !them.is_empty() {
+            gaining.push(json!({ "id": uid, "full_name": ten, "perms": them }));
+        }
     }
-    Ok(Some(json!({ "added": added, "removed": removed, "holders": holders.len(), "losing": losing, "gaining": gaining })))
+    Ok(Some(json!({
+        "added": added, "removed": removed, "holders": holders.len(),
+        "losing": losing.len(), "gaining": gaining.len(),
+        "losing_users": losing, "gaining_users": gaining,
+    })))
 }
 
 async fn preview(State(st): State<AppState>, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Response {
@@ -90,6 +106,14 @@ mod tests {
         }
         let v = impact(&db, 81, &["t.b".into()]).await.unwrap().unwrap();
         assert_eq!((v["holders"].as_i64(), v["losing"].as_i64(), v["gaining"].as_i64()), (Some(2), Some(1), Some(2)));
+        // Nói rõ ĐÍCH DANH ai mất quyền: chỉ A (71), vì B (72) còn `t.a` từ vai trò R2.
+        let mat = v["losing_users"].as_array().unwrap();
+        assert_eq!(mat.len(), 1);
+        assert_eq!((mat[0]["id"].as_i64(), mat[0]["full_name"].as_str()), (Some(71), Some("A")));
+        assert_eq!(mat[0]["perms"][0].as_str(), Some("t.a"));
+        let them = v["gaining_users"].as_array().unwrap();
+        assert_eq!(them.len(), 2);
+        assert!(them.iter().all(|x| x["perms"][0].as_str() == Some("t.b")));
         assert!(impact(&db, 999, &[]).await.unwrap().is_none());
     }
 }

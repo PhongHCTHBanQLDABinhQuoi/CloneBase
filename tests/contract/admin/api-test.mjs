@@ -90,6 +90,35 @@ await admin('PUT', `/api/admin/roles/${sys.id}`, { perms: [] });
 roles = (await admin('GET', '/api/admin/roles')).data;
 ok(roles.find((x) => x.code === 'admin').perms.length === sys.perms.length, 'không sửa được quyền của admin');
 ok((await admin('DELETE', `/api/admin/roles/${sys.id}`)).status === 400, 'không xóa vai trò hệ thống');
+// Xem trước tác động trước khi lưu phân quyền (dòng 571): phải nói rõ ĐÍCH DANH ai mất quyền.
+{
+  const dò = await admin('POST', `/api/admin/roles/${rid}/impact`, { perms: ['admin.users.view'] });
+  if (dò.status === 200 && dò.data && 'holders' in dò.data) {
+    ok(Array.isArray(dò.data.losing_users), 'xem trước tác động: có danh sách người mất quyền', Object.keys(dò.data));
+    ok((await staff('POST', `/api/admin/roles/${rid}/impact`, { perms: [] })).status === 403, 'nhân viên không xem trước tác động phân quyền');
+    ok((await admin('POST', '/api/admin/roles/999999/impact', { perms: [] })).status === 404, 'vai trò không tồn tại: 404');
+    // Gán vai trò thử cho một người rồi xem trước việc BỎ hết quyền.
+    const r2 = await admin('POST', '/api/admin/users', { username: 'hd.tacdong', full_name: 'Người Thử Tác Động', department_id: d1, password: E.env.DEFAULT_PW });
+    const uTD = r2.data && r2.data.id;
+    if (uTD) {
+      // Gán vai trò theo MÃ (tuyến nhận `roles` là danh sách mã, không phải id).
+      const rGan = await admin('PUT', `/api/admin/users/${uTD}`, { roles: ['thu_hd'] });
+      ok(rGan.status === 200, 'gán vai trò thử cho người thử', rGan.data);
+      r = await admin('POST', `/api/admin/roles/${rid}/impact`, { perms: [] });
+      ok(r.data.removed.includes('admin.users.view') && r.data.added.length === 0, 'xem trước: liệt kê đúng quyền bị bớt', r.data);
+      const ai = (r.data.losing_users || []).find((x) => x.id === uTD);
+      ok(!!ai && ai.full_name === 'Người Thử Tác Động' && ai.perms.includes('admin.users.view'), 'nói rõ ai mất quyền nào', r.data.losing_users);
+      ok(r.data.losing === (r.data.losing_users || []).length && r.data.holders >= 1, 'số người khớp danh sách', { l: r.data.losing, h: r.data.holders });
+      // Thêm quyền thì sang cột "được thêm", không còn ai mất.
+      r = await admin('POST', `/api/admin/roles/${rid}/impact`, { perms: ['admin.users.view', 'admin.roles.view'] });
+      ok(r.data.losing_users.length === 0 && (r.data.gaining_users || []).some((x) => x.id === uTD && x.perms.includes('admin.roles.view')), 'thêm quyền: liệt kê đúng người được thêm', r.data);
+      // Xem trước KHÔNG được ghi gì: quyền của vai trò giữ nguyên sau khi xem.
+      const sau = (await admin('GET', '/api/admin/roles')).data.find((x) => x.id === rid);
+      ok(JSON.stringify(sau.perms) === '["admin.users.view"]', 'xem trước không làm thay đổi phân quyền thật', sau.perms);
+      await admin('DELETE', `/api/admin/users/${uTD}`);
+    }
+  }
+}
 ok((await admin('DELETE', `/api/admin/roles/${rid}`)).status === 200, 'xóa vai trò');
 const perms = (await admin('GET', '/api/admin/permissions')).data;
 ok(perms.some((p) => p.code === 'admin.users.view' && p.module_name), 'danh sách quyền có tên phân hệ');

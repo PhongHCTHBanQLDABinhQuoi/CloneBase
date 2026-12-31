@@ -33,6 +33,12 @@ nào là đơn hỏng luôn, không đi tiếp. Nếu một bước chưa có ng
 thì bước đó được bỏ qua để đơn không kẹt. Chi tiết đơn hiện rõ bước nào ai đã duyệt, lúc nào,
 ghi chú gì; gỡ một bước khỏi cấu hình thì đơn cũ vẫn tra lại được chuỗi đã đi qua.
 
+**Phân quyền: xem trước tác động nói rõ ĐÍCH DANH ai mất quyền.** Màn hình xem trước trước khi
+lưu phân quyền vốn đã có, nhưng chỉ báo con số — "3 người sẽ mất quyền". Nay nó liệt kê rõ từng
+người và mất đúng quyền nào, nên người quản trị quyết được chứ không phải đoán. Vẫn trừ đúng
+các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
+Việc xem trước không ghi gì vào phân quyền thật.
+
 **Sửa lỗi theo ngày tháng.** Một số phép kiểm tự động gắn cứng tháng 01 hoặc lấy năm hiện tại
 nên sang ngày 01/01 thì báo sai (ngày vào sổ hoá ra là ngày tương lai, hoặc số đến/số đi bị tính
 sang năm trước). Đã sửa để chạy đúng vào bất kỳ ngày nào trong năm.
