@@ -7,9 +7,10 @@
 > kê **toàn bộ tuyến thật** ở **cả Node lẫn Rust** một lần, rồi đối chiếu từng dòng — không grep tên
 > tính năng, không đọc chú thích đầu tệp thay cho mã.
 >
-> ✅ **ĐÃ ĐO XONG CẢ 135 DÒNG — xem "TỔNG KẾT" ở cuối tệp.** Kết quả: **45 đúng · 54 SAI HẲN ·
-> 16 đúng một phần · 19 xếp nhầm cột**. Tức **danh mục SAI NHIỀU HƠN ĐÚNG**, và chỉ **34% số dòng
-> là khoảng cách thật ở máy chủ**.
+> ✅ **ĐÃ ĐO XONG CẢ 135 DÒNG — xem "TỔNG KẾT" ở cuối tệp.** Kết quả: **55 dòng ghi SAI · 19 là việc
+> giao diện · 15 đúng một nửa · 43 là khoảng cách THẬT**, cộng **2 dòng đã vá ngay trong đêm**
+> (586 tải lên cả thư mục, 582 mã QR trên bản in). Tức **danh mục SAI NHIỀU HƠN ĐÚNG (55 so với
+> 43)**, chỉ **32% số dòng là việc còn phải làm ở máy chủ**.
 >
 > Cột trạng thái trong `BASE-LARK-CON-THIEU.md` **đã được gán lại theo đúng từng kết luận này**
 > (`ĐÃ CÓ` / `Việc GIAO DIỆN` / `CÓ MỘT PHẦN` / `Cần máy chủ (đã soát 31/12)`), nên không còn dòng
@@ -121,14 +122,25 @@
 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
-| 498 | Khối **Hồ sơ ký điện tử liên quan** trong ngăn chi tiết tệp | `esign` có `file_id` ở nhiều bảng nhưng **không có tuyến tra hồ sơ ký theo `file_id`** | ❌ **bảng đúng** |
+| 498 | Khối **Hồ sơ ký điện tử liên quan** trong ngăn chi tiết tệp | **CÓ SẴN**: `drive_sign::related(db, drive_file_id, user_id)` — cả một mô-đun `drive_sign.rs` mở đầu bằng đúng câu *"khóa trình ký và khối Hồ sơ ký liên quan"* — đã được gọi trong ngăn chi tiết tệp (`drive.rs:2519`). Nối qua bảng `drive_sign_links` **do máy chủ ghi**, không tin `source_type` trình duyệt gửi lên | ✅ **bảng sai** — xem hộp ⛔ bên dưới |
 | 499 | Đặt khung chữ ký / mã QR **trực tiếp trên trang PDF** | Thuộc `esign`; chưa thấy phần đặt khung trên trang | ❌ **bảng đúng** |
 | 500 | **Kéo thả** mục vào thư mục trên cây | Máy chủ đã có tuyến Di chuyển; kéo thả là việc giao diện | 🖥️ **xếp nhầm cột** |
 | 586 | **Tải lên cả thư mục** + tải nhiều tệp về dạng **nén** | Nửa tải **về** đã có sẵn: `GET /api/drive/zip` (`drive.rs:2064` → `export.rs:108 zip_items`), tới 200 mục. Nửa tải **lên** **ĐÃ VÁ 31/12**: `POST /api/drive/folders/path` tạo hoặc **dùng lại** từng cấp theo `webkitRelativePath` (9 phép kiểm; drive 81 → 90 đạt) | ✅ **ĐÃ XONG** (vá 31/12) |
 | 587 | Xem trước Word / Excel trong ứng dụng | Không có; dòng tự ghi là đủ dùng khi tải về | ❌ **bảng đúng** |
 | 588 | **Xuất danh sách tài liệu ra Excel** (kiểm kê theo không gian) | **CÓ**: `GET /api/drive/export` (`drive.rs:2063` → `export.rs:52 export_list`), lọc theo `space` / `folder` / `dept` | ✅ **bảng sai** — ghi chú *"hiện chỉ có hộp Thống kê dung lượng"* **sai** |
 
-**Tạm kết `drive`:** 3 đúng · 1 sai · 1 đúng một phần · 1 xếp nhầm cột.
+**Tạm kết `drive`** (số dựng từ các ô, xem bảng cuối tệp)**:** 1 đúng · 2 sai · 1 xong (vá 31/12) · 1 nhầm cột — *lưu ý 586 nay là "ĐÃ XONG" chứ không còn là "một phần".*
+
+> ⛔ **SAI LẦN THỨ BẢY (dòng 498) — suýt dựng TRÙNG một tuyến đã có.** Tôi đã viết xong một tuyến
+> mới `GET /api/drive/files/{id}/esign` kèm bản sao luật xem của `esign`, rồi mới phát hiện
+> `drive_sign::related` làm sẵn việc đó và **làm tốt hơn**: người ngoài cuộc vẫn thấy **mã và trạng
+> thái** (bản của tôi thì không trả gì), còn tiêu đề / người ký chỉ hiện với người trong cuộc.
+> **Đã gỡ bỏ toàn bộ đoạn mã thừa đó**, không commit.
+>
+> Nguyên nhân: tôi dò trong `esign*.rs` xem **có tuyến nào khóa theo `file_id`** không, thay vì hỏi
+> **"ngăn chi tiết tệp đã trả sẵn thứ này chưa?"**. Cùng họ với các lần trước: **dò theo cơ chế mình
+> đoán sẵn, không theo năng lực cần tìm** — và lần này suýt sinh ra **bản thứ hai của luật phân
+> quyền**, thứ nguy hiểm hơn nhiều so với một dòng tài liệu sai.
 
 ---
 
@@ -383,8 +395,8 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | onboarding | 8 | 0 | **7** | 1 | 0 |
 | booking | 8 | 2 | 4 | 0 | 2 |
 | goals | 8 | 5 | 1 | 1 | 1 |
-| drive | 6 | 3 | 1 | 1 | 1 |
-| docs | 7 | **6** | 1 | 0 | 0 |
+| drive | 6 | 2 | 3 | 0 | 1 |
+| docs | 7 | 5 | 2 | 0 | 0 |
 | meetings | 7 | 0 | **6** | 0 | 1 |
 | automation | 6 | 1 | 2 | 2 | 1 |
 | news | 6 | 1 | 4 | 1 | 0 |
@@ -398,13 +410,21 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 1 | 4 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 4 | 4 | 1 | 3 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **45** | **54** | **16** | **19** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **43** | **57** | **15** | **19** |
 
-**Tỉ lệ:** trong 134 dòng đo được, **54 dòng (40%) ghi SAI HẲN** — việc đã làm xong mà danh mục
-ghi là thiếu; thêm **19 dòng (14%)** không phải việc máy chủ (giao diện hoặc chỉ cần gọi tuyến sẵn
-có); **16 dòng (12%)** đúng một nửa. **Chỉ 45 dòng (34%) là khoảng cách thật ở máy chủ.**
+**Tỉ lệ:** trong 134 dòng đo được:
 
-> 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN ĐÚNG — 54 so với 45.**
+| | Số dòng | |
+|---|---:|---|
+| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **55** (41%) | |
+| ✅ **Đã vá trong chính đêm nay** (586 tải lên cả thư mục, 582 mã QR bản in) | 2 | *xem cuối mục này* |
+| 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 19 (14%) | |
+| ⚠️ Đúng **một nửa** | 15 (11%) | |
+| ❌ **Khoảng cách THẬT còn lại ở máy chủ** | **43** (32%) | |
+
+*(Bảng theo phân hệ ở trên gộp hai hàng ✅ làm một, vì cả hai đều là "danh mục không còn đúng nữa".)*
+
+> 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN ĐÚNG — 55 so với 43.**
 > Không được dùng nó để giao việc. Mỗi dòng phải mở mã ra kiểm trước khi nhận.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

@@ -11,9 +11,10 @@
 >
 > ⚠️ **Hai giới hạn, nói trước để không ai đọc quá lời:**
 > 1. ~~**Mới đo mức ưu tiên Cao.**~~ **ĐÃ ĐO NỐT CẢ 135 dòng Vừa / Thấp** — kết quả ở
->    [`DO-LAI-VUA-THAP.md`](DO-LAI-VUA-THAP.md): **45 đúng · 54 SAI HẲN · 16 đúng một phần ·
->    19 xếp nhầm cột (việc giao diện)**. 🔴 **Danh mục này SAI NHIỀU HƠN ĐÚNG**, chỉ **35% là
->    khoảng cách thật ở máy chủ**. **Không dùng nó để giao việc**: tra **từng dòng** trong tệp đó
+>    [`DO-LAI-VUA-THAP.md`](DO-LAI-VUA-THAP.md): **55 dòng ghi SAI · 19 là việc giao diện · 15 đúng
+>    một nửa · 43 là khoảng cách THẬT**, cộng **2 dòng đã vá ngay trong đêm 31/12** (586 tải lên cả
+>    thư mục, 582 mã QR trên bản in). 🔴 **Danh mục này SAI NHIỀU HƠN ĐÚNG (55 so với 43)**, chỉ
+>    **32% là việc còn phải làm ở máy chủ**. **Không dùng nó để giao việc**: tra **từng dòng** trong tệp đó
 >    và mở mã ra kiểm trước khi nhận; **đừng suy** trạng thái một dòng từ tỉ lệ chung.
 >
 >    Thêm một dòng mức **Cao** bị sót: dòng 443 (`hrm` "Bàn giao nhân sự") **không** mang chữ "Cần
@@ -502,7 +503,7 @@ Xong 16 · Một phần 2 · Chưa làm 17 · Không làm, ngoài phạm vi 6. C
 | **Vừa** | `docs` | Xuất danh sách/sổ ra Excel (.xlsx) thật | Base Office | Vừa | **ĐÃ CÓ** (đo 31/12) | [đo 31/12 — chứng cứ ở `DO-LAI-VUA-THAP.md`](DO-LAI-VUA-THAP.md) — Rust mới xuất CSV (`docs/csv.rs` ghi "CHƯA port xlsx"); danh sách yêu cầu giữ số chưa có nhánh xuất. |
 | **Vừa** | `docs` | Kho tri thức dạng cây (không gian, trang con, mục lục tự động) | Base Knowledge / Lark Wiki | Lớn | Cần máy chủ (đã soát 31/12) | Hiện tri thức nằm ở phân hệ `news`; đặc tả `docs-wiki.md` mới là đề xuất (`/api/wiki/*` chưa có). |
 | **Vừa** | `docs` | Xác nhận đã đọc cho trang quy chế trong kho tri thức | Lark Wiki | Vừa | Cần máy chủ (đã soát 31/12) | Văn bản nội bộ đã có xác nhận đọc; kho tri thức thì chưa. |
-| **Vừa** | `drive` | Khối **Hồ sơ ký điện tử liên quan** trong ngăn chi tiết (mã hồ sơ, trạng thái, người ký, biên bản hoàn tất) | Lark Drive & Sign | Vừa | Cần máy chủ (đã soát 31/12) | Cần một tuyến tra hồ sơ ký theo `file_id`. |
+| **Vừa** | `drive` | Khối **Hồ sơ ký điện tử liên quan** trong ngăn chi tiết (mã hồ sơ, trạng thái, người ký, biên bản hoàn tất) | Lark Drive & Sign | Vừa | **ĐÃ CÓ** (đo lại 31/12) | ✅ Soát lại 31/12: `drive_sign::related` đã làm sẵn, gọi trong ngăn chi tiết tệp (`drive.rs:2519`), nối qua `drive_sign_links` do máy chủ ghi. — Cần một tuyến tra hồ sơ ký theo `file_id`. |
 | **Vừa** | `drive` | **Đặt khung chữ ký / mã QR trực tiếp trên trang PDF** | Lark Sign | Vừa | Cần máy chủ (đã soát 31/12) | Thuộc phân hệ `esign`, nhưng khởi đầu từ Drive. |
 | **Vừa** | `drive` | **Kéo thả mục vào thư mục trên cây** để di chuyển | Lark Drive | Vừa | **Việc GIAO DIỆN** (đo 31/12) | [đo 31/12 — chứng cứ ở `DO-LAI-VUA-THAP.md`](DO-LAI-VUA-THAP.md) — Hiện phải qua hộp thoại Di chuyển (bản cũ cũng vậy). |
 | **Vừa** | `esign` | Gửi trình ký một chạm từ tệp trong kho Tài liệu | Lark Drive + Sign | Vừa | **ĐÃ CÓ** (đo 31/12) | [đo 31/12 — chứng cứ ở `DO-LAI-VUA-THAP.md`](DO-LAI-VUA-THAP.md) — Máy chủ chỉ nhận nguồn từ đề xuất, quy trình, văn bản đi/đến; tệp Drive chưa là nguồn hợp lệ. Tạm thời: tải tệp về rồi tải lên trình ký. |
