@@ -67,13 +67,36 @@ pub async fn points(svc: &NewsService) -> Points {
     let get = |k: &str, d: i64| v.get(k).and_then(Value::as_i64).unwrap_or(d);
     Points { initial: get("initial", 100), accepted: get("accepted", 10), vote: get("vote", 2), kb: get("kb", 15), max_bounty: get("max_bounty", 50) }
 }
-pub async fn balance(svc: &NewsService, uid: i64) -> Result<i64, sqlx::Error> {
-    Ok(points(svc).await.initial + svc.num("SELECT COALESCE(SUM(delta), 0) FROM news_points WHERE user_id = ?", &p![uid]).await?)
+/// Loại điểm của một dòng sổ. Xem `0905_news_rewards.sql`.
+/// `earn` cộng cả hai, `spend` chỉ điểm tiêu được, `rep` chỉ điểm uy tín.
+fn kind_of(reason: &str) -> &'static str {
+    match reason {
+        // Treo thưởng, hoàn thưởng, đổi quà: chỉ đụng điểm tiêu được — uy tín không đổi.
+        "bounty_hold" | "bounty_refund" | "reward_redeem" | "reward_refund" => "spend",
+        "rep" => "rep",
+        _ => "earn",
+    }
 }
+
+/// Điểm TIÊU ĐƯỢC: dùng để treo thưởng và đổi quà.
+pub async fn balance(svc: &NewsService, uid: i64) -> Result<i64, sqlx::Error> {
+    Ok(points(svc).await.initial
+        + svc.num("SELECT COALESCE(SUM(delta), 0) FROM news_points WHERE user_id = ? AND kind IN ('earn', 'spend')", &p![uid]).await?)
+}
+
+/// Điểm UY TÍN: ghi nhận đóng góp, KHÔNG tiêu được, nên đổi quà không làm nó tụt.
+pub async fn reputation(svc: &NewsService, uid: i64) -> Result<i64, sqlx::Error> {
+    svc.num("SELECT COALESCE(SUM(delta), 0) FROM news_points WHERE user_id = ? AND kind IN ('earn', 'rep')", &p![uid]).await
+}
+
 pub async fn ledger(svc: &NewsService, uid: i64, delta: i64, reason: &str, post_id: Option<i64>, note: &str) -> Result<(), sqlx::Error> {
     if delta != 0 {
         let note: String = note.chars().take(300).collect();
-        svc.run("INSERT INTO news_points (user_id, delta, reason, post_id, note, created_at) VALUES (?, ?, ?, ?, ?, ?)", &p![uid, delta, reason, post_id, note, now_str()]).await?;
+        svc.run(
+            "INSERT INTO news_points (user_id, delta, reason, post_id, note, kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            &p![uid, delta, reason, post_id, note, kind_of(reason), now_str()],
+        )
+        .await?;
     }
     Ok(())
 }
@@ -431,7 +454,11 @@ pub async fn points_me(State(st): St, u: crate::auth::AuthUser) -> R {
     let uid = u.0.id;
     let items = st.news.all("SELECT pt.*, p.title AS post_title FROM news_points pt LEFT JOIN news_posts p ON p.id = pt.post_id WHERE pt.user_id = ? ORDER BY pt.id DESC LIMIT 100", &p![uid]).await?;
     let pts = points(&st.news).await;
-    ok(json!({ "balance": balance(&st.news, uid).await?, "initial": pts.initial, "max_bounty": pts.max_bounty, "items": items }))
+    ok(json!({
+        "balance": balance(&st.news, uid).await?,
+        "reputation": reputation(&st.news, uid).await?,
+        "initial": pts.initial, "max_bounty": pts.max_bounty, "items": items
+    }))
 }
 
 /// Đúc kết câu hỏi thành bài tri thức nháp.
@@ -904,4 +931,218 @@ pub async fn post_restore(State(st): St, Mu(u): Mu, Path(id): Path<i64>) -> R {
 }
 pub async fn post_purge(State(st): St, Mu(u): Mu, Path(id): Path<i64>) -> R {
     destroy(&st, &u, "post", id).await
+}
+
+// ══ Quà và đổi điểm lấy quà ══════════════════════════════════════════════════
+// Điểm tiêu được trừ NGAY lúc đăng ký đổi, không đợi duyệt — để không ai đổi vượt số điểm
+// mình có bằng cách bấm nhiều lần. Từ chối hoặc tự rút thì hoàn điểm và trả lại suất.
+
+const CLAIM_STATUS: [(&str, &str); 4] = [
+    ("pending", "Chờ duyệt"),
+    ("approved", "Đã duyệt"),
+    ("given", "Đã trao"),
+    ("rejected", "Từ chối"),
+];
+
+fn reward_cols(b: &Value) -> Result<Vec<(&'static str, P)>, E> {
+    let mut cols: Vec<(&str, P)> = vec![];
+    if let Some(v) = opt_str(b, "name", 150, "Tên quà")? {
+        cols.push(("name", v.into()));
+    }
+    if let Some(v) = opt_str(b, "description", 1000, "Mô tả quà")? {
+        cols.push(("description", v.into()));
+    }
+    if let Some(v) = opt_int(b, "cost") {
+        if !(1..=1_000_000).contains(&v) {
+            return Err(bad("Số điểm đổi quà phải từ 1 đến 1.000.000"));
+        }
+        cols.push(("cost", v.into()));
+    }
+    // stock = null nghĩa là không giới hạn số suất.
+    if b.get("stock").is_some() {
+        match b["stock"].as_i64() {
+            None if b["stock"].is_null() => cols.push(("stock", P::N)),
+            Some(v) if (0..=1_000_000).contains(&v) => cols.push(("stock", v.into())),
+            _ => return Err(bad("Số suất phải từ 0 đến 1.000.000, hoặc để trống nếu không giới hạn")),
+        }
+    }
+    if let Some(v) = b.get("active").and_then(Value::as_bool) {
+        cols.push(("active", (v as i64).into()));
+    }
+    Ok(cols)
+}
+
+pub async fn rewards(State(st): St, u: crate::auth::AuthUser, Query(q): Q) -> R {
+    let quan_ly = st.news.is_manager(&u.0);
+    // Người thường chỉ thấy quà đang mở; người quản lý thấy cả quà đã tắt để sửa.
+    let loc = if quan_ly && q.get("all").map(String::as_str) == Some("1") { "" } else { " AND active = 1" };
+    let rows = st
+        .news
+        .all(&format!("SELECT * FROM news_rewards WHERE deleted_at IS NULL{loc} ORDER BY cost, id"), &[])
+        .await?;
+    ok(json!({
+        "rewards": rows,
+        "balance": balance(&st.news, u.0.id).await?,
+        "reputation": reputation(&st.news, u.0.id).await?,
+        "can_manage": quan_ly,
+    }))
+}
+
+pub async fn reward_create(State(st): St, Mu(u): Mu, Body(b): Body) -> R {
+    if !st.news.is_manager(&u) {
+        return Err(deny("Chỉ người quản lý Bảng tin được thêm quà"));
+    }
+    let name = req_str(&b, "name", 150, "Tên quà")?;
+    if opt_int(&b, "cost").is_none() {
+        return Err(bad("Thiếu số điểm đổi quà"));
+    }
+    let mut cols = reward_cols(&b)?;
+    cols.extend([("created_by", u.id.into()), ("created_at", now_str().into()), ("updated_at", now_str().into())]);
+    let id = st.news.insert("news_rewards", cols).await?;
+    st.news.audit(Some(u.id), "news.reward.create", "news_reward", id, &format!("Thêm quà đổi điểm: {name}")).await;
+    ok(json!({ "id": id }))
+}
+
+async fn load_reward(st: &AppState, id: i64) -> Result<Value, E> {
+    st.news
+        .one("SELECT * FROM news_rewards WHERE id = ? AND deleted_at IS NULL", &p![id])
+        .await?
+        .ok_or_else(|| missing("Không tìm thấy quà"))
+}
+
+pub async fn reward_update(State(st): St, Mu(u): Mu, Path(id): Path<i64>, Body(b): Body) -> R {
+    if !st.news.is_manager(&u) {
+        return Err(deny("Chỉ người quản lý Bảng tin được sửa quà"));
+    }
+    let r = load_reward(&st, id).await?;
+    let mut cols = reward_cols(&b)?;
+    cols.push(("updated_at", now_str().into()));
+    st.news.update("news_rewards", id, cols).await?;
+    st.news.audit(Some(u.id), "news.reward.update", "news_reward", id, &format!("Sửa quà đổi điểm: {}", s(&r, "name"))).await;
+    ok(json!({ "ok": true }))
+}
+
+pub async fn reward_delete(State(st): St, Mu(u): Mu, Path(id): Path<i64>) -> R {
+    if !st.news.is_manager(&u) {
+        return Err(deny("Chỉ người quản lý Bảng tin được xóa quà"));
+    }
+    let r = load_reward(&st, id).await?;
+    // Còn đơn chờ duyệt thì xóa quà là mất dấu điểm đã trừ của người ta.
+    if st.news.exists("SELECT 1 FROM news_reward_claims WHERE reward_id = ? AND status = 'pending'", &p![id]).await? {
+        return Err(bad("Quà này còn đơn đổi chờ duyệt. Hãy xử lý hết các đơn đó trước, hoặc tắt quà thay vì xóa."));
+    }
+    st.news.update("news_rewards", id, vec![("deleted_at", now_str().into())]).await?;
+    st.news.audit(Some(u.id), "news.reward.delete", "news_reward", id, &format!("Xóa quà đổi điểm: {}", s(&r, "name"))).await;
+    ok(json!({ "ok": true }))
+}
+
+pub async fn reward_redeem(State(st): St, Mu(u): Mu, Path(id): Path<i64>, Body(b): Body) -> R {
+    let r = load_reward(&st, id).await?;
+    if i(&r, "active") == 0 {
+        return Err(bad("Quà này đang tạm ngừng đổi"));
+    }
+    let cost = i(&r, "cost");
+    let con = balance(&st.news, u.id).await?;
+    if con < cost {
+        return Err(bad(format!("Bạn còn {con} điểm, chưa đủ {cost} điểm để đổi “{}”", s(&r, "name"))));
+    }
+    if let Some(suat) = r.get("stock").and_then(Value::as_i64) {
+        if suat <= 0 {
+            return Err(bad("Quà này đã hết suất"));
+        }
+        st.news.update("news_rewards", id, vec![("stock", (suat - 1).into()), ("updated_at", now_str().into())]).await?;
+    }
+    let note = opt_str(&b, "note", 300, "Ghi chú")?;
+    let cid = st
+        .news
+        .insert(
+            "news_reward_claims",
+            vec![
+                ("reward_id", id.into()),
+                ("user_id", u.id.into()),
+                ("cost", cost.into()),
+                ("status", "pending".into()),
+                ("note", note.clone().into()),
+                ("created_at", now_str().into()),
+            ],
+        )
+        .await?;
+    ledger(&st.news, u.id, -cost, "reward_redeem", None, &format!("Đổi quà: {}", s(&r, "name"))).await?;
+    st.news.audit(Some(u.id), "news.reward.redeem", "news_reward", id, &format!("Đổi {cost} điểm lấy quà: {}", s(&r, "name"))).await;
+    ok(json!({ "id": cid, "balance": balance(&st.news, u.id).await?, "reputation": reputation(&st.news, u.id).await? }))
+}
+
+const CLAIM_SQL: &str = "SELECT c.*, r.name AS reward_name, u.full_name AS user_name FROM news_reward_claims c \
+     LEFT JOIN news_rewards r ON r.id = c.reward_id LEFT JOIN users u ON u.id = c.user_id";
+
+pub async fn reward_claims(State(st): St, u: crate::auth::AuthUser, Query(q): Q) -> R {
+    let quan_ly = st.news.is_manager(&u.0);
+    let tat_ca = quan_ly && q.get("all").map(String::as_str) == Some("1");
+    let (loc, ps) = if tat_ca { (String::new(), vec![]) } else { (" WHERE c.user_id = ?".to_string(), p![u.0.id]) };
+    let rows = st.news.all(&format!("{CLAIM_SQL}{loc} ORDER BY c.id DESC LIMIT 200"), &ps).await?;
+    ok(json!({ "claims": rows, "statuses": kv_list(&CLAIM_STATUS), "can_manage": quan_ly }))
+}
+
+fn kv_list(items: &[(&str, &str)]) -> Value {
+    json!(items.iter().map(|(k, v)| json!({ "code": k, "label": v })).collect::<Vec<_>>())
+}
+
+/// Duyệt / từ chối / đánh dấu đã trao, hoặc chính người đổi tự rút đơn.
+pub async fn reward_claim_decide(State(st): St, Mu(u): Mu, Path(cid): Path<i64>, Body(b): Body) -> R {
+    let Some(c) = st.news.one("SELECT * FROM news_reward_claims WHERE id = ?", &p![cid]).await? else {
+        return Err(missing("Không tìm thấy đơn đổi quà"));
+    };
+    let moi = b.get("status").and_then(Value::as_str).unwrap_or("").trim().to_string();
+    if !CLAIM_STATUS.iter().any(|(k, _)| *k == moi) {
+        return Err(bad("Trạng thái đơn đổi quà không hợp lệ"));
+    }
+    let cu = s(&c, "status");
+    let la_chu = i(&c, "user_id") == u.id;
+    let quan_ly = st.news.is_manager(&u);
+    // Người đổi chỉ được tự rút đơn của mình khi còn chờ duyệt; mọi quyết định khác là của người quản lý.
+    if !quan_ly && !(la_chu && moi == "rejected" && cu == "pending") {
+        return Err(deny("Chỉ người quản lý Bảng tin được xử lý đơn đổi quà"));
+    }
+    if cu == moi {
+        return ok(json!({ "ok": true }));
+    }
+    if cu == "rejected" {
+        return Err(bad("Đơn đã bị từ chối và đã hoàn điểm, không mở lại được. Hãy đổi lại nếu cần."));
+    }
+    if cu == "given" {
+        return Err(bad("Đơn đã trao quà, không đổi trạng thái được nữa"));
+    }
+    if moi == "rejected" {
+        // Hoàn điểm và trả lại suất.
+        let ten = s(&c, "reward_name");
+        ledger(&st.news, i(&c, "user_id"), i(&c, "cost"), "reward_refund", None, &format!("Hoàn điểm do không đổi được quà: {ten}")).await?;
+        if let Some(r) = st.news.one("SELECT * FROM news_rewards WHERE id = ?", &p![i(&c, "reward_id")]).await? {
+            if let Some(suat) = r.get("stock").and_then(Value::as_i64) {
+                st.news.update("news_rewards", i(&r, "id"), vec![("stock", (suat + 1).into())]).await?;
+            }
+        }
+    }
+    st.news
+        .update(
+            "news_reward_claims",
+            cid,
+            vec![("status", moi.clone().into()), ("decided_by", u.id.into()), ("decided_at", now_str().into())],
+        )
+        .await?;
+    let nhan = CLAIM_STATUS.iter().find(|(k, _)| *k == moi).map(|(_, v)| *v).unwrap_or("");
+    st.news.audit(Some(u.id), "news.reward.claim", "news_reward_claim", cid, &format!("Đơn đổi quà: {nhan}")).await;
+    if !la_chu {
+        st.news
+            .notify(
+                &[i(&c, "user_id")],
+                "news.reward",
+                &format!("Đơn đổi quà “{}”: {nhan}", s(&c, "reward_name")),
+                None,
+                "/bang-tin/qua",
+                ("news_reward_claim", cid),
+                Some(u.id),
+            )
+            .await;
+    }
+    ok(json!({ "ok": true, "status": moi }))
 }

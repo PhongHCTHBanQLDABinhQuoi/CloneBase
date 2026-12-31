@@ -193,6 +193,101 @@ const { readXlsx } = require(E.repoPath('server/lib/xlsx.js'));
   r = await staff2.get(`/api/news/kb/${kbFromQ}`);
   check('Người khác không xem bài tri thức nháp (403)', r.status === 403);
 
+  // ── Hai loại điểm + đổi điểm lấy quà (chỉ cổng Rust; bản Node bỏ qua sạch) ──
+  {
+    const me0 = await mgrKt.get('/api/news/points/me');
+    const coQua = me0.status === 200 && 'reputation' in me0.data;
+    if (coQua) {
+      // mgrKt vừa được trao 20 điểm thưởng câu trả lời => tiêu được 120, uy tín 20.
+      check('Hai loại điểm: tiêu được 120, uy tín 20', me0.data.balance === 120 && me0.data.reputation === 20, me0.data);
+      const soDu0 = (await staff.get('/api/news/points/me')).data;
+      check('Người hỏi treo điểm thì uy tín KHÔNG tụt theo', soDu0.balance === 80 && soDu0.reputation === 0, soDu0);
+
+      r = await mgrKt.post('/api/news/rewards', { name: 'Bình giữ nhiệt', cost: 50 });
+      check('Người không quản lý Bảng tin không thêm quà (403)', r.status === 403, r.status);
+      r = await dir.post('/api/news/rewards', { name: 'Bình giữ nhiệt' });
+      check('Thiếu số điểm đổi quà bị từ chối', r.status === 400, r.data);
+      r = await dir.post('/api/news/rewards', { name: 'Bình giữ nhiệt', cost: 0 });
+      check('Số điểm đổi quà bằng 0 bị từ chối', r.status === 400, r.data);
+      r = await dir.post('/api/news/rewards', { name: 'Bình giữ nhiệt', cost: 50, stock: 1, description: 'Quà thi đua quý' });
+      check('Thêm quà đổi điểm', r.status === 200 && r.data.id, r.data);
+      const qua = r.data.id;
+      r = await dir.post('/api/news/rewards', { name: 'Sổ tay', cost: 500 });
+      const quaDat = r.data.id;
+      r = await dir.post('/api/news/rewards', { name: 'Quà đã tắt', cost: 10, active: false });
+      const quaTat = r.data.id;
+
+      r = await mgrKt.get('/api/news/rewards');
+      check('Danh sách quà chỉ hiện quà đang mở', r.status === 200 && r.data.rewards.some((x) => x.id === qua) && !r.data.rewards.some((x) => x.id === quaTat), r.data.rewards && r.data.rewards.length);
+      check('Danh sách quà kèm cả hai loại điểm của mình', r.data.balance === 120 && r.data.reputation === 20, r.data);
+      r = await dir.get('/api/news/rewards?all=1');
+      check('Người quản lý xem được cả quà đã tắt', r.data.rewards.some((x) => x.id === quaTat));
+
+      r = await mgrKt.post(`/api/news/rewards/${quaDat}/redeem`, {});
+      check('Không đủ điểm thì không đổi được, báo rõ còn bao nhiêu', r.status === 400 && /120 điểm/.test(r.data.error || ''), r.data);
+      r = await mgrKt.post(`/api/news/rewards/${quaTat}/redeem`, {});
+      check('Quà đang tắt thì không đổi được', r.status === 400, r.data);
+
+      r = await mgrKt.post(`/api/news/rewards/${qua}/redeem`, { note: 'Nhận tại Phòng HCTH' });
+      check('Đổi 50 điểm lấy quà', r.status === 200 && r.data.balance === 70, r.data);
+      const don = r.data.id;
+      check('Đổi quà KHÔNG làm tụt điểm uy tín', r.data.reputation === 20, r.data);
+      r = await mgrKt.get('/api/news/rewards');
+      check('Quà hết suất sau khi có người đổi', (r.data.rewards.find((x) => x.id === qua) || {}).stock === 0);
+      r = await mgrKt.post(`/api/news/rewards/${qua}/redeem`, {});
+      check('Hết suất thì người sau không đổi được', r.status === 400 && /hết suất/.test(r.data.error || ''), r.data);
+
+      r = await mgrKt.get('/api/news/rewards/claims');
+      check('Xem được đơn đổi quà của mình', r.status === 200 && r.data.claims.some((x) => x.id === don && x.status === 'pending' && x.reward_name === 'Bình giữ nhiệt'), r.data.claims);
+      r = await staff.get('/api/news/rewards/claims');
+      check('Người khác không thấy đơn của mình trong danh sách riêng', !r.data.claims.some((x) => x.id === don));
+      r = await staff.get('/api/news/rewards/claims?all=1');
+      check('Người không quản lý xin xem tất cả vẫn chỉ thấy đơn của mình', !r.data.claims.some((x) => x.id === don), r.data.claims && r.data.claims.length);
+      r = await dir.get('/api/news/rewards/claims?all=1');
+      check('Người quản lý xem được mọi đơn, kèm tên người đổi', r.data.claims.some((x) => x.id === don && !!x.user_name), r.data.claims);
+
+      r = await staff.post(`/api/news/rewards/claims/${don}`, { status: 'approved' });
+      check('Người ngoài không duyệt đơn đổi quà (403)', r.status === 403, r.status);
+      r = await dir.post(`/api/news/rewards/claims/${don}`, { status: 'xong' });
+      check('Trạng thái đơn lạ bị từ chối', r.status === 400, r.data);
+      r = await dir.post(`/api/news/rewards/claims/${don}`, { status: 'approved' });
+      check('Duyệt đơn đổi quà', r.status === 200, r.data);
+      check('Duyệt đơn không hoàn điểm', (await mgrKt.get('/api/news/points/me')).data.balance === 70);
+      r = await dir.del(`/api/news/rewards/${quaDat}`);
+      check('Xóa quà không còn đơn chờ', r.status === 200, r.data);
+      r = await dir.post(`/api/news/rewards/claims/${don}`, { status: 'given' });
+      check('Đánh dấu đã trao quà', r.status === 200, r.data);
+      r = await dir.post(`/api/news/rewards/claims/${don}`, { status: 'rejected' });
+      check('Đơn đã trao thì không đổi trạng thái nữa', r.status === 400, r.data);
+
+      // Từ chối thì hoàn điểm và trả lại suất.
+      r = await dir.post('/api/news/rewards', { name: 'Áo thi đua', cost: 30, stock: 2 });
+      const qua2 = r.data.id;
+      r = await mgrKt.post(`/api/news/rewards/${qua2}/redeem`, {});
+      const don2 = r.data.id;
+      check('Đổi quà thứ hai, trừ tiếp 30 điểm', r.data.balance === 40, r.data);
+      r = await dir.post(`/api/news/rewards/claims/${don2}`, { status: 'rejected' });
+      check('Từ chối đơn thì hoàn lại điểm', r.status === 200 && (await mgrKt.get('/api/news/points/me')).data.balance === 70, r.data);
+      check('Từ chối đơn thì trả lại suất', ((await dir.get('/api/news/rewards?all=1')).data.rewards.find((x) => x.id === qua2) || {}).stock === 2);
+      check('Hoàn điểm do từ chối KHÔNG cộng thêm uy tín', (await mgrKt.get('/api/news/points/me')).data.reputation === 20);
+      r = await dir.post(`/api/news/rewards/claims/${don2}`, { status: 'approved' });
+      check('Đơn đã từ chối không mở lại được (tránh hoàn điểm hai lần)', r.status === 400, r.data);
+
+      // Người đổi tự rút đơn của mình khi còn chờ duyệt.
+      r = await mgrKt.post(`/api/news/rewards/${qua2}/redeem`, {});
+      const don3 = r.data.id;
+      r = await mgrKt.post(`/api/news/rewards/claims/${don3}`, { status: 'rejected' });
+      check('Người đổi tự rút đơn còn chờ duyệt, được hoàn điểm', r.status === 200 && (await mgrKt.get('/api/news/points/me')).data.balance === 70, r.data);
+      r = await mgrKt.post(`/api/news/rewards/${qua2}/redeem`, {});
+      const don4 = r.data.id;
+      r = await mgrKt.post(`/api/news/rewards/claims/${don4}`, { status: 'approved' });
+      check('Người đổi KHÔNG tự duyệt đơn của mình (403)', r.status === 403, r.status);
+      r = await dir.del(`/api/news/rewards/${qua2}`);
+      check('Còn đơn chờ duyệt thì không xóa quà, báo rõ lý do', r.status === 400 && /chờ duyệt/.test(r.data.error || ''), r.data);
+      await dir.post(`/api/news/rewards/claims/${don4}`, { status: 'rejected' });
+    }
+  }
+
   console.log('\n--- Kho tri thức');
   const kcats = (await staff.get('/api/news/kb/categories')).data;
   check('Có chuyên mục tri thức mặc định', kcats.length >= 5);

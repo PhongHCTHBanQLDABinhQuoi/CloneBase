@@ -326,7 +326,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 521 | Trích chữ tệp Word / PDF / PowerPoint để tìm toàn văn | **CÓ**: `news/text.rs:60` gọi `doc.extract_text(...)` theo trang | ✅ **bảng sai** |
 | 608 | Thả **nhiều loại cảm xúc** (ngoài "thích") | **CÓ**: `GET/POST /api/news/{id}/reactions` (`news.rs:738`) và bảng `news_reactions` | ✅ **bảng sai** |
 | 609 | Sắp xếp bảng tin theo **"nhiều tương tác"** | **CÓ**: `news/posts.rs:257` — `ORDER BY ghim, (thích + cảm xúc + 2×bình luận) DESC` | ✅ **bảng sai** — ghi chú *"máy chủ chỉ xếp ghim → mới nhất"* **sai** |
-| 610 | Đổi điểm thành quà / hai loại điểm | Đã soát lại: `news_points` chỉ một cột `delta` + `reason` (`news/extra.rs:71,76`) — **một loại điểm**, không có đổi quà | ❌ **bảng đúng** — *đã soát lại* |
+| 610 | Đổi điểm thành quà / hai loại điểm | **Đã vá 31/12.** **Hai loại điểm**: `news_points.kind` — `earn` cộng cả hai, `spend` chỉ điểm **tiêu được** (treo thưởng, đổi quà, hoàn lại), `rep` chỉ điểm **uy tín**. Nhờ vậy đổi quà làm tụt điểm tiêu được nhưng **uy tín giữ nguyên**, nên bảng ghi nhận đóng góp không bị méo vì ai tiêu nhiều hay ít. **Đổi điểm lấy quà**: bảng `news_rewards` (tên, số điểm, số suất, bật/tắt) + `news_reward_claims` với 4 trạng thái Chờ duyệt / Đã duyệt / Đã trao / Từ chối. Điểm trừ **ngay lúc đăng ký**, không đợi duyệt, để không ai bấm nhiều lần đổi vượt số điểm mình có; từ chối hoặc tự rút thì **hoàn điểm + trả lại suất**; đơn đã từ chối không mở lại được (tránh hoàn hai lần); còn đơn chờ duyệt thì không xóa được quà. Người đổi tự rút đơn của mình được, nhưng không tự duyệt. *(news-drive-chat: 266 → 300 đạt, 0 lỗi, +34 phép kiểm; Node bỏ qua sạch 266/0.)* | ✅ **ĐÃ XONG** (vá 31/12) |
 | 611 | Trang "Chào đón" thành viên mới | Có khối "Thành viên mới"; trang riêng thì chưa | ⚠️ **đúng một phần** |
 | 612 | **Duyệt tài liệu tri thức theo thư mục** | **CÓ**: `GET /api/news/kb/tree` (`news.rs:795`) | ✅ **bảng sai** — ghi chú *"danh sách phẳng theo chuyên mục"* **sai** |
 
@@ -524,7 +524,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | docs | 7 | 3 | 4 | 0 | 0 | 0 |
 | meetings | 7 | 0 | **6** | 0 | 1 | 0 |
 | automation | 6 | 0 | 3 | 2 | 1 | 0 |
-| news | 6 | 1 | 4 | 1 | 0 | 0 |
+| news | 6 | 0 | 5 | 1 | 0 | 0 |
 | recruit | 6 | 1 | 4 | 1 | 0 | 0 |
 | requests | 6 | 1 | 3 | 1 | 1 | 0 |
 | tables | 6 | 0 | 3 | 2 | 1 | 0 |
@@ -535,17 +535,17 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **19** | **76** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **18** | **77** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **67** (50%) | |
-| ✅ **Đã vá trong chính đêm nay** | **8** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · **503 KR lấy số từ Bảng dữ liệu** |
+| ✅ **Đã vá trong chính đêm nay** | **9** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **19** (14%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **18** (13%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 16 dòng trên tổng 134 — tức 12%.** *(503, 595, 596, 628, 632 đã vá xong trong đêm 31/12; 475 và 623 soát lại thì vốn đã có sẵn.)*
+> ⇒ **Việc viết mã còn lại: 15 dòng trên tổng 134 — tức 11%.** *(503, 595, 596, 610, 628, 632 đã vá xong trong đêm 31/12; 475 và 623 soát lại thì vốn đã có sẵn.)*
 
-### 19 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 18 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -580,7 +580,6 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | drive | 587 | Xem trước Word / Excel trong ứng dụng |
 | esign | 589 | Ký số bằng **chứng thư CA thật** |
 | goals | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức |
-| news | 610 | Đổi điểm thành quà / hai loại điểm |
 | payroll | 527 | Đồng bộ **hai chiều** lương ↔ hồ sơ nhân sự |
 | payroll | 615 | Chính sách thuế **riêng từng nhân sự** |
 | payroll | 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** |
@@ -592,8 +591,8 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 76 dòng ghi sai so với 16 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **19 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 77 dòng ghi sai so với 15 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **18 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

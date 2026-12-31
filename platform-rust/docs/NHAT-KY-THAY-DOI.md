@@ -7,6 +7,15 @@
 
 ## Ngày 31/12/2026 (trưa)
 
+**Bảng tin: hai loại điểm và đổi điểm lấy quà.** Trước đây chỉ có một loại điểm, nên ai tiêu
+điểm (treo thưởng câu hỏi) là tụt luôn phần ghi nhận đóng góp. Nay tách làm hai: **điểm tiêu
+được** để treo thưởng và đổi quà, và **điểm uy tín** chỉ ghi nhận đóng góp, không tiêu được —
+đổi quà bao nhiêu cũng không làm uy tín tụt. Kèm theo là mục quà: Phòng HCTH đặt danh sách quà
+với số điểm và số suất, anh em đăng ký đổi, Phòng duyệt rồi đánh dấu đã trao. Điểm trừ ngay lúc
+đăng ký (để không ai bấm nhiều lần đổi quá số điểm mình có); nếu bị từ chối hoặc tự rút đơn thì
+điểm được hoàn lại và suất quà trả về chỗ cũ.
+
+
 **Mục tiêu: kết quả then chốt tự lấy số từ Bảng dữ liệu.** Trước đây mỗi con số phải có người
 gõ vào bằng tay mỗi kỳ check-in. Nay một KR có thể trỏ thẳng vào một ô tổng hợp của Bảng dữ
 liệu — đếm số dòng, hoặc tổng/trung bình/lớn nhất/nhỏ nhất của một cột số — và số tự cập nhật
