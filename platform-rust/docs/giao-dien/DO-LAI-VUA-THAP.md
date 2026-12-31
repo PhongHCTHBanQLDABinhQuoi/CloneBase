@@ -21,6 +21,22 @@
 > không hề đáng tin**. Đừng dùng tệp này để **suy** trạng thái của một dòng chưa đo — chỉ dùng
 > đúng kết luận đã ghi cho đúng dòng đó.
 
+## ⛏️ Công cụ dò, để lần sau không sai như lần này
+
+```
+node platform-rust/scripts/do-nang-luc.mjs <phân-hệ> "<từ-khoá|từ-khoá>"
+```
+
+Dò một **năng lực** ở **cả hai bản**, **không cắt bớt**. In ra: (a) **đếm tổng** số dòng khớp —
+trong phân hệ và trên toàn bản — trước khi in; (b) **toàn bộ** dòng khớp; (c) **toàn bộ tuyến thật**
+của phân hệ ở cả hai bản. Cuối cùng hỏi lại ba câu đã làm tôi sai bảy lần trong chính đợt này.
+
+Viết ra vì bảy lần sai ở đây **không phải do thiếu cẩn thận mà do cách dò**: `head -3` cắt bằng
+chứng, chỉ dò một bản, và dò theo *cơ chế mình đoán sẵn* thay vì theo *năng lực cần tìm*. Cẩn thận
+hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
+
+---
+
 ## Ký hiệu
 
 - ✅ **bảng sai** — năng lực đã có, dẫn `tệp:dòng`.
