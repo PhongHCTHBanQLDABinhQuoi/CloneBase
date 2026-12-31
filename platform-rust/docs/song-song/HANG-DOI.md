@@ -30,6 +30,28 @@ phân hệ, và **ghim phép thử trước khi gộp** như lane động cơ c�
 
 ---
 
+## CHỐT 31/12/2026, commit `d52bdac` — **34 bộ · 0 lỗi · 4825 + 231 = 5056 phép**
+
+Đã soát **hết ba nhánh bỏ qua** của `run.mjs`; không còn chỗ nào nuốt phép thử trong im lặng:
+
+| Nhánh bỏ qua | Trạng thái |
+|---|---|
+| `local` khi có `--base` | Vá — cổng tự chạy lượt riêng (**+231**) |
+| Chống-trùng theo đường dẫn | Vá — khoá gồm cả `args` (**+6**) |
+| `db` mà thiếu `DB_PATH` | Không nổ — `gate-mod.ps1:187` luôn đặt biến; chốt chặn hợp lệ |
+| (ngoài ba nhánh) `chiCongRust` báo ĐẠT 0 phép | Vá — chuyển sang khối cảnh báo |
+
+**Số học khớp cả chuỗi:** 4825 − 4819 = 6, *đúng bằng* phần tăng của `docs-esign` (293→299).
+Đối chiếu tổng mới bắt được loại hỏng nguy hiểm nhất: nếu một thay đổi làm bộ nào đó **thôi
+kiểm** thay vì **báo lỗi**, tổng tụt xuống mà bảng vẫn xanh. Chữ "0 lỗi" một mình không thấy.
+
+**Cách tìm ra lỗ thứ ba đáng chép lại:** hai lỗ đầu tìm được do *tình cờ* (đọc kỹ đầu ra, nhớ ra
+ghi chú cũ). Lỗ thứ ba do *hỏi đúng câu*: "`run.mjs` có mấy nhánh bỏ qua, đã xem hết chưa?" —
+tìm theo may mắn thì dừng khi hết may; tìm theo danh sách thì dừng khi **hết danh sách**, và
+biết là mình đã hết. "Đã soát hết ba nhánh" khác hẳn "chưa thấy thêm lỗ nào".
+
+---
+
 ## Mốc đo ĐẦY ĐỦ đầu tiên — 31/12/2026, commit `aa0cb56`
 
 > ✅ **Đo lại trên `62d3208`** (sau khi thêm cờ `chiCongRust` và ghim `--bo`): **34 bộ · 0 lỗi ·
