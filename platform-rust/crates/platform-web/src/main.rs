@@ -122,6 +122,9 @@ pub struct AppState {
     pub docs: docs::DocsService,
     /// Lane Nền GỘP: service Bảng điều hành (dashboard). Handler dùng `st.dashboard`.
     pub dashboard: dashboard::DashboardService,
+    /// Tuyến lõi `home` (`PORTED_CORE=home`) đã bật hay chưa. Bật ⇒ Bảng điều hành tự tính thẻ
+    /// "Việc cần tôi xử lý" tại chỗ thay vì gọi `GET /api/home/summary` của Node.
+    pub home_noi_bo: bool,
     /// WAVE 6: service Ký điện tử (esign) — để `requests` gọi được `sign-approve` native
     /// (xác thực mật khẩu bằng `platform_core::auth::verify_password`, đọc cả scrypt lẫn Argon2id).
     pub esign: esign::EsignService,
@@ -419,6 +422,7 @@ async fn main() -> anyhow::Result<()> {
         requests: requests_svc,
         docs: docs_svc,
         dashboard: dashboard_svc,
+        home_noi_bo: cfg.is_core_ported("home"),
         esign: esign_svc.clone(),
     };
     if state.node_upstream.is_empty() {

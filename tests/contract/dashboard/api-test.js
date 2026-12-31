@@ -60,6 +60,19 @@ const { Client, check, summary, E } = require('../news-drive-chat/client');
   check('Widget lạ bị loại, chủ bảng được sửa', r.status === 200 && r.data.widgets.length === 2 && r.data.can_edit && r.data.preset === 'month', r.data);
   r = await staff.get(`/api/dashboard/boards/${bid}/data`);
   check('Không có quyền số liệu: ẩn số, vẫn có việc cần xử lý', r.status === 200 && Array.isArray(r.data.my_work) && !r.data.my_work_error && r.data.dashboard === null && r.data.dashboard_error, r.data);
+  // "Việc cần tôi xử lý" phải là ĐÚNG các thẻ không phải thẻ thông tin của /api/home/summary,
+  // theo quyền của chính người xem. Buộc hai đường (tính tại chỗ / hỏi Node) không được lệch nhau.
+  const work = r.data.my_work;
+  const hs = await staff.get('/api/home/summary');
+  const mongDoi = [];
+  for (const kh of (Array.isArray(hs.data) ? hs.data : [])) {
+    for (const c of (kh.cards || [])) {
+      if (c.kind === 'info') continue;
+      mongDoi.push({ module: kh.module, label: c.label, value: c.value, icon: c.icon || kh.icon });
+    }
+  }
+  const gon = (x) => JSON.stringify(x.map((c) => ({ module: c.module, label: c.label, value: c.value, icon: c.icon })));
+  check('Việc cần tôi xử lý khớp đúng thẻ của trang chủ', hs.status === 200 && work.length > 0 && gon(work) === gon(mongDoi), { soThe: work.length, work, mongDoi });
   r = await director.get(`/api/dashboard/boards/${bid}/data`);
   check('Người được chia sẻ thấy số liệu theo quyền của mình', r.status === 200 && r.data.dashboard && r.data.dashboard.scope.all === true, r.data.dashboard_error);
   r = await director.put(`/api/dashboard/boards/${bid}`, { name: 'Sửa' });

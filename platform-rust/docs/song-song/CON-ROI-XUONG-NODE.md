@@ -91,7 +91,7 @@ tuyến rơi Node thật**. Tất cả đã có lý do giữ (đa số ghi sẵn
 | **Hồ sơ cá nhân** | `/api/me/*` (login-history, notify-prefs GET/PUT, privacy, security, sessions, 2FA setup/enable/disable/backup-codes, avatar POST/DELETE, sessions revoke, profile PUT) | 15 | Nóng | 2FA/phiên gắn hạ tầng auth; profile/prefs thì khả thi. **Đợt 3 (w5): cả 15 tuyến đã native ở Rust từ gói 08, không qua cờ**; 6 tuyến privacy/profile/security/login-history/notify-prefs đã đối chiếu lại với Node (`dot3/KQ-w5.md`) |
 | **Danh bạ** | `GET /api/directory/users`, `/departments`, `/positions` | 3 | Nóng (bộ chọn người) | Chỉ-đọc, tự chứa — **khả thi, rủi ro thấp** |
 | **Tìm kiếm** | `GET /api/search` | 1 | Nóng | **Đã native (w6)**, sau cờ `PORTED_CORE=search` — 1/1 tuyến |
-| **Trang chủ** | `GET /api/home/summary` | 1 | Nóng | **Đã native (w6)**, sau cờ `PORTED_CORE=home` — 1/1 tuyến |
+| **Trang chủ** | `GET /api/home/summary` | 1 | Nóng | **Đã native (w6)**, sau cờ `PORTED_CORE=home` — 1/1 tuyến. **31/12:** Bảng điều hành cũng thôi gọi vòng sang Node — `dashboard::my_work` dùng thẳng `core_home::blocks()` khi cờ `home` bật |
 | **Ảnh đại diện** | `GET /api/avatars/{id}` | 1 | Nóng (ảnh) | Chỉ-đọc, khả thi |
 | **Auth phụ** | `POST /api/auth/forgot`, `/login/2fa`, `/reset` | 3 | Nóng (đăng nhập) | Gắn hạ tầng auth/2FA + gửi thư |
 

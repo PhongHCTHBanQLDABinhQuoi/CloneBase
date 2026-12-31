@@ -13,21 +13,27 @@ pub fn routes() -> Router<AppState> {
 }
 
 async fn summary(State(st): State<AppState>, AuthUser(u): AuthUser) -> Json<Value> {
-    let db = &st.pg;
+    Json(Value::Array(blocks(&st.pg, &u).await))
+}
+
+/// Khối tổng quan của mọi phân hệ mà người xem được mở — dùng chung cho tuyến
+/// `/api/home/summary` và cho thẻ "Việc cần tôi xử lý" của Bảng điều hành, để Bảng điều hành
+/// KHÔNG phải hỏi vòng sang Node nữa khi tuyến lõi `home` đã bật.
+pub(crate) async fn blocks(db: &SqlitePool, u: &User) -> Vec<Value> {
     let guest = guest_modules(db, u.id).await;
     let tat = crate::apps::dang_tat(db).await;
-    let mut blocks = vec![];
+    let mut out = vec![];
     for m in MODULES {
         if !allowed(&guest, m.0) || tat.contains(m.0) {
             continue;
         }
-        match module_summary(m.0, db, &u).await {
-            Ok(Some(s)) => blocks.push(block(*m, s)),
+        match module_summary(m.0, db, u).await {
+            Ok(Some(s)) => out.push(block(*m, s)),
             Ok(None) => {}
             Err(e) => tracing::error!("[summary] {}: {e}", m.0),
         }
     }
-    Json(Value::Array(blocks))
+    out
 }
 
 async fn module_summary(id: &str, db: &SqlitePool, u: &User) -> anyhow::Result<Option<Value>> {

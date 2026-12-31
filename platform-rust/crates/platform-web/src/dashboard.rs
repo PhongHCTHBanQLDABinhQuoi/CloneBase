@@ -9,8 +9,9 @@
 //!   2) per-object: lọc theo phòng phụ trách; từng đề xuất/văn bản/cuộc họp trong danh sách gọi lại
 //!      `can_view` của module chủ quản; bảng tùy chỉnh chỉ chủ sở hữu hoặc người được chia sẻ.
 //!
-//! "Việc cần tôi xử lý" (`my_work`) gom từ mọi phân hệ: trong giai đoạn strangler-fig, hỏi
-//! `GET /api/home/summary` của Node bằng đúng cookie phiên của người xem (Node tự kiểm quyền).
+//! "Việc cần tôi xử lý" (`my_work`) gom từ mọi phân hệ: tuyến lõi `home` đã bật ⇒ tính TẠI CHỖ
+//! bằng `core_home::blocks`; chưa bật ⇒ hỏi `GET /api/home/summary` của Node bằng đúng cookie
+//! phiên của người xem (Node tự kiểm quyền).
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::AppState;
@@ -1111,25 +1112,33 @@ async fn delete_board(
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
-/// Thẻ "Việc cần tôi xử lý": lấy tổng quan của Node bằng phiên của người xem, bỏ thẻ thông tin.
-async fn my_work(st: &AppState, headers: &HeaderMap) -> Option<Vec<Value>> {
-    if st.node_upstream.is_empty() {
-        return None;
-    }
-    let cookie = headers.get(header::COOKIE)?.to_str().ok()?;
-    let sid = cookie.split(';').map(str::trim).find(|c| c.starts_with("qtdh_sid="))?;
-    let res = st
-        .http
-        .get(format!("{}/api/home/summary", st.node_upstream.trim_end_matches('/')))
-        .header("cookie", sid)
-        .timeout(std::time::Duration::from_secs(8))
-        .send()
-        .await
-        .ok()?;
-    if !res.status().is_success() {
-        return None;
-    }
-    let blocks: Vec<Value> = serde_json::from_slice(&res.bytes().await.ok()?).ok()?;
+/// Thẻ "Việc cần tôi xử lý": gom tổng quan mọi phân hệ, bỏ thẻ thông tin.
+///
+/// Tuyến lõi `home` đã bật ⇒ tính TẠI CHỖ bằng `core_home::blocks` (cùng hàm phục vụ
+/// `GET /api/home/summary`), nên quyền vẫn do từng phân hệ tự kiểm theo đúng người xem.
+/// Chưa bật ⇒ giữ nguyên cách cũ: hỏi Node bằng đúng cookie phiên của người xem.
+async fn my_work(st: &AppState, user: &User, headers: &HeaderMap) -> Option<Vec<Value>> {
+    let blocks: Vec<Value> = if st.home_noi_bo {
+        crate::core_home::blocks(&st.pg, user).await
+    } else {
+        if st.node_upstream.is_empty() {
+            return None;
+        }
+        let cookie = headers.get(header::COOKIE)?.to_str().ok()?;
+        let sid = cookie.split(';').map(str::trim).find(|c| c.starts_with("qtdh_sid="))?;
+        let res = st
+            .http
+            .get(format!("{}/api/home/summary", st.node_upstream.trim_end_matches('/')))
+            .header("cookie", sid)
+            .timeout(std::time::Duration::from_secs(8))
+            .send()
+            .await
+            .ok()?;
+        if !res.status().is_success() {
+            return None;
+        }
+        serde_json::from_slice(&res.bytes().await.ok()?).ok()?
+    };
     let mut out = vec![];
     for x in &blocks {
         for c in x["cards"].as_array().into_iter().flatten().filter(|c| c["kind"] != "info") {
@@ -1170,7 +1179,7 @@ async fn board_data(
     let mut work: Option<Vec<Value>> = None;
     let mut work_error: Option<&str> = None;
     if keys.contains(&"my_work") {
-        let got = my_work(&st, &headers).await;
+        let got = my_work(&st, &user, &headers).await;
         if got.is_none() {
             work_error = Some("Chưa lấy được danh sách việc cần xử lý");
         }

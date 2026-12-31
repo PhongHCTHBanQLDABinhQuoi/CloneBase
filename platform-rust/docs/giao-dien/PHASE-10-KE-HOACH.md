@@ -27,10 +27,30 @@ Bốn mục bị ghi nhầm thành việc lẻ:
 
 | Ghi trong bảng khoảng cách | Thực chất là app Base | Bài tài liệu |
 |---|---|---:|
-| `payroll` "nguồn dữ liệu từ lịch ca" | **Base Schedule** (+ Base Timesheet) | 71 + 21 |
+| `payroll` "nguồn dữ liệu từ lịch ca" | ~~**Base Schedule** (+ Base Timesheet)~~ → xem ô cảnh báo ngay dưới bảng | 71 + 21 |
 | `payroll` "chính sách thuế riêng từng nhân sự" | **Base PIT** | 17 |
 | `attendance` "làm việc theo giờ" | **Base Hourly** | 12 |
 | `docs` "kho tri thức dạng cây" | **Base Knowledge** | 7 |
+
+> ⚠️ **ĐO LẠI 31/12 — dòng `payroll` "nguồn dữ liệu từ lịch ca" xếp sai cỡ việc.**
+>
+> **Lịch ca ĐÃ CÓ sẵn**, không phải app còn thiếu: `att_shifts`, `att_groups`, `att_open_shifts`,
+> cùng tuyến `/shifts`, `/shifts/:id`, `/swaps*`, `/timesheet*` (`server/modules/attendance/routes.js`)
+> — và Rust đã port phân hệ `attendance`.
+>
+> **Cầu nối sang lương cũng ĐÃ CÓ**: `payroll/sources.js:7` dùng
+> `attendanceService.monthSummary('YYYY-MM')`, chỉ lấy khi bảng công tháng đã duyệt.
+>
+> **Thiếu đúng một thứ, hẹp hơn hẳn:** `ATT_FIELDS` (`payroll/sources.js:17`) có **11 trường**, đều ở
+> mức **ngày công và giờ làm thêm** — `standard_days`, `work_days`, nghỉ có/không hưởng lương, OT
+> thường/cuối tuần/lễ/đêm/quy đổi, số lần và số phút đi muộn. **Không có** trường nào ở mức **từng
+> ca** (đếm ca theo mã ca, ca đêm, giờ làm thực tế) và **không có** lương theo giờ.
+>
+> ⇒ Việc thật là **thêm trường nguồn mức ca/giờ cho `payroll`** (và hàm tổng hợp tương ứng trong
+> `attendanceService`), **KHÔNG phải dựng app Base Schedule 71 bài**. Dòng gốc trong danh mục
+> (`BASE-LARK-CON-THIEU.md:587`, ưu tiên **Thấp**) **ghi đúng** — chính phần xếp lại ở mục này mới
+> thổi cỡ việc lên. Cùng loại sai đã ghi trong `MAU-THUAN-GIUA-CAC-BAN-DOI-CHIEU.md`: suy ra việc
+> phải làm mà chưa mở mã ra đo.
 
 ## 2. 18 app chưa có — xếp theo giá trị với Ban QLDA cấp phường
 

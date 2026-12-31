@@ -66,7 +66,30 @@ ghi đó là cách yếu. Lần này xem **cả nhánh nội bộ**, bằng các
 
 ---
 
-## Việc kế tiếp đã ĐO SẴN: port `/api/home/summary` (thẻ "Việc cần tôi xử lý")
+## ~~Việc kế tiếp đã ĐO SẴN: port `/api/home/summary`~~ — **XONG, mục này đã lỗi thời**
+
+> ✅ **ĐO LẠI 31/12 (lần thứ hai trong ngày): việc này ĐÃ LÀM XONG TỪ ĐỢT 3 (w6), không phải
+> "chưa ai nhận".** Bằng chứng, tự kiểm được:
+>
+> - `platform-rust/.../src/core_home.rs` phục vụ `GET /api/home/summary` và điều phối đủ
+>   **28 phân hệ**; mỗi phân hệ có `<module>/overview.rs` với `summary()` thật, không phải khung rỗng.
+> - Đếm thẻ **hai phía, trong đúng thân hàm `summary`**: Node 84 thẻ / 28 phân hệ, Rust khớp
+>   **từng phân hệ một** (`docs` 9/9, `payroll` 6/6, `hrm` 5/5, …).
+> - Bộ `core` chạy **qua cổng Rust** với `PORTED_CORE=…,home`: **420 đạt · 0 lỗi**, trong đó
+>   `core/search-home-test.mjs` kiểm cả cấu trúc khối, **nhãn thẻ cụ thể**, và **không rò** tên bản
+>   ghi riêng tư sang người khác.
+>
+> ⚠️ **Hai cái bẫy đếm, ghi lại để khỏi vấp lần ba:**
+> 1. Đếm `"label":` trong `overview.rs` cho Rust **hụt** ở `meetings` (2 thay vì 4): ba thẻ điều kiện
+>    nằm trong **vòng lặp** `for (v, label, tone, icon) in [...]`, nên chỉ có một `"label":` ký tự.
+> 2. Đếm `label:` trong Node **hụt** ở `attendance` (3 thay vì 4): thẻ đầu viết rút gọn `{ label, value… }`.
+>
+> 🔁 **Sai của tôi, nói thẳng:** đoạn "đã ĐO SẴN" bên dưới **mô tả việc cần làm, không phải việc còn
+> lại**, và tôi đã bê nguyên nó sang bản bàn giao như một sự thật. Đó là **đúng y cái lỗi** đã ghi
+> trong `MAU-THUAN-GIUA-CAC-BAN-DOI-CHIEU.md`: tin một bảng tồn đọng thay vì mở mã ra đo. Giữ lại
+> nguyên văn đoạn dưới để thấy nó sai ở đâu.
+
+### (giữ nguyên để đối chiếu) Nội dung cũ của mục này
 
 > 🔁 **ĐO LẠI 31/12 (lần đo trước chưa đủ chính xác):**
 >

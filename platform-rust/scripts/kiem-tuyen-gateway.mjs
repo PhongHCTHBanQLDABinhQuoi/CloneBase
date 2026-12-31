@@ -45,7 +45,10 @@ const rust = [];
 for (const f of walk(rustSrc)) {
   const src = fs.readFileSync(f, 'utf8');
   for (const m of src.matchAll(/\.route\(\s*"([^"]+)"\s*,\s*([^;]*?)\)\s*(?=\n\s*\.|\n\s*\/\/|\s*$|;)/gm)) {
-    const methods = [...m[2].matchAll(/(?:^|[.\s(,])(get|post|put|delete|patch)\(/g)].map((x) => x[1]);
+    // `::` phải nằm trong mẫu: `axum::routing::post(h)` viết đủ đường dẫn thì ký tự ngay trước
+    // `post` là `:`, không thuộc [.\s(,] -> trước đây bóc ra DANH SÁCH RỖNG và báo 405 OAN
+    // (31/12: `POST /api/assets/import` có thật, bị báo hỏng nhầm).
+    const methods = [...m[2].matchAll(/(?:^|[.\s(,]|::)(get|post|put|delete|patch)\(/g)].map((x) => x[1]);
     // `any(proxy::proxy_handler)` = chuyển thẳng sang Node (mọi phương thức) — tuyến tường minh để `{id}` không nuốt/405.
     if (/\bany\(\s*(?:crate::)?(?:proxy::)?proxy_handler\s*\)/.test(m[2])) { rust.push({ p: m[1], segs: m[1].split('/').filter(Boolean), methods: [], passthrough: true }); continue; }
     rust.push({ p: m[1], segs: m[1].split('/').filter(Boolean), methods });
