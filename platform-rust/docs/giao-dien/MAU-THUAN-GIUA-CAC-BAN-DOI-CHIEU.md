@@ -12,6 +12,49 @@
 
 ---
 
+## ✅ Đóng #5 và #6 — 31/12/2026 (HCTH giao quyền quyết: *"bạn cứ quyết tất cả"*)
+
+### #5 — Kiến trúc đa cơ quan: **CHỐT Cách A**, cập nhật các tài liệu còn ghi Cách C
+
+**Mã đã làm Cách A rồi** — `bin/dinh-tuyen.rs:1`: *"mỗi cơ quan MỘT TIẾN TRÌNH `platform-web`"*.
+Tiến trình định tuyến **không mở CSDL của cơ quan nào**; nó chỉ đọc danh bạ (`CONTROL_DB`), sinh
+tiến trình riêng cho từng cơ quan với **môi trường riêng** (CSDL, tệp, sao lưu, Node), rồi chuyển
+theo header `Host`. **Tên miền lạ ⇒ từ chối, KHÔNG có cơ quan mặc định.** Bộ `dinh-tuyen`
+(**51 phép**) kiểm điều này và đang đạt.
+
+**Vì sao chốt A chứ không khắc phục C:** lý do bác bỏ Cách C
+(`A5-BA-CACH-DINH-TUYEN.md:35,54`) là **rò trạng thái toàn tiến trình** — biến môi trường, thư
+mục, rate-limit dùng chung. Đó đúng là loại lỗi **lặng lẽ vượt ranh giới cơ quan**, tức ngược hẳn
+yêu cầu gốc của HCTH: *"admin cơ quan đó có mọi quyền ở dữ liệu cơ quan họ nhưng không thấy cơ
+quan khác"*. Cách A đặt ranh giới ở **ranh giới tiến trình của hệ điều hành** — thứ không phụ
+thuộc vào việc lập trình viên có nhớ lọc theo `org_id` hay không. Và nó **fail-closed**, khớp
+quy tắc kiểm quyền hai lớp.
+
+**Phải sửa:** `QUYET-DINH-DA-DON-VI.md:29`, `SOAT-MOT-CO-QUAN.md:38`, `BANG-DOI-CHIEU-CUOI.md:205,284`,
+`song-song/HANG-DOI.md:36` — đều còn ghi *"HCTH đã chốt Cách C"* (mốc 29/12, **đã lạc hậu**).
+
+### #6 — Lý do thất bại `workflow`: **cả ba tài liệu đều đúng một phần**
+
+Đọc `workflow/engine.rs:1234–1242`, hành vi thật có **bốn nhánh** — không khớp hẳn tài liệu nào:
+
+| Tình huống | Hành vi |
+|---|---|
+| Lý do rỗng | Từ chối: *"Cần chọn lý do thất bại"* |
+| Mẫu **có** `fail_reasons` | Phải nằm trong danh sách, **hoặc** là `"Khác"` |
+| Chọn `"Khác"` | **Bắt buộc** ghi rõ nội dung, nếu không thì từ chối |
+| Mẫu **không** cấu hình `fail_reasons` | Nhận chuỗi tự do |
+
+- `DOI-CHIEU-BASE-API.md:129` *"nhận chuỗi tự do"* — đúng **chỉ khi** mẫu không cấu hình danh sách.
+- `workflow.md:94` — **gần đúng nhất**.
+- `VA-LECH-AUTOMATION-WORKFLOW.md:43` *"TỪ CHỐI lý do ngoài danh sách"* — đúng nhưng **thiếu** lối
+  thoát `"Khác"` và trường hợp danh sách rỗng.
+
+**Không cần đổi mã.** Thiết kế hiện tại tốt hơn cả ba cách mà bảng này đặt ra: chặt ở nơi đã cấu
+hình, vẫn có lối thoát `"Khác"`, mà lối thoát đó **bắt buộc giải thích** nên không sinh ra lý do
+rỗng nghĩa. Chỉ cần **sửa tài liệu cho khớp bốn nhánh trên**.
+
+---
+
 ## ✅ Đóng ba mâu thuẫn — 31/12/2026, đo trên `main` `1a0ba4a`
 
 ### #12 — Tổng số phép kiểm: **34 bộ · 0 lỗi · 4827 + 231 = 5058 phép**
