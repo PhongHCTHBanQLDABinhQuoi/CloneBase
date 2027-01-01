@@ -1,6 +1,6 @@
 # TRI THUC TONG HOP - banqldabinhquoi.com / CloneBase
 
-> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2026-12-31 23:30**.
+> File **TONG DUY NHAT**, tu dong gom tu Obsidian vault + docs repo. Cap nhat: **2027-01-01 23:30**.
 > Kho chinh = **git + Obsidian**. KHONG chua PII/secret. Nhat ky chat tho chi liet ke o phu luc.
 
 ## Chi muc (347 tai lieu)
@@ -92,7 +92,7 @@
 - **DOI-CHIEU-SERVICE-PROCESS** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-SERVICE-PROCESS.md` (sua 2026-12-31)
 - **DOI-CHIEU-TEST-KNOWLEDGE-CASE** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-TEST-KNOWLEDGE-CASE.md` (sua 2026-12-30)
 - **DOI-CHIEU-WEWORK** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DOI-CHIEU-WEWORK.md` (sua 2026-12-29)
-- **DO-LAI-VUA-THAP** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DO-LAI-VUA-THAP.md` (sua 2026-12-31)
+- **DO-LAI-VUA-THAP** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DO-LAI-VUA-THAP.md` (sua 2027-01-01)
 - **drive** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\drive.md` (sua 2026-12-28)
 - **DUONG-DI-CO-QUAN-MOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DUONG-DI-CO-QUAN-MOI.md` (sua 2026-12-31)
 - **esign** -- `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\esign.md` (sua 2026-12-28)
@@ -286,7 +286,7 @@
 - **kpi** -- `D:\code banqlda\CloneBase\platform-rust\docs\modules\kpi.md` (sua 2026-12-14)
 - **MODULE-TRAINING** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-TRAINING.md` (sua 2026-12-14)
 - **MODULE-WORKFLOW** -- `D:\code banqlda\CloneBase\platform-rust\docs\MODULE-WORKFLOW.md` (sua 2026-12-16)
-- **NHAT-KY-THAY-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\NHAT-KY-THAY-DOI.md` (sua 2026-12-31)
+- **NHAT-KY-THAY-DOI** -- `D:\code banqlda\CloneBase\platform-rust\docs\NHAT-KY-THAY-DOI.md` (sua 2027-01-01)
 - **README** -- `D:\code banqlda\CloneBase\platform-rust\docs\README.md` (sua 2026-12-31)
 - **00-PHOI-HOP** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\00-PHOI-HOP.md` (sua 2026-12-09)
 - **ANTIGRAVITY-thiet-ke** -- `D:\code banqlda\CloneBase\platform-rust\docs\song-song\ANTIGRAVITY-thiet-ke.md` (sua 2026-12-09)
@@ -20132,7 +20132,7 @@ con / 10 cấp hiển thị vì đã va phải thực tế vận hành.
 
 ## [DOC] DO-LAI-VUA-THAP
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DO-LAI-VUA-THAP.md` - sua 2026-12-31 23:25
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\giao-dien\DO-LAI-VUA-THAP.md` - sua 2027-01-01 01:16
 
 # Đo lại 135 dòng "Cần máy chủ" ở mức ưu tiên Vừa / Thấp — 31/12/2026
 
@@ -20298,12 +20298,12 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 |---:|---|---|---|
 | 473 | Đăng nhập một lần (SSO) / liên kết định danh thành phố | Đã soát lại: **không có** SSO/OIDC/SAML. *(Cách tôi suýt sai lần nữa: `grep -i "sso"` trả về 106 dòng — toàn `tr_le`**`sso`**`n` và `succe`**`sso`**`r`. Đừng tin số khớp khi chưa nhìn.)* | ❌ **bảng đúng** — *đã soát lại* |
 | 474 | Chính sách mật khẩu cấu hình được (độ dài, hạn đổi, cấm dùng lại) | **CÓ ĐỦ CẢ BA**: cả một mô-đun `platform-rust/.../policy.rs`, dòng đầu ghi đúng *"chính sách mật khẩu cấu hình được (độ dài, ký tự, cấm dùng lại, hạn đổi định kỳ)"* — các khóa `security.password_min_length` / `_require_upper` / `_require_symbol` / `_history` / `_max_age_days`, dùng ở `admin.rs:480`. Còn chặt hơn dòng yêu cầu: mức sàn 8 ký tự + chữ và số **luôn áp dụng**, cấu hình chỉ làm chặt thêm, **không nới được** | ✅ **bảng sai** — *soát lại bằng `do-nang-luc.mjs`* |
-| 475 | Nhật ký thao tác nhạy cảm **có kết quả 200/403** | Đã soát lại: `audit_logs` **không có cột kết quả** (`user_id, action, entity, entity_id, summary, data, ip, created_at`). Chỉ `login_history` mới có `success` + `reason`, mà đó là đăng nhập chứ không phải thao tác nhạy cảm | ❌ **bảng đúng** — *đã soát lại* |
+| 475 | Nhật ký thao tác nhạy cảm **có kết quả 200/403** | **CÓ HẲN MỘT LỚP TRUNG GIAN RIÊNG**: `security_log.rs` — dòng mô tả đầu tệp đúng y lời tôi ghi là còn thiếu: *"Nhật ký thao tác nhạy cảm kèm kết quả HTTP: ai làm gì, được (2xx) hay bị từ chối (403)"*. Bảng `security_log` (migration `0083`), tuyến `GET /api/admin/security-log` đòi quyền `admin.audit.view`. `should_log` ghi: **mọi 403**, mọi `DELETE`, mọi lệnh ghi vào khu nhạy cảm (`/api/admin/`, `/api/groups`, `2fa`, `sessions`, `privacy`, `change-password`) và cả **xuất dữ liệu quản trị**; ghi ở lớp trung gian nên gồm **cả tuyến chuyển tiếp sang Node**. *(Vì sao tôi sai: tôi tìm `security_logs` — số nhiều — và `audit_logs.status`, không thấy, rồi kết luận không có. Bảng tên `security_log`.)* | ✅ **bảng sai** — *soát lại 31/12* |
 | 476 | Command Palette `Ctrl+K` + bảng phím tắt | Tìm kiếm toàn cục đã có ở máy chủ; phần còn thiếu nằm **hoàn toàn ở giao diện** | 🖥️ **xếp nhầm cột** |
 | 477 | Chỉ báo trạng thái kết nối SSE + xử lý nhanh trên thẻ thông báo | SSE do Node giữ (CHỪA WAVE 8.4); chỉ báo và nút xử lý nhanh là **việc giao diện** | 🖥️ **xếp nhầm cột** |
 | 569 | Giới hạn truy cập theo dải IP | Có cơ chế nhưng **chỉ cho chấm công**: `attendance/engine.rs:865 ip_allowed`, `attendance/r_core.rs:274,314`. **Không** áp cho đăng nhập hệ thống | ⚠️ **đúng một phần** — cơ chế có sẵn, chỉ chưa dùng ở tầng đăng nhập |
 | 570 | Lọc thông báo "Quan trọng – cần xác nhận đã đọc" | **CÓ**: cột `notifications.action` + bộ lọc `tab = "action"` (`core_notifications.rs:218`) và số chưa đọc riêng cho nhóm này (`:292`); chỗ ghi cờ nằm ở `admin.rs:2084` | ✅ **bảng sai** — *soát lại 31/12* |
-| 571 | Xem trước tác động trước khi lưu phân quyền | Đã soát lại: **0 dòng** khớp `dry_run` / `preview` / `impact` trong cả `admin.rs` lẫn `admin/*.rs` | ❌ **bảng đúng** — *đã soát lại* |
+| 571 | Xem trước tác động trước khi lưu phân quyền | **DÒNG NÀY GHI SAI — đã có sẵn.** `crates/platform-web/src/role_impact.rs` (tuyến `POST /api/admin/roles/{id}/impact`, nối ở `main.rs:454`) tính sẵn: quyền nào thêm/bớt, bao nhiêu người đang mang vai trò, bao nhiêu người **thực sự** mất hoặc được thêm quyền — có trừ nguồn khác (vai trò khác, thừa kế qua nhóm còn hạn), và người mang `*` thì không tính. **Vì sao soát sai:** tôi tìm trong `admin.rs` và `admin/*.rs`, nhưng tệp nằm ở **gốc** `src/`, không nằm trong thư mục phân hệ — đúng kiểu *"sai khi TÌM, không sai khi ĐỌC"*. **Có bổ sung 01/01/2027:** trước đây chỉ trả CON SỐ, nay trả thêm `losing_users` / `gaining_users` — **đích danh ai mất quyền nào** (người gọi đã phải có `admin.roles.manage`), vì con số thì không quyết được gì. Thêm phép kiểm hợp đồng (trước đó tuyến này **không có phép kiểm hợp đồng nào**, chỉ một phép kiểm đơn vị): **+9 phép kiểm** (223 → 232 đạt), kèm phép kiểm "xem trước KHÔNG làm thay đổi phân quyền thật" | ✅ **đã có sẵn** |
 | 572 | Sổ **mời / tự đăng ký tài khoản khách** qua liên kết có hạn | **CÓ ĐỦ**: `invites.rs` — `GET/POST /api/admin/invites`, `DELETE /api/admin/invites/{id}`, `POST /api/public/invite/accept`; liên kết **dùng một lần**, người được mời tự đặt tên đăng nhập và mật khẩu, phân hệ + hạn tài khoản do người mời định sẵn | ✅ **bảng sai** |
 
 **Tạm kết `admin`:** 5 đúng · 1 sai · 1 đúng một phần · 2 xếp nhầm cột.
@@ -20319,7 +20319,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | 529 | **Xác thực lại** trước khi mở phiếu lương của tôi | **CÓ**: cả một module `payroll/reauth` — `GET/POST/PUT /api/payroll/reauth` (`payroll.rs:327`), và `reauth::require` được gọi trước khi trả dữ liệu (`payroll/r_extra.rs:105`) | ✅ **bảng sai** |
 | 530 | Che mặc định trường nhạy cảm, bấm mới hiện | Chính ghi chú của dòng đã nói rõ: che hiển thị là **việc giao diện**, không thay cho kiểm quyền | 🖥️ **xếp nhầm cột** |
 | 531 | Bố cục riêng cho màn hình ≤ 768px | Hoàn toàn là việc giao diện | 🖥️ **xếp nhầm cột** |
-| 615 | Chính sách thuế **riêng từng nhân sự** | Đã soát lại: biểu thuế là **một** bảng chung của kỳ; phần riêng từng người chỉ là **đầu vào** (`SO_NPT` lấy từ `hrm.dependents`, `payroll/cfg.rs:346`), không có chỗ ghi đè chính sách thuế cho riêng một người | ❌ **bảng đúng** — *đã soát lại* |
+| 615 | Chính sách thuế **riêng từng nhân sự** | **ĐÃ VÁ 01/01/2027.** Di cư `0909_hrm_tax_policy.sql` thêm `hrm_profiles.tax_policy` (0 biểu lũy tiến · 1 khấu trừ khoán theo tỷ lệ · 2 không khấu trừ, tự quyết toán) và `tax_rate` (tỷ lệ khoán riêng, %). Hai trường vào `FIELDS` của hồ sơ nhân sự (`Ty::Int(0,2)` và `Ty::Num(0,100)`), vào danh mục nguồn bảng lương (`hrm.tax_policy`, `hrm.tax_rate`), và mẫu “viên chức” có thêm hằng số `TL_THUE_KHOAN` (10% — Điều 25 Thông tư 111/2013/TT-BTC) cùng hai cột `CS_THUE`, `TL_THUE_RIENG`. Công thức `THUE` rẽ nhánh: `IF(CS_THUE = 1, ROUND(TN_CHIU_THUE * IF(TL_THUE_RIENG > 0, TL_THUE_RIENG, TL_THUE_KHOAN) / 100, 0), IF(CS_THUE = 2, 0, ROUND(THUE_TNCN(TN_TINH_THUE), 0)))`. Hồ sơ là **mặc định**, bảng lương vẫn sửa tay được cho riêng một kỳ. **+15 phép kiểm** (150 → 165 đạt). **Bẫy gặp phải, đáng nhớ:** trong cổng kiểm, **Node khởi động trước và gieo mẫu bảng lương**, nên mẫu nằm sẵn trong CSDL là của Node — phép kiểm đọc mẫu gieo sẵn sẽ KHÔNG thấy cột mới của Rust và bị bỏ qua âm thầm (lần đầu đúng 150/304 như cũ). Phải tự dựng mẫu mới từ bản dựng sẵn của chính máy chủ đang kiểm | ✅ **đã vá** |
 | 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** | Đã soát lại: `ATT_FIELDS` có **11** trường từ bảng công, kể cả làm thêm tách theo ngày thường / cuối tuần / lễ / đêm / quy đổi (`payroll/svc.rs:448`), nhưng **không có** nguồn theo **lịch ca** hay **làm theo giờ** | ❌ **bảng đúng** — *đã soát lại* |
 | 617 | Mẫu in bảng lương bằng tệp Word / Excel **tự thiết kế** | Có xuất `.xlsx` cố định (`r_main.rs:767 want_xlsx`), **không** có mẫu do người dùng tự thiết kế | ⚠️ **đúng một phần** |
 | 618 | "Kiểm tra công thức" thành một trạng thái riêng trong luồng | Máy chủ đã chặn khi còn ô tính lỗi; biến nó thành **một trạng thái** là đổi luồng, chủ yếu ở giao diện | 🖥️ **xếp nhầm cột** |
@@ -20367,7 +20367,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
 | 502 | Sơ đồ căn chỉnh dạng bản đồ | `parent_id` đã đủ dữ liệu; cách vẽ là việc giao diện (dòng tự ghi "không bắt buộc") | 🖥️ **xếp nhầm cột** |
-| 503 | KR lấy số từ **cột tổng hợp của Bảng dữ liệu** | Đã soát lại: `gl_key_results` chỉ có `auto_tasks` (tự tính theo công việc gắn kèm), **không có** nguồn số từ Bảng dữ liệu | ❌ **bảng đúng** — *đã soát lại* |
+| 503 | KR lấy số từ **cột tổng hợp của Bảng dữ liệu** | **Đã vá 31/12.** KR nhận cấu hình `src_table_id` + `src_field` (`count`, hoặc `c<mã cột>:<sum|avg|min|max|count>`) để **tự lấy số từ ô tổng hợp của Bảng dữ liệu**; số được lấy lại mỗi lần xem mục tiêu, check-in tay bị chặn (số do bảng quyết), gỡ nguồn thì trở lại nhập tay. **Kiểm quyền:** con số luôn tính theo quyền của `src_user_id` — người đặt cấu hình — **không phải người đang xem mục tiêu**, nên không ai mượn mục tiêu để soi bảng mình không được xem; phạm vi dòng (`rows::scope`) và cột bị ẩn đều được áp. Cấu hình sai bị chặn **ngay lúc lưu**. Nguồn hỏng về sau (mất quyền, xóa cột, người đó nghỉ) ghi vào `src_error` để màn hình nói rõ vì sao số đứng im thay vì im lặng hiện số cũ. *(goals: 73 → 91 đạt, 0 lỗi; Node bỏ qua sạch 66/0. tables + tables-quyen vẫn 268/0.)* | ✅ **ĐÃ XONG** (vá 31/12) |
 | 504 | **Sao chép khung mục tiêu từ kỳ trước** | **CÓ**: `POST /api/goals/periods/{pid}/copy` (`goals.rs:1506` → `goals/copy.rs:35`) | ✅ **bảng sai** — ghi chú *"Máy chủ chưa có"* **sai** |
 | 593 | Liên kết chéo giữa các mục tiêu | **Có căn chỉnh theo CÂY**: `gl_goals.parent_id` + `level`, đổi cha được, kèm thông báo `goal.aligned` / `goal.unaligned` cho người phụ trách mục tiêu cha (`goals.rs:851,1424`), và `/api/goals/{id}/viewers`. **Chưa có liên kết CHÉO** nhiều–nhiều (một mục tiêu căn chỉnh vào nhiều mục tiêu khác) | ⚠️ **đúng một phần** |
 | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức | Đã soát lại: KR chỉ có ba kiểu `number` / `percent` / `boolean` (`goals.rs:549`), **không có** khái niệm chỉ số, nhóm chỉ số hay công thức (0 dòng khớp `formula`/`metric` trong cả phân hệ) | ❌ **bảng đúng** — *đã soát lại* |
@@ -20462,7 +20462,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 521 | Trích chữ tệp Word / PDF / PowerPoint để tìm toàn văn | **CÓ**: `news/text.rs:60` gọi `doc.extract_text(...)` theo trang | ✅ **bảng sai** |
 | 608 | Thả **nhiều loại cảm xúc** (ngoài "thích") | **CÓ**: `GET/POST /api/news/{id}/reactions` (`news.rs:738`) và bảng `news_reactions` | ✅ **bảng sai** |
 | 609 | Sắp xếp bảng tin theo **"nhiều tương tác"** | **CÓ**: `news/posts.rs:257` — `ORDER BY ghim, (thích + cảm xúc + 2×bình luận) DESC` | ✅ **bảng sai** — ghi chú *"máy chủ chỉ xếp ghim → mới nhất"* **sai** |
-| 610 | Đổi điểm thành quà / hai loại điểm | Đã soát lại: `news_points` chỉ một cột `delta` + `reason` (`news/extra.rs:71,76`) — **một loại điểm**, không có đổi quà | ❌ **bảng đúng** — *đã soát lại* |
+| 610 | Đổi điểm thành quà / hai loại điểm | **Đã vá 31/12.** **Hai loại điểm**: `news_points.kind` — `earn` cộng cả hai, `spend` chỉ điểm **tiêu được** (treo thưởng, đổi quà, hoàn lại), `rep` chỉ điểm **uy tín**. Nhờ vậy đổi quà làm tụt điểm tiêu được nhưng **uy tín giữ nguyên**, nên bảng ghi nhận đóng góp không bị méo vì ai tiêu nhiều hay ít. **Đổi điểm lấy quà**: bảng `news_rewards` (tên, số điểm, số suất, bật/tắt) + `news_reward_claims` với 4 trạng thái Chờ duyệt / Đã duyệt / Đã trao / Từ chối. Điểm trừ **ngay lúc đăng ký**, không đợi duyệt, để không ai bấm nhiều lần đổi vượt số điểm mình có; từ chối hoặc tự rút thì **hoàn điểm + trả lại suất**; đơn đã từ chối không mở lại được (tránh hoàn hai lần); còn đơn chờ duyệt thì không xóa được quà. Người đổi tự rút đơn của mình được, nhưng không tự duyệt. *(news-drive-chat: 266 → 300 đạt, 0 lỗi, +34 phép kiểm; Node bỏ qua sạch 266/0.)* | ✅ **ĐÃ XONG** (vá 31/12) |
 | 611 | Trang "Chào đón" thành viên mới | Có khối "Thành viên mới"; trang riêng thì chưa | ⚠️ **đúng một phần** |
 | 612 | **Duyệt tài liệu tri thức theo thư mục** | **CÓ**: `GET /api/news/kb/tree` (`news.rs:795`) | ✅ **bảng sai** — ghi chú *"danh sách phẳng theo chuyên mục"* **sai** |
 
@@ -20479,7 +20479,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 534 | Bộ kịch bản liên ứng dụng dựng sẵn | Mới có một nối (trúng tuyển → hội nhập); phần còn lại là **bổ sung mẫu** cho `automation` | ⚠️ **đúng một phần** |
 | 620 | Cột "Đề xuất trúng tuyển – chờ giám đốc phê duyệt" | **CÓ**: cả một tệp `recruit/approval.rs` với khóa cấu hình `recruit.director_approval`; chỉ vai trò `director` (hoặc người được đặt làm giám đốc) duyệt được, **quyền `*` không duyệt thay** (`approval.rs:2,11`; `recruit.rs:546-556`) | ✅ **bảng sai** |
 | 621 | Trình soạn **mẫu thư tự động theo sự kiện** | **CÓ, và sửa được ngay trên hệ thống**: `PUT /api/recruit/settings` lưu `templates.invite` / `result_pass` / `result_fail` — tiêu đề 250 ký tự, nội dung 5000, có kiểm (`recruit/plan.rs:152-161`); khi có sự kiện thì điền biến rồi xếp vào `email_queue` với loại `recruit.{kind}` (`recruit.rs:838-845`). *Chỉ phủ 3 sự kiện — muốn nhiều hơn thì thêm khóa, không phải dựng mới* | ✅ **bảng sai** — *soát lại 31/12* |
-| 622 | **Kho ứng viên tiềm năng** dùng lại giữa các đợt | Đã soát lại: **không có** kho ứng viên tiềm năng. *(`grep -i "pool"` trả 21 dòng — toàn `SqlitePool`.)* Dòng này cũng ngược với nguyên tắc giữ ít dữ liệu cá nhân: giữ lại hồ sơ ứng viên trượt để dùng cho đợt sau cần căn cứ pháp lý riêng | ❌ **bảng đúng** — *đã soát lại* |
+| 622 | **Kho ứng viên tiềm năng** dùng lại giữa các đợt | **ĐÃ VÁ 01/01/2027.** Di cư `0907_recruit_pool.sql` thêm `pool`, `pool_note`, `pool_at`, `pool_by`, `from_candidate_id` vào `rc_candidates`. Ba tuyến mới ở `recruit/campaign.rs`: `POST /api/recruit/candidates/{id}/pool` (đưa vào / bỏ khỏi kho), `GET /api/recruit/pool` (tìm theo `?q=`), `POST /api/recruit/campaigns/{id}/candidates/from-pool` (chép sang đợt mới, tối đa 100 hồ sơ, bỏ qua trùng và báo rõ lý do). **Giữ nguyên tắc dữ liệu cá nhân:** chỉ giữ hồ sơ có `consent = 1`, không giữ người đã tiếp nhận làm nhân sự, và mỗi lần đọc đều kiểm lại quyền xem đợt gốc. Hồ sơ chép sang bắt đầu lại từ vòng 1, không mang theo kết quả hay điểm đợt cũ. **+19 phép kiểm** (249 → 268 đạt) | ✅ **đã vá** |
 
 **Tạm kết `recruit`:** 2 đúng · 3 sai · 1 đúng một phần.
 
@@ -20561,7 +20561,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 |---:|---|---|---|
 | 542 | **Thư nhắc việc** theo mẫu gốc của Base | Dòng này ghi đúng *hiện tượng* nhưng **sai nguyên nhân**, và lần theo nó thì lòi ra **một lỗi nặng hơn hẳn** — xem hộp 🔴 bên dưới. Đường gửi thư cho thông báo **vốn đã có** ở Node (`mail.onNotify`, có nhóm nhận riêng cho từng người) nhưng **đã chết** với mọi thông báo do Rust ghi. **ĐÃ VÁ 31/12** tận gốc | ✅ **ĐÃ XONG** (vá 31/12) |
 | 543 | Ngăn kéo chi tiết trượt từ phải | Hoàn toàn là việc giao diện (dòng tự ghi `/ui` đã có ngăn kéo) | 🖥️ **xếp nhầm cột** |
-| 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành | Đã soát lại: `quality` là enum đúng hai giá trị `dat` / `khong_dat` (`tasks/core.rs:838`) — không có thang điểm | ❌ **bảng đúng** — *đã soát lại* |
+| 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành | **Đã vá 31/12.** Thêm cột `tasks.quality_score` (migration `0903`) và hai mục cấu hình phân hệ: `quality_scale` (0 = tắt, từ 2 đến 100) + `quality_pass` (điểm tối thiểu để tính là **Đạt**). Bật thang điểm thì khi duyệt **phải chấm điểm**, và Đạt/Không đạt **suy ra** từ điểm — nên mọi báo cáo cũ vẫn đọc được như trước. Gửi kèm đánh giá trái với điểm thì **từ chối**, không tự sửa của người duyệt. Thống kê có thêm `qualityAvg` + `qualityScored`, chỉ tính trên việc **thực sự có điểm**. Chấm hàng loạt cũng nhận điểm. Mở lại việc thì xóa cả điểm lẫn đánh giá và người duyệt. *(tasks: 225 → 242 đạt, 0 lỗi; bản Node bỏ qua sạch 225/0)* | ✅ **ĐÃ XONG** (vá 31/12) |
 | 629 | Đồng bộ lịch Google | **CÓ nguồn cấp lịch một chiều, Google đăng ký được**: `/api/portal/ical-token` cấp mã riêng từng người, `GET /api/public/portal/ical/{token}` trả tệp iCal, và nguồn lịch gồm cả **`tasks` + `task_participants`**, `mt_meetings`, `bk_bookings`, `to_requests`, `esign_docs` (`portal.rs:855-900`). Dán địa chỉ đó vào Google Lịch là thấy công việc. **Thiếu** là đồng bộ **hai chiều** (tạo/sửa sự kiện Google từ đây qua OAuth) | ✅ **bảng sai** — *soát lại 31/12* |
 | 630 | Nhập nhanh một dòng trên danh sách | Dòng tự ghi: **máy chủ đã đủ** (`POST /api/tasks` với giá trị mặc định) | 🖥️ **xếp nhầm cột** |
 
@@ -20573,10 +20573,10 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
-| 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) | Đã soát lại: **0 dòng** khớp `steps` / `step_index` / `approver_chain` trong cả phân hệ — chỉ `POST /api/timeoff/requests/{id}/approve`, duyệt một cấp | ❌ **bảng đúng** — *đã soát lại* |
+| 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) | **ĐÃ VÁ 01/01/2027.** Di cư `0908_timeoff_steps.sql` thêm `to_type_steps` (thứ tự bước, cấp duyệt `head`/`leader`/`director`/`user`, ngưỡng `min_days`, ghi chú) và `to_request_steps` (nhật ký từng bước), cùng cột `to_requests.step_seq`. Loại nghỉ chọn `approver_rule = "steps"` thì đơn đi qua chuỗi bước: duyệt xong một bước là CHUYỂN sang người ở bước kế (`approved: false`, `step`, `next_approver` trong phản hồi), chỉ bước cuối mới trừ quỹ phép và đổi trạng thái; từ chối ở bất kỳ bước nào là hỏng cả đơn. Bước có `min_days` nên cùng một loại nghỉ có thể một bước với đơn ngắn và nhiều bước với đơn dài. Bước không tìm được người duyệt thật (phòng chưa có phụ trách) thì bỏ qua để đơn không kẹt. Tuyến `/api/timeoff/types/{tid}/steps` và `/api/timeoff/steps/{sid}`; chi tiết đơn trả `steps`. Xóa bước là xóa mềm nên đơn cũ vẫn tra lại được chuỗi đã đi. **+23 phép kiểm** (211 → 234 đạt) | ✅ **đã vá** |
 | 545 | **Duyệt hàng loạt** nhiều đơn một lần | **CÓ**: `POST /api/timeoff/requests/bulk-approve` (`timeoff.rs:260`) — tách hẳn với `/bulk` (tạo hàng loạt) ở dòng trên | ✅ **bảng sai** — ghi chú *"chưa có duyệt hàng loạt; giao diện có thể gọi lần lượt"* **sai** |
-| 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng | Đã soát lại: `to_types` có **10 tham số chính sách** cho mỗi loại nghỉ (`paid`, `deduct_annual`, `counts_as_working`, `require_attachment`, `advance_days`, `approver_rule`, `approver_user_id`, `allow_urgent`, `max_days`, `color`) nhưng **không có** định nghĩa trường tùy chỉnh riêng | ❌ **bảng đúng** — *đã soát lại* |
-| 632 | Phép thâm niên theo **nhiều phương pháp** | Đã soát lại: một quy tắc duy nhất qua tham số `seniority_step_years` (`timeoff.rs:103`, `bal.rs:198`) | ❌ **bảng đúng** — *đã soát lại* |
+| 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng | **ĐÃ VÁ 01/01/2027.** Di cư `0906_timeoff_type_fields.sql` thêm `to_fields` (nhãn, kiểu `text`/`number`/`date`/`select`, danh sách chọn, bắt buộc, thứ tự) và `to_field_values`. Tuyến `/api/timeoff/types/{tid}/fields` (xem/thêm) và `/api/timeoff/fields/{fid}` (sửa/xóa) ở `timeoff/bal.rs`; `timeoff/req.rs` kiểm giá trị TRƯỚC khi mở giao dịch, lưu sau khi chốt ngày, và trả lại ở chi tiết đơn. Xóa trường là xóa mềm nên đơn cũ vẫn tra lại được giá trị đã khai. Tối đa 20 trường mỗi loại nghỉ; trường của loại khác bị từ chối. **+27 phép kiểm** (184 → 211 đạt) | ✅ **đã vá** |
+| 632 | Phép thâm niên theo **nhiều phương pháp** | **Đã vá 31/12.** Thêm `seniority_mode` với **ba cách tính**: `step` (cứ đủ N năm thêm 01 ngày — đúng Điều 114 Bộ luật Lao động, giữ làm mặc định), `table` (**bảng bậc** do cơ quan tự đặt, tối đa 20 bậc, mỗi bậc `{số năm, số ngày}`, lấy bậc cao nhất đã đạt), `off` (không cộng). Thêm `seniority_max` làm trần. Kiểm lúc lưu: mốc năm **không trùng**, số năm 0–50, số ngày 0–30, **chọn bảng bậc mà chưa nhập bậc nào thì từ chối** (không thì người ta tưởng đã cấu hình xong mà thật ra cộng 0 ngày); bảng tự **sắp theo mốc tăng dần**. *(timeoff-attendance: 171 → 184 đạt, 0 lỗi; Node bỏ qua sạch 171/0. Phép kiểm so hai cách trên cùng một người có 7 năm công tác: bậc thang 5 năm ra **1 ngày**, bảng bậc ra **2 ngày**.)* | ✅ **ĐÃ XONG** (vá 31/12) |
 | 633 | **Lịch vắng mặt nối với lịch họp bận/rảnh** | **CÓ**: lưới rảnh/bận của họp đọc thẳng đơn nghỉ đã duyệt và trả nhãn `busy` \| `timeoff` (`meetings/goi6.rs:76,105`), **cố ý không trả tiêu đề / địa điểm** | ✅ **bảng sai** — ghi chú *"chưa có liên thông với phân hệ họp"* **sai** |
 
 **Tạm kết `timeoff`:** 3 đúng · 2 sai.
@@ -20651,37 +20651,37 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 | Phân hệ | Dòng | ❌ bảng đúng (đã soát lại) | ✅ bảng SAI | ⚠️ một phần | 🖥️ nhầm cột | ⌛ chưa soát lại |
 |---|---:|---:|---:|---:|---:|---:|
-| admin | 9 | 3 | 3 | 1 | 2 | 0 |
+| admin | 9 | 2 | 4 | 1 | 2 | 0 |
 | payroll | 9 | 3 | 2 | 1 | 3 | 0 |
 | onboarding | 8 | 0 | **7** | 1 | 0 | 0 |
 | booking | 8 | 0 | **6** | 0 | 2 | 0 |
-| goals | 8 | 2 | 3 | 2 | 1 | 0 |
+| goals | 8 | 1 | 4 | 2 | 1 | 0 |
 | drive | 6 | 1 | 3 | 0 | 2 | 0 |
 | docs | 7 | 3 | 4 | 0 | 0 | 0 |
 | meetings | 7 | 0 | **6** | 0 | 1 | 0 |
 | automation | 6 | 0 | 3 | 2 | 1 | 0 |
-| news | 6 | 1 | 4 | 1 | 0 | 0 |
+| news | 6 | 0 | 5 | 1 | 0 | 0 |
 | recruit | 6 | 1 | 4 | 1 | 0 | 0 |
-| requests | 6 | 2 | 2 | 1 | 1 | 0 |
+| requests | 6 | 1 | 3 | 1 | 1 | 0 |
 | tables | 6 | 0 | 3 | 2 | 1 | 0 |
 | esign | 5 | 1 | 2 | 1 | 1 | 0 |
 | hrm | 5 | 0 | 4 | 1 | 0 | 0 |
-| tasks | 5 | 1 | 2 | 0 | 2 | 0 |
-| timeoff | 5 | 3 | 2 | 0 | 0 | 0 |
+| tasks | 5 | 0 | 3 | 0 | 2 | 0 |
+| timeoff | 5 | 2 | 3 | 0 | 0 | 0 |
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **24** | **71** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **13** | **82** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
-| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **66** (49%) | |
-| ✅ **Đã vá trong chính đêm nay** | **5** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · **595 check-in tự động** · **596 mức tự tin từng KR** |
+| ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
+| ✅ **Đã vá trong chính đêm nay** | **13** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **24** (18%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **13** (10%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -20696,9 +20696,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 21 dòng trên tổng 134 — tức 16%.** *(595 và 596 đã vá xong trong đêm 31/12.)*
+> ⇒ **Việc viết mã còn lại: 10 dòng trên tổng 134 — tức 7%.** *(503, 544, 595, 596, 610, 615, 622, 628, 631, 632 đã vá xong trong đêm 31/12 → 01/01; 475, 571 và 623 soát lại thì vốn đã có sẵn.)*
 
-### 24 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 13 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -20707,8 +20707,6 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | Phân hệ | Dòng | Việc |
 |---|---:|---|
 | admin | 473 | Đăng nhập một lần (SSO) / liên kết định danh thành phố |
-| admin | 475 | Nhật ký thao tác nhạy cảm **có kết quả 200/403** |
-| admin | 571 | Xem trước tác động trước khi lưu phân quyền |
 | attendance | 575 | Ứng dụng di động chấm công riêng |
 | attendance | 576 | Làm việc **theo giờ** |
 | docs | 583 | Soạn thảo theo khối, nhúng thẻ, nhắc @ |
@@ -20716,25 +20714,16 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | docs | 585 | Ký số bằng **chứng thư CA thật** |
 | drive | 587 | Xem trước Word / Excel trong ứng dụng |
 | esign | 589 | Ký số bằng **chứng thư CA thật** |
-| goals | 503 | KR lấy số từ **cột tổng hợp của Bảng dữ liệu** |
 | goals | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức |
-| news | 610 | Đổi điểm thành quà / hai loại điểm |
 | payroll | 527 | Đồng bộ **hai chiều** lương ↔ hồ sơ nhân sự |
-| payroll | 615 | Chính sách thuế **riêng từng nhân sự** |
 | payroll | 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** |
-| recruit | 622 | **Kho ứng viên tiềm năng** dùng lại giữa các đợt |
-| requests | 623 | Người nhận bản sao **theo mốc** |
 | requests | 624 | Trình dựng luồng dạng **cây rẽ nhánh** |
-| tasks | 628 | Chấm điểm công việc theo **thang điểm** trước khi hoàn thành |
-| timeoff | 544 | Luồng duyệt **nhiều kiểu** (nhiều bước / linh động / có điều kiện) |
-| timeoff | 631 | Nhóm đề xuất nghỉ với trường tùy chỉnh riêng |
-| timeoff | 632 | Phép thâm niên theo **nhiều phương pháp** |
 | workflow | 636 | Luồng **rẽ nhánh dạng cây** |
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 71 dòng ghi sai so với 21 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **24 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 82 dòng ghi sai so với 10 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **13 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng
@@ -36982,16 +36971,99 @@ nhãn, người theo dõi, thao tác hàng loạt, nhập Excel/CSV, báo cáo/t
 
 ## [DOC] NHAT-KY-THAY-DOI
 
-> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\NHAT-KY-THAY-DOI.md` - sua 2026-12-31 23:23
+> Nguon: `D:\code banqlda\CloneBase\platform-rust\docs\NHAT-KY-THAY-DOI.md` - sua 2027-01-01 01:16
 
 # Nhật ký thay đổi — dành cho người dùng
 
-> Cập nhật **31/12/2026** (Đợt dài 9 — Việc 3). Tổng hợp từ lịch sử `main`, **viết theo góc nhìn
+> Cập nhật **01/01/2027** (Đợt dài 9 — Việc 3). Tổng hợp từ lịch sử `main`, **viết theo góc nhìn
 > người dùng và người quản trị** (không chép thông điệp kỹ thuật).
 
 ---
 
+## Ngày 01/01/2027
+
+**Nghỉ phép: mỗi loại nghỉ có phần khai riêng.** Trước đây đơn nghỉ nào cũng chỉ có lý do và
+ngày. Nay Phòng HCTH đặt được cho **từng loại nghỉ** một bộ ô phải khai riêng — ví dụ nghỉ việc
+riêng thì hỏi *quan hệ thân nhân* (chọn trong danh sách) và *ngày diễn ra*, nghỉ ốm thì hỏi *số
+ngày nằm viện*. Ô có thể là chữ, số, ngày, hoặc chọn trong danh sách, và đánh dấu được là bắt
+buộc. Người nộp đơn thấy đúng các ô của loại mình chọn, không lẫn sang loại khác; thiếu ô bắt
+buộc thì đơn không nộp được. Gỡ một ô đi thì các đơn cũ vẫn tra lại được giá trị đã khai, không
+mất dữ liệu. Mỗi loại nghỉ tối đa 20 ô.
+
+**Tuyển dụng: kho hồ sơ tiềm năng dùng lại cho đợt sau.** Trước đây hồ sơ của người trượt sát
+nút chỉ nằm lại trong đợt cũ; đợt sau phải mời nộp lại từ đầu. Nay Phòng HCTH đánh dấu *giữ ở
+kho nguồn* kèm ghi chú, rồi ở đợt sau chọn trong kho để chép hồ sơ sang. Hồ sơ chép sang **bắt
+đầu lại từ vòng 1**, không mang theo điểm hay kết quả đợt cũ, và nhớ hồ sơ gốc để tra ngược.
+Về dữ liệu cá nhân: **chỉ giữ được hồ sơ mà người nộp đã đồng ý cho lưu**, không giữ người đã
+tiếp nhận làm nhân sự, và mỗi lần đọc kho đều kiểm lại quyền xem đợt gốc — ai không được xem
+đợt nào thì không thấy hồ sơ của đợt đó trong kho.
+
+**Nghỉ phép: duyệt nhiều bước.** Trước đây mỗi đơn nghỉ chỉ qua **một** người duyệt, chọn theo
+thời lượng hoặc chỉ định sẵn. Nay Phòng HCTH đặt được cho từng loại nghỉ một **chuỗi bước** —
+ví dụ Phụ trách phòng xem xét trước, rồi Lãnh đạo Ban, rồi Giám đốc quyết. Mỗi bước có thể đặt
+ngưỡng số ngày, nên cùng một loại nghỉ chỉ cần một bước với đơn ngắn và đi hết chuỗi với đơn
+dài. Duyệt xong một bước thì đơn **chưa** được duyệt hẳn mà chuyển sang người ở bước kế, và
+người nộp nhận thông báo đơn đang ở đâu; chỉ bước cuối mới trừ quỹ phép. Từ chối ở bất kỳ bước
+nào là đơn hỏng luôn, không đi tiếp. Nếu một bước chưa có người thật (phòng chưa có phụ trách)
+thì bước đó được bỏ qua để đơn không kẹt. Chi tiết đơn hiện rõ bước nào ai đã duyệt, lúc nào,
+ghi chú gì; gỡ một bước khỏi cấu hình thì đơn cũ vẫn tra lại được chuỗi đã đi qua.
+
+**Phân quyền: xem trước tác động nói rõ ĐÍCH DANH ai mất quyền.** Màn hình xem trước trước khi
+lưu phân quyền vốn đã có, nhưng chỉ báo con số — "3 người sẽ mất quyền". Nay nó liệt kê rõ từng
+người và mất đúng quyền nào, nên người quản trị quyết được chứ không phải đoán. Vẫn trừ đúng
+các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
+Việc xem trước không ghi gì vào phân quyền thật.
+
+**Lương: chính sách thuế TNCN riêng từng người.** Trước đây cả bảng lương chỉ có một cách tính
+thuế — biểu lũy tiến. Nhưng thực tế không phải ai cũng tính theo biểu đó: hợp đồng dưới ba tháng
+khấu trừ khoán 10% trên thu nhập chịu thuế, cá nhân không cư trú 20%, và có người thuộc diện
+không khấu trừ (tự quyết toán). Nay mỗi hồ sơ nhân sự đặt được chính sách thuế riêng kèm tỷ lệ
+riêng; bảng lương tự lấy làm mặc định, và vẫn sửa tay được cho riêng một kỳ nếu tháng đó khác.
+Chính sách là của riêng từng người: đổi của một người không ảnh hưởng ai khác trong cùng kỳ.
+
+**Sửa lỗi theo ngày tháng.** Một số phép kiểm tự động gắn cứng tháng 01 hoặc lấy năm hiện tại
+nên sang ngày 01/01 thì báo sai (ngày vào sổ hoá ra là ngày tương lai, hoặc số đến/số đi bị tính
+sang năm trước). Đã sửa để chạy đúng vào bất kỳ ngày nào trong năm.
+
+---
+
 ## Ngày 31/12/2026 (trưa)
+
+**Bảng tin: hai loại điểm và đổi điểm lấy quà.** Trước đây chỉ có một loại điểm, nên ai tiêu
+điểm (treo thưởng câu hỏi) là tụt luôn phần ghi nhận đóng góp. Nay tách làm hai: **điểm tiêu
+được** để treo thưởng và đổi quà, và **điểm uy tín** chỉ ghi nhận đóng góp, không tiêu được —
+đổi quà bao nhiêu cũng không làm uy tín tụt. Kèm theo là mục quà: Phòng HCTH đặt danh sách quà
+với số điểm và số suất, anh em đăng ký đổi, Phòng duyệt rồi đánh dấu đã trao. Điểm trừ ngay lúc
+đăng ký (để không ai bấm nhiều lần đổi quá số điểm mình có); nếu bị từ chối hoặc tự rút đơn thì
+điểm được hoàn lại và suất quà trả về chỗ cũ.
+
+
+**Mục tiêu: kết quả then chốt tự lấy số từ Bảng dữ liệu.** Trước đây mỗi con số phải có người
+gõ vào bằng tay mỗi kỳ check-in. Nay một KR có thể trỏ thẳng vào một ô tổng hợp của Bảng dữ
+liệu — đếm số dòng, hoặc tổng/trung bình/lớn nhất/nhỏ nhất của một cột số — và số tự cập nhật
+mỗi lần mở mục tiêu. Về quyền: con số **luôn tính theo quyền của người đặt cấu hình**, không
+phải người đang xem mục tiêu, nên không ai dùng mục tiêu để nhìn trộm bảng mà mình không được
+xem. Nếu sau này nguồn hỏng (người đó hết quyền hoặc nghỉ, cột bị xóa), hệ thống ghi rõ lý do
+lên màn hình thay vì cứ hiện số cũ như không có chuyện gì.
+
+
+**Nghỉ phép: phép thâm niên nay có ba cách tính.** Trước chỉ có một cách — cứ đủ 5 năm thêm 01
+ngày (đúng Điều 114 Bộ luật Lao động, và vẫn là **mặc định**, không ai phải đổi gì). Nay thêm
+cách **bảng bậc** để cơ quan tự đặt mốc, ví dụ đủ 3 năm +1, đủ 5 năm +2, đủ 10 năm +4 — lấy bậc
+cao nhất mà người đó đã đạt; thêm cả lựa chọn **tắt hẳn** và một **trần** số ngày thâm niên.
+Chọn bảng bậc mà chưa nhập bậc nào thì hệ thống từ chối lưu, để không ai tưởng đã cấu hình xong
+trong khi thực tế cộng 0 ngày.
+
+
+**Công việc: chấm điểm theo thang điểm.** Trước đây duyệt hoàn thành chỉ chọn được *Đạt* hoặc
+*Không đạt*, nên không xếp được thứ hạng và không tính được điểm trung bình của một người hay
+một phòng trong kỳ. Nay phân hệ Công việc có hai mục cấu hình: **thang điểm** (để 0 là tắt, giữ
+nguyên như cũ) và **điểm tối thiểu để tính là Đạt**. Bật lên thì khi duyệt phải chấm điểm, còn
+*Đạt / Không đạt* **tự suy ra từ điểm** — nên mọi báo cáo đang dùng vẫn đọc được y như trước.
+Thống kê có thêm điểm trung bình, chỉ tính trên những việc thực sự có điểm, nên việc chấm theo
+kiểu cũ không kéo tụt con số. **Một thay đổi nhỏ cần biết:** mở lại một việc đã duyệt nay xóa cả
+điểm, đánh giá và người duyệt của lần trước — vì lần duyệt đó không còn hiệu lực.
+
 
 **Mục tiêu: mức tự tin cho TỪNG kết quả then chốt.** Trước đây mỗi lượt check-in chỉ chọn được
 một mức tự tin cho cả mục tiêu, nên một mục tiêu vừa có KR đúng hướng vừa có KR chệch hướng thì
