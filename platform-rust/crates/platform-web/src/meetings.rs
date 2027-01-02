@@ -1499,6 +1499,8 @@ struct ListQ {
     format: Option<String>,
     date: Option<String>,
     include_cancelled: Option<String>,
+    /// Dòng 607 — khoảng hiển thị của lịch: `day` | `week` (mặc định) | `month`.
+    span: Option<String>,
 }
 fn nz(s: &Option<String>) -> Option<String> {
     s.as_ref().filter(|x| !x.is_empty()).cloned()
@@ -1593,8 +1595,30 @@ async fn counts(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
 }
 
 async fn week(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Query<ListQ>) -> Out {
-    let start = monday_of(p.date.as_deref().filter(|s| !s.is_empty()).unwrap_or(&today_str()));
-    let end = add_days(&start, 6);
+    // Dòng 607 — LỊCH HỢP NHẤT: cùng một tuyến phục vụ cả ngày, tuần và tháng. Giao diện chỉ đổi
+    // `span`, không phải gọi năm lần rồi tự ghép (gọi năm lần là năm lần chờ, và dễ lệch nhau).
+    let moc = p.date.as_deref().filter(|s| !s.is_empty()).unwrap_or(&today_str()).to_string();
+    let span = match p.span.as_deref() {
+        Some("day") => "day",
+        Some("month") => "month",
+        _ => "week",
+    };
+    let (start, end) = match span {
+        "day" => (moc.clone(), moc.clone()),
+        "month" => {
+            let dau = format!("{}-01", moc.get(..7).unwrap_or("2026-01"));
+            // Cuối tháng = ngày 1 tháng sau lùi một ngày; khỏi phải nhớ tháng nào 30, tháng nào 31,
+            // và năm nào nhuận.
+            let (y, m) = (dau[..4].parse::<i32>().unwrap_or(2026), dau[5..7].parse::<u32>().unwrap_or(1));
+            let (ys, ms) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
+            (dau, add_days(&format!("{ys:04}-{ms:02}-01"), -1))
+        }
+        _ => {
+            let s = monday_of(&moc);
+            let e = add_days(&s, 6);
+            (s, e)
+        }
+    };
     let scope = match p.scope.as_deref() {
         Some(s @ ("org" | "mine" | "dept" | "all")) => s.to_string(),
         _ => "org".to_string(),
@@ -1645,8 +1669,13 @@ async fn week(Extension(svc): Svc, AuthUser(u): AuthUser, Query(p): Query<ListQ>
         }
         items.push(v);
     }
-    let days: Vec<String> = (0..7).map(|i| add_days(&start, i)).collect();
-    ok(json!({"start": start, "end": end, "scope": scope, "days": days, "items": items}))
+    let mut days: Vec<String> = vec![];
+    let mut d = start.clone();
+    while d <= end && days.len() < 40 {
+        days.push(d.clone());
+        d = add_days(&d, 1);
+    }
+    ok(json!({"start": start, "end": end, "scope": scope, "span": span, "days": days, "items": items}))
 }
 
 // ---- Tạo / chi tiết / sửa / hủy / xóa

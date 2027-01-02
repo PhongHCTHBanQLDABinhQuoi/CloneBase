@@ -2,7 +2,7 @@
   <StateView :state="state" :message="error" @retry="load">
     <p class="info-banner">
       Số định danh, mã số thuế là dữ liệu nhạy cảm (chỉ chính chủ và Phòng HCTH xem). Người đăng ký giảm trừ gia cảnh được dùng để tính thuế thu nhập cá nhân.
-      Bảng chỉ hiện 4 số cuối; mở sửa để xem đủ.
+      Bảng che sẵn, chỉ hiện 4 số cuối; bấm con mắt để xem đủ (tự che lại sau 20 giây).
     </p>
     <p v-if="data?.pending?.length" class="info-banner">
       Đang chờ duyệt:
@@ -36,7 +36,7 @@ import StateView from '@/components/shared/StateView.vue';
 import { hrmApi } from '@/api/hrm';
 import HrmCrud from './HrmCrud.vue';
 import { fmtDate } from '@/utils/format';
-import { maskNo, useLoader } from './hrmShared';
+import { useLoader } from './hrmShared';
 
 const props = defineProps({ uid: { type: Number, required: true } });
 defineEmits(['changed', 'open-change']);
@@ -50,8 +50,9 @@ const cols = [
   { key: 'full_name', label: 'Họ tên' },
   { key: 'relation', label: 'Quan hệ' },
   { key: 'dob', label: 'Ngày sinh', type: 'date' },
-  { key: 'id_number', label: 'Số định danh', format: (r) => maskNo(r.id_number) },
-  { key: 'tax_code', label: 'Mã số thuế', format: (r) => maskNo(r.tax_code) },
+  // Dòng 530 — che sẵn, bấm con mắt mới hiện (và tự che lại sau 20 giây).
+  { key: 'id_number', label: 'Số định danh', sensitive: true },
+  { key: 'tax_code', label: 'Mã số thuế', sensitive: true },
   {
     key: 'is_tax_dependent', label: 'Giảm trừ gia cảnh',
     chip: (r) => (Number(r.is_tax_dependent) ? { label: 'Đăng ký', tone: 'info' } : { label: 'Không', tone: 'todo' }),

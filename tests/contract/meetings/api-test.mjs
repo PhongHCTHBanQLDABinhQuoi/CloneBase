@@ -120,4 +120,37 @@ r = await staff.get(`/meetings/${wid}`);
 t.ok(r.status === 200 && r.data.history.some((h) => h.text === 'thêm kết luận: Kết luận mật thử'), 'người tổ chức vẫn thấy lịch sử kết luận', r.data.history);
 r = await staff.del(`/meetings/${wid}`); t.status(r, 200, 'xóa họp thử che kết luận');
 
+// ── Dòng 607: LỊCH HỢP NHẤT ngày / tuần / tháng trên CÙNG MỘT TUYẾN ──
+// Bản Node chỉ có lịch tuần nên bỏ qua `span`; khi đó `span` không vọng lại và tệp tự bỏ qua phần này.
+r = await staff.get(`/meetings/week?date=${DK}&span=week`);
+if (r.status === 200 && r.data.span === 'week') {
+  t.ok(r.data.days.length === 7 && r.data.start <= DK && DK <= r.data.end, 'lịch tuần: đúng 7 ngày, chứa ngày đã chọn', { s: r.data.start, e: r.data.end });
+  const tuan = r.data;
+
+  r = await staff.get(`/meetings/week?date=${DK}&span=day`);
+  t.ok(r.status === 200 && r.data.span === 'day' && r.data.days.length === 1 && r.data.days[0] === DK, 'lịch ngày: đúng một ngày', r.data.days);
+  t.ok(r.data.start === DK && r.data.end === DK, 'lịch ngày: khoảng bắt đầu và kết thúc đều là ngày đó', { s: r.data.start, e: r.data.end });
+  const ngay = r.data;
+
+  r = await staff.get(`/meetings/week?date=${DK}&span=month`);
+  const thang = r.data;
+  t.ok(r.status === 200 && thang.span === 'month' && thang.start === `${DK.slice(0, 7)}-01`, 'lịch tháng: bắt đầu từ ngày 1', thang.start);
+  t.ok(thang.end.slice(0, 7) === DK.slice(0, 7) && thang.days.length >= 28 && thang.days.length <= 31, 'lịch tháng: kết thúc đúng cuối tháng', { e: thang.end, n: thang.days.length });
+  // Ngày cuối + 1 phải sang tháng khác: đây là chỗ dễ sai nhất (tháng 2, năm nhuận, tháng 30/31 ngày).
+  const sau = new Date(`${thang.end}T00:00:00Z`); sau.setUTCDate(sau.getUTCDate() + 1);
+  t.ok(sau.toISOString().slice(0, 7) !== DK.slice(0, 7), 'lịch tháng: không thừa ngày sang tháng sau', thang.end);
+  t.ok(thang.days[0] === thang.start && thang.days[thang.days.length - 1] === thang.end, 'lịch tháng: danh sách ngày liền mạch từ đầu tới cuối', [thang.days[0], thang.days.at(-1)]);
+
+  // Một sự kiện thấy ở lịch ngày thì phải thấy ở lịch tuần và lịch tháng chứa ngày đó — nếu không,
+  // ba chế độ đang nói ba chuyện khác nhau về cùng một cuốn lịch.
+  const idNgay = new Set((ngay.items || []).map((x) => x.id));
+  const idTuan = new Set((tuan.items || []).map((x) => x.id));
+  const idThang = new Set((thang.items || []).map((x) => x.id));
+  t.ok([...idNgay].every((i) => idTuan.has(i) && idThang.has(i)), 'sự kiện của ngày cũng nằm trong tuần và tháng chứa ngày đó', { ngay: idNgay.size, tuan: idTuan.size, thang: idThang.size });
+  t.ok([...idTuan].filter((i) => !idThang.has(i)).every((i) => !idNgay.has(i)), 'không sự kiện nào của ngày bị tháng bỏ sót', idTuan.size);
+
+  r = await staff.get(`/meetings/week?date=${DK}&span=linh-tinh`);
+  t.ok(r.status === 200 && r.data.span === 'week', 'khoảng hiển thị lạ thì về lịch tuần, không báo lỗi', r.data.span);
+}
+
 process.exit(t.report('meetings'));

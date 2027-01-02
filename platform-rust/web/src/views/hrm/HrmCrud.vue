@@ -14,6 +14,8 @@
     <DataTable v-else :columns="columns" :rows="rows" :clickable="clickable" :scroll-x="scrollX" @row-click="(r) => $emit('row-click', r)">
       <template v-for="c in cols" :key="c.key" #[`cell-${c.key}`]="{ row }">
         <StatusChip v-if="c.chip && c.chip(row)" :tone="c.chip(row).tone">{{ c.chip(row).label }}</StatusChip>
+        <!-- Dòng 530 — cột đánh dấu `sensitive` thì che sẵn, người dùng bấm mới hiện. -->
+        <SensitiveValue v-else-if="c.sensitive" :value="row[c.key]" :nhan="c.label?.toLowerCase()" />
         <span v-else-if="!c.chip" :class="c.cls?.(row)">{{ c.format ? c.format(row) : show(row[c.key], c.type) }}</span>
         <div v-if="c.sub && c.sub(row)" class="faint">{{ c.sub(row) }}</div>
       </template>
@@ -54,6 +56,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import StatusChip from '@/components/ui/StatusChip.vue';
+import SensitiveValue from '@/components/ui/SensitiveValue.vue';
 import ConfirmModal from '@/components/shared/ConfirmModal.vue';
 import HrmFormModal from './HrmFormModal.vue';
 import { createBody, diffBody, show, useAction } from './hrmShared';

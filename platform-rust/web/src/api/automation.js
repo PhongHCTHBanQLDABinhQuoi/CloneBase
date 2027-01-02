@@ -5,9 +5,18 @@ const base = '/api/automation';
 export const automationApi = {
   meta: () => api.get(`${base}/meta`),
   scheduleMeta: () => api.get(`${base}/schedule-meta`),
+  // Dòng 481 — gộp cả ba danh sách mẫu: bản gốc, mẫu theo lịch, và bộ kịch bản LIÊN ỨNG DỤNG.
+  // Bản Node chưa có `templates-apps`, nên lỗi của riêng lời gọi đó không được làm hỏng cả danh sách.
   templates: async () => {
-    const [a, b] = await Promise.all([api.get(`${base}/templates`), api.get(`${base}/templates-more`)]);
-    return [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])];
+    const [a, b, c] = await Promise.all([
+      api.get(`${base}/templates`),
+      api.get(`${base}/templates-more`).catch(() => []),
+      api.get(`${base}/templates-apps`).catch(() => [])
+    ]);
+    const ds = [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : []), ...(Array.isArray(c) ? c : [])];
+    // Khóa trùng thì giao diện hiện hai thẻ giống hệt nhau — giữ thẻ gặp trước.
+    const thay = new Set();
+    return ds.filter((t) => t && t.key && !thay.has(t.key) && thay.add(t.key));
   },
   sample: (event) => api.get(`${base}/sample`, { query: { event } }),
   testUnsaved: (rule, payload) => api.post(`${base}/test`, { rule, payload }),
