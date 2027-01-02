@@ -79,10 +79,10 @@ Base không có ứng dụng Ủy quyền riêng (chức năng nằm rải ở c
 |---|---|---|---|---|
 | Nhật ký các việc người nhận **đã xử lý thay mặt** trong thời gian ủy quyền, xem ngay tại chi tiết ủy quyền | Lark (đặc tả D1) | Cao | Máy chủ chưa có tuyến trả danh sách này; lịch sử "thay mặt" hiện chỉ nằm trong từng phiếu đề xuất/nghỉ phép/quy trình. Cần cho việc kiểm tra, giải trình sau khi đi công tác về. | **Xong** — Nhật ký chỉ ghi thêm, chặn sửa/xóa ở cơ sở dữ liệu |
 | Sửa ủy quyền đang chạy (gia hạn thời gian, đổi phạm vi) mà không phải hủy rồi tạo lại | Lark (đặc tả ghi PUT) | Vừa | Hiện chỉ có tạo và hủy. Gia hạn thêm vài ngày là tình huống hay gặp. | **Xong** |
-| Ủy quyền theo **loại việc hẹp hơn** (vd chỉ một nhóm đề xuất, một quy trình cụ thể) thay vì cả phân hệ | Base (ủy quyền duyệt trong ứng dụng đề xuất) | Vừa | Hiện phạm vi chỉ có 3 mức phân hệ. | **Một phần** — Kiểm thử đạt; chưa bấm chọn loại trên giao diện |
-| Tự đề nghị tạo ủy quyền khi đơn nghỉ phép/công tác được duyệt | Lark (phê duyệt khi vắng mặt) | Vừa | Có thể làm ở giao diện: sau khi đơn nghỉ được duyệt, gợi ý mở `/delegation?new=1` với thời gian điền sẵn. | **Một phần** — Đã bấm thử thấy gợi ý; thiếu kiểm thử |
+| Ủy quyền theo **loại việc hẹp hơn** (vd chỉ một nhóm đề xuất, một quy trình cụ thể) thay vì cả phân hệ | Base (ủy quyền duyệt trong ứng dụng đề xuất) | Vừa | Hiện phạm vi chỉ có 3 mức phân hệ. | **Có** · ĐÃ CÓ (đo lại 02/01/2027): cột `dl_delegations.limits` giới hạn theo loại đề xuất (`requests/util.rs:299 type_limit_sql`) và theo mẫu quy trình (`workflow/engine.rs:348 tpl_limits`). |
+| Tự đề nghị tạo ủy quyền khi đơn nghỉ phép/công tác được duyệt | Lark (phê duyệt khi vắng mặt) | Vừa | Có thể làm ở giao diện: sau khi đơn nghỉ được duyệt, gợi ý mở `/delegation?new=1` với thời gian điền sẵn. | **Có** · ĐÃ CÓ (đo lại 02/01/2027): `GET /api/delegation/suggestions` + dải gợi ý `dl-suggest` trên `views/DelegationView.vue`. |
 | Thẻ xác nhận / thu hồi gọn trên điện thoại | Lark (đặc tả D1) | Thấp | Thuần giao diện. | **Xong** — Đã xem ở 375px |
-| Xuất Excel `.xlsx` thật | Chuẩn Node | Thấp | Máy chủ đã xuất được `?format=xlsx`; `/ui` chỉ có nút CSV (mở được bằng Excel). | **Một phần** — Đã thử tải tệp .xlsx; thiếu kiểm thử |
+| Xuất Excel `.xlsx` thật | Chuẩn Node | Thấp | Máy chủ đã xuất được `?format=xlsx`; `/ui` chỉ có nút CSV (mở được bằng Excel). | **Có** · ĐÃ CÓ (đo lại 02/01/2027): `?format=xlsx` đi qua `docs::csv::as_xlsx`, dựng sổ tính thật bằng `workbook()`, không phải .csv đổi đuôi. |
 
 ## 5. Thứ tự làm đề nghị
 

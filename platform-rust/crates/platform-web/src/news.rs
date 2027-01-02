@@ -752,6 +752,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/news/prefs", get(inside::prefs).put(inside::prefs_save))
         .route("/api/news/channels", get(inside::channels).post(inside::channel_create))
         .route("/api/news/channels/{cid}", get(inside::channel_detail).put(inside::channel_update).delete(inside::channel_delete))
+        .route("/api/news/channels/{cid}/close", post(inside::channel_close).delete(inside::channel_reopen))
         .route("/api/news/channels/{cid}/leave", post(inside::channel_leave))
         .route("/api/news/{id}/poll", get(inside::poll_get))
         .route("/api/news/{id}/poll/vote", post(inside::poll_vote).delete(inside::poll_unvote))

@@ -71,6 +71,29 @@ const { readXlsx } = require(E.repoPath('server/lib/xlsx.js'));
   r = await mgr.post(`/api/news/${chPost}/review`, { action: 'approve' });
   check('Người quản lý kênh duyệt bài kênh', r.status === 200, r.data);
 
+  // ── ĐÓNG / MỞ LẠI KÊNH (kênh của việc đã xong: đọc tiếp được, không đăng bài mới) ──
+  // Bản Node chưa có tuyến này; dò bằng chính lời gọi đóng để tệp không tự bỏ qua ở lượt Rust.
+  r = await mgr.post(`/api/news/channels/${chId}/close`);
+  if (r.status !== 404) {
+    check('Người quản lý kênh đóng được kênh', r.status === 200 && !!r.data.closed_at, r.data);
+    r = await mgr.post(`/api/news/channels/${chId}/close`);
+    check('Đóng lần nữa thì báo đã đóng rồi (400)', r.status === 400, r.status);
+    r = await staff.post('/api/news', { type: 'post', title: 'Bài vào kênh đã đóng', channel_id: chId });
+    check('Kênh đã đóng thì KHÔNG đăng bài mới được', r.status === 400 && String(JSON.stringify(r.data)).includes('đã đóng'), { s: r.status, d: r.data });
+    r = await staff.get(`/api/news/${chPost}`);
+    check('Kênh đã đóng vẫn ĐỌC được bài cũ', r.status === 200 && r.data.id === chPost, r.status);
+    r = await staff.post(`/api/news/channels/${chId}/close`);
+    check('Người không quản lý kênh thì không mở/đóng được (403)', r.status === 403, r.status);
+    r = await staff.del(`/api/news/channels/${chId}/close`);
+    check('Người không quản lý kênh cũng không mở lại được (403)', r.status === 403, r.status);
+    r = await mgr.del(`/api/news/channels/${chId}/close`);
+    check('Mở lại kênh', r.status === 200 && r.data.closed_at === null, r.data);
+    r = await mgr.del(`/api/news/channels/${chId}/close`);
+    check('Mở lại lần nữa thì báo đang mở (400)', r.status === 400, r.status);
+    r = await staff.post('/api/news', { type: 'post', title: 'Bài sau khi mở lại kênh', channel_id: chId });
+    check('Mở lại rồi thì đăng bài được', r.status === 200, { s: r.status, d: r.data });
+  }
+
   console.log('\n--- Đối tượng nhận: cá nhân, vai trò');
   r = await dir.get('/api/news/roles');
   check('Danh sách vai trò (không có admin)', r.status === 200 && r.data.some((x) => x.code === 'manager') && !r.data.some((x) => x.code === 'admin'));

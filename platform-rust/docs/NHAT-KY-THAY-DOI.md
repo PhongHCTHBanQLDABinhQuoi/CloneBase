@@ -18,6 +18,11 @@ không được xem thì hệ thống vẫn không gửi số đó xuống máy,
 tháng, không phải lùi bảy ngày), và ngày 31 của tháng không còn nhảy vọt qua tháng sau. Bản
 *In lịch tuần* vẫn giữ nguyên khuôn cũ nên chỉ bật ở chế độ Tuần.
 
+**Đóng kênh tin tức thay vì xóa.** Kênh lập cho một việc đã xong — một đợt công tác, một hội nghị
+— nay **đóng lại** được: mọi bài cũ vẫn đọc và tra cứu bình thường, chỉ không đăng bài mới vào nữa.
+Mở lại bất cứ lúc nào. Trước đây chỉ có hai lựa chọn: để mở (rồi có người đăng nhầm vào chỗ không
+còn ai theo dõi) hoặc xóa hẳn (mất luôn nội dung).
+
 **Kho mẫu tự động hóa hiện đủ cả ba nhóm.** Khi tạo quy tắc tự động, danh sách mẫu nay gồm cả
 8 kịch bản liên ứng dụng thêm hôm trước (ký xong thì báo, công văn đi thì giao việc theo dõi,
 đơn thư đến thì giao xử lý, hồ sơ bồi thường đổi trạng thái thì báo…), không còn phải tự dựng

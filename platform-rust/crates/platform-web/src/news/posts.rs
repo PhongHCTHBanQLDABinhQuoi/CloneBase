@@ -408,6 +408,11 @@ async fn check_channel(st: &AppState, user: &User, id: Option<i64>) -> Result<Op
     if !st.news.is_member(id, user.id).await? {
         return Err(deny("Bạn không phải thành viên kênh này"));
     }
+    // Kênh ĐÃ ĐÓNG: đọc tiếp được, đăng bài mới thì không. Chặn ở ĐÂY vì mọi lối vào (tạo bài, đổi
+    // kênh của bài, chuyển bài sang kênh khác) đều đi qua hàm này — chặn ở từng handler là sót.
+    if !ch["closed_at"].is_null() {
+        return Err(bad(format!("Kênh “{}” đã đóng — không đăng bài mới được nữa", s(&ch, "name"))));
+    }
     Ok(Some(ch))
 }
 

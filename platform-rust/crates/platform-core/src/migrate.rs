@@ -64,6 +64,7 @@
 //! Sau đó: 0919_portal_notes.sql (Cong nhan vien: ghi chu ca nhan + tai lieu ghim)
 //! Sau đó: 0920_payroll_print.sql (mau in phieu luong bang tep Word tu thiet ke)
 //! Sau đó: 0921_news_welcome.sql (trang chao don thanh vien moi: loi chao cua dong nghiep)
+//! Sau đó: 0922_news_channel_closed.sql (kenh tin tuc dong/luu tru: doc tiep duoc, khong dang bai moi)
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

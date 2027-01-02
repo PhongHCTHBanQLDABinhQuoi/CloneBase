@@ -940,6 +940,41 @@ pub async fn channel_detail(State(st): St, u: crate::auth::AuthUser, Path(cid): 
     ok(out)
 }
 
+/// `POST /api/news/channels/{cid}/close` — đóng kênh; `DELETE` cùng đường dẫn — mở lại.
+///
+/// Kênh của một việc đã xong (một đợt công tác, một hội nghị) thì không nên xóa: nội dung vẫn cần
+/// tra cứu. Nhưng để mở thì người ta lại đăng bài mới vào chỗ không còn ai theo dõi.
+pub async fn channel_close(State(st): St, Mu(u): Mu, Path(cid): Path<i64>) -> R {
+    let ch = load_channel(&st, cid).await?;
+    if !st.news.can_manage_channel(&u, &ch).await? {
+        return Err(deny("Chỉ người quản lý kênh được đóng kênh"));
+    }
+    if !ch["closed_at"].is_null() {
+        return Err(bad("Kênh đã đóng rồi"));
+    }
+    let t = now_str();
+    st.news
+        .update("news_channels", cid, vec![("closed_at", t.clone().into()), ("closed_by", u.id.into()), ("updated_at", t.clone().into())])
+        .await?;
+    st.news.audit(Some(u.id), "news_channel.close", "news_channel", cid, &format!("Đóng kênh {}", s(&ch, "name"))).await;
+    ok(json!({ "ok": true, "closed_at": t }))
+}
+
+pub async fn channel_reopen(State(st): St, Mu(u): Mu, Path(cid): Path<i64>) -> R {
+    let ch = load_channel(&st, cid).await?;
+    if !st.news.can_manage_channel(&u, &ch).await? {
+        return Err(deny("Chỉ người quản lý kênh được mở lại kênh"));
+    }
+    if ch["closed_at"].is_null() {
+        return Err(bad("Kênh đang mở"));
+    }
+    st.news
+        .update("news_channels", cid, vec![("closed_at", P::N), ("closed_by", P::N), ("updated_at", now_str().into())])
+        .await?;
+    st.news.audit(Some(u.id), "news_channel.reopen", "news_channel", cid, &format!("Mở lại kênh {}", s(&ch, "name"))).await;
+    ok(json!({ "ok": true, "closed_at": Value::Null }))
+}
+
 pub async fn channel_update(State(st): St, Mu(u): Mu, Path(cid): Path<i64>, Body(b): Body) -> R {
     let ch = load_channel(&st, cid).await?;
     if !st.news.can_manage_channel(&u, &ch).await? {
