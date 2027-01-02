@@ -329,6 +329,7 @@ const T0 = today();
 
   // ── Chấm điểm theo THANG ĐIỂM khi duyệt (chỉ cổng Rust; bản Node bỏ qua sạch) ──
   r = await mgr.get('/api/tasks/config');
+  ok(E.LA_RUST !== true || (r.status === 200 && 'quality_scale' in r.data), 'Ở lượt cổng Rust thì khối thang điểm BẮT BUỘC phải chạy', { status: r.status, leg: process.env.CONTRACT_LEG, khoa: Object.keys(r.data || {}).join(',') });
   if (r.status === 200 && 'quality_scale' in r.data) {
     ok(r.data.quality_scale === 0, 'Mặc định chưa bật thang điểm');
     r = await admin.put('/api/tasks/config', { quality_scale: 1 }); ok(r.status === 400, 'Thang điểm 1 bị từ chối', r.data);

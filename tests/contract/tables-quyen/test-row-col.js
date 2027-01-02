@@ -8,6 +8,9 @@ const DEFPW = E.env.DEFAULT_PW;
 (async () => {
   // Node cũng trả 200 cho /health (trang tĩnh), nên phải xét nội dung: chỉ cổng Rust báo khóa `sqlite`.
   const health = await fetch(`${BASE}/health`).then((r) => r.json()).catch(() => null);
+  // CANH PHÉP DÒ: ở lượt cổng Rust mà phép dò trượt thì cả TỆP này im lặng bỏ qua trong khi cổng
+  // vẫn báo ĐẠT — sai nguy hiểm nhất, vì đây là bộ kiểm quyền cấp dòng/cột.
+  ok(E.LA_RUST !== true || !!(health && health.sqlite !== undefined), 'Ở lượt cổng Rust thì bộ kiểm quyền dòng/cột BẮT BUỘC phải chạy', { health, leg: process.env.CONTRACT_LEG });
   if (!health || health.sqlite === undefined) {
     console.log('  BỎ QUA  máy chủ này không phải cổng Rust');
     return summary();

@@ -134,4 +134,9 @@ async function personas() {
   return P;
 }
 
-module.exports = { REPO, BASE, env, repoRequire, repoPath, report, knownIssue, personas, rawLogin };
+// `LA_RUST` = dang chay luot cong Rust (gate-mod.ps1 dat CONTRACT_LEG). Dung de khoi phep kiem
+// "chi cong Rust" khang dinh duoc "o luot Rust thi BAT BUOC phai chay", thay vi tu doan roi im lang
+// bo qua khi phep do hong. Khong co bien (chay tay) thi undefined => khoi giu nguyen cach cu.
+const LA_RUST = process.env.CONTRACT_LEG ? process.env.CONTRACT_LEG === 'rust' : undefined;
+
+module.exports = { REPO, BASE, env, repoRequire, repoPath, report, knownIssue, personas, rawLogin, LA_RUST };

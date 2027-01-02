@@ -265,6 +265,7 @@ const { readXlsx } = require(E.repoPath('server/lib/xlsx.js'));
   {
     const me0 = await mgrKt.get('/api/news/points/me');
     const coQua = me0.status === 200 && 'reputation' in me0.data;
+    check('Ở lượt cổng Rust thì khối đổi điểm lấy quà BẮT BUỘC phải chạy', E.LA_RUST !== true || coQua, { status: me0.status, leg: process.env.CONTRACT_LEG });
     if (coQua) {
       // mgrKt vừa được trao 20 điểm thưởng câu trả lời => tiêu được 120, uy tín 20.
       check('Hai loại điểm: tiêu được 120, uy tín 20', me0.data.balance === 120 && me0.data.reputation === 20, me0.data);

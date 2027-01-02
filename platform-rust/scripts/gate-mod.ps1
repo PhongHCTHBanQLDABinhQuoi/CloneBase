@@ -154,6 +154,11 @@ Remove-Item Env:BASE -EA SilentlyContinue
 
 $rust = $null
 $target = "http://127.0.0.1:$NodePort"
+# BAY (do 02/01/2027): cac khoi phep kiem "chi cong Rust" tu do lay cach rieng (co mot truong
+# trong JSON, mot tuyen tra 200...) roi `if (co) { ... }`. Neu phep do hong thi khoi bi bo qua AM
+# THAM ma cong van bao DAT - 11/21 khoi dang nhu vay. Bien nay noi thang dang chay luot nao, de
+# moi khoi khang dinh duoc "o luot Rust thi BAT BUOC phai chay", khong doan tu du lieu tra ve.
+$env:CONTRACT_LEG = if ($NodeControl) { 'node' } else { 'rust' }
 if (-not $NodeControl) {
   # ---- 2. Cong Rust, proxy phan chua port ve Node. Bat HET co de do dung ban Rust.
   $env:DATABASE_URL = "sqlite:$($tmp -replace '\\','/')/app.db"
@@ -188,6 +193,10 @@ if (-not $NodeControl) {
 
 # ---- 3. Chay bo doi chieu
 $env:DB_PATH = (Join-Path $tmp 'app.db')   # cac buoc "db": true can bien nay
+# LO (do 02/01/2027): core/files-test.mjs chi kiem co `can_delete` / `locked_for_signing` khi co
+# CONTRACT_FILES_FLAGS=1, ma khong noi nao dat bien nay => nhung phep kiem do CHUA BAO GIO chay
+# trong cong kiem. Bat o luot Rust (ban Node khong co hai co nay nen luot Node de tat).
+if ($NodeControl) { Remove-Item Env:CONTRACT_FILES_FLAGS -ErrorAction SilentlyContinue } else { $env:CONTRACT_FILES_FLAGS = '1' }
 Write-Host "[gate] ==== run.mjs $($Suites -join ' ') --base $target ===="
 Push-Location $Repo
 try {
@@ -213,7 +222,14 @@ try {
     foreach ($b in $coCucBo) {
       if (-not $b) { continue }
       Write-Host "[gate] ---- luot cuc bo (buoc 'local') cho bo '$b'"
+      # LUOT NAY CHAY TREN NODE, khong phai cong Rust: khong co --base nen runner tu dung mot may
+      # chu NODE moi, va chay CA cac buoc khong-local cua bo do tren Node. Vi vay phai noi dung su
+      # that cho bo kiem, neu khong cac khoi "chi cong Rust" se doi Node co tinh nang cua Rust.
+      # (Do 02/01/2027: chinh vi thieu hai dong nay ma 5 phep canh moi them bao LOI oan.)
+      $legCu = $env:CONTRACT_LEG; $coTepCu = $env:CONTRACT_FILES_FLAGS
+      $env:CONTRACT_LEG = 'node'; Remove-Item Env:CONTRACT_FILES_FLAGS -ErrorAction SilentlyContinue
       & node tests/contract/run.mjs --bo $b
+      $env:CONTRACT_LEG = $legCu; if ($coTepCu) { $env:CONTRACT_FILES_FLAGS = $coTepCu }
       if ($LASTEXITCODE -ne 0) { $maChinh = $LASTEXITCODE }
     }
   }

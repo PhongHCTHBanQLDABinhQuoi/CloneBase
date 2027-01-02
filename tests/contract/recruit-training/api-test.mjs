@@ -251,6 +251,7 @@ async function main() {
   // ── Kho ứng viên tiềm năng (chỉ cổng Rust; bản Node bỏ qua sạch) ──
   {
     const dò = await U.hr.get('/api/recruit/pool');
+    ok(E.LA_RUST !== true || (dò.status === 200 && Array.isArray(dò.data.items)), 'Ở lượt cổng Rust thì khối kho ứng viên BẮT BUỘC phải chạy', { status: dò.status, leg: process.env.CONTRACT_LEG });
     if (dò.status === 200 && Array.isArray(dò.data.items)) {
       ok(!dò.data.items.some((x) => x.id === cB), 'kho nguồn chưa có ai trước khi đánh dấu');
       ok((await U.member.post(`/api/recruit/candidates/${cB}/pool`, {})).status === 403, 'ủy viên không đưa hồ sơ vào kho nguồn');

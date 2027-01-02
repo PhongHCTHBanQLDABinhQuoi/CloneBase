@@ -191,6 +191,7 @@ const R0 = (x) => Math.round(x);
     const tidT = rT.data && rT.data.id;
     const defT = tidT ? (await hr.get(`/payroll/templates/${tidT}`)).data : {};
     const coCot = (defT.columns || []).some((c) => c.code === 'CS_THUE');
+    ok(E.LA_RUST !== true || coCot, 'Ở lượt cổng Rust thì khối chính sách thuế riêng BẮT BUỘC phải chạy', { leg: process.env.CONTRACT_LEG, taoMau: rT.status, loi: rT.data && rT.data.error, tid: tidT, soCot: (defT.columns || []).length, ma: (defT.columns || []).map((c) => c.code).join(',') });
     if (coCot) {
       ok((defT.constants || []).some((c) => c.code === 'TL_THUE_KHOAN' && c.value === 10), 'Có tỷ lệ khấu trừ khoán mặc định 10%', (defT.constants || []).find((c) => c.code === 'TL_THUE_KHOAN'));
       ok(defT.columns.find((c) => c.code === 'CS_THUE').source === 'hrm.tax_policy'

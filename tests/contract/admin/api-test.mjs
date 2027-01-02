@@ -302,6 +302,7 @@ ok(r.status === 200 && String(r.data).startsWith('PK'), 'xuất Excel báo cáo'
 
 // ── Nhật ký thao tác nhạy cảm KÈM KẾT QUẢ (chỉ cổng Rust; bản Node bỏ qua sạch) ──
 r = await admin('GET', '/api/admin/security-log?size=5');
+ok(E.LA_RUST !== true || (r.status === 200 && r.data && Array.isArray(r.data.items)), 'Ở lượt cổng Rust thì khối nhật ký thao tác nhạy cảm BẮT BUỘC phải chạy', { status: r.status, leg: process.env.CONTRACT_LEG });
 if (r.status === 200 && r.data && Array.isArray(r.data.items)) {
   ok((await staff('GET', '/api/admin/security-log')).status === 403, 'nhân viên không xem được nhật ký thao tác nhạy cảm');
   const soTruoc = r.data.total;

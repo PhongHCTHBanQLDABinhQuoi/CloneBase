@@ -143,6 +143,7 @@ await hr.put('/api/timeoff/settings', { carry_max: null });
 // ── Phép thâm niên: nhiều cách tính (chỉ cổng Rust; bản Node bỏ qua sạch) ──
 {
   const cfg = (await hr.get('/api/timeoff/settings')).data;
+  ok(E.LA_RUST !== true || 'seniority_mode' in cfg, 'Ở lượt cổng Rust thì khối phép thâm niên BẮT BUỘC phải chạy', { leg: process.env.CONTRACT_LEG });
   if ('seniority_mode' in cfg) {
     ok(cfg.seniority_mode === 'step', 'Mặc định tính thâm niên theo "cứ đủ N năm thêm 01 ngày" (Điều 114)');
     r = await hr.put('/api/timeoff/settings', { seniority_mode: 'xyz' }); ok(r.status === 400, 'Cách tính thâm niên lạ bị từ chối', r.data);
@@ -187,6 +188,7 @@ await hr.put('/api/timeoff/settings', { carry_max: null });
     const rLoai = await hr.post('/api/timeoff/types', { code: 'B3', name: 'Nghỉ duyệt nhiều bước', kind: 'leave', paid: 1, fund_mode: 'none', approver_rule: 'steps' });
     const B3 = (await hr.get('/api/timeoff/types')).data.find((t) => t.code === 'B3') || {};
     const dòB = B3.id ? await hr.get(`/api/timeoff/types/${B3.id}/steps`) : { status: 0 };
+    ok(E.LA_RUST !== true || (dòB.status === 200 && Array.isArray(dòB.data)), 'Ở lượt cổng Rust thì khối luồng duyệt nhiều bước BẮT BUỘC phải chạy', { status: dòB.status, leg: process.env.CONTRACT_LEG });
     if (dòB.status === 200 && Array.isArray(dòB.data)) {
       ok(rLoai.status === 200 && dòB.data.length === 0, 'Loại nghỉ nhiều bước: mới tạo thì chưa có bước nào', { tao: rLoai.status, so: dòB.data.length });
       ok((await st.post(`/api/timeoff/types/${B3.id}/steps`, { seq: 1, level: 'head' })).status === 403, 'Nhân viên không đặt bước duyệt (403)');
@@ -248,6 +250,7 @@ await hr.put('/api/timeoff/settings', { carry_max: null });
   const rKT = await hr.post('/api/timeoff/types', { code: 'KT', name: 'Việc riêng có khai thêm', kind: 'leave', paid: 1, fund_mode: 'none' });
   const VS = (await hr.get('/api/timeoff/types')).data.find((t) => t.code === 'KT') || {};
   const dò = VS.id ? await hr.get(`/api/timeoff/types/${VS.id}/fields`) : { status: 0 };
+  ok(E.LA_RUST !== true || (dò.status === 200 && Array.isArray(dò.data)), 'Ở lượt cổng Rust thì khối trường khai báo riêng BẮT BUỘC phải chạy', { status: dò.status, leg: process.env.CONTRACT_LEG });
   if (dò.status === 200 && Array.isArray(dò.data)) {
     ok(rKT.status === 200, 'Thêm loại nghỉ riêng để kiểm phần khai thêm', rKT.data);
     ok(dò.data.length === 0, 'Loại nghỉ mới chưa có trường khai báo nào');
