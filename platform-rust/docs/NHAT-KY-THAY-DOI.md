@@ -39,6 +39,21 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Tài liệu soạn theo khối, nhắc @ và nhúng thẻ.** Trước đây một tài liệu chỉ là một khối chữ liền.
+Không có cách nào nói "đoạn thứ ba" cho chắc: chèn thêm một đoạn ở trên là mọi số thứ tự lệch hết,
+nên bình luận gắn đoạn cũng trôi theo. Nay mỗi đoạn, đề mục, danh sách, trích dẫn hay bảng mang một
+mã riêng do máy chủ cấp và giữ nguyên qua mọi lần lưu — chèn bao nhiêu đoạn ở trên thì các đoạn cũ
+vẫn là chính nó. Nhờ đó có mục lục tài liệu, và bình luận bám đúng vào đoạn chứ không bám vào vị trí.
+
+Gõ @ để nhắc tên ai đó trong tài liệu thì người đó nhận một thông báo — **chỉ khi họ thật sự xem
+được tài liệu**. Nhắc tên không phải cách chia sẻ: báo cho người chưa có quyền thì chính cái tên tài
+liệu đã lọt ra ngoài. Và mỗi người chỉ được báo một lần cho một tài liệu, nên sửa một dấu phẩy không
+làm ai nhận mười cái thông báo.
+
+Nhúng thẻ để dẫn sang một tệp, một việc, một đề xuất hay một mục tiêu khác ngay trong tài liệu. Tên
+của mục được nhúng hiện ra **theo quyền của chính người đang đọc**: ai không có quyền xem mục đó thì
+chỉ thấy "bạn không có quyền xem mục này", không thấy tên.
+
 **Xem trước Word và Excel ngay trong Tài liệu.** Trước đây muốn biết trong một tệp .docx hay .xlsx
 có gì thì phải tải xuống rồi mở bằng Word hoặc Excel — trên điện thoại thì chịu, và mỗi lần tìm một
 tệp là một lần hồ sơ của dân nằm thêm trên một máy nữa. Nay bấm vào là xem được ngay: máy chủ tự đọc

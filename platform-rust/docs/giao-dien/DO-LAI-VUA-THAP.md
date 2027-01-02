@@ -277,7 +277,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | 496 | Kho tri thức dạng cây (không gian, trang con, mục lục tự động) | **CÓ**: kho tri thức dạng cây nằm ở phân hệ `news` chứ không phải `docs` — bảng `news_kb_tree` + `GET /api/news/kb/tree` (`news.rs:795`), chính là thứ đã lật dòng 612. Dòng này **đo nhầm phân hệ** | ✅ **bảng sai** — *soát lại bằng `do-nang-luc.mjs`* |
 | 497 | Xác nhận đã đọc cho trang quy chế trong kho tri thức | **CÓ**, mà còn theo **từng phiên bản** trang: bảng `news_kb_acks (article_id, user_id, version, acked_at)` (`news/social.rs:190`) + danh sách ai đã/chưa xác nhận (`:204`). Sửa trang ⇒ sang phiên bản mới ⇒ phải xác nhận lại | ✅ **bảng sai** — *soát lại bằng `do-nang-luc.mjs`* |
 | 582 | **Mã QR** trên bản in văn bản | Lúc đo thì đúng là chưa có. **ĐÃ VÁ 31/12**: `docs::docx::render_with_qr` chèn ảnh QR vào ô `{{ma_qr}}` của mẫu (dùng lại `qr_png` + thẻ `w:drawing` của `requests::docx` để hai bản in giống nhau); mẫu mặc định của **phiếu giải quyết** và **phiếu trình** đã có ô đó; **sổ đăng ký cố ý không có** (một quyển sổ không có mục nào để tra). Mẫu riêng bỏ ô đi thì in mã tra cứu bằng chữ, không hỏng. 5 phép kiểm (docs-esign 299 → 305) | ✅ **ĐÃ XONG** (vá 31/12) |
-| 583 | Soạn thảo theo khối, nhúng thẻ, nhắc @ | Đã soát lại: tài liệu soạn trong hệ thống lưu qua `/api/drive/docs/{id}/content` kèm **lịch sử phiên bản** (`/versions`, `/versions/{vid}/restore`), nhưng **không có** mô hình khối, thẻ nhúng hay nhắc @ trong nội dung | ❌ **bảng đúng** — *đã soát lại* |
+| 583 | Soạn thảo theo khối, nhúng thẻ, nhắc @ | **ĐÃ VÁ 02/01/2027.** Di cư `0913_doc_blocks.sql`: `drive_doc_blocks` (chỉ mục khối) + `drive_doc_mentions`. Tệp mới `drive/khoi.rs` + tuyến `GET /api/drive/docs/{id}/blocks`. **Khối:** mỗi thẻ cấp khối (`p`, `h1..h4`, `ul`, `ol`, `blockquote`, `pre`, `table`) mang `data-k` — mã do **máy chủ** cấp, **giữ nguyên qua mọi lần lưu**, mã trùng hoặc sai dạng bị bỏ và cấp lại, đoạn trong ô bảng **không** thành khối riêng. Nhờ đó bình luận gắn đoạn (584) bám vào NỘI DUNG chứ không vào "đoạn thứ ba" — chèn một đoạn ở trên là lệch hết. **Nhắc @:** `<span data-mention="<mã>">`; chỉ báo cho người **thật sự xem được** tài liệu (dựng đúng bối cảnh quyền của chính người đó rồi hỏi lại) — nhắc tên KHÔNG phải cách chia sẻ; và chỉ báo **một lần** cho mỗi người mỗi tài liệu. **Nhúng thẻ:** `<div data-embed="<loại>:<mã>">` với 5 loại trong ứng dụng; tên mục nhúng **giải nghĩa theo quyền của người đang đọc** — không có quyền thì chỉ trả `can_view: false`, **không lộ cả tên**. Bộ làm sạch HTML nhận thêm đúng ba thuộc tính này, mỗi cái kiểm chặt dạng. **+25 phép kiểm** (111 → 136 đạt) + 3 phép kiểm đơn vị cho bộ cấp mã; lượt Node 84 đạt, 0 lỗi | ✅ **đã vá** |
 | 584 | Bình luận gắn **từng đoạn** + trạng thái đã giải quyết | **ĐÃ VÁ 02/01/2027.** Di cư `0910_comment_anchor.sql` thêm vào bảng `comments`: `anchor` (mã đoạn được trỏ tới), `anchor_text` (trích đúng đoạn chữ lúc bình luận, để còn đọc được khi văn bản đã sửa), `parent_id` (mạch trả lời một tầng), `resolved_at`/`resolved_by`. `POST /api/comments` nhận `anchor`/`anchor_text`/`parent_id`; trả lời thì **theo đúng đoạn của bình luận gốc** (không để lệch chỗ) và không trả lời một bình luận trả lời. `GET /api/comments` lọc thêm `?anchor=` và `?resolved=0|1`, kèm `resolved_by_name`. Tuyến mới `POST /api/comments/{id}/resolve` (`{"resolved": false}` để mở lại): **cả mạch theo cùng một trạng thái**, đánh dấu từ một trả lời cũng tính cho bình luận gốc. Quyền: người nêu góp ý, người bình luận được nội dung đó, hoặc quản trị `*` — và vẫn hỏi sổ thực thể trước, nên hồ sơ nhạy cảm của người khác thì quản trị `*` cũng không chạm được. **+23 phép kiểm** (`comments-test` 39 → 62), lượt Node 40 — bỏ qua sạch | ✅ **đã vá** |
 | 585 | Ký số bằng **chứng thư CA thật** | Đã soát lại: `providers` khai rõ mục `ca` với `configured: false` và ghi chú *"cần hợp đồng và tích hợp với tổ chức cung cấp dịch vụ chứng thực chữ ký số"* (`esign/ext.rs:302`), ký qua CA bị chặn tại `esign.rs:1047`. **Đây là việc HỢP ĐỒNG trước, không phải việc viết mã** | ❌ **bảng đúng** — *đã soát lại* |
 
@@ -535,17 +535,17 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **5** | **90** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **4** | **91** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
-| ✅ **Đã vá trong chính đêm nay** | **20** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel |
+| ✅ **Đã vá trong chính đêm nay** | **21** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **5** (4%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **4** (3%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 2 dòng trên tổng 134 — tức 1%.** *(503, 527, 544, 576, 584, 587, 594, 595, 596, 610, 615, 616, 622, 624, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571, 623 và 636 soát lại thì vốn đã có sẵn.)*
+> ⇒ **Việc viết mã còn lại: 1 dòng trên tổng 134 — dòng 473 (đăng nhập một lần), cần phía thành phố mở định danh.** *(503, 527, 544, 576, 583, 584, 587, 594, 595, 596, 610, 615, 616, 622, 624, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571, 623 và 636 soát lại thì vốn đã có sẵn.)*
 
-### 5 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 4 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -572,14 +572,13 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 |---|---:|---|
 | admin | 473 | Đăng nhập một lần (SSO) / liên kết định danh thành phố |
 | attendance | 575 | Ứng dụng di động chấm công riêng |
-| docs | 583 | Soạn thảo theo khối, nhúng thẻ, nhắc @ |
 | docs | 585 | Ký số bằng **chứng thư CA thật** |
 | esign | 589 | Ký số bằng **chứng thư CA thật** |
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 90 dòng ghi sai so với 2 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **5 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 91 dòng ghi sai so với 1 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **4 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

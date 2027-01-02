@@ -238,6 +238,89 @@ const { readZip } = require(E.repoPath('server/lib/zip.js'));
     }
   }
 
+  // =========================================================== SOẠN THEO KHỐI, NHẮC @, NHÚNG THẺ (dòng 583)
+  // Chỉ cổng Rust. Dò bằng tuyến `/blocks` — KHÔNG phải thứ đang thử sâu bên dưới (mã khối bền
+  // vững, nhắc @ có kiểm quyền, thẻ nhúng giải nghĩa theo quyền người xem).
+  {
+    console.log('\n--- Soạn thảo theo khối, nhắc @, nhúng thẻ');
+    let rk = await staff.post('/api/drive/docs', { name: 'Tài liệu theo khối', space: 'my', html: '<h1>Đề mục</h1><p>Đoạn một</p>' });
+    const dk = rk.data.id;
+    let bl = await staff.get(`/api/drive/docs/${dk}/blocks`);
+    const laRust = bl.status === 200 && Array.isArray((bl.data || {}).blocks);
+    // CANH ĐIỀU KIỆN DÒ: không phải cổng Rust thì tuyến PHẢI chưa có. Mã khác ⇒ phép dò hỏng.
+    if (!laRust) check('Không phải cổng Rust: tuyến chỉ mục khối chưa có (mã khác 404 ⇒ phép dò hỏng)', [404, 501].includes(bl.status), { ma: bl.status, than: bl.data });
+    if (laRust) {
+      // --- mã khối: máy chủ cấp, giữ nguyên qua các lần lưu, bỏ mã trùng
+      rk = await staff.put(`/api/drive/docs/${dk}/content`, { html: '<h1>Đề mục</h1><p>Đoạn một</p><p>Đoạn hai</p>' });
+      check('Lưu tài liệu theo khối', rk.status === 200 && rk.data.blocks === 3, rk.data);
+      bl = (await staff.get(`/api/drive/docs/${dk}/blocks`)).data;
+      const ma = bl.blocks.map((b) => b.key);
+      check('Mỗi khối có mã riêng, không trùng', new Set(ma).size === 3 && ma.every((k) => /^[a-z0-9]{1,16}$/.test(k)), ma);
+      check('Chỉ mục khối ghi đúng loại và chữ', bl.blocks[0].type === 'h1' && bl.blocks[0].text === 'Đề mục' && bl.blocks[2].text === 'Đoạn hai', bl.blocks);
+      const htmlCo = (await staff.get(`/api/drive/docs/${dk}`)).data.html;
+      check('HTML lưu lại mang sẵn mã khối', new RegExp(`data-k="${ma[1]}"`).test(htmlCo), htmlCo);
+      // Chèn một đoạn Ở TRÊN: mã các khối cũ phải GIỮ NGUYÊN, không đánh số lại.
+      const chen = htmlCo.replace(/^<h1/, '<p>Chèn trên cùng</p><h1');
+      rk = await staff.put(`/api/drive/docs/${dk}/content`, { html: chen });
+      check('Chèn khối mới ở trên: lưu được', rk.status === 200 && rk.data.blocks === 4, rk.data);
+      bl = (await staff.get(`/api/drive/docs/${dk}/blocks`)).data;
+      const ma2 = bl.blocks.map((b) => b.key);
+      check('Chèn ở trên KHÔNG làm đổi mã các khối cũ', ma.every((k) => ma2.includes(k)) && ma2.length === 4, { truoc: ma, sau: ma2 });
+      check('Khối mới nhận mã khác hẳn', ma2.filter((k) => !ma.includes(k)).length === 1, ma2);
+      // Người gửi tự đặt mã trùng: máy chủ cấp mã mới cho khối sau, không để hai khối chung mã.
+      rk = await staff.put(`/api/drive/docs/${dk}/content`, { html: '<p data-k="zz">A</p><p data-k="zz">B</p>' });
+      bl = (await staff.get(`/api/drive/docs/${dk}/blocks`)).data;
+      check('Mã trùng do người gửi đặt bị tách ra', bl.blocks.length === 2 && bl.blocks[0].key !== bl.blocks[1].key, bl.blocks);
+      // Mã sai dạng thì bộ làm sạch bỏ, máy chủ cấp mã hợp lệ.
+      rk = await staff.put(`/api/drive/docs/${dk}/content`, { html: '<p data-k="MÃ SAI!!">A</p>' });
+      bl = (await staff.get(`/api/drive/docs/${dk}/blocks`)).data;
+      check('Mã khối sai dạng bị thay bằng mã hợp lệ', /^[a-z0-9]{1,16}$/.test(bl.blocks[0].key), bl.blocks);
+      // Đoạn nằm trong ô bảng không thành khối riêng của tài liệu.
+      rk = await staff.put(`/api/drive/docs/${dk}/content`, { html: '<table><tr><td><p>Trong ô</p></td></tr></table><p>Ngoài bảng</p>' });
+      bl = (await staff.get(`/api/drive/docs/${dk}/blocks`)).data;
+      check('Đoạn trong ô bảng không thành khối riêng', bl.blocks.length === 2 && bl.blocks[0].type === 'table' && /Trong ô/.test(bl.blocks[0].text), bl.blocks);
+
+      // --- nhắc @: chỉ báo cho người XEM ĐƯỢC tài liệu, và chỉ báo MỘT lần
+      const dmRieng = (await staff.post('/api/drive/docs', { name: 'Tài liệu riêng của tôi', space: 'my', html: '<p>Riêng</p>' })).data.id;
+      const demTb = async (c) => ((await c.get('/api/notifications?size=100')).data.items || []).filter((x) => x.type === 'drive.mention').length;
+      const truocNgoai = await demTb(mgrKt);
+      rk = await staff.put(`/api/drive/docs/${dmRieng}/content`, { html: `<p>Nhờ <span data-mention="${mgrKt.user.id}">anh</span> xem giúp</p>` });
+      check('Lưu tài liệu có nhắc @ người ngoài phạm vi', rk.status === 200, rk.data);
+      check('Nhắc @ KHÔNG báo cho người không có quyền xem (nhắc không phải cách chia sẻ)', rk.data.mentioned.length === 0 && (await demTb(mgrKt)) === truocNgoai, rk.data.mentioned);
+      // Chia sẻ rồi mới nhắc: lúc này mới được báo.
+      await staff.post('/api/drive/shares', { item_type: 'file', item_id: dmRieng, user_ids: [staff2.user.id], permission: 'view' });
+      const truocTrong = await demTb(staff2);
+      rk = await staff.put(`/api/drive/docs/${dmRieng}/content`, { html: `<p>Nhờ <span data-mention="${staff2.user.id}">bạn</span> xem giúp</p>` });
+      check('Nhắc @ người có quyền xem thì được báo', rk.data.mentioned.includes(staff2.user.id), rk.data.mentioned);
+      check('Người được nhắc nhận đúng một thông báo', (await demTb(staff2)) === truocTrong + 1);
+      // Lưu lại lần nữa: KHÔNG báo lại, để sửa một dấu phẩy không thành mười thông báo.
+      rk = await staff.put(`/api/drive/docs/${dmRieng}/content`, { html: `<p>Nhờ <span data-mention="${staff2.user.id}">bạn</span> xem giúp nhé</p>` });
+      check('Lưu lại không báo lại người đã nhắc', rk.data.mentioned.length === 0 && (await demTb(staff2)) === truocTrong + 1, rk.data.mentioned);
+      bl = (await staff.get(`/api/drive/docs/${dmRieng}/blocks`)).data;
+      check('Chỉ mục ghi ai đã được nhắc', bl.mentions.length === 1 && bl.mentions[0].user_id === staff2.user.id && !!bl.mentions[0].name, bl.mentions);
+      // Tự nhắc mình thì không báo.
+      rk = await staff.put(`/api/drive/docs/${dmRieng}/content`, { html: `<p>Tôi <span data-mention="${staff.user.id}">tự</span> ghi</p>` });
+      check('Tự nhắc mình thì không báo', rk.data.mentioned.length === 0, rk.data.mentioned);
+      // Mã người dùng bịa thì bộ làm sạch giữ nhưng không ai được báo.
+      rk = await staff.put(`/api/drive/docs/${dmRieng}/content`, { html: '<p><span data-mention="999999">ai đó</span></p>' });
+      check('Nhắc một mã người dùng không có thì không báo ai', rk.data.mentioned.length === 0, rk.data.mentioned);
+      check('Nhắc @ sai dạng bị bộ làm sạch bỏ', !/data-mention/.test((await staff.put(`/api/drive/docs/${dmRieng}/content`, { html: '<p><span data-mention="abc">x</span></p>' })).data.sanitized || ''));
+
+      // --- nhúng thẻ: giải nghĩa THEO QUYỀN của người đang xem
+      rk = await staff.put(`/api/drive/docs/${dk}/content`, { html: `<p>Xem thêm:</p><div data-embed="drive_file:${dmRieng}"></div><div data-embed="lung_tung:5"></div>` });
+      check('Thẻ nhúng loại lạ bị bộ làm sạch bỏ', !/lung_tung/.test((await staff.get(`/api/drive/docs/${dk}`)).data.html));
+      bl = (await staff.get(`/api/drive/docs/${dk}/blocks`)).data;
+      check('Thẻ nhúng giải nghĩa ra tên cho người có quyền', bl.embeds.length === 1 && bl.embeds[0].can_view === true && bl.embeds[0].title === 'Tài liệu riêng của tôi', bl.embeds);
+      await staff.post('/api/drive/shares', { item_type: 'file', item_id: dk, user_ids: [mgrKt.user.id], permission: 'view' });
+      const blNgoai = (await mgrKt.get(`/api/drive/docs/${dk}/blocks`)).data;
+      check('Người không có quyền xem mục được nhúng thì KHÔNG thấy cả tên', blNgoai.embeds.length === 1 && blNgoai.embeds[0].can_view === false && !blNgoai.embeds[0].title, blNgoai.embeds);
+      check('Thẻ nhúng trỏ mục không tồn tại thì báo không xem được', (await (async () => { await staff.put(`/api/drive/docs/${dk}/content`, { html: '<div data-embed="task:999999"></div>' }); return (await staff.get(`/api/drive/docs/${dk}/blocks`)).data; })()).embeds[0].can_view === false);
+      // Quyền đọc chỉ mục: y như quyền xem tài liệu.
+      check('Người ngoài phạm vi không đọc được chỉ mục khối', [403, 404].includes((await mgrKt.get(`/api/drive/docs/${dmRieng}/blocks`)).status));
+      check('Khách chưa đăng nhập không đọc được chỉ mục khối', [401, 403].includes((await anon.get(`/api/drive/docs/${dk}/blocks`)).status));
+    }
+  }
+
   // =========================================================== XEM TRƯỚC WORD / EXCEL (dòng 587)
   // Chỉ cổng Rust. Dò bằng chính tuyến mới: Node chưa có `/preview` nên trả 404. Tuyến này KHÔNG
   // phải thứ đang thử sâu bên dưới (nội dung HTML dựng ra), nên không tự xác nhận lấy mình.

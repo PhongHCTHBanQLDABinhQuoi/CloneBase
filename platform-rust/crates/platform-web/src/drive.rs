@@ -192,13 +192,22 @@ pub mod html {
 
     fn allowed_attrs(tag: &str) -> Option<&'static [&'static str]> {
         Some(match tag {
-            "p" | "br" | "b" | "strong" | "i" | "em" | "u" | "s" | "strike" | "sub" | "sup" | "h1" | "h2" | "h3" | "h4" | "ul" | "ol" | "li"
-            | "blockquote" | "pre" | "code" | "hr" | "div" | "span" | "table" | "thead" | "tbody" | "tr" => &[],
+            // Dòng 583: thẻ cấp khối mang thêm `data-k` — MÃ KHỐI, để bình luận và mục lục bám
+            // vào nội dung chứ không bám vào vị trí. Giá trị bị kiểm chặt ở dưới.
+            "p" | "h1" | "h2" | "h3" | "h4" | "ul" | "ol" | "blockquote" | "pre" | "table" => &["data-k"],
+            // `span` mang `data-mention` (mã người được nhắc), `div` mang `data-embed`
+            // (thẻ nhúng dẫn sang một thực thể khác) — cũng kiểm chặt ở dưới.
+            "span" => &["data-mention"],
+            "div" => &["data-k", "data-embed"],
+            "br" | "b" | "strong" | "i" | "em" | "u" | "s" | "strike" | "sub" | "sup" | "li" | "code" | "hr" | "thead" | "tbody" | "tr" => &[],
             "th" | "td" => &["colspan", "rowspan"],
             "a" => &["href", "title"],
             _ => return None,
         })
     }
+    /// Dòng 583 — các loại thực thể được nhúng thẻ. Chỉ những thứ trong ứng dụng này: nhúng một
+    /// đường dẫn ngoài thì đã có thẻ `<a>`, không cần thẻ nhúng.
+    pub const EMBED_KINDS: [&str; 5] = ["drive_file", "drive_doc", "task", "request", "goal"];
     fn is_void(t: &str) -> bool {
         t == "br" || t == "hr"
     }
@@ -300,7 +309,7 @@ pub mod html {
         }
         out
     }
-    fn esc_attr(t: &str) -> String {
+    pub fn esc_attr(t: &str) -> String {
         t.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;").replace('>', "&gt;")
     }
     fn strip_ctl(s: &str) -> String {
@@ -480,6 +489,32 @@ pub mod html {
                                 Ok(k) if (1..=50).contains(&k) => k.to_string(),
                                 _ => continue,
                             },
+                            // Dòng 583: mã khối do MÁY CHỦ sinh — chữ thường và số, tối đa 16 ký
+                            // tự. Người gửi đặt mã lạ thì bỏ, lần lưu này máy chủ cấp mã mới.
+                            "data-k" => {
+                                let k = v.trim().to_string();
+                                if k.is_empty() || k.len() > 16 || !k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()) {
+                                    continue;
+                                }
+                                k
+                            }
+                            // Nhắc @: chỉ là MÃ người dùng. Người đó có tồn tại và có quyền xem tài
+                            // liệu hay không thì `doc_content` kiểm, vì ở đây chưa có CSDL.
+                            "data-mention" => match v.trim().parse::<i64>() {
+                                Ok(k) if k > 0 => k.to_string(),
+                                _ => continue,
+                            },
+                            // Thẻ nhúng: "<loại>:<mã>". Loại phải nằm trong danh sách, mã là số.
+                            "data-embed" => {
+                                let x = v.trim().to_string();
+                                let hop_le = x
+                                    .split_once(':')
+                                    .is_some_and(|(k, i)| EMBED_KINDS.contains(&k) && i.parse::<i64>().is_ok_and(|n| n > 0));
+                                if !hop_le {
+                                    continue;
+                                }
+                                x
+                            }
                             _ => decode_entities(v).chars().take(300).collect(),
                         };
                         a.push_str(&format!(" {name}=\"{}\"", esc_attr(&v)));
@@ -1572,6 +1607,54 @@ impl DriveService {
             .bind(data.map(|d| d.to_string())).bind(now_str()).execute(&self.db).await;
     }
     #[allow(clippy::too_many_arguments)]
+    /// Dòng 583 — người này có còn làm việc không. Nhắc một tài khoản đã nghỉ thì thông báo rơi
+    /// vào khoảng không.
+    pub async fn user_active(&self, uid: i64) -> bool {
+        count(&self.db, "SELECT COUNT(*) FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL", &[P::I(uid)]).await > 0
+    }
+    /// Dòng 583 — người được nhắc có THẬT SỰ xem được tài liệu này không.
+    ///
+    /// Nhắc tên KHÔNG phải cách chia sẻ: nếu báo cho người chưa có quyền thì một cái @ là lộ tên
+    /// tài liệu cho người ngoài. Dựng đúng bối cảnh quyền của chính người đó rồi hỏi lại.
+    pub async fn user_can_view_doc(&self, uid: i64, doc_id: i64) -> bool {
+        let Ok(Some(nguoi)) = platform_core::rbac::load_user(&self.db, uid).await else { return false };
+        let Some(it) = self.get_file(doc_id).await else { return false };
+        let cx = self.cx(&nguoi).await;
+        let a = self.access(&cx, "file", &it).await;
+        a.level >= VIEW && !a.trashed
+    }
+    /// Dòng 583 — tên của một thẻ nhúng, CHỈ khi người đang hỏi có quyền xem nó.
+    ///
+    /// `(tên, xem được)`. Không xem được thì tên rỗng — màn hình hiện “không có quyền xem” chứ
+    /// không hiện tên, vì chính cái tên đã là thông tin.
+    pub async fn giai_nghia_nhung(&self, cx: &Cx<'_>, kind: &str, id: i64) -> (String, bool) {
+        match kind {
+            "drive_file" | "drive_doc" => {
+                let Some(it) = self.get_file(id).await else { return (String::new(), false) };
+                let a = self.access(cx, "file", &it).await;
+                if a.level < VIEW || a.trashed {
+                    return (String::new(), false);
+                }
+                (vs(&it, "name"), true)
+            }
+            // Các phân hệ khác: chỉ đọc tên khi người hỏi nằm trong danh sách được xem của chính
+            // bản ghi đó. Làm bằng truy vấn riêng từng bảng thay vì gọi chéo sang phân hệ, để
+            // không phải dựng cả bối cảnh quyền của phân hệ kia trong một lần đọc tên.
+            "task" => self.ten_neu_duoc("SELECT title AS ten FROM tasks WHERE id = ? AND deleted_at IS NULL", "SELECT COUNT(*) FROM tasks t WHERE t.id = ?1 AND (t.assignee_id = ?2 OR t.created_by = ?2 OR EXISTS (SELECT 1 FROM task_watchers w WHERE w.task_id = t.id AND w.user_id = ?2))", id, cx.u.id).await,
+            "request" => self.ten_neu_duoc("SELECT title AS ten FROM requests WHERE id = ? AND deleted_at IS NULL", "SELECT COUNT(*) FROM requests r WHERE r.id = ?1 AND (r.requester_id = ?2 OR EXISTS (SELECT 1 FROM req_approvers a JOIN req_steps s ON s.id = a.step_id WHERE s.request_id = r.id AND a.user_id = ?2) OR EXISTS (SELECT 1 FROM req_followers f WHERE f.request_id = r.id AND f.user_id = ?2))", id, cx.u.id).await,
+            "goal" => self.ten_neu_duoc("SELECT title AS ten FROM gl_goals WHERE id = ? AND deleted_at IS NULL", "SELECT COUNT(*) FROM gl_goals g WHERE g.id = ?1 AND (g.visibility <> 'private' OR g.owner_id = ?2 OR g.created_by = ?2 OR EXISTS (SELECT 1 FROM gl_goal_viewers v WHERE v.goal_id = g.id AND v.user_id = ?2))", id, cx.u.id).await,
+            _ => (String::new(), false),
+        }
+    }
+    async fn ten_neu_duoc(&self, sql_ten: &str, sql_quyen: &str, id: i64, uid: i64) -> (String, bool) {
+        if count(&self.db, sql_quyen, &[P::I(id), P::I(uid)]).await == 0 {
+            return (String::new(), false);
+        }
+        match one(&self.db, sql_ten, &[P::I(id)]).await {
+            Some(r) => (vs(&r, "ten"), true),
+            None => (String::new(), false),
+        }
+    }
     pub async fn notify(&self, ids: &[i64], typ: &str, title: &str, body: Option<&str>, link: &str, entity: Option<&str>, entity_id: Option<i64>, actor: i64) {
         let mut seen: Vec<i64> = vec![];
         for id in ids.iter().copied().filter(|i| *i != 0 && *i != actor) {
@@ -2049,6 +2132,7 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 // ROUTES — /api/drive/*  (đăng ký MERGE, không nest; route tĩnh khai báo trước `{id}`)
 // ══════════════════════════════════════════════════════════════════════════════════════════════
 mod export;
+mod khoi; // dòng 583: soạn thảo theo khối, nhắc @, nhúng thẻ
 mod xem_truoc; // dòng 587: xem trước Word / Excel ngay trong ứng dụng
 
 type Svc = Extension<DriveService>;
@@ -2095,6 +2179,8 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/drive/docs/{id}/versions/{vid}", get(doc_version_get))
         .route("/api/drive/docs/{id}/versions/{vid}/restore", post(doc_version_restore))
         .route("/api/drive/docs/{id}/text", get(doc_text))
+        // Dòng 583: chỉ mục khối (mục lục), người được nhắc và các thẻ nhúng đã giải nghĩa.
+        .route("/api/drive/docs/{id}/blocks", get(doc_blocks))
         .route("/api/drive/docs/{id}/export", get(doc_export))
 }
 /// Số giây từ `now` ("YYYY-MM-DD HH:MM:SS", giờ địa phương) đến 02:40 kế tiếp.
@@ -2995,6 +3081,9 @@ async fn doc_content(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
         }
     }
     let clean = html::sanitize(&html_in);
+    // Dòng 583: máy chủ cấp mã cho khối chưa có mã và bỏ mã trùng. Làm SAU khi làm sạch, vì bộ làm
+    // sạch mới là nơi quyết định thẻ nào còn lại.
+    let (clean, khois) = khoi::gan_ma(&clean);
     let size = clean.len() as i64;
     if clean.len() > DOC_MAX { return bad("Nội dung tài liệu vượt quá 2 MB"); }
     let growth = size - vi(&it, "size");
@@ -3011,8 +3100,40 @@ async fn doc_content(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<
         svc.release_lock(u.id, id).await;
         if let Some(v) = svc.snapshot(id, u.id, Some("Kết thúc phiên soạn thảo"), false).await? { version = Some(v); }
     }
+    // Dòng 583: dựng lại chỉ mục khối. Chỉ mục là bản TRA, nội dung thật vẫn ở `drive_docs.html`,
+    // nên dựng lại từ đầu mỗi lần lưu là đúng và rẻ hơn là dò từng khối đổi.
+    run(&svc.db, "DELETE FROM drive_doc_blocks WHERE drive_file_id = ?", &[P::I(id)]).await?;
+    for (i, k) in khois.iter().enumerate() {
+        run(&svc.db, "INSERT INTO drive_doc_blocks (drive_file_id, block_key, sort_order, type, text, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+            &[P::I(id), P::S(k.key.clone()), P::I(i as i64), P::S(k.kind.clone()), P::S(k.text.clone()), P::S(t.clone())]).await?;
+    }
+    // Nhắc @: chỉ báo cho người MỚI được nhắc, và chỉ khi họ THẬT SỰ xem được tài liệu này — nhắc
+    // tên không phải là cách chia sẻ, nếu không thì một cái @ là lộ cả tài liệu.
+    let nhac = khoi::nguoi_duoc_nhac(&clean);
+    let mut bao: Vec<i64> = vec![];
+    for uid in nhac {
+        if uid == u.id || !svc.user_active(uid).await {
+            continue;
+        }
+        let da = count(&svc.db, "SELECT COUNT(*) FROM drive_doc_mentions WHERE drive_file_id = ? AND user_id = ?", &[P::I(id), P::I(uid)]).await;
+        if da > 0 {
+            continue;
+        }
+        if !svc.user_can_view_doc(uid, id).await {
+            continue;
+        }
+        let kk = khois.iter().find(|k| clean.contains(&format!("data-k=\"{}\"", k.key)) && k.text.contains('@')).map(|k| k.key.clone());
+        run(&svc.db, "INSERT INTO drive_doc_mentions (drive_file_id, user_id, block_key, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
+            &[P::I(id), P::I(uid), ps_(kk.as_deref()), P::I(u.id), P::S(t.clone())]).await?;
+        bao.push(uid);
+    }
+    if !bao.is_empty() {
+        svc.notify(&bao, "drive.mention", &format!("Bạn được nhắc trong tài liệu “{}”", vs(&it, "name")), None,
+            &format!("/drive/docs/{id}"), Some("drive_file"), Some(id), u.id).await;
+    }
     let after = svc.get_doc(id).await.unwrap_or(Value::Null);
-    let mut r = json!({"rev": after.get("rev"), "saved_at": after.get("saved_at"), "size": size, "version": version, "lock": if release { Value::Null } else { lock }});
+    let mut r = json!({"rev": after.get("rev"), "saved_at": after.get("saved_at"), "size": size, "version": version,
+        "lock": if release { Value::Null } else { lock }, "blocks": khois.len(), "mentioned": bao});
     if clean != html_in { r["sanitized"] = json!(clean); }
     js(r)
 }
@@ -3077,6 +3198,39 @@ async fn doc_text(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64
     load_doc(&svc, &cx, id, VIEW).await?;
     let d = svc.get_doc(id).await.unwrap_or_else(|| json!({"html": ""}));
     js(json!({"text": html::to_text(&vs(&d, "html"))}))
+}
+
+/// Dòng 583 — CHỈ MỤC KHỐI của một tài liệu: mục lục, người được nhắc, và các thẻ nhúng đã giải
+/// nghĩa thành tên.
+///
+/// Thẻ nhúng giải nghĩa **theo quyền của chính người đang hỏi**: nhúng một đề xuất mà người xem
+/// không có quyền xem thì chỉ trả về “không xem được”, không lộ tên. Nhúng là cách DẪN, không phải
+/// cách chia sẻ.
+async fn doc_blocks(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
+    let cx = svc.cx(&u).await;
+    load_doc(&svc, &cx, id, VIEW).await?;
+    let blocks: Vec<Value> = all(&svc.db, "SELECT block_key, sort_order, type, text FROM drive_doc_blocks WHERE drive_file_id = ? ORDER BY sort_order", &[P::I(id)])
+        .await
+        .iter()
+        .map(|r| json!({ "key": vs(r, "block_key"), "order": vi(r, "sort_order"), "type": vs(r, "type"), "text": vs(r, "text") }))
+        .collect();
+    let nhac: Vec<Value> = all(
+        &svc.db,
+        "SELECT m.user_id, u.full_name, m.block_key, m.created_at FROM drive_doc_mentions m JOIN users u ON u.id = m.user_id \
+         WHERE m.drive_file_id = ? ORDER BY m.id",
+        &[P::I(id)],
+    )
+    .await
+    .iter()
+    .map(|r| json!({ "user_id": vi(r, "user_id"), "name": vs(r, "full_name"), "block_key": r.get("block_key"), "at": vs(r, "created_at") }))
+    .collect();
+    let d = svc.get_doc(id).await.unwrap_or_else(|| json!({"html": ""}));
+    let mut nhung: Vec<Value> = vec![];
+    for (kind, tid) in khoi::cac_nhung(&vs(&d, "html")) {
+        let (ten, xem) = svc.giai_nghia_nhung(&cx, &kind, tid).await;
+        nhung.push(json!({ "kind": kind, "id": tid, "title": ten, "can_view": xem }));
+    }
+    js(json!({ "id": id, "blocks": blocks, "mentions": nhac, "embeds": nhung }))
 }
 
 // ── Sửa trực tiếp .txt / .md / .csv ───────────────────────────────────────────────────────────
