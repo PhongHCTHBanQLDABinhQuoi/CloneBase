@@ -52,7 +52,7 @@ const WF_OPS: [&str; 4] = ["advance", "rollback", "fail", "complete"];
 // DANH MỤC
 // ══════════════════════════════════════════════════════════════════════════════════════════════
 type Ev = (&'static str, &'static str, &'static str, &'static [&'static str]);
-const EVENTS: &[Ev] = &[
+pub(crate) const EVENTS: &[Ev] = &[
     ("task.created", "Công việc được giao", "Công việc", &["id", "title", "actor_id", "assignee_id", "assigner_id", "priority", "due_date", "project_id", "department_id"]),
     ("task.status", "Công việc đổi trạng thái", "Công việc", &["id", "title", "from", "to", "actor_id", "task.assignee_id", "task.priority", "task.department_id"]),
     ("task.done", "Công việc hoàn thành", "Công việc", &["id", "title", "actor_id", "assignee_id", "department_id"]),
@@ -108,7 +108,7 @@ const OPS: &[(&str, &str)] = &[
     ("eq", "bằng"), ("neq", "khác"), ("contains", "có chứa"), ("not_contains", "không chứa"), ("gt", "lớn hơn"), ("lt", "nhỏ hơn"),
     ("gte", "lớn hơn hoặc bằng"), ("lte", "nhỏ hơn hoặc bằng"), ("empty", "để trống"), ("not_empty", "có giá trị"),
 ];
-const ACTIONS: &[(&str, &str)] = &[
+pub(crate) const ACTIONS: &[(&str, &str)] = &[
     ("create_task", "Tạo công việc"),
     ("notify", "Gửi thông báo trong hệ thống"),
     ("workflow", "Chuyển bước, đánh dấu thất bại phiếu quy trình"),
@@ -1565,6 +1565,13 @@ async fn more_templates(AuthUser(u): AuthUser) -> Out {
     need(&u)?;
     js(json!(templates_more::list()))
 }
+/// Dòng 534 — `GET /api/automation/templates-apps`: bộ kịch bản LIÊN ỨNG DỤNG dựng sẵn (ký số, văn bản
+/// đi, đơn công dân, bồi thường, họp, công việc, quy trình, đề xuất trả lại). Để riêng khỏi hai danh sách
+/// kia: `/templates` giữ đúng bản Node, `/templates-more` là mẫu theo lịch.
+async fn app_templates(AuthUser(u): AuthUser) -> Out {
+    need(&u)?;
+    js(json!(templates_more::list_lien_ung_dung()))
+}
 /// Phòng nhận mẫu "văn bản đến khẩn": mã ở `automation.config.office_dept_code`, mặc định HCTH.
 /// Vế thứ hai là tên phòng để thay vào lời mẫu, chỉ có khi cơ quan đã đổi mã.
 async fn phong_dau_moi(db: &SqlitePool) -> (Option<Value>, Option<String>) {
@@ -1831,6 +1838,7 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/automation/schedule-meta", get(schedule_meta))
         .route("/api/automation/templates", get(templates))
         .route("/api/automation/templates-more", get(more_templates))
+        .route("/api/automation/templates-apps", get(app_templates))
         .route("/api/automation/sample", get(sample))
         .route("/api/automation/test", post(test_unsaved))
         .route("/api/automation/rules", get(list_rules).post(create_rule))

@@ -39,6 +39,14 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Thêm tám kịch bản tự động dựng sẵn nối các ứng dụng với nhau.** Trước đây phần tự động hóa mới có
+mẫu cho một vài sự kiện; nhiều việc hay gặp vẫn phải tự dựng luật từ đầu. Nay có sẵn: ký số xong thì
+báo người trình và trưởng phòng; văn bản đi phát hành thì giao việc theo dõi; tiếp nhận đơn của công
+dân thì giao việc xử lý trong 10 ngày; hồ sơ bồi thường đổi trạng thái thì báo trưởng phòng; có cuộc
+họp thì nhắc người chủ trì chuẩn bị tài liệu; công việc xong thì báo người giao nghiệm thu; phiếu quy
+trình xong thì báo người tạo; đề xuất bị trả lại thì nhắc và giao việc bổ sung. Chọn mẫu là có luật
+chạy được ngay, chỉ việc sửa người nhận cho đúng phòng. Không mẫu nào tự gửi dữ liệu ra ngoài.
+
 **Cổng nhân viên có chỗ ghi chú riêng và ghim tài liệu hay dùng.** Trước đây cổng đã có lịch riêng và
 đường dẫn nhanh, nhưng không có chỗ ghi mấy việc vặt cần nhớ. Nay mỗi người có ghi chú của riêng mình
 (ghim lên đầu được, đặt màu được), và ghim được những tài liệu mình hay mở để khỏi đi tìm trong kho.

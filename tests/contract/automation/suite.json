@@ -22,6 +22,9 @@
     },
     {
       "file": "test-goal-checkin.js"
+    },
+    {
+      "file": "test-mau-lien-app.js"
     }
   ]
 }
