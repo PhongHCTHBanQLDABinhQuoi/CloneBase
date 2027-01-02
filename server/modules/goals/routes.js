@@ -261,7 +261,10 @@ function buildRoutes(r, ctx) {
                              WHERE c.goal_id = ? AND c.deleted_at IS NULL ORDER BY c.id DESC LIMIT 100`, g.id);
     const vals = checkins.length ? db.all(`SELECT v.*, k.title AS kr_title, k.unit, k.kind FROM gl_checkin_values v JOIN gl_key_results k ON k.id = v.kr_id
                                            WHERE v.checkin_id IN (${checkins.map(() => '?').join(',')})`, ...checkins.map((c) => c.id)) : [];
-    g.checkins = checkins.map((c) => ({ ...c, values: vals.filter((v) => v.checkin_id === c.id) }));
+    // Dòng 597 — số bình luận gắn vào chính lần check-in này, để màn hình biết có gì để mở ra mà
+    // không phải hỏi thêm một lượt cho từng dòng.
+    const demBl = (id) => db.get("SELECT COUNT(*) AS n FROM comments WHERE entity = 'goal_checkin' AND entity_id = ? AND deleted_at IS NULL", id);
+    g.checkins = checkins.map((c) => ({ ...c, values: vals.filter((v) => v.checkin_id === c.id), comment_count: (demBl(c.id) || {}).n || 0 }));
     // Ai cũng căn chỉnh được mục tiêu cá nhân của mình vào một mục tiêu đang thực hiện
     const locked = !!(period && period.tree_locked);
     g.review = db.get('SELECT r.*, u.full_name AS reviewer_name FROM gl_goal_reviews r LEFT JOIN users u ON u.id = r.reviewer_id WHERE r.goal_id = ?', g.id) || null;

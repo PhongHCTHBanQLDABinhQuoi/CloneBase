@@ -108,6 +108,8 @@ impl Rules {
         reg.register("esign_doc", Arc::new(esign::EsignDocEntity(esign_svc.clone())));
         reg.register("esign_signature", Arc::new(esign::EsignSigEntity(esign_svc)));
         reg.register("goal", Arc::new(goals::GoalEntity::new(goals::GoalService::new(db.clone()))));
+        // Dòng 597 — bình luận gắn vào từng lần check-in; quyền mượn nguyên của mục tiêu cha.
+        reg.register("goal_checkin", Arc::new(goals::GoalCheckinEntity::new(goals::GoalService::new(db.clone()))));
         reg.register("hrm_contract", Arc::new(hrm::HrmContractEntity::new(hrm_svc.clone())));
         reg.register("hrm_profile", Arc::new(hrm::HrmProfileEntity::new(hrm_svc.clone())));
         reg.register("kpi_evaluation", Arc::new(kpi::KpiEvaluationEntity(kpi_svc.clone())));

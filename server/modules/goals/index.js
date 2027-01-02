@@ -97,6 +97,28 @@ CREATE TABLE IF NOT EXISTS gl_checkin_values (
       link: (id) => `/goals/${id}`,
       watchers: (id) => svc.watchers(id),
     });
+    // Dòng 597 — bình luận gắn vào TỪNG LẦN check-in. Mỗi lần check-in vốn chỉ có ô `note` của chính
+    // người check-in: lời của một người, không phải một cuộc trao đổi. Muốn bàn về một con số đã báo
+    // thì phải bình luận ở mục tiêu, nơi chẳng ai biết đang nói tới lần báo nào.
+    //
+    // Quyền MƯỢN NGUYÊN của mục tiêu cha, không đặt luật mới: một lần check-in là một dòng trong lịch
+    // sử của mục tiêu, không phải một thứ có quyền riêng. KHÔNG cho đính tệp — tệp vẫn thuộc về chính
+    // mục tiêu; thêm một nơi treo tệp nữa chỉ làm người ta không biết tìm ở đâu.
+    //
+    // Bản Rust tương ứng: `crates/platform-web/src/goals/ext.rs` (`GoalCheckinEntity`) — sửa một bên
+    // thì sửa cả bên kia.
+    const goalCuaCheckin = (id) => {
+      const r = db.get('SELECT goal_id FROM gl_checkins WHERE id = ? AND deleted_at IS NULL', id);
+      return r ? svc.getGoal(r.goal_id) : null;
+    };
+    entities.register('goal_checkin', {
+      canView: (user, id) => { const g = goalCuaCheckin(id); return !!g && svc.canView(user, g); },
+      canComment: (user, id) => { const g = goalCuaCheckin(id); return !!g && svc.canView(user, g); },
+      canAttach: () => false,
+      title: (id) => { const g = goalCuaCheckin(id); return g ? `Check-in: ${g.title}` : 'Lần check-in'; },
+      link: (id) => { const r = db.get('SELECT goal_id FROM gl_checkins WHERE id = ?', id); return r ? `/goals/${r.goal_id}` : '/goals'; },
+      watchers: (id) => { const r = db.get('SELECT goal_id FROM gl_checkins WHERE id = ?', id); return r ? svc.watchers(r.goal_id) : []; },
+    });
 
     // KR tự động theo công việc: công việc đổi trạng thái → tính lại KR liên kết và lan lên mục tiêu cha
     if (ctx.events) {

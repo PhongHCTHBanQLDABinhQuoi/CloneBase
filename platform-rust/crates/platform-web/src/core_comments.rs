@@ -27,7 +27,7 @@ use crate::{proxy, AppState};
 /// `citizen_template`, `rc_candidate`.
 const NATIVE: &[&str] = &[
     "booking", "chat_conversation", "chat_message", "citizen_petition", "citizen_reception",
-    "doc_incoming", "doc_outgoing", "drive_file", "esign_doc", "goal", "gpmb_case",
+    "doc_incoming", "doc_outgoing", "drive_file", "esign_doc", "goal", "goal_checkin", "gpmb_case",
     "hrm_contract", "hrm_profile", "ipm_contract", "ipm_legal", "ipm_package", "ipm_project", "kpi_evaluation",
     "kpi_violation", "meeting", "news_post", "rc_campaign", "request", "task", "task_project",
     "timeoff_request", "tr_course", "tr_lesson", "tr_plan", "user", "workflow_job",

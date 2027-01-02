@@ -285,4 +285,45 @@ t.status(await admin.get('/goals/meta'), 200, 'admin meta');
   }
 }
 
+// ======================= Dòng 597 — BÌNH LUẬN GẮN TỪNG LẦN CHECK-IN =======================
+// Chạy trên CẢ HAI bản: `goal_checkin` được đăng ký ở cả `goals/ext.rs` (Rust) và
+// `server/modules/goals/index.js` (Node) — khi cầu nối sự kiện tắt thì chính Node ghi bình luận, nên
+// thiếu một bên là tính năng chết lặng ở đúng cấu hình đang chạy thật.
+{
+    // KỲ và MỤC TIÊU riêng của khối này: kỳ ở trên đã bị các phép kiểm trước xoá/đóng, và mục tiêu
+    // ở trên đã bị đổi trạng thái. Đặt ở cuối bộ kiểm thì phải tự dựng lấy dữ liệu nền của mình.
+    let r = await dir.post('/goals/periods', { kind: 'month', year: 2032, month: 7, name: `Kỳ BL ${tag}` });
+    const pBl = r.data.id;
+    t.ok(r.status === 200 && pBl, 'tạo kỳ riêng cho phần bình luận check-in', r.data);
+    r = await staff.post('/goals', { period_id: pBl, title: `Bình luận check-in ${tag}`, level: 'personal', visibility: 'private' });
+    const gBl = r.data.id;
+    t.ok(r.status === 200 && gBl, 'tạo mục tiêu riêng để thử bình luận check-in', r.data);
+    r = await staff.post(`/goals/${gBl}/krs`, { title: 'Chỉ tiêu', kind: 'number', target_value: 10 });
+    t.ok(r.status === 200, 'thêm KR cho mục tiêu đó', r.data);
+    r = await staff.post(`/goals/${gBl}/checkins`, { confidence: 'on_track', note: 'lần đầu' });
+    t.ok(r.status === 200, 'check-in lần đầu', r.data);
+    r = await staff.post(`/goals/${gBl}/checkins`, { confidence: 'at_risk', note: 'lần hai' });
+    t.ok(r.status === 200, 'check-in lần hai', r.data);
+    r = await staff.get(`/goals/${gBl}`);
+    const ck = (r.data.checkins || [])[0];
+    t.ok(!!ck && ck.comment_count === 0, 'mỗi lần check-in có sẵn số đếm bình luận', { so: (r.data.checkins || []).length, ck });
+    const cid = ck && ck.id;
+    // Bình luận gắn vào CHÍNH lần check-in đó, không phải vào mục tiêu.
+    r = await staff.post('/comments', { entity: 'goal_checkin', entity_id: cid, body: 'Tháng này tụt vì chậm hồ sơ' });
+    t.ok(r.status === 200, 'bình luận được vào một lần check-in', r.data);
+    r = await staff.get(`/comments?entity=goal_checkin&entity_id=${cid}`);
+    t.ok(r.status === 200 && JSON.stringify(r.data).includes('chậm hồ sơ'), 'đọc lại bình luận của lần check-in đó', r.data);
+    r = await staff.get(`/goals/${gBl}`);
+    const lai = (r.data.checkins || []).find((x) => x.id === cid);
+    t.ok(lai && lai.comment_count === 1, 'số đếm bình luận tăng đúng ở đúng dòng', r.data.checkins);
+    t.ok((r.data.checkins || []).filter((x) => x.id !== cid).every((x) => x.comment_count === 0), 'các lần check-in khác không bị tính lây');
+    // Quyền MƯỢN NGUYÊN của mục tiêu: người ngoài không xem, không bình luận.
+    t.ok([403, 404].includes((await staff2.get(`/comments?entity=goal_checkin&entity_id=${cid}`)).status), 'người ngoài không đọc được bình luận của lần check-in');
+    t.ok([403, 404].includes((await staff2.post('/comments', { entity: 'goal_checkin', entity_id: cid, body: 'x' })).status), 'người ngoài không bình luận được');
+    // Lần check-in không có thật thì không mở đường vòng.
+    t.ok([403, 404].includes((await staff.post('/comments', { entity: 'goal_checkin', entity_id: 99999999, body: 'x' })).status), 'lần check-in không có thì không bình luận được');
+    // Không đính tệp vào một lần check-in — tệp vẫn thuộc về chính mục tiêu.
+    t.ok([400, 403, 404].includes((await staff.get('/files?entity=goal_checkin&entity_id=' + cid)).status) || ((await staff.get('/files?entity=goal_checkin&entity_id=' + cid)).data || []).length === 0, 'không treo tệp vào một lần check-in');
+}
+
 process.exit(t.report('goals'));

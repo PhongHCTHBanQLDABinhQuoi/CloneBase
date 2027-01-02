@@ -11,7 +11,7 @@ pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod copy;
 mod ext;
 mod metrics; // dòng 594: bộ chỉ số, nhóm chỉ số, KR theo công thức
-pub use ext::GoalEntity;
+pub use ext::{GoalCheckinEntity, GoalEntity};
 
 use crate::meetings::{add_days, now_str, today_str};
 use platform_core::{PgPool, User};
@@ -156,6 +156,10 @@ pub struct GoalService {
 impl GoalService {
     pub fn new(db: PgPool) -> Self {
         Self { db }
+    }
+    /// Cho các thực thể per-object thuộc mục tiêu (vd `goal_checkin`) đọc thẳng cơ sở dữ liệu.
+    pub fn db(&self) -> &PgPool {
+        &self.db
     }
 
     pub async fn get(&self, id: i64) -> Result<Option<Goal>, sqlx::Error> {
@@ -1569,6 +1573,15 @@ async fn goal_detail(Extension(svc): Svc, State(app): State<AppState>, AuthUser(
     let mut cks = svc.rows_json("SELECT c.*, us.full_name AS user_name, ob.full_name AS on_behalf_name FROM gl_checkins c LEFT JOIN users us ON us.id = c.user_id LEFT JOIN users ob ON ob.id = c.on_behalf_of WHERE c.goal_id = ? AND c.deleted_at IS NULL ORDER BY c.id DESC LIMIT 100", &[id]).await.map_err(dbe)?;
     for c in cks.iter_mut() {
         let cid = c["id"].as_i64().unwrap_or(0);
+        // Dòng 597 — số bình luận gắn vào chính lần check-in này, để màn hình biết có gì để mở ra
+        // mà không phải hỏi thêm một lượt cho từng dòng.
+        c["comment_count"] = json!(
+            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM comments WHERE entity = 'goal_checkin' AND entity_id = ? AND deleted_at IS NULL")
+                .bind(cid)
+                .fetch_one(&svc.db)
+                .await
+                .unwrap_or(0)
+        );
         c["values"] = json!(svc.rows_json("SELECT v.*, k.title AS kr_title, k.unit, k.kind FROM gl_checkin_values v JOIN gl_key_results k ON k.id = v.kr_id WHERE v.checkin_id = ?", &[cid]).await.map_err(dbe)?);
     }
     g["checkins"] = json!(cks);

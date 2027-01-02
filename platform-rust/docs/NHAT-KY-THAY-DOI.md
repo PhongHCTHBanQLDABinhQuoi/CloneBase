@@ -39,6 +39,15 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Bình luận ngay dưới từng lần check-in mục tiêu.** Mỗi lần check-in vẫn luôn có ô ghi chú của chính
+người check-in — nhưng đó là lời của một người, không phải một cuộc trao đổi. Muốn hỏi về một con số
+đã báo ("tháng này tụt vì đâu?") thì phải bình luận ở mục tiêu, nơi chẳng ai biết đang nói tới lần báo
+nào. Nay bình luận gắn thẳng vào lần check-in ấy, và mỗi dòng check-in hiện sẵn số bình luận.
+
+Ai xem được mục tiêu thì xem được các bình luận đó, không hơn không kém — một lần check-in là một dòng
+trong lịch sử của mục tiêu, không phải một thứ có quyền riêng. Không đính tệp vào một lần check-in:
+tệp vẫn thuộc về chính mục tiêu, thêm một nơi treo tệp nữa chỉ làm người ta không biết tìm ở đâu.
+
 **Bước ký điện tử giờ là một bước thật của luồng.** Một bước của Đề xuất hay Quy trình vẫn luôn có
 thể *đòi* chữ ký: chưa ký thì chưa duyệt, chưa chuyển bước, và tệp đính kèm bị khoá lại để ký đúng
 bản đang duyệt. Nhưng người duyệt phải tự sang phân hệ Ký điện tử, tự chọn tệp, tự chọn người ký rồi

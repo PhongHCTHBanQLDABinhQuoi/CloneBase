@@ -930,3 +930,46 @@ impl EntityAccess for GoalEntity {
         }
     }
 }
+
+/// Dòng 597 — thực thể per-object `goal_checkin`: **bình luận gắn vào TỪNG LẦN check-in**.
+///
+/// Mỗi lần check-in vốn đã có ô `note` của chính người check-in, nhưng đó là lời của một người, không
+/// phải một cuộc trao đổi. Cần bàn về một con số đã báo ("tháng này tụt vì đâu?") thì phải bình luận
+/// ở mục tiêu, nơi chẳng ai biết đang nói về lần báo nào.
+///
+/// Quyền **mượn nguyên của mục tiêu cha**, không tự đặt luật mới: xem được mục tiêu thì xem được bình
+/// luận của các lần check-in thuộc nó; bình luận được thì cũng vậy. Một lần check-in không phải một
+/// thứ có quyền riêng — nó là một dòng trong lịch sử của mục tiêu.
+pub struct GoalCheckinEntity {
+    svc: GoalService,
+}
+impl GoalCheckinEntity {
+    pub fn new(svc: GoalService) -> Self {
+        Self { svc }
+    }
+    /// Mục tiêu chứa lần check-in này (bỏ qua lần đã xoá).
+    async fn goal_of(&self, id: i64) -> Option<i64> {
+        sqlx::query_scalar::<_, i64>("SELECT goal_id FROM gl_checkins WHERE id = ? AND deleted_at IS NULL")
+            .bind(id)
+            .fetch_optional(self.svc.db())
+            .await
+            .ok()
+            .flatten()
+    }
+}
+#[async_trait]
+impl EntityAccess for GoalCheckinEntity {
+    async fn can_view(&self, user: &User, id: i64) -> bool {
+        let Some(gid) = self.goal_of(id).await else { return false };
+        match self.svc.get(gid).await {
+            Ok(Some(g)) => self.svc.can_view(user, &g).await,
+            _ => false,
+        }
+    }
+    /// **Không** đính tệp vào một lần check-in. Tệp của mục tiêu vẫn đính vào chính mục tiêu; thêm
+    /// một nơi nữa để treo tệp chỉ làm người ta không biết tìm ở đâu, và `goal_checkin` cố ý KHÔNG
+    /// nằm trong danh sách loại được đính tệp (danh sách đó còn phải khớp với bản Node).
+    async fn can_attach(&self, _user: &User, _id: i64) -> bool {
+        false
+    }
+}
