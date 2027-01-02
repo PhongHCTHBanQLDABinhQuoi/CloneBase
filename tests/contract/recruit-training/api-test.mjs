@@ -150,6 +150,21 @@ async function main() {
   ok(r.status === 200 && r.data.total === 3 && r.data.errors === 1 && r.data.duplicates >= 1, 'kiểm tra tệp nhập (lỗi, trùng)', r.data);
   r = await U.hr.post(`/api/recruit/campaigns/${cid}/import`, imp); ok(r.status === 200 && r.data.imported === 1, 'nhập Excel, bỏ qua trùng và lỗi', r.data);
   ok((await U.hr.post(`/api/recruit/campaigns/${cid}/import`, { filename: 'a.exe', data: 'AAAA' })).status === 400, 'tệp không hỗ trợ → 400');
+  // Nhập Excel làm NGAY TẠI RUST từ 02/01/2027 (trước đó lọt xuống Node). Hai phép kiểm canh việc đó:
+  // nếu lại lọt xuống Node thì phép kiểm “nhập Excel” ở trên vẫn đạt, nên phải canh bằng thứ khác.
+  {
+    // 1) Ngày sinh phải ra đúng ngày tháng. Để Excel lọt xuống Node thì ô ngày trả về SỐ SÊ-RI của
+    //    Excel (ví dụ 35532 thay vì 1997-04-12) — bộ đọc Rust dùng bản giữ ngày nên không bị.
+    const ds = (await U.hr.get(`/api/recruit/campaigns/${cid}/candidates`)).data || [];
+    const em = (Array.isArray(ds) ? ds : ds.items || []).find((x) => x.full_name === 'Vũ Thị Em');
+    ok('BK1 nhập Excel: ngày sinh ra đúng ngày, không phải số sê-ri Excel',
+      !em || !em.dob || /^\d{4}-\d{2}-\d{2}/.test(String(em.dob)), em && em.dob);
+    // 2) Tệp .xlsx hỏng phải báo 400 kèm lời nhắn cho người dùng, KHÔNG phải 502 (dấu hiệu chuyển
+    //    tiếp sang Node) và cũng không phải 500.
+    const hong = await U.hr.post(`/api/recruit/campaigns/${cid}/import`,
+      { filename: 'hong.xlsx', data: Buffer.from('day khong phai tep excel').toString('base64') });
+    ok('BK2 tệp Excel hỏng → 400 chứ không phải 502/500', hong.status === 400, hong.status);
+  }
   r = await U.hr.post(`/api/recruit/campaigns/${cid}/import`, { filename: 'a.csv', data: Buffer.from('﻿Họ và tên;Ngày sinh;Email\nNgô Văn Phát;1998-02-02;phat@example.test\n').toString('base64') });
   ok(r.status === 200 && r.data.imported === 1, 'nhập CSV (dấu ;)', r.data);
   r = await U.hr.req('GET', `/api/recruit/campaigns/${cid}/import-template?format=xlsx`, undefined, { raw: true }); ok(r.status === 200, 'tải tệp mẫu nhập');

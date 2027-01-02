@@ -938,7 +938,9 @@ async fn parse_import(svc: &RecruitService, cid: i64, table: &[Vec<String>]) -> 
     let unknown = table[0].iter().enumerate().filter(|(j, x)| !x.trim().is_empty() && map[*j].is_none()).map(|(_, x)| x.clone()).collect();
     Ok((out, unknown))
 }
-/// CSV xử lý tại đây; `.xlsx` chuyển nguyên yêu cầu sang Node (chưa port bộ đọc Excel).
+/// Nhận cả `.csv` và `.xlsx`, đều xử lý tại đây (02/01/2027: thôi chuyển `.xlsx` sang Node — bộ đọc
+/// Excel đã có sẵn ở `docgen::read_xlsx_dated`, dùng bản đọc giữ NGÀY vì phiếu ứng viên có cột ngày
+/// sinh; để Excel lọt xuống Node thì ngày trả về là số sê-ri của Excel, không phải ngày tháng).
 pub(super) async fn import(State(st): State<AppState>, Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<String>, req: Request) -> Out {
     guard_csrf(req.headers())?;
     let (c, a) = load_campaign(&svc, &u, &id).await?;
@@ -947,12 +949,13 @@ pub(super) async fn import(State(st): State<AppState>, Extension(svc): Svc, Auth
     if vs(&c, "status") == "finalized" {
         return Err(bad("Đợt đã xác định kết quả, không nhập thêm ứng viên"));
     }
-    let (parts, body) = req.into_parts();
+    let (_parts, body) = req.into_parts();
     let bytes = axum::body::to_bytes(body, 6 * 1024 * 1024).await.map_err(|_| bad("Tệp quá lớn (tối đa 3 MB)"))?;
     let b: Value = serde_json::from_slice(&bytes).map_err(|_| bad("Dữ liệu tệp không hợp lệ"))?;
     let name = b["filename"].as_str().unwrap_or("").to_lowercase();
-    if name.ends_with(".xlsx") {
-        return Ok(crate::proxy::proxy_handler(State(st), Request::from_parts(parts, Body::from(bytes))).await);
+    let la_excel = name.ends_with(".xlsx");
+    if !la_excel && !name.ends_with(".csv") && !name.ends_with(".txt") {
+        return Err(bad("Chỉ nhận tệp Excel .xlsx hoặc .csv"));
     }
     let buf = base64::engine::general_purpose::STANDARD.decode(b["data"].as_str().unwrap_or("").trim()).map_err(|_| bad("Dữ liệu tệp không hợp lệ"))?;
     if buf.is_empty() {
@@ -961,10 +964,12 @@ pub(super) async fn import(State(st): State<AppState>, Extension(svc): Svc, Auth
     if buf.len() > 3 * 1024 * 1024 {
         return Err(bad("Tệp quá lớn (tối đa 3 MB)"));
     }
-    if !name.ends_with(".csv") && !name.ends_with(".txt") {
-        return Err(bad("Chỉ nhận tệp Excel .xlsx hoặc .csv"));
-    }
-    let table = parse_csv(&String::from_utf8_lossy(&buf));
+    let table = if la_excel {
+        // Tệp Excel hỏng hay khóa bằng mật khẩu thì báo rõ, đừng để người dùng thấy lỗi 500.
+        crate::docgen::read_xlsx_dated(&buf).map_err(|_| bad("Không đọc được tệp Excel. Hãy lưu lại dạng .xlsx (không đặt mật khẩu) rồi thử lại."))?
+    } else {
+        parse_csv(&String::from_utf8_lossy(&buf))
+    };
     if table.len() > 2001 {
         return Err(bad("Mỗi lần nhập tối đa 2.000 dòng"));
     }

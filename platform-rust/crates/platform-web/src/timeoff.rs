@@ -10,7 +10,8 @@
 //! đếm, chi tiết, lịch vắng mặt, hôm nay, quỹ phép năm (xem, tất cả, ấn định, nhập từ Excel, kết chuyển, cộng dồn),
 //! nghỉ bù (quỹ, cộng tay, thu hồi; `Env::upsert_comp_grant`/`revoke_comp_grant` cho module Chấm công), nhật ký biến
 //! động (+báo cáo CSV), báo cáo tháng/năm (+CSV), tổng hợp (`leave_summary` cho KPI), lịch tổng quan nhân sự.
-//! Chuyển tiếp Node (cần kho tệp/docx/xlsx): mẫu in (`/templates*`, `/requests/{id}/docx`) và mọi `?format=xlsx`.
+//! Mẫu in .docx (`/templates*`, `/requests/{id}/docx`) **đã port native** sang Rust — xem `tpl.rs`,
+//! dùng bộ dựng docx chung và kho tệp `UPLOAD_DIR`. Chỉ `?format=xlsx` còn chuyển tiếp Node.
 //! Tác vụ nền (cộng dồn, nhắc duyệt), hook bàn giao, thẻ tổng quan/tìm kiếm vẫn do Node chạy trên cùng app.db.
 //! Sự kiện `timeoff.approved` phát qua cầu `events` (cần INTERNAL_EVENT_SECRET).
 

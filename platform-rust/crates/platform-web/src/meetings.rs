@@ -1191,8 +1191,10 @@ impl Gateway {
         }
     }
 
-    /// Thao tác "lần này và các lần sau" thuộc series.js (chưa port) ⇒ chuyển nguyên yêu cầu sang Node,
-    /// Node tự xác thực phiên và kiểm quyền trên cùng CSDL.
+    /// Chuyển nguyên yêu cầu sang Node, Node tự xác thực phiên và kiểm quyền trên cùng CSDL.
+    /// Nay CHỈ còn một chỗ gọi: gửi thông báo kết luận **có mời khách ngoài**, vì thư ra ngoài đi qua
+    /// hàng đợi SMTP của Node (cố ý — WAVE 8.4 giữ Node làm worker nền). Lịch họp định kỳ, kể cả thao
+    /// tác "lần này và các lần sau", đã port native: xem `meetings/series_api.rs`.
     async fn forward(self, method: Method, path: String, h: HeaderMap, u: User, body: &Value) -> Out {
         let mut req = Request::new(Body::from(body.to_string()));
         *req.method_mut() = method;

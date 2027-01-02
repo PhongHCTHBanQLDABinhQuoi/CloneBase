@@ -835,13 +835,6 @@ pub async fn templates_list(Extension(svc): Svc, AuthUser(u): AuthUser, Query(qs
     }).collect();
     ok(Value::Array(out))
 }
-pub async fn not_ported(AuthUser(_u): AuthUser) -> Out {
-    Err((axum::http::StatusCode::NOT_IMPLEMENTED, axum::Json(json!({"error": "Chức năng mẫu in đơn .docx chưa port sang Rust (cần hạ tầng tệp/docx của lane Nền); dùng bản Node."}))).into_response_pair())
-}
-trait Pair { fn into_response_pair(self) -> Resp; }
-impl Pair for (axum::http::StatusCode, axum::Json<Value>) {
-    fn into_response_pair(self) -> Resp { axum::response::IntoResponse::into_response(self) }
-}
 pub(super) fn _keep() { let _ = PERM_MANAGE; }
 
 // ══ Trường khai báo riêng từng loại nghỉ (dòng 631) ══════════════════════════
