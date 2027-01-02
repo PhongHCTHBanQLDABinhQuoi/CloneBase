@@ -7,9 +7,10 @@
 //! `can_manage_process` (người có quyền quản lý hoặc người khởi tạo). Admin KHÔNG vượt quyền này — admin chỉ có
 //! quyền qua `User::can` (perms chứa "*").
 //!
-//! TODO(tasks-sync): đồng bộ đầu mục theo trạng thái công việc liên kết qua sự kiện `task.status` (Node dùng
-//! `events.on`) CHƯA port — Rust chưa có event bus nội bộ tương đương; `reconcile()` (đối soát trực tiếp khi mở
-//! quy trình) thay thế phần lớn nhu cầu này.
+//! Đồng bộ đầu mục theo công việc liên kết làm bằng `reconcile()` — đối soát trực tiếp khi mở quy
+//! trình — chứ KHÔNG nghe sự kiện `task.status` như bản Node. Cố ý: người dùng chỉ thấy đầu mục khi
+//! mở quy trình, nên đối soát tại chỗ đó cho kết quả giống hệt mà không phải nuôi thêm một đường
+//! đồng bộ nền có thể lệch. Đánh đổi: bảng đếm ở nơi khác có thể chậm một nhịp.
 //! Đầu mục `form` (khai báo thông tin cá nhân) đi qua `HrmService` để tạo đề xuất cập nhật hồ sơ chờ duyệt.
 
 pub(crate) mod overview; // w6: tìm kiếm + tổng quan

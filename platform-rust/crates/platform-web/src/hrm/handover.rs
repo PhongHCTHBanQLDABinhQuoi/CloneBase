@@ -141,6 +141,34 @@ const CATS: &[Cat] = &[
             "UPDATE users SET manager_id = CASE WHEN id = ?2 THEN NULL ELSE ?2 END WHERE manager_id = ?1 AND deleted_at IS NULL",
             "UPDATE bk_resources SET manager_id = ?2 WHERE manager_id = ?1 AND deleted_at IS NULL",
         ]),
+    // Bốn nhóm dưới đây thêm 02/01/2027: bản Node bàn giao chúng, bản Rust thì không. Sót một nhóm
+    // nghĩa là cán bộ đã chuyển công tác mà việc vẫn trỏ về họ — luật tự động vẫn chạy dưới danh
+    // nghĩa người đã đi (nguy hiểm nhất: luật chạy với QUYỀN của người đó), hội đồng tuyển dụng
+    // thiếu người, cuộc họp không có chủ trì, bài kiểm tra không ai chấm.
+    cat!("automation", "Luật tự động hóa chạy dưới danh nghĩa mình",
+        "SELECT COUNT(*) FROM auto_rules WHERE run_as = ?1 AND deleted_at IS NULL",
+        &["UPDATE auto_rules SET run_as = ?2 WHERE run_as = ?1 AND deleted_at IS NULL"]),
+    cat!("recruit_council", "Ghế trong hội đồng tuyển dụng đang mở",
+        "SELECT COUNT(*) FROM rc_council c JOIN rc_campaigns k ON k.id = c.campaign_id \
+         WHERE c.user_id = ?1 AND k.deleted_at IS NULL AND k.status NOT IN ('done', 'cancelled')",
+        // Người nhận đã có ghế trong cùng hội đồng thì chỉ bỏ ghế cũ, không chèn trùng (khóa chính
+        // là (campaign_id, user_id) nên chèn trùng sẽ hỏng cả lượt bàn giao).
+        &["DELETE FROM rc_council WHERE user_id = ?1 AND campaign_id IN (SELECT campaign_id FROM rc_council WHERE user_id = ?2)",
+          "UPDATE OR IGNORE rc_council SET user_id = ?2 WHERE user_id = ?1 AND campaign_id IN \
+           (SELECT id FROM rc_campaigns WHERE deleted_at IS NULL AND status NOT IN ('done', 'cancelled'))"]),
+    cat!("meetings_chair", "Chủ trì, thư ký cuộc họp và lịch họp định kỳ chưa kết thúc",
+        "SELECT (SELECT COUNT(*) FROM mt_meetings WHERE deleted_at IS NULL AND status NOT IN ('done', 'cancelled') AND (chair_id = ?1 OR secretary_id = ?1)) \
+              + (SELECT COUNT(*) FROM mt_series WHERE deleted_at IS NULL AND status NOT IN ('ended', 'cancelled') AND (chair_id = ?1 OR secretary_id = ?1))",
+        &["UPDATE mt_meetings SET chair_id = ?2 WHERE chair_id = ?1 AND deleted_at IS NULL AND status NOT IN ('done', 'cancelled')",
+          "UPDATE mt_meetings SET secretary_id = ?2 WHERE secretary_id = ?1 AND deleted_at IS NULL AND status NOT IN ('done', 'cancelled')",
+          "UPDATE mt_series SET chair_id = ?2 WHERE chair_id = ?1 AND deleted_at IS NULL AND status NOT IN ('ended', 'cancelled')",
+          "UPDATE mt_series SET secretary_id = ?2 WHERE secretary_id = ?1 AND deleted_at IS NULL AND status NOT IN ('ended', 'cancelled')"]),
+    cat!("training_grader", "Quyền chấm bài của khóa đào tạo đang mở",
+        "SELECT COUNT(*) FROM tr_course_graders g JOIN tr_courses c ON c.id = g.course_id \
+         WHERE g.user_id = ?1 AND c.deleted_at IS NULL AND c.status NOT IN ('done', 'archived', 'cancelled')",
+        &["DELETE FROM tr_course_graders WHERE user_id = ?1 AND course_id IN (SELECT course_id FROM tr_course_graders WHERE user_id = ?2)",
+          "UPDATE OR IGNORE tr_course_graders SET user_id = ?2 WHERE user_id = ?1 AND course_id IN \
+           (SELECT id FROM tr_courses WHERE deleted_at IS NULL AND status NOT IN ('done', 'archived', 'cancelled'))"]),
 ];
 
 /// Số việc còn mở chưa chuyển của người **đang có quy trình nghỉ việc**; 0 nếu không có quy trình đó.

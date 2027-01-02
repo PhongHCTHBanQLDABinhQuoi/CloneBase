@@ -1211,9 +1211,12 @@ impl EntityAccess for Entity {
             Kind::Template => can_manage(user) || can_see_all(user) || can_handle(user),
         }
     }
-    // TODO khi port /api/files: trait chưa có luật riêng cho TỆP. Node khai `canViewFile` (server/modules/citizen/index.js)
-    // = xem được bản ghi VÀ được xem danh tính; khi `EntityAccess` có phương thức tương ứng thì áp đúng luật đó ở đây
-    // (đơn: `identity_visible`; lượt tiếp: `identity_visible(reception_vis_rec(..))`). Hiện `/api/files/*` do Node phục vụ.
+    // Luật riêng cho TỆP (xem được bản ghi VÀ được xem danh tính) KHÔNG nằm ở đây mà ở
+    // `core_files/rules.rs:265 view_file` — vì `/api/files/*` nay do Rust phục vụ và phải hỏi luật
+    // trước khi trả danh sách lẫn khi tải từng tệp. Đã đối chiếu với `canViewFile` bản Node
+    // (02/01/2027): đơn dùng `identity_visible`, lượt tiếp dùng `identity_visible(reception_vis_rec)`.
+    // Đây là chỗ dễ lọt PII nhất của phân hệ này: bản quét đơn tố cáo có họ tên và chữ ký, nên
+    // người bị che danh tính không được mở, dù xem được bản ghi.
     // Tệp tải qua /api/citizen/... — không bình luận, không đính kèm qua lõi chung.
     async fn can_comment(&self, _user: &User, _id: i64) -> bool {
         false

@@ -87,16 +87,28 @@ Hai mục từng ghi là "nặng nhất" đều **SAI**:
 - Bước *"Cấp số, ngày ban hành"*: `esign.rs` chặn là **cố ý** — số và ngày ban hành do văn thư cấp
   sau khi ký xong, không giao cho một bước trong phiếu trình ký.
 
-### D2. ~31 tuyến đường nóng còn ở Node — **cần HCTH quyết**
-Đường nóng **cấp phân hệ** đã native ~100%. Phần còn lại là **lõi nền tảng dùng chung**, luôn bật,
-không có cờ `PORTED_MODULES`:
+### D2. Tuyến còn ở Node — ĐÃ ĐẾM BẰNG MÁY 02/01/2027: **7 tuyến, 6 là cố ý**
 
-`/api/me/*` · `/api/notifications/*` · `/api/files` · `/api/comments` · `/api/search` ·
-`/api/directory/*` · `/api/home/summary` · `/api/avatars`
+Quét toàn bộ bảng tuyến Rust, tách hai loại: `any(proxy_handler)` (Rust KHÔNG phục vụ, chuyển hết
+sang Node) và `.fallback(proxy_handler)` (Rust phục vụ, chỉ chuyển tiếp phương thức khác).
 
-Đây là hệ con xuyên suốt mọi phân hệ, nên chuyển sang Rust là một đợt riêng, rủi ro cao hơn
-chuyển một phân hệ. 15 tuyến còn rơi Node ở lớp phân hệ đều **cố ý giữ** (SSE, SMTP, hàng đợi thư,
-worker webhook, bộ nhớ đệm cấu hình, khôi phục sao lưu) — không chuyển.
+**Chuyển tiếp hoàn toàn — 7 tuyến:**
+
+| Tuyến | Vì sao |
+|---|---|
+| `/api/admin/backups/{name}/restore` | Khôi phục sao lưu: Node sở hữu tiến trình ghi đè tệp CSDL. Cố ý. |
+| `/api/admin/mail/test` | Gửi thư thật qua hàng đợi thư của Node. Cố ý (WAVE 8.4: Node là worker nền). |
+| `/api/admin/webhooks/process` | Worker webhook chạy ở Node. Cố ý. |
+| `/api/admin/webhooks/{id}/test` | nt. |
+| `/api/admin/webhooks/deliveries/{id}/resend` | nt. |
+| `/api/esign/{id}/number` | Cấp số, ngày ban hành do văn thư làm sau khi ký. Cố ý. |
+| `/api/admin/{*rest}` | Lưới bắt-tất-cả cho tuyến admin chưa port. Đã đối chiếu 49 tuyến admin của Node: **45 có ở Rust**, còn `api-docs`, `handover`, `handover/hooks`, `handover/preview` — mà bàn giao ở Rust làm qua `/api/hrm/handover/{uid}`, đủ chức năng và còn rộng hơn (15 nhóm việc, nay 19). |
+
+**Cái cũ ghi “~31 tuyến lõi còn ở Node” là SAI:** `/api/me/*`, `/api/notifications/*`, `/api/files`,
+`/api/comments`, `/api/search`, `/api/directory/*`, `/api/home/summary`, `/api/avatars` **đều đã
+sang Rust** (`PORTED_CORE=directory,comments,files,search,home,notifications`, và `/api/me/*` +
+`/api/avatars` nằm trong `account.rs`). 25 tuyến còn lại chỉ có `.fallback` cho phương thức khác —
+tức Rust phục vụ, không phải Node.
 
 ---
 
@@ -106,7 +118,7 @@ worker webhook, bộ nhớ đệm cấu hình, khôi phục sao lưu) — không
 |---|---|---|
 | ~~Quên mật khẩu~~ | **Đã có** (ghi nhầm trước đây): màn đăng nhập và trang đặt lại ở `/ui`, tuyến `POST /api/auth/forgot` + `/reset` ở Node. Chỉ hiện khi đã cấu hình gửi thư. | Cần thử gửi thư thật khi triển khai. |
 | **Tải nặng thật** | ✅ **ĐÃ ĐO 02/01/2027** — công cụ `platform-rust/scripts/do-tai.mjs`: dựng CSDL tạm, bơm 87.500 bản ghi một năm vận hành (17.000 công việc, 43.000 thông báo, 12.000 tệp, 9.000 ý kiến, 6.500 phiếu quy trình) rồi đo p50/p95 của 14 tuyến danh sách. **Tìm ra một chỗ chậm thật và đã vá:** `GET /api/tasks` mất **21 giây** (21.126 ms ở chính SQLite) vì hai truy vấn con tương quan phải quét cả bảng cho từng dòng; thêm hai chỉ mục (`0923_chi_muc_do_tai.sql`) → **212 ms**. 13 tuyến còn lại đều dưới 300 ms ở p95. | Đây đúng là lớp lỗi “nhanh lúc rỗng, đứng hẳn sau vài tháng”. |
-| **Tài liệu vận hành & bàn giao** | `docs/04-HUONG-DAN-CAI-DAT-VAN-HANH.md` có, nhưng chưa rà lại sau toàn bộ đợt này. | Người tiếp quản cần biết cách cài, sao lưu, phục hồi, xử lý sự cố. |
+| **Tài liệu vận hành & bàn giao** | ✅ **ĐÃ RÀ 02/01/2027** — thêm mục 6b: hệ thống nay chạy **hai tiến trình** (Rust phục vụ HTTP cổng 8080, Node làm worker nền cổng 8081, chung `data\app.db`), bảng **tên biến môi trường của Rust khác bản Node** (`DATABASE_URL` chứ không phải `DB_PATH`, `BIND_ADDR` chứ không phải `PORT` — đặt sai thì mở nhầm CSDL và mọi lần đăng nhập đều hỏng, trông y như sai mật khẩu), lệnh cài hai dịch vụ Windows theo đúng thứ tự, cách kiểm `/health` để biết đang chạy bản nào, và bước cập nhật exe. | Người tiếp quản làm theo bản cũ sẽ chỉ chạy Node một mình. |
 | **Hướng dẫn người dùng cuối** | ✅ **ĐÃ CÓ 02/01/2027** — `docs/09-HUONG-DAN-SU-DUNG.md`, sắp xếp theo **việc cần làm** chứ không theo tên phân hệ, kèm bảng xử lý trục trặc thường gặp. Mọi con số trong đó (5 lần sai khóa 15 phút…) đọc từ mã, không phỏng đoán. | 29 phân hệ, cán bộ không tự mò ra được. |
 
 Đã có sẵn, **không cần làm lại** (đã kiểm): sao lưu & phục hồi, nhật ký kiểm toán, xác thực hai lớp,
@@ -114,13 +126,25 @@ xuất Excel, thông báo trong hệ thống, lớp in A4 theo Nghị định 30
 
 ---
 
-## F. Thứ tự đề nghị
+## F. Thứ tự đề nghị — CẬP NHẬT 02/01/2027
 
 1. ~~Gộp 13 nhánh~~ đã xong.
-2. ~~Chấm điểm lại các bảng~~ đã xong. Việc tiếp: sửa các lỗi giao diện phát hiện khi chấm (đối tượng nhận bài ở `news`, lưu cấu hình dự án ở `tasks`, đọc sai dữ liệu ở `docs`).
+2. ~~Chấm điểm lại các bảng~~ đã xong.
 3. ~~Quên mật khẩu~~ đã có sẵn.
-4. **D1** 47 mục máy chủ (ưu tiên `can_delete` của tệp và bình luận — đang sai quyền ở cả hai chiều).
-5. **A2** chép tệp phân công khi triển khai.
-6. Phần C còn lại, chia gói theo phân hệ như các gói 01–20.
-7. **E2** đo tải, **E3/E4** tài liệu.
-8. **D2** và **A3/A4** — để sau cùng, cần HCTH quyết trước.
+4. ~~**D1** mục máy chủ~~ đã xong: đo lại bằng máy cho thấy 42/45 tuyến đã có, lỗ duy nhất đã vá, và
+   `can_delete` của tệp **vẫn luôn đúng** — cái tưởng sai là vì phép kiểm của nó chưa từng chạy.
+5. ~~**E2** đo tải~~ đã xong (và đã vá chỗ chậm 21 giây → 212 ms bằng hai chỉ mục riêng phần).
+6. ~~**E3/E4** tài liệu~~ đã xong: hướng dẫn người dùng cuối mới, tài liệu vận hành đã rà lại.
+7. ~~**D2**~~ đã xong: đếm bằng máy ra **7 tuyến**, 6 là cố ý — con số "~31 tuyến lõi" trước đây là sai.
+8. **A2 / A3 / A4** — **CHỜ HCTH QUYẾT**, không ai khác làm thay được:
+   - **A2**: chép `data/phan-cong.json` vào thư mục dữ liệu đang chạy (đụng cấu hình hệ thống thật).
+   - **A3**: `migrations/0007_assets.sql` còn một tên thật; sửa tệp di trú đã chạy sẽ làm lệch mã kiểm
+     tra (checksum) của mọi bản cài hiện có.
+   - **A4**: lịch sử Git còn danh tính ở các commit cũ, mà kho này **công khai**; viết lại lịch sử là
+     việc không đảo ngược.
+
+### Việc mã: đã hết
+Tính đến 02/01/2027, **không còn dòng việc mã nào chưa làm** trong các bảng đối chiếu của dự án:
+danh mục 134 dòng đã đóng (✅131 · ❌3 đều là việc hợp đồng/phần cứng, không phải mã), toàn bộ mục ❌
+của năm bảng đối chiếu đã vá hoặc đã ghi rõ lý do **cố ý không làm**, và mã nguồn Rust không còn dòng
+`TODO` nào. Ba mục A2/A3/A4 ở trên là quyết định của người, không phải việc lập trình.

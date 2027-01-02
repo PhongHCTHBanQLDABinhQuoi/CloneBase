@@ -2,6 +2,7 @@
 // Phần kiểm thử trong tiến trình (dịch vụ, hook bàn giao) nằm ở inproc.mjs; mã hồ sơ cần cho phần đó ghi vào
 // <DATA_DIR>/hrm-contract-state.json (chỉ khi có DATA_DIR).
 import { createRequire } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -538,6 +539,58 @@ async function run(U, depts) {
       ok('NQ30 xóa lần vi phạm', st(await hr.del(`/hrm/rule-violations/${vid}`), 200));
       ok('NQ31 xóa điều khoản sau khi sổ đã sạch', st(await hr.del(`/hrm/rules/${rid}`), 200));
       ok('NQ32 xóa nhóm sau khi hết điều khoản', st(await hr.del(`/hrm/rule-groups/${gid}`), 200));
+    }
+  }
+
+  // ======== BÀN GIAO CÔNG TÁC: bốn nhóm thêm 02/01/2027 ========
+  // Bản Node bàn giao bốn nhóm này, bản Rust thì không — sót nghĩa là cán bộ đã chuyển công tác mà
+  // luật tự động vẫn chạy DƯỚI QUYỀN của họ, hội đồng tuyển dụng thiếu người, cuộc họp không chủ trì,
+  // bài kiểm tra không ai chấm.
+  //
+  // Danh mục bàn giao CHỈ hiện nhóm đang có việc (count > 0), nên phải tạo dữ liệu thật trước rồi
+  // mới kiểm — kiểm suông sẽ luôn “đạt” mà chẳng chứng minh gì. Dữ liệu tạo thẳng vào CSDL vì các
+  // tuyến tạo luật tự động, cuộc họp, hội đồng đòi quyền mà người chạy bộ kiểm này không có.
+  // Chỉ cổng Rust: tuyến /api/hrm/handover/{uid} không có ở bản Node.
+  {
+    const laRust = await fetch(`${BASE}/health`).then((x) => x.json()).then((x) => 'sqlite' in x).catch(() => false);
+    if (!laRust) ok('BG0 không phải cổng Rust: bỏ qua phần bàn giao', true);
+    if (laRust) {
+      const sql = new DatabaseSync(E.env.DB_PATH);
+      const di = U.staff3.id; const nhan = U.staff4.id; const gio = new Date().toISOString().slice(0, 19).replace('T', ' ');
+      try {
+        sql.prepare(`INSERT INTO auto_rules (name, event, conditions, actions, enabled, run_as, created_by, created_at, updated_at)
+                     VALUES (?, 'task.created', '[]', '[]', 1, ?, ?, ?, ?)`)
+           .run('Luật kiểm thử bàn giao', di, di, gio, gio);
+        sql.prepare(`INSERT INTO mt_meetings (title, start_at, end_at, status, chair_id, secretary_id, created_by, created_at, updated_at)
+                     VALUES (?, ?, ?, 'planned', ?, ?, ?, ?, ?)`)
+           .run('Cuộc họp kiểm thử bàn giao', `${gio.slice(0, 10)} 09:00:00`, `${gio.slice(0, 10)} 10:00:00`, di, di, di, gio, gio);
+      } catch (e) {
+        ok('BG-setup tạo được dữ liệu bàn giao', false, e.message);
+      }
+
+      const xem = await C.hr.get(`/hrm/handover/${di}`);
+      ok('BG1 xem trước bàn giao', xem.status === 200 && Array.isArray(xem.data.categories), xem.data);
+      const khoa = (xem.data.categories || []).map((c) => c.key);
+      ok('BG2 nhóm “automation” hiện khi có luật chạy dưới danh nghĩa mình', khoa.includes('automation'), khoa.join(','));
+      ok('BG3 nhóm “meetings_chair” hiện khi đang chủ trì cuộc họp chưa xong', khoa.includes('meetings_chair'), khoa.join(','));
+      const hong = (xem.data.categories || []).filter((c) => !c.label || typeof c.count !== 'number');
+      ok('BG4 nhóm nào cũng có nhãn và số đếm', hong.length === 0, hong);
+      ok('BG5 nhân viên thường không xem được bàn giao của người khác',
+        (await C.staff.get(`/hrm/handover/${di}`)).status === 403);
+      ok('BG6 người không có thật: 404', (await C.hr.get('/hrm/handover/99999999')).status === 404);
+
+      // Bàn giao thật, rồi soi CSDL: đây mới là phép kiểm chứng minh tính năng chạy.
+      const lam = await C.hr.post(`/hrm/handover/${di}`, { to_user_id: nhan, categories: ['automation', 'meetings_chair'] });
+      ok('BG7 thực hiện bàn giao', lam.status === 200, lam.data);
+      const luat = sql.prepare('SELECT run_as FROM auto_rules WHERE name = ?').get('Luật kiểm thử bàn giao');
+      ok('BG8 luật tự động đã đổi sang người nhận', luat && Number(luat.run_as) === nhan, luat);
+      const hop = sql.prepare('SELECT chair_id, secretary_id FROM mt_meetings WHERE title = ?').get('Cuộc họp kiểm thử bàn giao');
+      ok('BG9 cuộc họp đã đổi chủ trì và thư ký', hop && Number(hop.chair_id) === nhan && Number(hop.secretary_id) === nhan, hop);
+
+      // Dọn để không ảnh hưởng phép kiểm khác.
+      sql.prepare('DELETE FROM auto_rules WHERE name = ?').run('Luật kiểm thử bàn giao');
+      sql.prepare('DELETE FROM mt_meetings WHERE title = ?').run('Cuộc họp kiểm thử bàn giao');
+      sql.close();
     }
   }
 

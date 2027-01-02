@@ -596,8 +596,8 @@ impl MeetingService {
     }
 
     /// Phòng họp đã có lịch trùng khoảng thời gian.
-    /// TODO(đặt lịch tài nguyên): Node còn chặn trùng hai chiều với phân hệ `booking` (`bookingService.conflicts`);
-    /// khi `booking` được port sang Rust phải thêm kiểm tra ở đây.
+    /// CHỈ xét cuộc họp. Trùng với lượt đặt phòng của phân hệ Đặt lịch do `room_conflict_any` lo —
+    /// mọi nơi gọi thật đều dùng hàm đó (đã rà 02/01/2027), hàm này để riêng cho phép kiểm đơn vị.
     pub async fn room_conflict(&self, room_id: i64, start: &str, end: &str, exclude: i64) -> Result<Option<RoomConflict>, sqlx::Error> {
         sqlx::query_as(
             "SELECT m.id, NULL AS booking_id, m.title, m.start_at, m.end_at, u.full_name AS chair_name FROM mt_meetings m \
@@ -1797,7 +1797,6 @@ async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>)
             "respond": scheduled && is_member && m.end_at >= now_str(),
             "attendance": manage && scheduled && m.start_at <= soon,
             "minutes": manage, "conclusions": manage,
-            // TODO(tasks): giao việc từ kết luận cần module Công việc ghi được trên SQLite chung.
             "assign": manage, "upload": manage || is_member,
         }));
         o.insert("has_tasks".into(), json!(true));

@@ -69,6 +69,50 @@ Dừng/khởi động lại: `nssm restart QTDH`.
 | `trustProxy` | `TRUST_PROXY` | false | Bật khi chạy sau IIS/Nginx/NAT (để kiểm tra IP chấm công, giới hạn tần suất đúng) |
 | | `MAIL_TRANSPORT=file` | | Chỉ dùng khi kiểm thử: ghi thư ra `<dataDir>/mail-out/*.eml` thay vì gửi |
 
+## 6b. Máy chủ Rust (`platform-web.exe`) — CÁCH CHẠY THẬT TỪ 01/2027
+
+Từ đợt chuyển sang Rust, hệ thống chạy **hai tiến trình**, không phải một:
+
+| Tiến trình | Việc | Cổng |
+|---|---|---|
+| `platform-web.exe` (Rust) | **Phục vụ toàn bộ HTTP** cho người dùng | 8080 |
+| `node server/index.js` | Worker nền: hàng đợi thư, lịch tác vụ, luồng sự kiện (SSE), bộ nhớ đệm cấu hình | 8081 (nội bộ) |
+
+Cả hai **dùng chung một tệp CSDL** `data\app.db`. Tuyến nào Rust chưa nhận thì nó tự chuyển tiếp
+sang Node — người dùng không thấy khác biệt.
+
+### ⚠️ Tên biến môi trường của Rust KHÁC bản Node
+Đây là chỗ sai hay gặp nhất. Rust **không đọc** `PORT` và `DB_PATH`:
+
+| Cần đặt | Bản Node | **Bản Rust** |
+|---|---|---|
+| Tệp CSDL | `DB_PATH` | **`DATABASE_URL`** |
+| Cổng lắng nghe | `PORT` | **`BIND_ADDR`** (dạng `0.0.0.0:8080`) |
+| Thư mục dữ liệu | `DATA_DIR` | `DATA_DIR` (giống nhau) |
+| Thư mục tệp tải lên | `UPLOAD_DIR` | `UPLOAD_DIR` (giống nhau) |
+| Địa chỉ Node để chuyển tiếp | — | `PROXY_UPSTREAM` (mặc định `http://127.0.0.1:8081`) |
+| Phân hệ Rust đã nhận | — | `PORTED_MODULES`, `PORTED_CORE` (**danh sách ngăn cách bằng dấu phẩy; `*` KHÔNG phải ký tự đại diện**) |
+
+Đặt sai `DATABASE_URL` thì Rust **mở nhầm CSDL** và mọi lần đăng nhập đều hỏng, trông y như sai mật
+khẩu. Đặt sai `BIND_ADDR` thì nó chiếm cổng 8080 của hệ thống đang chạy.
+
+### Chạy như hai dịch vụ Windows
+```powershell
+nssm install QTDH-Rust "D:\QTDH\platform-web.exe"
+nssm set QTDH-Rust AppDirectory "D:\QTDH"
+nssm set QTDH-Rust AppEnvironmentExtra DATABASE_URL=D:\QTDH\data\app.db BIND_ADDR=0.0.0.0:8080 DATA_DIR=D:\QTDH\data
+nssm install QTDH-Node "C:\Program Files\nodejs\node.exe" "D:\QTDH\server\index.js"
+nssm set QTDH-Node AppEnvironmentExtra PORT=8081 DB_PATH=D:\QTDH\data\app.db
+nssm start QTDH-Node; nssm start QTDH-Rust
+```
+Thứ tự: **Node trước, Rust sau** — Rust cần Node sẵn sàng để chuyển tiếp các tuyến chưa nhận.
+
+### Kiểm tra sau khi khởi động
+```powershell
+(Invoke-WebRequest http://localhost:8080/health).Content
+```
+Trả về JSON có khóa `sqlite` nghĩa là **đang chạy bản Rust**; không có khóa đó là đang chạy Node.
+
 ## 7. Sao lưu – phục hồi
 - Tự động mỗi ngày (mặc định 23:30), giữ 14 bản, tại `data\backups`. Tạo/tải/xóa/phục hồi tại **Quản trị → Sao lưu & Phục hồi**.
 - **Bắt buộc** sao chép ra thiết bị khác định kỳ: `scripts\sao-luu-ra-o-ngoai.bat "\\may-chu-luu-tru\QTDH"` — đặt lịch hằng tuần bằng Task Scheduler.
@@ -78,6 +122,9 @@ Dừng/khởi động lại: `nssm restart QTDH`.
 1. Tạo bản sao lưu thủ công.
 2. Dừng dịch vụ; chép đè mã nguồn mới (giữ nguyên thư mục `data` và `config.json`).
 3. Chạy `scripts\cai-dat.bat`, khởi động lại. Thay đổi CSDL được áp dụng tự động (migration theo phiên bản).
+4. Nếu bản mới có `platform-web.exe`: dừng **cả hai** dịch vụ, chép đè tệp exe, khởi động lại theo thứ
+   tự Node trước — Rust sau (mục 6b). Chỉ chép đè exe khi dịch vụ đã dừng hẳn, nếu không Windows báo
+   "Access is denied".
 
 ## 9. An toàn thông tin — danh mục kiểm tra
 - [ ] Đã đặt mật khẩu `admin`. Máy cài từ bản cũ: không còn `data\MAT-KHAU-ADMIN-LAN-DAU.txt` (hệ thống tự xóa khi mật khẩu trong tệp đã hết hiệu lực; tệp đã bị sửa thì tự xóa bằng tay).
