@@ -39,6 +39,12 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Góp ý gắn thẳng vào đoạn văn bản.** Trước đây bình luận chỉ treo vào cả văn bản, nên người
+đọc không biết góp ý đang nói về đoạn nào, và góp ý đã xử lý xong vẫn nằm lẫn với góp ý còn mở.
+Nay mỗi góp ý trỏ được vào một đoạn cụ thể và giữ lại đúng câu chữ lúc góp ý — văn bản có sửa
+sau đó thì vẫn đọc lại được bàn về cái gì. Trả lời nằm cùng mạch với góp ý gốc, và khi xử lý
+xong thì đánh dấu "đã giải quyết" cho cả mạch, lọc riêng được phần còn mở.
+
 **Lương: chính sách thuế TNCN riêng từng người.** Trước đây cả bảng lương chỉ có một cách tính
 thuế — biểu lũy tiến. Nhưng thực tế không phải ai cũng tính theo biểu đó: hợp đồng dưới ba tháng
 khấu trừ khoán 10% trên thu nhập chịu thuế, cá nhân không cư trú 20%, và có người thuộc diện

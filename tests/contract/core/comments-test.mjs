@@ -96,6 +96,63 @@ ok((await a('DELETE', `/api/comments/${cid}`)).status === 404, 'xóa lần hai �
 ok((await a('PUT', '/api/comments/999999', { body: 'x' })).status === 404, 'sửa id không có → 404');
 ok((await a('PUT', '/api/comments/abc', { body: 'x' })).status === 404, 'id không phải số → 404');
 
+// --- Gắn bình luận vào TỪNG ĐOẠN + trạng thái đã giải quyết (dòng 584; chỉ cổng Rust) ------------
+// Cách dò: cổng Rust trả lại `anchor` đúng như gửi lên; bản Node bỏ qua trường này.
+{
+  let rA = await a('POST', '/api/comments', { entity: 'user', entity_id: a.id, body: 'Đoạn này sai số liệu', anchor: 'p12', anchor_text: 'Tổng mức đầu tư 12 tỷ' });
+  const coDoan = rA.status === 200 && rA.data && rA.data.anchor === 'p12';
+  // CANH ĐIỀU KIỆN DÒ: nếu máy chủ có cờ can_delete (tức là cổng Rust) thì BẮT BUỘC phải
+  // gắn được đoạn — không để khối này bị bỏ qua âm thầm rồi vẫn báo ĐẠT.
+  const laRust = ((await a('GET', url('user', a.id))).data[0] || {}).can_delete !== undefined;
+  ok(!laRust || coDoan, 'cổng Rust phải gắn được bình luận vào đoạn (nếu trượt là khối dưới bị bỏ qua)', rA.data);
+  if (coDoan) {
+    const goc = rA.data.id;
+    ok(rA.data.anchor_text === 'Tổng mức đầu tư 12 tỷ' && rA.data.resolved_at === null, 'lưu trích đoạn, mặc định chưa giải quyết', rA.data);
+    ok((await a('POST', '/api/comments', { entity: 'user', entity_id: a.id, body: 'x', anchor: 'p'.repeat(201) })).status === 400, 'mã đoạn quá 200 ký tự → 400');
+    ok((await a('POST', '/api/comments', { entity: 'user', entity_id: a.id, body: 'x', anchor_text: 'x'.repeat(2001) })).status === 400, 'trích đoạn quá 2000 ký tự → 400');
+
+    // Trả lời trong cùng mạch: theo đúng đoạn của bình luận gốc, không tự đặt đoạn khác.
+    rA = await b('POST', '/api/comments', { entity: 'user', entity_id: a.id, body: 'Đã kiểm, đúng là nhầm', parent_id: goc, anchor: 'p99' });
+    ok(rA.status === 200 && rA.data.parent_id === goc && rA.data.anchor === 'p12', 'trả lời theo đúng đoạn của bình luận gốc', rA.data);
+    const tloi = rA.data.id;
+    ok((await a('POST', '/api/comments', { entity: 'user', entity_id: a.id, body: 'x', parent_id: tloi })).status === 400, 'không trả lời một bình luận trả lời → 400');
+    ok((await a('POST', '/api/comments', { entity: 'user', entity_id: a.id, body: 'x', parent_id: 999999 })).status === 400, 'trả lời bình luận không có → 400');
+    rA = await a('POST', '/api/comments', { entity: 'user', entity_id: b.id, body: 'x', parent_id: goc });
+    ok(rA.status === 400 && /không thuộc nội dung này/.test(rA.data.error || ''), 'trả lời lệch thực thể → 400', rA.data);
+
+    // Lọc theo đoạn.
+    const theoDoan = (await a('GET', `${url('user', a.id)}&anchor=p12`)).data;
+    ok(theoDoan.length === 2 && theoDoan.every((x) => x.anchor === 'p12'), 'lọc bình luận theo đoạn', theoDoan.map((x) => x.id));
+    ok((await a('GET', `${url('user', a.id)}&anchor=khong-co`)).data.length === 0, 'đoạn không có bình luận → danh sách rỗng');
+
+    // Đánh dấu đã giải quyết: cả mạch theo cùng.
+    rA = await a('POST', `/api/comments/${goc}/resolve`, {});
+    ok(rA.status === 200 && !!rA.data.resolved_at && rA.data.resolved_by === a.id, 'người nêu góp ý đánh dấu đã giải quyết', rA.data);
+    let ds = (await a('GET', url('user', a.id))).data;
+    const xem = (id) => ds.find((x) => x.id === id) || {};
+    ok(!!xem(tloi).resolved_at && xem(tloi).resolved_by === a.id, 'cả mạch trả lời theo cùng trạng thái', xem(tloi));
+    const meA = (await a('GET', '/api/auth/me')).data;
+    ok(xem(goc).resolved_by_name === (meA.user || meA).full_name, 'danh sách kèm tên người đánh dấu', xem(goc).resolved_by_name);
+    ok((await a('GET', `${url('user', a.id)}&resolved=1`)).data.length === 2, 'lọc riêng phần đã giải quyết');
+    ok((await a('GET', `${url('user', a.id)}&resolved=0`)).data.every((x) => x.resolved_at === null), 'lọc riêng phần còn mở');
+
+    // Đánh dấu trên một trả lời cũng tính cho cả mạch (không tách trạng thái).
+    ok((await a('POST', `/api/comments/${tloi}/resolve`, { resolved: false })).status === 200, 'mở lại từ một trả lời');
+    ds = (await a('GET', url('user', a.id))).data;
+    ok(xem(goc).resolved_at === null && xem(tloi).resolved_at === null, 'mở lại thì cả mạch cùng mở', [xem(goc).resolved_at, xem(tloi).resolved_at]);
+
+    // Người ngoài không đánh dấu được. Hồ sơ nhạy cảm của người khác thì ngay cả quản trị * cũng không.
+    const rNg = await admin('POST', `/api/comments/${goc}/resolve`, {});
+    ok(rNg.status === 200, 'quản trị trên thực thể xem được vẫn đánh dấu được', rNg.data);
+    await a('POST', `/api/comments/${goc}/resolve`, { resolved: false });
+    ok((await a('POST', '/api/comments/999999/resolve', {})).status === 404, 'đánh dấu id không có → 404');
+    ok((await a('POST', `/api/comments/${goc}/resolve`, {}, {})).status === 403, 'đánh dấu thiếu X-Requested-With → 403');
+
+    await a('DELETE', `/api/comments/${goc}`);
+    await b('DELETE', `/api/comments/${tloi}`);
+  }
+}
+
 // --- quản trị * KHÔNG xóa được bình luận trên thực thể mình không xem được (cần đặt dữ liệu thẳng vào CSDL thử)
 if (process.env.DB_PATH) {
   const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');

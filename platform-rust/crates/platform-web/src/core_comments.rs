@@ -40,6 +40,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/comments", get(list).post(add).fallback(proxy::proxy_handler))
         .route("/api/comments/{id}", put(update).delete(remove).fallback(proxy::proxy_handler))
+        .route("/api/comments/{id}/resolve", axum::routing::post(resolve).fallback(proxy::proxy_handler))
 }
 
 // ── Luật quyền (một chỗ duy nhất cho cả DELETE/PUT lẫn cờ `can_delete`/`can_edit`) ──────────────────────────
@@ -54,6 +55,12 @@ fn may_edit(u: &User, owner: i64, can_see: bool) -> bool {
     owner == u.id && can_see
 }
 
+/// Đánh dấu đã giải quyết (dòng 584): người nêu góp ý, hoặc người bình luận được nội dung đó
+/// (tức người đang theo việc), hoặc quản trị `*`.
+fn may_resolve(u: &User, owner: i64, can_comment: bool) -> bool {
+    owner == u.id || can_comment || u.is_admin
+}
+
 /// Người gọi đang XEM được thực thể (điều kiện để có danh sách) ⇒ gắn cờ cho từng bình luận.
 fn add_flags(u: &User, rows: &mut [Value]) {
     for r in rows {
@@ -61,6 +68,9 @@ fn add_flags(u: &User, rows: &mut [Value]) {
         if let Some(o) = r.as_object_mut() {
             o.insert("can_delete".into(), json!(may_delete(u, owner, true)));
             o.insert("can_edit".into(), json!(may_edit(u, owner, true)));
+            // Người gọi xem được thực thể, nhưng bình luận được hay không thì danh sách không biết
+            // ⇒ cờ này chỉ nói "người viết / quản trị", phía máy chủ vẫn hỏi lại khi POST.
+            o.insert("can_resolve".into(), json!(owner == u.id || u.is_admin));
         }
     }
 }
@@ -198,11 +208,26 @@ async fn list(State(st): State<AppState>, Query(q): Query<HashMap<String, String
         return err(StatusCode::FORBIDDEN, denied);
     }
     let ps = [P::S(entity), P::I(id)];
+    // Lọc theo đoạn và theo trạng thái đã giải quyết (dòng 584). Không truyền gì thì trả hết như cũ.
+    let mut loc = String::new();
+    let mut ps2: Vec<P> = ps.to_vec();
+    if let Some(a) = q.get("anchor").map(|x| x.trim().to_string()).filter(|x| !x.is_empty()) {
+        loc.push_str(" AND c.anchor = ?");
+        ps2.push(P::S(a));
+    }
+    match q.get("resolved").map(String::as_str) {
+        Some("1") | Some("true") => loc.push_str(" AND c.resolved_at IS NOT NULL"),
+        Some("0") | Some("false") => loc.push_str(" AND c.resolved_at IS NULL"),
+        _ => {}
+    }
     let mut rows = all(
         &st.pg,
-        "SELECT c.*, u.full_name AS user_name, u.avatar_color FROM comments c JOIN users u ON u.id = c.user_id \
-         WHERE c.entity = ? AND c.entity_id = ? AND c.deleted_at IS NULL ORDER BY c.id",
-        &ps,
+        &format!(
+            "SELECT c.*, u.full_name AS user_name, u.avatar_color, r.full_name AS resolved_by_name \
+             FROM comments c JOIN users u ON u.id = c.user_id LEFT JOIN users r ON r.id = c.resolved_by \
+             WHERE c.entity = ? AND c.entity_id = ? AND c.deleted_at IS NULL{loc} ORDER BY c.id"
+        ),
+        &ps2,
     )
     .await;
     let files = all(
@@ -281,10 +306,44 @@ async fn add(State(st): State<AppState>, req: Request) -> Response {
     if body.encode_utf16().count() > 10000 {
         return err(StatusCode::BAD_REQUEST, "Bình luận quá dài");
     }
+    // Gắn vào một đoạn cụ thể, hoặc trả lời một bình luận đang có (dòng 584).
+    let anchor = js_text(b.get("anchor")).trim().to_string();
+    if anchor.chars().count() > 200 {
+        return err(StatusCode::BAD_REQUEST, "Mã đoạn được trỏ tới quá dài (tối đa 200 ký tự)");
+    }
+    let anchor_text = js_text(b.get("anchor_text")).trim().to_string();
+    if anchor_text.encode_utf16().count() > 2000 {
+        return err(StatusCode::BAD_REQUEST, "Đoạn trích quá dài (tối đa 2000 ký tự)");
+    }
+    let parent = b.get("parent_id").and_then(|v| parse_int(&js_str(v))).filter(|x| *x > 0);
+    // Bình luận trả lời phải thuộc đúng thực thể này, và không trả lời một bình luận trả lời
+    // (chỉ một tầng, để mạch góp ý còn đọc được).
+    let mut anchor = anchor;
+    let mut anchor_text = anchor_text;
+    if let Some(pid) = parent {
+        let Some(pc) = one(&st.pg, "SELECT * FROM comments WHERE id = ? AND deleted_at IS NULL", &[P::I(pid)]).await else {
+            return err(StatusCode::BAD_REQUEST, "Không tìm thấy bình luận được trả lời");
+        };
+        if vs(&pc, "entity") != entity || vi(&pc, "entity_id") != id {
+            return err(StatusCode::BAD_REQUEST, "Bình luận được trả lời không thuộc nội dung này");
+        }
+        if pc.get("parent_id").and_then(Value::as_i64).unwrap_or(0) > 0 {
+            return err(StatusCode::BAD_REQUEST, "Chỉ trả lời bình luận gốc của mạch góp ý");
+        }
+        // Trả lời thì theo đúng đoạn của bình luận gốc, không để lệch chỗ.
+        anchor = vs(&pc, "anchor");
+        anchor_text = vs(&pc, "anchor_text");
+    }
     let cid = match insert_id(
         &st.pg,
-        "INSERT INTO comments (entity, entity_id, user_id, body, created_at) VALUES (?, ?, ?, ?, datetime('now','localtime'))",
-        &[P::S(entity.clone()), P::I(id), P::I(u.id), P::S(body)],
+        "INSERT INTO comments (entity, entity_id, user_id, body, anchor, anchor_text, parent_id, created_at) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now','localtime'))",
+        &[
+            P::S(entity.clone()), P::I(id), P::I(u.id), P::S(body),
+            if anchor.is_empty() { P::N } else { P::S(anchor) },
+            if anchor_text.is_empty() { P::N } else { P::S(anchor_text) },
+            match parent { Some(x) => P::I(x), None => P::N },
+        ],
     )
     .await
     {
@@ -374,6 +433,63 @@ async fn remove(State(st): State<AppState>, Path(id): Path<String>, req: Request
     }
     audit(&st, &parts.headers, u.id, "comment.delete", &entity, eid, format!("Xóa bình luận #{cid}")).await;
     Json(json!({ "ok": true })).into_response()
+}
+
+/// Đánh dấu một mạch góp ý là **đã giải quyết**, hoặc mở lại (dòng 584).
+///
+/// Ai được đánh dấu: người viết bình luận gốc, hoặc người **sửa được chính nội dung** đang bàn
+/// (hỏi sổ thực thể, không tự đặt luật riêng). Đánh dấu trên bình luận gốc thì cả mạch trả lời
+/// theo cùng, vì một mạch chỉ có một trạng thái.
+async fn resolve(State(st): State<AppState>, Path(id): Path<String>, req: Request) -> Response {
+    let (parts, raw, b, u) = match open(&st, req).await {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    let Some(c) = live_comment(&st, &id).await else { return err(StatusCode::NOT_FOUND, "Không tìm thấy bình luận") };
+    let entity = vs(&c, "entity");
+    let eid = vi(&c, "entity_id");
+    let gone = "Bạn không còn quyền với nội dung này";
+    if row_hidden(&st, &u, &entity, Some(eid)).await {
+        return err(StatusCode::FORBIDDEN, gone);
+    }
+    if !native(&st, &entity) {
+        return forward_or_deny(&st, parts, raw, gone).await;
+    }
+    if !can_view(&st, &u, &entity, eid).await {
+        return err(StatusCode::FORBIDDEN, gone);
+    }
+    // Trả lời thì trạng thái thuộc về bình luận gốc của mạch.
+    let goc = match c.get("parent_id").and_then(Value::as_i64).filter(|x| *x > 0) {
+        Some(pid) => match one(&st.pg, "SELECT * FROM comments WHERE id = ? AND deleted_at IS NULL", &[P::I(pid)]).await {
+            Some(x) => x,
+            None => c.clone(),
+        },
+        None => c.clone(),
+    };
+    let gid = vi(&goc, "id");
+    if !may_resolve(&u, vi(&goc, "user_id"), can_comment(&st, &u, &entity, eid).await) {
+        return err(StatusCode::FORBIDDEN, "Chỉ người nêu góp ý hoặc người sửa được nội dung mới đánh dấu đã giải quyết");
+    }
+    // Không truyền gì thì coi là đánh dấu đã giải quyết.
+    let xong = match b.get("resolved") {
+        None | Some(Value::Null) => true,
+        Some(Value::Bool(x)) => *x,
+        Some(v) => !matches!(js_str(v).as_str(), "" | "0" | "false"),
+    };
+    let sql = if xong {
+        "UPDATE comments SET resolved_at = datetime('now','localtime'), resolved_by = ?2 WHERE (id = ?1 OR parent_id = ?1) AND deleted_at IS NULL"
+    } else {
+        "UPDATE comments SET resolved_at = NULL, resolved_by = NULL WHERE (id = ?1 OR parent_id = ?1) AND deleted_at IS NULL"
+    };
+    let ps = if xong { vec![P::I(gid), P::I(u.id)] } else { vec![P::I(gid)] };
+    if let Err(r) = run(&st.pg, sql, &ps).await {
+        return r;
+    }
+    let viec = if xong { "comment.resolve" } else { "comment.reopen" };
+    let mo_ta = if xong { format!("Đánh dấu đã giải quyết góp ý #{gid}") } else { format!("Mở lại góp ý #{gid}") };
+    audit(&st, &parts.headers, u.id, viec, &entity, eid, mo_ta).await;
+    let out = one(&st.pg, "SELECT * FROM comments WHERE id = ?", &[P::I(gid)]).await.unwrap_or(json!({ "id": gid }));
+    Json(out).into_response()
 }
 
 #[cfg(test)]
