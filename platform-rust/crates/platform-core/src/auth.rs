@@ -6,9 +6,11 @@
 //!     (httpOnly, SameSite=Lax); CSDL lưu SHA-256(token) ở `sessions.id` — KHỚP Node (base64url
 //!     token, id = sha256(token)) nên cùng cookie hai bên đọc được một phiên.
 //!
-//! `verify_password` hiện chỉ hiểu Argon2id. Đọc hash scrypt cũ của bản Node là việc
-//! của `platform-migrate` (TODO): parse `scrypt$...`, verify bằng scrypt, rồi rehash
-//! sang Argon2id ngay khi user đăng nhập lần đầu. Chưa cần ở bước Core (PG còn trống).
+//! Hash scrypt cũ của bản Node **đã đọc được**: xem `verify_scrypt` dưới đây (so khớp hằng-thời-gian)
+//! và `needs_rehash`. Cổng Rust gọi cả hai khi đăng nhập (`platform-web/src/auth.rs:415`), nên tài
+//! khoản tạo từ thời Node vẫn vào được và hash **tự nâng lên Argon2id ngay lần đăng nhập đầu**, trong
+//! suốt với người dùng. (Ghi chú cũ ghi là việc TODO của `platform-migrate` — đã lỗi thời, đối chiếu
+//! lại 03/01/2027.)
 
 // argon2 0.6 re-export các trait + kiểu PasswordHash (= phc::PasswordHash) ở crate-root.
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};

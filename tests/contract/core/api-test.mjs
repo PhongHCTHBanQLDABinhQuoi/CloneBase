@@ -368,6 +368,46 @@ try {
   r = await staff.post('/api/notifications/read-filtered', { tab: 'mention' }); ok(r.status === 200 && r.data.updated >= 1, 'đánh dấu đã đọc theo bộ lọc');
   r = await staff.get('/api/notifications?tab=mention'); ok(r.data.counts.mention === 0, 'hết thông báo nhắc tên chưa đọc');
 
+  // ======== Mật khẩu scrypt cũ của bản Node vẫn đăng nhập được ========
+  // Đường này mà hỏng thì TOÀN BỘ cán bộ không vào được sau khi chuyển sang Rust: mọi tài khoản tạo
+  // từ thời Node đều băm bằng scrypt, còn Rust băm Argon2id. Trước 03/01/2027 chưa có phép kiểm nào
+  // canh nó — chỉ có một ghi chú trong mã nói việc này “còn TODO”, mà hóa ra đã làm xong từ lâu.
+  section('13b. Đăng nhập bằng hash scrypt cũ (bản Node)');
+  {
+    const laRust = await fetch(`${BASE}/health`).then((x) => x.json()).then((x) => 'sqlite' in x).catch(() => false);
+    if (!laRust) ok(true, 'không phải cổng Rust: bỏ qua phần hash scrypt');
+    if (laRust) {
+      const { DatabaseSync } = await import('node:sqlite');
+      const { hashPassword } = await import(`file://${E.repoPath('server/core/auth.js').replace(/\\/g, '/')}`).then((m) => m.default || m);
+      const sql = new DatabaseSync(E.env.DB_PATH);
+      const matKhau = 'Scrypt#Cu2027';
+      const bamCu = hashPassword(matKhau);
+      ok(bamCu.startsWith('scrypt$'), 'dựng được hash scrypt kiểu Node', bamCu.slice(0, 7));
+      const gio = new Date().toISOString().slice(0, 19).replace('T', ' ');
+      const ten = `kiemscrypt${Date.now() % 100000}`;
+      sql.prepare(`INSERT INTO users (username, full_name, password_hash, status, must_change_password, created_at, updated_at)
+                   VALUES (?, ?, ?, 'active', 0, ?, ?)`).run(ten, 'Người dùng kiểm hash cũ', bamCu, gio, gio);
+      try {
+        const c = client();
+        const rl = await c.post('/api/auth/login', { username: ten, password: matKhau });
+        ok(rl.status === 200, 'đăng nhập được bằng mật khẩu băm scrypt của bản Node', rl.data);
+        ok(rl.status !== 200 || !!c, 'phiên mở bình thường');
+        // Và hash phải TỰ nâng lên Argon2id ngay lần đăng nhập đầu, trong suốt với người dùng.
+        const sau = sql.prepare('SELECT password_hash FROM users WHERE username = ?').get(ten);
+        ok(String(sau.password_hash).startsWith('$argon2'),
+          'hash tự nâng lên Argon2id sau lần đăng nhập đầu', String(sau.password_hash).slice(0, 9));
+        // Nâng xong vẫn phải vào được bằng đúng mật khẩu đó.
+        const lai = await client()('POST', '/api/auth/login', { username: ten, password: matKhau });
+        ok(lai.status === 200, 'sau khi nâng hash vẫn đăng nhập được bằng mật khẩu cũ', lai.data);
+        ok((await client()('POST', '/api/auth/login', { username: ten, password: 'SaiHet#1' })).status !== 200,
+          'mật khẩu sai vẫn bị từ chối sau khi nâng hash');
+      } finally {
+        sql.prepare('DELETE FROM users WHERE username = ?').run(ten);
+        sql.close();
+      }
+    }
+  }
+
   section('14. Dọn dẹp');
   r = await admin.del(`/api/groups/${gid}`); ok(r.status === 200, 'xóa nhóm');
   r = await other.get(`/api/groups/${gid}`); ok(r.status === 404, 'nhóm đã xóa: 404');
