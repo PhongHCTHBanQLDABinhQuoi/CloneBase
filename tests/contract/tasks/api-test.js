@@ -5,6 +5,15 @@ const PW = E.env.DEFAULT_PW; const NPW = E.env.TEST_PW;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); const x = new Date(y, m - 1, d + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 const T0 = today();
+// Thời điểm "đã qua nhưng vẫn trong hôm nay", theo giờ địa phương giống máy chủ (SQLite 'localtime').
+// Không dùng mốc gắn cứng: "hôm nay 00:05" nằm ở TƯƠNG LAI nếu cổng kiểm chạy vào mấy phút đầu ngày,
+// còn hôm qua thì lại trước ngày bắt đầu của việc.
+function truocDayHaiPhut() {
+  const d = new Date(Date.now() - 2 * 60 * 1000);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+const moc2p = truocDayHaiPhut();
 (async () => {
   const admin = await login('admin', E.env.ADMIN_PW, E.env.TEST_PW);
   // Người thử chọn theo vai trò (không gắn tên đăng nhập): quản lý HCTH, 2 nhân viên HCTH, phụ trách KHTC (phòng khác), Giám đốc
@@ -128,8 +137,8 @@ const T0 = today();
   r = await mgr.post(`/api/tasks/${T4}/completed-at`, { completed_at: `${T0} 08:00` }); ok(r.status === 400, 'Sửa ngày hoàn thành thiếu lý do bị chặn');
   r = await s1.post(`/api/tasks/${T4}/completed-at`, { completed_at: `${T0} 08:00`, reason: 'x' }); ok(r.status === 403 || r.status === 404, 'Người khác không sửa ngày hoàn thành', r.status);
   r = await mgr.post(`/api/tasks/${T4}/completed-at`, { completed_at: `${addDays(T0, 3)} 08:00`, reason: 'x' }); ok(r.status === 400, 'Ngày hoàn thành ở tương lai bị chặn');
-  r = await mgr.post(`/api/tasks/${T4}/completed-at`, { completed_at: `${T0} 00:05`, reason: 'Hoàn thành từ sáng, cập nhật trễ' }); ok(r.status === 200, 'Sửa ngày hoàn thành có lý do', r.data);
-  r = await mgr.get(`/api/tasks/${T4}`); ok(r.data.completion_edits.length === 1 && r.data.actual_done_at.startsWith(`${T0} 00:05`) && r.data.history.some((h) => h.action === 'completed_at'), 'Lưu lịch sử sửa ngày hoàn thành', r.data.completion_edits);
+  r = await mgr.post(`/api/tasks/${T4}/completed-at`, { completed_at: moc2p, reason: 'Hoàn thành lúc nãy, cập nhật trễ' }); ok(r.status === 200, 'Sửa ngày hoàn thành có lý do', r.data);
+  r = await mgr.get(`/api/tasks/${T4}`); ok(r.data.completion_edits.length === 1 && r.data.actual_done_at.startsWith(moc2p) && r.data.history.some((h) => h.action === 'completed_at'), 'Lưu lịch sử sửa ngày hoàn thành', r.data.completion_edits);
   r = await mgr.post('/api/tasks', { title: 'Việc giao cho nhân viên 2', assignee_id: U(N.s2), project_id: P, due_date: addDays(T0, 2), require_approval: 0 });
   const T5 = r.data.id;
   await mgr.put(`/api/tasks/projects/${P}/settings`, { lock_result: 1 });

@@ -773,12 +773,15 @@ impl AutomationService {
     }
 
     // ── Chạy luật ────────────────────────────────────────────────────────────────────────────
-    /// Lý do bản Rust KHÔNG chạy được một hành động (chặn trước khi chạy thật/chạy lại); `None` = chạy được.
+    /// Lý do KHÔNG chạy được một hành động (chặn trước khi chạy thật/chạy lại); `None` = chạy được.
+    /// Đã đối chiếu 02/01/2027: danh sách cho qua dưới đây **đúng bằng** `ACTIONS` — mọi hành động
+    /// người dùng chọn được đều chạy ở Rust, và Rust còn rộng hơn bản Node (9 so với 6). Nhánh còn lại
+    /// chỉ để bắt luật cũ hoặc dữ liệu hỏng, không phải chỗ thiếu tính năng.
     fn unsupported(a: &Value) -> Option<String> {
         let t = a.get("type").and_then(|x| x.as_str()).unwrap_or("");
         match t {
             "notify" | "create_task" | "create_record" | "chat" | "create_workflow_job" | "create_request" | "workflow" | "webhook" | "goal_checkin" => None,
-            _ => Some(format!("hành động “{}” chưa hỗ trợ ở bản Rust", action_label(t))),
+            _ => Some(format!("hành động “{}” không còn dùng — hãy mở luật ra chọn lại hành động", action_label(t))),
         }
     }
     /// Thực hiện một hành động với quyền của `user` (người lưu luật). KHÔNG phát sự kiện sang Node từ đây: qua cầu nối
