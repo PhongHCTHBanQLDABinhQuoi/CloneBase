@@ -10,6 +10,7 @@
 pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod copy;
 mod ext;
+mod metrics; // dòng 594: bộ chỉ số, nhóm chỉ số, KR theo công thức
 pub use ext::GoalEntity;
 
 use crate::meetings::{add_days, now_str, today_str};
@@ -379,6 +380,10 @@ impl GoalService {
 
     /// Tính lại một mục tiêu rồi lan lên các mục tiêu cha (chống vòng).
     pub async fn recalc_goal(&self, goal_id: i64) -> Result<(), sqlx::Error> {
+        // Dòng 594: một con số đổi thì mọi KR công thức dựa vào nó phải đổi TRƯỚC khi tính tiến độ
+        // mục tiêu. Đặt ở đây chứ không ở từng chỗ gọi, để không lối vào nào quên — y như cách
+        // `fan_out` nằm trong `start_visit` bên Quy trình.
+        metrics::recalc_formula_krs(self, goal_id).await?;
         let mut seen: HashSet<i64> = HashSet::new();
         let mut cur = Some(goal_id);
         while let Some(id) = cur {
@@ -597,7 +602,9 @@ async fn meta(Extension(svc): Svc, AuthUser(u): AuthUser) -> Out {
         "perms": { "manage": svc.can_manage(&u), "manage_periods": svc.can_manage_periods(&u).await, "is_director": dir,
                    "create_org": svc.can_create(&u, "org", None, u.id).await, "create_dept_ids": create_dept },
         "levels": {"org":"Cấp Ban","dept":"Cấp phòng","personal":"Cá nhân"},
-        "kinds": {"number":"Số lượng","percent":"Phần trăm","boolean":"Hoàn thành có/không"},
+        "kinds": {"number":"Số lượng","percent":"Phần trăm","boolean":"Hoàn thành có/không","money":"Số tiền","formula":"Tính theo công thức"},
+        "metric_kinds": metrics::KINDS.iter().map(|(k, v)| json!({"key": k, "label": v})).collect::<Vec<_>>(),
+        "metric_directions": metrics::DIRECTIONS.iter().map(|(k, v)| json!({"key": k, "label": v})).collect::<Vec<_>>(),
         "confidence": {"on_track":"Đúng hướng","at_risk":"Có rủi ro","off_track":"Chệch hướng"},
         "freq": {"weekly":"Hằng tuần","biweekly":"Hai tuần một lần","monthly":"Hằng tháng","none":"Không nhắc"},
         "statuses": {"active":"Đang thực hiện","done":"Đã hoàn thành","cancelled":"Đã hủy"},
@@ -800,7 +807,7 @@ async fn goals_list(Extension(svc): Svc, AuthUser(u): AuthUser, axum::extract::Q
         if !svc.can_view(&u, &goal).await {
             continue;
         }
-        let krs: Vec<Value> = sqlx::query("SELECT id, goal_id, title, kind, start_value, target_value, current_value, unit, weight, owner_id, auto_tasks, progress, confidence, due_date, last_checkin_at, sort_order FROM gl_key_results WHERE deleted_at IS NULL AND goal_id = ? ORDER BY sort_order, id")
+        let krs: Vec<Value> = sqlx::query("SELECT id, goal_id, title, kind, start_value, target_value, current_value, unit, weight, owner_id, auto_tasks, progress, confidence, due_date, last_checkin_at, sort_order, code, metric_id, formula FROM gl_key_results WHERE deleted_at IS NULL AND goal_id = ? ORDER BY sort_order, id")
             .bind(goal.id).fetch_all(&svc.db).await.map_err(|e| into_resp(db_err(e)))?.iter().map(row_json).collect();
         let can_edit = svc.can_edit(&u, &goal).await;
         let period_open = g["period_status"] == "open";
@@ -948,8 +955,12 @@ struct Kr {
     progress: f64,
     /// Mức tự tin RIÊNG của KR này (`on_track` / `at_risk` / `off_track`), `None` khi chưa đặt.
     confidence: Option<String>,
+    /// Dòng 594: mã để công thức của KR khác gọi tới, chỉ số dùng chung, và công thức của chính nó.
+    code: Option<String>,
+    metric_id: Option<i64>,
+    formula: Option<String>,
 }
-const KR_SELECT: &str = "SELECT id, goal_id, title, kind, start_value, target_value, current_value, owner_id, auto_tasks, src_table_id, progress, confidence FROM gl_key_results";
+const KR_SELECT: &str = "SELECT id, goal_id, title, kind, start_value, target_value, current_value, owner_id, auto_tasks, src_table_id, progress, confidence, code, metric_id, formula FROM gl_key_results";
 
 impl GoalService {
     async fn kr(&self, id: i64) -> Result<Option<Kr>, sqlx::Error> {
@@ -971,6 +982,10 @@ impl GoalService {
         Ok(g)
     }
 }
+
+/// Kiểu đo của một kết quả then chốt. `formula` (dòng 594) tính giá trị từ các KR khác cùng mục
+/// tiêu; `money` là số tiền, tính tiến độ y như `number`.
+pub(crate) const KR_KINDS: [&str; 5] = ["number", "percent", "boolean", "money", "formula"];
 
 /// Chuẩn hóa giá trị KR theo kiểu chỉ số: (start, target, unit, current).
 fn normalize_kr(b: &Value, kind: &str, base: Option<&Kr>) -> Result<(f64, f64, Option<String>, Option<f64>), String> {
@@ -1032,7 +1047,8 @@ async fn kr_create(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u):
     let title = b.get("title").and_then(|v| v.as_str()).map(str::trim).filter(|t| !t.is_empty()).ok_or_else(|| into_resp(bad("Tên kết quả then chốt là bắt buộc")))?.to_string();
     let auto = b.get("auto_tasks").and_then(|v| v.as_bool()).unwrap_or(false);
     let mut kind = b.get("kind").and_then(|v| v.as_str()).unwrap_or("").to_string();
-    if !["number", "percent", "boolean"].contains(&kind.as_str()) && !auto {
+    let co_cs = b.get("metric_id").and_then(Value::as_i64).unwrap_or(0) > 0;
+    if !KR_KINDS.contains(&kind.as_str()) && !auto && !(kind.is_empty() && co_cs) {
         return Err(into_resp(bad("Kiểu chỉ số không hợp lệ")));
     }
     let mut b2 = b.clone();
@@ -1044,8 +1060,34 @@ async fn kr_create(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u):
     if !svc.user_active(owner).await {
         return Err(into_resp(bad("Người phụ trách KR không hợp lệ")));
     }
+    // Dòng 594: trỏ vào một chỉ số của bộ chỉ số dùng chung thì thừa hưởng kiểu và đơn vị của nó.
+    let cs = metrics::read_metric_ref(&svc, &b).await?.flatten();
+    if let Some(m) = &cs {
+        if auto {
+            return Err(into_resp(bad("Kết quả then chốt theo việc liên kết không gắn được chỉ số")));
+        }
+        if kind != "formula" {
+            kind = metrics::st_of(m, "kind");
+        }
+        if b.get("unit").is_none() {
+            b2["unit"] = m["unit"].clone();
+        }
+    }
+    let ma = metrics::read_kr_code(&svc, id, None, &b, None).await?;
+    let ct = b.get("formula").and_then(Value::as_str).map(str::trim).unwrap_or("").to_string();
+    if kind == "formula" {
+        if auto {
+            return Err(into_resp(bad("Một kết quả then chốt chỉ lấy số từ MỘT nguồn: hoặc theo việc liên kết, hoặc theo công thức")));
+        }
+        metrics::check_kr_formula(&svc, id, None, &ma, &title, &ct).await?;
+    } else if !ct.is_empty() {
+        return Err(into_resp(bad("Chỉ kết quả then chốt kiểu “Tính theo công thức” mới nhận công thức")));
+    }
     let (start, target, unit, cur) = normalize_kr(&b2, &kind, None).map_err(|m| into_resp(bad(m)))?;
     let src = read_src(&b).map_err(|m| into_resp(bad(m)))?.flatten();
+    if src.is_some() && kind == "formula" {
+        return Err(into_resp(bad("Một kết quả then chốt chỉ lấy số từ MỘT nguồn: hoặc theo Bảng dữ liệu, hoặc theo công thức")));
+    }
     if let Some((tid, field)) = &src {
         if auto {
             return Err(into_resp(bad("Một kết quả then chốt chỉ lấy số từ MỘT nguồn: hoặc theo việc liên kết, hoặc theo Bảng dữ liệu")));
@@ -1063,6 +1105,12 @@ async fn kr_create(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u):
     .bind(owner).bind(auto as i64).bind(b.get("due_date").and_then(|v| v.as_str()).filter(|d| !d.is_empty()).map(|d| d.to_string()))
     .bind(b.get("sort_order").and_then(|v| v.as_i64()).unwrap_or(max + 1)).bind(u.id).bind(&now).bind(&now)
     .fetch_one(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
+    sqlx::query("UPDATE gl_key_results SET code = ?, metric_id = ?, formula = ? WHERE id = ?")
+        .bind(&ma)
+        .bind(cs.as_ref().and_then(|m| m["id"].as_i64()))
+        .bind(if ct.is_empty() { None } else { Some(ct.as_str()) })
+        .bind(kid)
+        .execute(&svc.db).await.map_err(|e| into_resp(db_err(e)))?;
     if let Some((tid, field)) = &src {
         sqlx::query("UPDATE gl_key_results SET src_table_id = ?, src_field = ?, src_user_id = ? WHERE id = ?")
             .bind(tid).bind(field).bind(u.id).bind(kid)
@@ -1090,8 +1138,13 @@ async fn kr_update(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u):
         m.remove("current_value"); // giá trị hiện tại chỉ cập nhật qua check-in
     }
     let auto = b.get("auto_tasks").and_then(|v| v.as_bool()).unwrap_or(k.auto_tasks != 0);
+    // Dòng 594: công thức và việc liên kết là HAI nguồn số, không gộp — `auto` mà đè lên KR công
+    // thức thì số cũ biến mất không dấu vết, nên chặn thẳng thay vì lặng lẽ đổi sang phần trăm.
+    if auto && k.formula.as_deref().is_some_and(|x| !x.is_empty()) && b.get("formula").and_then(Value::as_str).map(str::trim) != Some("") {
+        return Err(into_resp(bad("Một kết quả then chốt chỉ lấy số từ MỘT nguồn: hoặc theo việc liên kết, hoặc theo công thức")));
+    }
     let mut kind = b.get("kind").and_then(|v| v.as_str()).unwrap_or(&k.kind).to_string();
-    if !["number", "percent", "boolean"].contains(&kind.as_str()) {
+    if !KR_KINDS.contains(&kind.as_str()) {
         return Err(into_resp(bad("Kiểu chỉ số không hợp lệ")));
     }
     if auto {
@@ -1139,7 +1192,44 @@ async fn kr_update(Extension(svc): Svc, State(st): State<AppState>, AuthUser(u):
             qb.push(", current_value = ").push_bind(c);
         }
     }
+    // Dòng 594: chỉ số, mã và công thức.
+    let cs = metrics::read_metric_ref(&svc, &b).await?;
+    if let Some(Some(m)) = &cs {
+        if auto {
+            return Err(into_resp(bad("Kết quả then chốt theo việc liên kết không gắn được chỉ số")));
+        }
+        qb.push(", metric_id = ").push_bind(m["id"].as_i64());
+        if b.get("kind").is_none() && b.get("unit").is_none() && kind != "formula" {
+            qb.push(", kind = ").push_bind(metrics::st_of(m, "kind")).push(", unit = ").push_bind(m["unit"].as_str().map(str::to_string));
+        }
+    } else if matches!(cs, Some(None)) {
+        qb.push(", metric_id = NULL");
+    }
+    if b.get("code").is_some() {
+        let ma = metrics::read_kr_code(&svc, g.id, Some(kid), &b, k.code.as_deref()).await?;
+        qb.push(", code = ").push_bind(ma);
+    }
+    let ma_ht = match b.get("code").and_then(Value::as_str).map(str::trim).filter(|x| !x.is_empty()) {
+        Some(x) => metrics::norm_code(x).unwrap_or_default(),
+        None => k.code.clone().unwrap_or_default(),
+    };
+    match (kind.as_str(), b.get("formula").and_then(Value::as_str).map(str::trim)) {
+        ("formula", ct) => {
+            let ct = ct.map(str::to_string).or_else(|| k.formula.clone()).unwrap_or_default();
+            metrics::check_kr_formula(&svc, g.id, Some(kid), &ma_ht, b.get("title").and_then(Value::as_str).unwrap_or(&k.title), &ct).await?;
+            qb.push(", formula = ").push_bind(ct);
+        }
+        (_, Some(ct)) if !ct.is_empty() => return Err(into_resp(bad("Chỉ kết quả then chốt kiểu “Tính theo công thức” mới nhận công thức"))),
+        _ => {
+            if k.kind == "formula" && kind != "formula" {
+                qb.push(", formula = NULL");
+            }
+        }
+    }
     let src = read_src(&b).map_err(|m| into_resp(bad(m)))?;
+    if matches!(src, Some(Some(_))) && kind == "formula" {
+        return Err(into_resp(bad("Một kết quả then chốt chỉ lấy số từ MỘT nguồn: hoặc theo Bảng dữ liệu, hoặc theo công thức")));
+    }
     match &src {
         Some(Some((tid, field))) => {
             if auto {
@@ -1430,7 +1520,7 @@ async fn goal_detail(Extension(svc): Svc, State(app): State<AppState>, AuthUser(
     }
     g["ancestors"] = json!(anc);
     // KR + công việc liên kết (tiêu đề chỉ lộ khi là người được giao/tạo — chưa có kiểm quyền Công việc đầy đủ)
-    let mut krs = svc.rows_json("SELECT k.id, k.goal_id, k.title, k.kind, k.start_value, k.target_value, k.current_value, k.unit, k.weight, k.owner_id, k.auto_tasks, k.src_table_id, k.src_field, k.src_error, k.src_at, k.progress, k.confidence, k.due_date, k.last_checkin_at, k.sort_order, ow.full_name AS owner_name FROM gl_key_results k LEFT JOIN users ow ON ow.id = k.owner_id WHERE k.goal_id = ? AND k.deleted_at IS NULL ORDER BY k.sort_order, k.id", &[id]).await.map_err(dbe)?;
+    let mut krs = svc.rows_json("SELECT k.id, k.goal_id, k.title, k.kind, k.start_value, k.target_value, k.current_value, k.unit, k.weight, k.owner_id, k.auto_tasks, k.src_table_id, k.src_field, k.src_error, k.src_at, k.progress, k.confidence, k.due_date, k.last_checkin_at, k.sort_order, k.code, k.metric_id, k.formula, m.code AS metric_code, m.name AS metric_name, m.direction AS metric_direction, ow.full_name AS owner_name FROM gl_key_results k LEFT JOIN users ow ON ow.id = k.owner_id LEFT JOIN gl_metrics m ON m.id = k.metric_id WHERE k.goal_id = ? AND k.deleted_at IS NULL ORDER BY k.sort_order, k.id", &[id]).await.map_err(dbe)?;
     let tasks_ready = svc.tasks_ready().await;
     let now = now_str();
     for k in krs.iter_mut() {
@@ -1703,6 +1793,11 @@ where
         .route("/api/goals/{id}/checkins", post(goal_checkin))
         .route("/api/goals/krs/{kid}", put(kr_update).delete(kr_delete))
         .route("/api/goals/krs/{kid}/checkins", post(kr_checkin))
+        // Dòng 594: bộ chỉ số dùng chung + nhóm chỉ số.
+        .route("/api/goals/metric-groups", get(metrics::groups_list).post(metrics::group_create))
+        .route("/api/goals/metric-groups/{id}", put(metrics::group_update).delete(metrics::group_delete))
+        .route("/api/goals/metrics", get(metrics::metrics_list).post(metrics::metric_create))
+        .route("/api/goals/metrics/{id}", put(metrics::metric_update).delete(metrics::metric_delete))
         .layer(Extension(svc))
 }
 

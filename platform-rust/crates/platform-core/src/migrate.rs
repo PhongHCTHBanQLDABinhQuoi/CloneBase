@@ -54,6 +54,7 @@
 //! Sau đó: 0909_hrm_tax_policy.sql (chính sách thuế TNCN riêng từng nhân sự)
 //! Sau đó: 0910_comment_anchor.sql (bình luận gắn từng đoạn, mạch trả lời, đã giải quyết)
 //! Sau đó: 0911_req_branch.sql (luồng duyệt rẽ nhánh dạng cây cho Đề xuất / Quy trình)
+//! Sau đó: 0912_goal_metrics.sql (bộ chỉ số, nhóm chỉ số và KR theo công thức cho Mục tiêu)
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

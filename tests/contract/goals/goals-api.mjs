@@ -188,4 +188,101 @@ t.status(await staff.get(`/goals/${g}`), 404, 'đã xóa');
 t.status(await dir.del(`/goals/periods/${pid}`), 200, 'xóa kỳ trống');
 t.status(await admin.get('/goals/meta'), 200, 'admin meta');
 
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// Dòng 594 — BỘ CHỈ SỐ, NHÓM CHỈ SỐ và KR theo CÔNG THỨC (chỉ cổng Rust)
+// Dò bằng chính tuyến mới: Node chưa có `/goals/metrics` nên trả 404. Đây KHÔNG phải tính năng
+// đang thử (tính năng là KR công thức), nên không tự xác nhận lấy mình.
+{
+  const thu = await dir.get('/goals/metrics');
+  const laRust = thu.status === 200 && Array.isArray(thu.data && thu.data.data);
+  // CANH ĐIỀU KIỆN DÒ: không phải Rust thì PHẢI là 404/501 vì tuyến chưa có. Mã khác (500, 403)
+  // nghĩa là phép dò hỏng và cả khối dưới đang bị bỏ qua nhầm.
+  if (!laRust) t.ok([404, 501].includes(thu.status), 'không phải cổng Rust: tuyến bộ chỉ số chưa có (mã khác 404 ⇒ phép dò hỏng)', thu.status);
+  if (laRust) {
+    const pid2 = (await dir.post('/goals/periods', { kind: 'month', year: 2032, month: 5, name: `Kỳ CS ${tag}` })).data.id;
+    const gCS = (await dir.post('/goals', { period_id: pid2, title: `Chỉ số ${tag}`, level: 'org' })).data.id;
+
+    // --- nhóm chỉ số
+    t.status(await staff.post('/goals/metric-groups', { name: 'Nhóm lén' }), 403, 'nhân viên không sửa bộ chỉ số dùng chung');
+    let rg = await dir.post('/goals/metric-groups', { name: `Hồ sơ ${tag}`, sort_order: 1 });
+    t.status(rg, 200, 'tạo nhóm chỉ số');
+    const nhom = rg.data.id;
+    t.status(await dir.post('/goals/metric-groups', { name: '' }), 400, 'nhóm chỉ số thiếu tên');
+    t.ok((await staff.get('/goals/metric-groups')).data.data.some((x) => x.id === nhom), 'nhân viên đọc được danh mục nhóm');
+
+    // --- chỉ số
+    t.status(await dir.post('/goals/metrics', { code: 'Hồ Sơ', name: 'x' }), 400, 'mã chỉ số có dấu bị từ chối');
+    t.status(await dir.post('/goals/metrics', { code: '1abc', name: 'x' }), 400, 'mã chỉ số bắt đầu bằng số bị từ chối');
+    t.status(await dir.post('/goals/metrics', { code: 'm_x', name: 'x', kind: 'sai' }), 400, 'kiểu chỉ số sai bị từ chối');
+    t.status(await dir.post('/goals/metrics', { code: 'm_x', name: 'x', direction: 'ngang' }), 400, 'chiều tốt sai bị từ chối');
+    t.status(await dir.post('/goals/metrics', { code: 'm_x', name: 'x', group_id: 999999 }), 400, 'nhóm chỉ số không tồn tại bị từ chối');
+    const mcode = `tl_dung_han_${Date.now() % 100000}`;
+    let rm = await dir.post('/goals/metrics', { code: mcode, name: 'Tỷ lệ hồ sơ đúng hạn', kind: 'percent', direction: 'up', group_id: nhom });
+    t.status(rm, 200, 'tạo chỉ số phần trăm');
+    const cs = rm.data.id;
+    t.ok(rm.data.unit === '%', 'chỉ số phần trăm tự lấy đơn vị %', rm.data.unit);
+    t.status(await dir.post('/goals/metrics', { code: mcode, name: 'Trùng mã' }), 400, 'trùng mã chỉ số bị từ chối');
+    t.status(await dir.put(`/goals/metrics/${cs}`, { code: 'doi_ma' }), 400, 'không đổi được mã chỉ số');
+    t.status(await dir.put(`/goals/metrics/${cs}`, { name: 'Tỷ lệ hồ sơ đúng hạn (sửa)' }), 200, 'sửa tên chỉ số');
+    t.status(await dir.del(`/goals/metric-groups/${nhom}`), 400, 'nhóm còn chỉ số thì không xóa');
+
+    // --- KR trỏ vào chỉ số: thừa hưởng kiểu và đơn vị
+    let rk = await dir.post(`/goals/${gCS}/krs`, { title: 'Đúng hạn', metric_id: cs, target_value: 95, code: 'dung_han' });
+    t.status(rk, 200, 'thêm KR gắn chỉ số');
+    const kDH = rk.data.id;
+    let xem = (await dir.get(`/goals/${gCS}`)).data;
+    const oKR = (id) => xem.krs.find((x) => x.id === id) || {};
+    t.ok(oKR(kDH).kind === 'percent' && oKR(kDH).unit === '%', 'KR thừa hưởng kiểu và đơn vị của chỉ số', [oKR(kDH).kind, oKR(kDH).unit]);
+    t.status(await dir.post(`/goals/${gCS}/krs`, { title: 'x', metric_id: 999999, target_value: 1 }), 400, 'chỉ số không tồn tại bị từ chối');
+    t.status(await dir.del(`/goals/metrics/${cs}`), 400, 'chỉ số đang dùng thì không xóa, chỉ ngừng dùng');
+
+    // --- mã KR: tự sinh, hợp lệ, không trùng
+    rk = await dir.post(`/goals/${gCS}/krs`, { title: 'Tiếp nhận', kind: 'number', target_value: 200, code: 'tiep_nhan' });
+    t.status(rk, 200, 'thêm KR mẫu số');
+    const kTN = rk.data.id;
+    t.status(await dir.post(`/goals/${gCS}/krs`, { title: 'x', kind: 'number', target_value: 1, code: 'tiep_nhan' }), 400, 'mã KR trùng trong cùng mục tiêu bị từ chối');
+    t.status(await dir.post(`/goals/${gCS}/krs`, { title: 'x', kind: 'number', target_value: 1, code: 'Mã Sai' }), 400, 'mã KR có dấu bị từ chối');
+    rk = await dir.post(`/goals/${gCS}/krs`, { title: 'Không khai mã', kind: 'number', target_value: 1 });
+    t.status(rk, 200, 'thêm KR không khai mã');
+    const kTuSinh = rk.data.id;
+    xem = (await dir.get(`/goals/${gCS}`)).data;
+    t.ok(/^kr\d+$/.test(oKR(kTuSinh).code || ''), 'mã KR tự sinh dạng kr<N>', oKR(kTuSinh).code);
+    t.status(await dir.del(`/goals/krs/${kTuSinh}`), 200, 'xóa KR tự sinh');
+
+    // --- KR công thức
+    t.status(await dir.post(`/goals/${gCS}/krs`, { title: 'Thiếu công thức', kind: 'formula', target_value: 100 }), 400, 'KR công thức thiếu công thức bị từ chối');
+    t.status(await dir.post(`/goals/${gCS}/krs`, { title: 'Sai mã', kind: 'formula', formula: 'khong_co * 2', target_value: 100 }), 400, 'công thức gọi mã không có bị từ chối');
+    t.status(await dir.post(`/goals/${gCS}/krs`, { title: 'Tự gọi', kind: 'formula', code: 'tu_goi', formula: 'tu_goi + 1', target_value: 100 }), 400, 'công thức tự tham chiếu bị từ chối');
+    t.status(await dir.post(`/goals/${gCS}/krs`, { title: 'Không phải công thức', kind: 'number', target_value: 10, formula: 'tiep_nhan * 2' }), 400, 'KR không phải kiểu công thức thì không nhận công thức');
+    rk = await dir.post(`/goals/${gCS}/krs`, { title: 'Tỷ lệ tính ra', kind: 'formula', code: 'ty_le', formula: 'dung_han / tiep_nhan * 100', start_value: 0, target_value: 100, unit: '%' });
+    t.status(rk, 200, 'thêm KR tính theo công thức');
+    const kTL = rk.data.id;
+    t.status(await dir.post(`/goals/${gCS}/krs`, { title: 'Vòng', kind: 'formula', code: 'vong', formula: 'ty_le + 1', target_value: 1 }), 200, 'công thức chồng công thức được phép');
+    t.status(await dir.put(`/goals/krs/${kTL}`, { formula: 'vong * 2' }), 400, 'công thức vòng tròn bị từ chối');
+
+    // --- check-in vào KR nguồn thì KR công thức tự đổi theo
+    t.status(await dir.post(`/goals/krs/${kDH}/checkins`, { confidence: 'on_track', value: 90 }), 200, 'check-in KR tử số');
+    t.status(await dir.post(`/goals/krs/${kTN}/checkins`, { confidence: 'on_track', value: 200 }), 200, 'check-in KR mẫu số');
+    xem = (await dir.get(`/goals/${gCS}`)).data;
+    t.ok(Math.abs((oKR(kTL).current_value || 0) - 45) < 0.01, 'KR công thức tính ra 90/200*100 = 45', xem.krs.map((x) => [x.code, x.kind, x.current_value, x.formula]));
+    t.ok(Math.abs((oKR(kTL).progress || 0) - 45) < 0.01, 'tiến độ KR công thức theo giá trị tính ra', oKR(kTL).progress);
+    t.status(await dir.post(`/goals/krs/${kTN}/checkins`, { confidence: 'on_track', value: 100 }), 200, 'check-in lại KR mẫu số');
+    xem = (await dir.get(`/goals/${gCS}`)).data;
+    t.ok(Math.abs((oKR(kTL).current_value || 0) - 90) < 0.01, 'đổi mẫu số thì KR công thức tính lại ngay', oKR(kTL).current_value);
+    t.ok(!xem.krs.some((x) => x.id === kTL && x.current_value === 45), 'không giữ lại giá trị công thức của lượt trước');
+
+    // --- công thức không lấy số từ hai nguồn
+    t.status(await dir.put(`/goals/krs/${kTL}`, { auto_tasks: true }), 400, 'KR công thức không đồng thời theo việc liên kết');
+
+    // --- ngừng dùng chỉ số thì không gắn mới được nữa
+    t.status(await dir.put(`/goals/metrics/${cs}`, { is_active: false }), 200, 'ngừng dùng chỉ số');
+    t.status(await dir.post(`/goals/${gCS}/krs`, { title: 'x', metric_id: cs, target_value: 1 }), 400, 'không gắn chỉ số đã ngừng dùng');
+    t.ok(!(await dir.get('/goals/metrics')).data.data.some((x) => x.id === cs), 'danh sách mặc định bỏ chỉ số đã ngừng dùng');
+    t.ok((await dir.get('/goals/metrics?all=1')).data.data.some((x) => x.id === cs), 'xem cả chỉ số đã ngừng dùng bằng ?all=1');
+
+    await dir.del(`/goals/${gCS}`);
+    await dir.del(`/goals/periods/${pid2}`);
+  }
+}
+
 process.exit(t.report('goals'));

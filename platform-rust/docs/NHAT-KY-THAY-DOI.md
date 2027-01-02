@@ -39,6 +39,21 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Bộ chỉ số cho Mục tiêu.** Trước đây mỗi kết quả then chốt tự khai tên, đơn vị và cách đo riêng.
+Hai mục tiêu cùng đo "tỷ lệ hồ sơ đúng hạn" nhưng gõ khác nhau thì không gộp được, không so sánh
+được, và muốn sửa đơn vị thì phải sửa từng nơi. Nay có một danh mục chỉ số dùng chung cho cả cơ
+quan: mỗi chỉ số khai một lần tên, đơn vị, kiểu đo và chiều tốt (càng cao càng tốt hay càng thấp
+càng tốt), xếp theo nhóm. Kết quả then chốt chỉ việc trỏ vào chỉ số là thừa hưởng hết. Chỉ số đang
+được dùng thì không xóa được, chỉ đặt "ngừng dùng", để số liệu cũ giữ nguyên chỗ dựa; mã chỉ số cũng
+không đổi được, vì công thức của người khác đang gọi theo mã đó.
+
+**Kết quả then chốt tính theo công thức.** Thêm một kiểu đo mới: thay vì gõ tay con số, kết quả
+then chốt tính ra từ các kết quả khác trong cùng mục tiêu, ví dụ "số hồ sơ đúng hạn chia số hồ sơ
+tiếp nhận nhân 100". Ai check-in con số gốc thì con số tính ra đổi theo ngay, không phải bấm gì.
+Phần mềm chặn ngay lúc lưu nếu công thức gọi một mã không có, tự gọi chính nó, hay hai công thức
+gọi vòng quanh nhau. Một kết quả then chốt chỉ lấy số từ MỘT nguồn — hoặc gõ tay, hoặc theo việc
+liên kết, hoặc theo Bảng dữ liệu, hoặc theo công thức — chứ không gộp hai.
+
 **Một ghi chú về Quy trình.** Danh mục khoảng cách ghi rằng Quy trình cũng thiếu luồng rẽ
 nhánh. Mở mã ra đọc thì không phải: Quy trình đã có sẵn từ trước, chỉ gọi tên khác là "quy tắc tự
 chuyển bước". Mỗi bước khai được tối đa mười quy tắc "nếu … thì chuyển tới bước …", phần mềm chặn
