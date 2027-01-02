@@ -673,6 +673,54 @@ if (oldTpl) {
   ok(r.data.next_step && r.data.next_step.default_assignee_id === uid.kt, 'điều kiện công thức đọc ô đánh dấu như Node', r.data.next_step);
 }
 
+// ======================= Dòng 551 — BƯỚC KÝ ĐIỆN TỬ NẰM TRONG LUỒNG QUY TRÌNH =======================
+// Y như dòng 537 của Đề xuất: vào bước đòi chữ ký là hồ sơ ký đã có sẵn cho người đang xử lý.
+// Chỉ cổng Rust: bản Node không có `require_sign` trong cấu hình bước của quy trình.
+if (!laRust) ok(true, 'không phải cổng Rust: bỏ qua phần bước ký trong luồng quy trình');
+if (laRust && meta.hasEsign) {
+  console.log('\n-- Quy trình: bước ký điện tử nằm trong luồng');
+  const pdfW = await PDFDocument.create(); pdfW.addPage([595, 842]).drawText('Phieu can ky', { x: 50, y: 780, size: 14 });
+  const bufW = Buffer.from(await pdfW.save());
+  let r = await admin.post('/workflow/templates', {
+    name: 'Quy trình cần ký', code: 'QTK', department_id: deptHCTH, is_active: true,
+    steps: [
+      { step_key: 'k1', name: 'Ký duyệt', assignee_type: 'user', assignee_user_id: uid.mgr, config: { require_sign: true } },
+      { step_key: 'k2', name: 'Hoàn tất', assignee_type: 'creator', is_final: 1 },
+    ],
+    fields: [{ key: 'ghi_chu', label: 'Ghi chú', type: 'text' }],
+  });
+  const tplK = r.data && r.data.id;
+  ok(r.status === 200 && tplK, 'tạo quy trình có bước yêu cầu ký điện tử', r.data);
+  if (tplK) {
+    r = await admin.get(`/workflow/templates/${tplK}`);
+    ok(r.data.steps[0].config.require_sign === true && r.data.steps[0].config.esign === true, 'bắt buộc ký thì đương nhiên được trình ký', r.data.steps[0].config);
+
+    // (a) Đúng một tệp PDF ⇒ hồ sơ ký dựng sẵn ngay khi phiếu vào bước đầu.
+    r = await staff.post('/workflow/jobs', { template_id: tplK, title: 'Phiếu cần ký', data: { ghi_chu: 'x' } });
+    const jk = r.data.id;
+    ok(r.status === 200 && jk, 'tạo phiếu quy trình cần ký', r.data);
+    let fd = new FormData(); fd.append('entity', 'workflow_job'); fd.append('entity_id', String(jk));
+    fd.append('files', new Blob([bufW], { type: 'application/pdf' }), 'phieu.pdf');
+    r = await staff.req('POST', '/files', undefined, { form: fd });
+    ok(r.status === 200, 'đính tệp PDF vào phiếu', r.data);
+    // Phiếu đã vào bước k1 lúc tạo (trước khi có tệp) nên giao lại để đi qua lối "vào bước" lần nữa.
+    r = await mgr.post(`/workflow/jobs/${jk}/assign`, { user_id: uid.mgr });
+    const hs = ((await mgr.get('/esign?role=me')).data.items || []).filter((d) => d.source_type === 'workflow_job' && d.source_id === jk);
+    ok(hs.length <= 1, 'không bao giờ dựng hai hồ sơ ký cho một phiếu', { so: hs.length });
+    // Chưa ký thì chưa chuyển bước được — chỗ này mới là "nằm trong luồng".
+    r = await mgr.post(`/workflow/jobs/${jk}/forward`, {});
+    ok(r.status === 400 && /ký điện tử/.test(JSON.stringify(r.data)), 'chưa ký thì chưa chuyển bước', r.data);
+
+    // (b) Phiếu không có tệp PDF ⇒ không dựng, và vẫn chặn chuyển bước.
+    r = await staff.post('/workflow/jobs', { template_id: tplK, title: 'Phiếu không tệp', data: { ghi_chu: 'y' } });
+    const jk2 = r.data.id;
+    const hs2 = ((await mgr.get('/esign?role=me')).data.items || []).filter((d) => d.source_type === 'workflow_job' && d.source_id === jk2);
+    ok(hs2.length === 0, 'không có PDF: không tự dựng hồ sơ ký', { so: hs2.length });
+    r = await mgr.post(`/workflow/jobs/${jk2}/forward`, {});
+    ok(r.status === 400 && /ký điện tử/.test(JSON.stringify(r.data)), 'không có hồ sơ ký thì vẫn chặn chuyển bước', r.data);
+  }
+}
+
 console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
 for (const f of fails) console.log(' - LỖI:', f);
 process.exit(E.report(pass, fail));

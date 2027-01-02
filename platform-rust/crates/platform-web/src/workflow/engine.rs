@@ -721,8 +721,91 @@ pub async fn start_visit(db: &mut Db, job: &Value, step: &Value, assignee: i64, 
     }
     if enter {
         fan_out(db, job, step, assignee, due).await?;
+        // Dòng 551 — bước yêu cầu ký điện tử: dựng sẵn hồ sơ ký cho người đang xử lý, thay vì bắt họ
+        // tự sang phân hệ Ký điện tử ráp lại rồi mới chuyển bước được.
+        if step["config"]["require_sign"] == json!(true) {
+            if let Some((ma, sl)) = tu_dung_ho_so_ky(db, job, step, assignee).await? {
+                hist(db, jid, None, "esign", &format!("tự dựng hồ sơ ký {ma} cho {sl} người ở bước “{}”", st(step, "name")), None).await?;
+            }
+        }
     }
     Ok(vid)
+}
+
+/// Dòng 551 — bản cho `workflow` của [`crate::esign::tu_dung_cho_buoc`].
+///
+/// Phải viết riêng vì `Db` ở đây bọc một transaction, không cầm pool, nên không gọi được hàm kia.
+/// **Các điều kiện phải giống hệt bên ấy** — sửa một bên thì sửa cả bên kia:
+/// đúng MỘT tệp PDF của phiếu, chưa có hồ sơ ký nào còn hiệu lực, người ký là chính người đang xử lý
+/// và phải còn dùng được. Không thoả thì thôi, lối trình ký tay vẫn còn nguyên.
+async fn tu_dung_ho_so_ky(db: &mut Db, job: &Value, step: &Value, assignee: i64) -> R<Option<(String, usize)>> {
+    let jid = n(job, "id").unwrap_or(0);
+    if jid <= 0 || assignee <= 0 {
+        return Ok(None);
+    }
+    if db
+        .int(
+            "SELECT COUNT(*) FROM esign_docs WHERE source_type = 'workflow_job' AND source_id = ? AND status IN ('pending','completed') AND deleted_at IS NULL",
+            &p![jid],
+        )
+        .await?
+        > 0
+    {
+        return Ok(None);
+    }
+    let tep = db
+        .rows("SELECT id, original_name, mime FROM files WHERE entity = 'workflow_job' AND entity_id = ? AND deleted_at IS NULL", &p![jid])
+        .await?;
+    let pdfs: Vec<&Value> = tep.iter().filter(|f| st(f, "mime") == "application/pdf" || st(f, "original_name").to_lowercase().ends_with(".pdf")).collect();
+    if pdfs.len() != 1 {
+        return Ok(None);
+    }
+    let file_id = n(pdfs[0], "id").unwrap_or(0);
+    if db.int("SELECT COUNT(*) FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL", &p![assignee]).await? == 0 {
+        return Ok(None);
+    }
+    let t = now_str();
+    let nam = t[..4].to_string();
+    let so = db.int("SELECT COUNT(*) FROM esign_docs WHERE substr(created_at, 1, 4) = ?", &p![nam.clone()]).await? + 1;
+    let ma = format!("KĐT-{nam}-{so:04}");
+    let tieu_de = format!("{} — {}", st(job, "code"), st(job, "title"));
+    let token = crate::esign::ma_xac_minh();
+    let doc_id = db
+        .exec(
+            "INSERT INTO esign_docs (code, title, description, sign_order, status, original_file_id, current_file_id, original_sha256, page_count, source_type, source_id, source_file_id, verify_token, provider, created_by, created_at, updated_at) \
+             VALUES (?, ?, ?, 'sequential', 'pending', ?, ?, '', 1, 'workflow_job', ?, ?, ?, 'internal', ?, ?, ?)",
+            &p![
+                ma.clone(),
+                tieu_de.chars().take(300).collect::<String>(),
+                "Hồ sơ ký do quy trình tự dựng khi phiếu vào bước yêu cầu ký điện tử.",
+                file_id,
+                file_id,
+                jid,
+                file_id,
+                token,
+                assignee,
+                t.clone(),
+                t.clone()
+            ],
+        )
+        .await?;
+    db.exec(
+        "INSERT INTO esign_versions (doc_id, version, file_id, sha256, kind, user_id, created_at) VALUES (?, 1, ?, '', 'original', ?, ?)",
+        &p![doc_id, file_id, assignee, t.clone()],
+    )
+    .await?;
+    db.exec(
+        "INSERT INTO esign_signers (doc_id, user_id, step, role, status, placements, auto_placed) VALUES (?, ?, 1, 'sign', 'pending', '[]', 1)",
+        &p![doc_id, assignee],
+    )
+    .await?;
+    db.exec("INSERT OR IGNORE INTO esign_watchers (doc_id, user_id) VALUES (?, ?)", &p![doc_id, assignee]).await?;
+    db.exec(
+        "INSERT INTO esign_history (doc_id, user_id, action, text, created_at) VALUES (?, ?, 'create', ?, ?)",
+        &p![doc_id, assignee, format!("quy trình tự dựng hồ sơ ký ở bước “{}”", st(step, "name")), t],
+    )
+    .await?;
+    Ok(Some((ma, 1)))
 }
 
 /// Mở thêm lượt cho những người còn lại của bước SONG SONG.

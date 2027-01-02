@@ -39,6 +39,18 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Bước ký điện tử giờ là một bước thật của luồng.** Một bước của Đề xuất hay Quy trình vẫn luôn có
+thể *đòi* chữ ký: chưa ký thì chưa duyệt, chưa chuyển bước, và tệp đính kèm bị khoá lại để ký đúng
+bản đang duyệt. Nhưng người duyệt phải tự sang phân hệ Ký điện tử, tự chọn tệp, tự chọn người ký rồi
+mới quay lại được — thực tế là họ không biết phải làm gì và phiếu đứng im.
+
+Nay vừa tới bước ấy là **hồ sơ ký đã có sẵn**: đúng tệp của phiếu, người ký là chính những người
+đang chờ duyệt ở bước đó, xếp đúng thứ tự. Việc còn lại chỉ là ký.
+
+Máy chủ chỉ tự dựng khi chắc chắn: phiếu có **đúng một tệp PDF** và chưa có hồ sơ ký nào còn hiệu
+lực. Nhiều tệp thì không đoán thay người ta ký bản nào — lúc đó giữ lối trình ký tay như cũ. Và dù
+không dựng được, **vẫn chặn duyệt**: không ai đi vòng qua chữ ký được.
+
 **Đăng nhập một lần (SSO) bằng định danh thành phố.** Quản trị khai báo nhà cung cấp định danh
 (địa chỉ, mã ứng dụng, khoá bí mật), bật lên, và màn hình đăng nhập có thêm nút "đăng nhập bằng …".
 Người dùng bấm nút, xác thực ở bên cơ quan cấp trên, rồi quay về là đã vào.

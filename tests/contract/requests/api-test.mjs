@@ -510,6 +510,79 @@ ok(r.status === 400, 'không xóa loại còn đề xuất đang xử lý', r.da
   }
 }
 
+// ======================= Dòng 537 — BƯỚC KÝ ĐIỆN TỬ NẰM TRONG LUỒNG =======================
+// Trước đây một bước có thể *đòi* chữ ký, nhưng người duyệt phải tự sang phân hệ Ký điện tử ráp hồ
+// sơ. Nay vừa tới bước ấy là hồ sơ ký đã có sẵn, đúng người, đúng tệp.
+// Chỉ cổng Rust. Dò bằng `/api/auth/sso/providers` — tuyến Rust-only KHÔNG liên quan gì tới bước ký,
+// nên phép dò không tự xác nhận lấy mình.
+const laRustKy = await fetch(`${E.BASE}/api/auth/sso/providers`).then((x) => x.status === 200).catch(() => false);
+if (!laRustKy) ok(true, 'không phải cổng Rust: bỏ qua phần bước ký nằm trong luồng');
+if (laRustKy && meta.hasEsign) {
+  console.log('\n-- Bước ký điện tử nằm trong luồng');
+  const pdfK = await PDFDocument.create(); pdfK.addPage([595, 842]).drawText('To trinh can ky', { x: 50, y: 780, size: 14 });
+  const bufK = Buffer.from(await pdfK.save());
+  let r = await admin.post('/requests/types', {
+    name: 'Tờ trình cần ký', is_active: true,
+    fields: [{ key: 'noi_dung', label: 'Nội dung', type: 'richtext' }],
+    steps: [{ key: 'b1', name: 'Ký duyệt', approver_type: 'user', user_id: uid.mgr, require_sign: true }],
+  });
+  const loaiKy = r.data && r.data.id;
+  ok(r.status === 200 && loaiKy, 'tạo loại đề xuất có bước yêu cầu ký điện tử', r.data);
+  // Phép dò: bản Rust chấp nhận require_sign trên bước. Không phải thì khối này vô nghĩa.
+  const coBuocKy = r.status === 200;
+  if (!coBuocKy) ok(r.status === 400, 'không nhận bước yêu cầu ký: mã 400 (khác ⇒ phép dò hỏng)', r.data);
+
+  if (coBuocKy) {
+    // (a) Đúng một tệp PDF ⇒ hồ sơ ký phải được dựng SẴN khi phiếu vào bước.
+    r = await staff.post('/requests', { type_id: loaiKy, title: 'Tờ trình A', data: { noi_dung: '<p>A</p>' } });
+    const rk = r.data.id;
+    let fd = new FormData(); fd.append('entity', 'request'); fd.append('entity_id', String(rk));
+    fd.append('files', new Blob([bufK], { type: 'application/pdf' }), 'to-trinh.pdf');
+    await staff.req('POST', '/files', undefined, { form: fd });
+    r = await staff.post(`/requests/${rk}/submit`, {});
+    ok(r.status === 200, 'gửi tờ trình có một tệp PDF', r.data);
+    r = await mgr.get('/esign?role=me');
+    const hs = (r.data.items || r.data || []).filter((d) => d.source_type === 'request' && d.source_id === rk);
+    ok(hs.length === 1, 'vào bước yêu cầu ký: hồ sơ ký được dựng sẵn, đúng MỘT hồ sơ', { so: hs.length, ma: r.status });
+    const maHs = hs[0] && hs[0].code;
+    r = await staff.get(`/requests/${rk}`);
+    const lsu = JSON.stringify(r.data.history || r.data.timeline || []);
+    ok(maHs ? lsu.includes(maHs) : false, 'lịch sử phiếu ghi mã hồ sơ ký vừa dựng', lsu.slice(0, 300));
+    ok(lsu.includes('khóa') || lsu.includes('khoá'), 'tệp đính kèm bị khóa khi vào bước ký');
+    // Người ký là chính người đang chờ duyệt, KHÔNG phải ai khác.
+    if (hs[0]) {
+      r = await mgr.get(`/esign/${hs[0].id}`);
+      const ky = (r.data.signers || []).map((x) => x.user_id);
+      ok(ky.length === 1 && ky[0] === uid.mgr, 'người ký đúng là người đang chờ duyệt ở bước đó', ky);
+      ok((r.data.signers || []).every((x) => x.role === 'sign'), 'vai người ký là "ký", máy chủ không tự cấp vai khác', r.data.signers);
+    }
+    // Chưa ký thì chưa duyệt được — đây mới là chỗ "bước ký nằm TRONG luồng".
+    r = await mgr.post(`/requests/${rk}/approve`, { note: 'ok' });
+    ok(r.status === 400 && /ký điện tử/.test(JSON.stringify(r.data)), 'chưa ký thì chưa duyệt được bước', r.data);
+
+    // (b) Hai tệp PDF ⇒ KHÔNG tự dựng: máy chủ không đoán thay người ta ký bản nào.
+    r = await staff.post('/requests', { type_id: loaiKy, title: 'Tờ trình B', data: { noi_dung: '<p>B</p>' } });
+    const rk2 = r.data.id;
+    for (const ten of ['mot.pdf', 'hai.pdf']) {
+      fd = new FormData(); fd.append('entity', 'request'); fd.append('entity_id', String(rk2));
+      fd.append('files', new Blob([bufK], { type: 'application/pdf' }), ten);
+      await staff.req('POST', '/files', undefined, { form: fd });
+    }
+    await staff.post(`/requests/${rk2}/submit`, {});
+    r = await mgr.get('/esign?role=me');
+    ok((r.data.items || r.data || []).filter((d) => d.source_type === 'request' && d.source_id === rk2).length === 0, 'hai tệp PDF: không tự dựng hồ sơ ký', r.data);
+
+    // (c) Không có tệp PDF nào ⇒ cũng không dựng, và vẫn chặn duyệt.
+    r = await staff.post('/requests', { type_id: loaiKy, title: 'Tờ trình C', data: { noi_dung: '<p>C</p>' } });
+    const rk3 = r.data.id;
+    await staff.post(`/requests/${rk3}/submit`, {});
+    r = await mgr.get('/esign?role=me');
+    ok((r.data.items || r.data || []).filter((d) => d.source_type === 'request' && d.source_id === rk3).length === 0, 'không có PDF: không tự dựng hồ sơ ký');
+    r = await mgr.post(`/requests/${rk3}/approve`, { note: 'ok' });
+    ok(r.status === 400 && /ký điện tử/.test(JSON.stringify(r.data)), 'không có hồ sơ ký thì vẫn chặn duyệt, không cho đi vòng', r.data);
+  }
+}
+
 console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
 for (const f of fails) console.log(' - LỖI:', f);
 process.exit(E.report(pass, fail));

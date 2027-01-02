@@ -1120,6 +1120,116 @@ pub(crate) async fn create(Extension(svc): Svc, AuthUser(u): AuthUser, core: Cor
     ok(json!({"id": doc_id, "code": code}))
 }
 
+/// Mã xác minh công khai của một hồ sơ ký (dùng chung với bản cho `workflow`).
+pub fn ma_xac_minh() -> String {
+    rand_hex(16)
+}
+
+/// Dòng 537 / 551 — **tự dựng hồ sơ ký khi một bước của luồng yêu cầu ký điện tử**.
+///
+/// Trước đây một bước có thể *đòi* chữ ký (`req_steps.require_sign`), nhưng người duyệt phải tự sang
+/// phân hệ Ký điện tử, tự chọn tệp, tự chọn người ký rồi mới quay lại duyệt được. Thực tế là họ
+/// không biết phải làm gì và phiếu đứng im. Nay vừa tới bước ấy là hồ sơ ký đã có sẵn, đúng người,
+/// đúng tệp — việc còn lại chỉ là ký.
+///
+/// Làm **một cách dè dặt**, và đây là lý do từng điều kiện:
+/// - Chỉ tự dựng khi nguồn có **đúng MỘT tệp PDF**. Nhiều tệp thì máy chủ không thể đoán thay người
+///   ta ký bản nào; lúc đó giữ nguyên lối cũ (người duyệt tự trình ký).
+/// - Đã có hồ sơ ký còn hiệu lực cho nguồn này thì **thôi**, không dựng thêm — hai hồ sơ cho một
+///   phiếu là chỗ chữ ký đi lạc.
+/// - Người ký là **chính những người đang chờ duyệt ở bước đó**, xếp tuần tự đúng thứ tự, vai "sign".
+///   Không tự thêm ai khác: quyền ký không phải thứ máy chủ tự cấp.
+/// - Không có người nào hợp lệ (nghỉ việc, ngừng dùng) thì không dựng.
+///
+/// Trả `Some((mã hồ sơ, số người ký))` khi đã dựng. Mọi lỗi đều **nuốt** và trả `None`: luồng duyệt
+/// không được đứng lại chỉ vì không dựng được hồ sơ ký — lối trình ký tay vẫn còn nguyên.
+pub async fn tu_dung_cho_buoc(db: &SqlitePool, nguon: &str, nguon_id: i64, tieu_de: &str, nguoi_ky: &[i64], nguoi_theo_doi: i64) -> Option<(String, usize)> {
+    if !SOURCE_TYPES.iter().any(|(c, _)| *c == nguon) || nguon_id <= 0 || nguoi_ky.is_empty() {
+        return None;
+    }
+    // Đã có hồ sơ ký còn hiệu lực cho nguồn này ⇒ thôi.
+    if qn(db, "SELECT COUNT(*) FROM esign_docs WHERE source_type = ? AND source_id = ? AND status IN ('pending','completed') AND deleted_at IS NULL", &[P::S(nguon.into()), P::I(nguon_id)])
+        .await
+        .unwrap_or(1)
+        > 0
+    {
+        return None;
+    }
+    // Đúng một tệp PDF đính kèm.
+    let ent = nguon;
+    let tep = qa(
+        db,
+        "SELECT id, original_name, mime FROM files WHERE entity = ? AND entity_id = ? AND deleted_at IS NULL",
+        &[P::S(ent.into()), P::I(nguon_id)],
+    )
+    .await
+    .ok()?;
+    let pdfs: Vec<&Value> = tep.iter().filter(|f| s_of(f, "mime") == "application/pdf" || s_of(f, "original_name").to_lowercase().ends_with(".pdf")).collect();
+    if pdfs.len() != 1 {
+        return None;
+    }
+    let file_id = i_of(pdfs[0], "id");
+
+    // Người ký: giữ đúng thứ tự gọi vào, bỏ người trùng và người không còn dùng được.
+    let mut ds: Vec<i64> = vec![];
+    for uid in nguoi_ky {
+        if ds.contains(uid) {
+            continue;
+        }
+        if qn(db, "SELECT COUNT(*) FROM users WHERE id = ? AND status = 'active' AND deleted_at IS NULL", &[P::I(*uid)]).await.unwrap_or(0) > 0 {
+            ds.push(*uid);
+        }
+    }
+    if ds.is_empty() || ds.len() > 30 {
+        return None;
+    }
+
+    let t = now_str();
+    let y = &t[..4];
+    let n = qn(db, "SELECT COUNT(*) FROM esign_docs WHERE substr(created_at, 1, 4) = ?", &[P::S(y.into())]).await.ok()? + 1;
+    let code = format!("KĐT-{y}-{n:04}");
+    let doc_id = qins(
+        db,
+        "INSERT INTO esign_docs (code, title, description, sign_order, status, original_file_id, current_file_id, original_sha256, page_count, source_type, source_id, source_file_id, verify_token, provider, created_by, created_at, updated_at) \
+         VALUES (?, ?, ?, 'sequential', 'pending', ?, ?, '', 1, ?, ?, ?, ?, 'internal', ?, ?, ?)",
+        &[
+            P::S(code.clone()),
+            P::S(trunc(tieu_de, 300)),
+            P::S("Hồ sơ ký do luồng duyệt tự dựng khi tới bước yêu cầu ký điện tử.".into()),
+            P::I(file_id),
+            P::I(file_id),
+            P::S(nguon.into()),
+            P::I(nguon_id),
+            P::I(file_id),
+            P::S(rand_hex(16)),
+            P::I(nguoi_theo_doi),
+            P::S(t.clone()),
+            P::S(t.clone()),
+        ],
+    )
+    .await
+    .ok()?;
+    let _ = qx(db, "INSERT INTO esign_versions (doc_id, version, file_id, sha256, kind, user_id, created_at) VALUES (?, 1, ?, '', 'original', ?, ?)", &[P::I(doc_id), P::I(file_id), P::I(nguoi_theo_doi), P::S(t.clone())]).await;
+    for (i, uid) in ds.iter().enumerate() {
+        let _ = qx(
+            db,
+            "INSERT INTO esign_signers (doc_id, user_id, step, role, status, placements, auto_placed) VALUES (?, ?, ?, 'sign', 'waiting', '[]', 1)",
+            &[P::I(doc_id), P::I(*uid), P::I(i as i64 + 1)],
+        )
+        .await;
+    }
+    let _ = qx(db, "INSERT OR IGNORE INTO esign_watchers (doc_id, user_id) VALUES (?, ?)", &[P::I(doc_id), P::I(nguoi_theo_doi)]).await;
+    // Người đầu tiên tới lượt ngay, để không ai phải chờ một cú bấm của máy chủ.
+    let _ = qx(db, "UPDATE esign_signers SET status = 'pending' WHERE doc_id = ? AND step = 1", &[P::I(doc_id)]).await;
+    let _ = qx(
+        db,
+        "INSERT INTO esign_history (doc_id, user_id, action, text, created_at) VALUES (?, ?, 'create', ?, ?)",
+        &[P::I(doc_id), P::I(nguoi_theo_doi), P::S(format!("luồng duyệt tự dựng hồ sơ ký cho {} người (tuần tự)", ds.len())), P::S(t)],
+    )
+    .await;
+    Some((code, ds.len()))
+}
+
 /// Bước cấp số (khớp `normSigners` của Node): tối đa một, phải có người Ký, và luôn là bước cuối —
 /// văn thư điền số SAU KHI lãnh đạo ký. Thao tác điền số do Node phục vụ (`/{id}/number`), nên khi đã tắt
 /// hẳn Node (`NODE_UPSTREAM` rỗng) thì không nhận bước này để hồ sơ khỏi kẹt.

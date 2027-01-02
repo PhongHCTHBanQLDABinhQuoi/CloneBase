@@ -935,6 +935,13 @@ pub(crate) async fn activate_next(db: &SqlitePool, r: &Value, actor: i64, mut af
                 hist(db, rid, None, "lock_file", &format!("bước “{name}” yêu cầu ký điện tử: khóa {locked} tệp đính kèm"), None).await;
             }
             body.push_str(" — bước này yêu cầu ký điện tử");
+            // Dòng 537 — dựng sẵn hồ sơ ký cho chính những người đang chờ duyệt ở bước này, thay vì
+            // bắt họ tự sang phân hệ Ký điện tử ráp lại. Chỉ dựng khi đoán được chắc chắn (đúng một
+            // tệp PDF, chưa có hồ sơ nào còn hiệu lực); không dựng được thì lối trình ký tay vẫn còn.
+            if let Some((ma, sl)) = crate::esign::tu_dung_cho_buoc(db, "request", rid, &format!("{} — {}", vs(r, "code"), vs(r, "title")), &list, requester).await {
+                hist(db, rid, None, "esign", &format!("tự dựng hồ sơ ký {ma} cho {sl} người ở bước “{name}”"), None).await;
+                body.push_str(&format!(" — hồ sơ ký {ma} đã được dựng sẵn"));
+            }
         }
         if let Some(d) = &due {
             body.push_str(&format!(" — hạn xử lý {}", fields::date_text(d)));
