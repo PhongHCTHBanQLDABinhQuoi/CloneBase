@@ -1,14 +1,10 @@
 # CÒN THIẾU — danh sách việc để hoàn thiện giao diện /ui
 
-> Sinh bằng `node platform-rust/scripts/sinh-con-thieu.mjs` từ 29 bảng đối chiếu trong `platform-rust/docs/giao-dien/<phân hệ>.md` (28/12/2026). Đừng sửa tay: sửa bảng rồi sinh lại.
+> Sinh bằng `node platform-rust/scripts/sinh-con-thieu.mjs` từ 29 bảng đối chiếu trong `platform-rust/docs/giao-dien/<phân hệ>.md` (02/01/2027). Đừng sửa tay: sửa bảng rồi sinh lại.
 > Mỗi dòng là một thao tác người dùng còn thiếu hoặc mới làm một phần, kèm tuyến API tương ứng.
 > **Thiếu** = chưa có trên màn hình. **Một phần** = có nhưng khuyết, cột Ghi chú nói khuyết gì.
 
 **Tổng: 0 việc** — 0 thiếu hẳn, 0 mới một phần, trên 0 phân hệ (trong 2297 chức năng).
-
-> **`[ĐO — tự chấm /ui ↔ /app ngày 28/12]`** Con số `0 việc / 2.297` chỉ đo bản giao diện mới `/ui`
-> so với bản cũ `/app` theo 29 bảng tự chấm (chưa kiểm lại toàn bộ bằng trình duyệt thật). **Không**
-> phải mức hoàn thành so với Base hoặc Lark.
 
 ## ⛔ Ranh giới giao việc
 

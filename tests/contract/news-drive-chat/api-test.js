@@ -689,6 +689,20 @@ const { readXlsx } = require(E.repoPath('server/lib/xlsx.js'));
   check('Người viết tin gốc nhận thông báo trả lời trong luồng', JSON.stringify(n).includes('trả lời trong luồng'));
   r = await staff2.get('/api/chat/unread');
   check('Tin trong luồng không tính chưa đọc của hội thoại', r.data.unread === 1, r.data);
+
+  // ── AI ĐANG TRỰC TUYẾN ──
+  // Trong cổng kiểm KHÔNG ai mở trang (không có kết nối SSE), nên danh sách phải RỖNG. Đó chính là
+  // điều cần canh: trước đây bản Rust luôn trả `online: false` cứng; nếu ai gỡ cầu hỏi sang Node thì
+  // tuyến này vẫn "đúng" ở đây — nên phép kiểm dưới còn soi CẢ HÌNH DẠNG trả về và chặn rò id.
+  r = await staff.get(`/api/chat/presence?ids=${staff2.user.id},${mgr.user.id}`);
+  check('Hỏi ai đang trực tuyến trả về mảng', r.status === 200 && Array.isArray(r.data.online), r.data);
+  check('Không ai mở trang thì danh sách trực tuyến rỗng', r.data.online.length === 0, r.data);
+  r = await staff.get('/api/chat/presence?ids=');
+  check('Không hỏi ai thì trả mảng rỗng', r.status === 200 && r.data.online.length === 0, r.data);
+  r = await staff.get('/api/chat/presence?ids=abc,-5,0,9999999');
+  check('Id rác/âm/không có thật bị bỏ, không lỗi', r.status === 200 && r.data.online.length === 0, r.data);
+  r = await staff.get(`/api/chat/presence?ids=${staff2.user.id}`);
+  check('Chỉ trả id, không kèm tên hay phòng ban', !String(JSON.stringify(r.data)).includes('full_name'), r.data);
   r = await staff.post(`/api/chat/conversations/${cid}/messages`, { body: 'x', thread_root_id: 999999 });
   check('Tin gốc luồng không hợp lệ (400)', r.status === 400);
   r = await staff2.post(`/api/chat/messages/${m1}/save`);

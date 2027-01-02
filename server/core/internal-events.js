@@ -89,4 +89,26 @@ function createInternalJobsRoute(ctx) {
   };
 }
 
-module.exports = { createInternalEventsRoute, createInternalJobsRoute, isLoopbackAddr, secretMatches };
+// `GET /_internal/online` — ai đang MỞ trang (giữ kết nối SSE).
+//
+// Chỉ tiến trình Node biết điều này, vì Node là nơi giữ các kết nối SSE (xem "Node thành worker
+// nền"). Bản Rust hỏi sang đây để chấm xanh "đang trực tuyến" trong trò chuyện đúng thật, thay vì
+// luôn báo ngoại tuyến. Cùng hai lớp canh như hai tuyến trên: chỉ gọi từ máy này + khóa chung.
+function createInternalOnlineRoute(ctx) {
+  return function internalOnlineHandler(req, res) {
+    const ip = (req.socket && req.socket.remoteAddress) || '';
+    const secret = process.env.INTERNAL_EVENT_SECRET || '';
+    const given = String((req.get && req.get('x-internal-event-secret')) || '');
+    if (!isLoopbackAddr(ip) || !secretMatches(given, secret)) {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    try {
+      return res.status(200).json({ online: ctx.notify.onlineUserIds() });
+    } catch (e) {
+      console.error('[_internal/online]', e && e.message);
+      return res.status(200).json({ online: [] });
+    }
+  };
+}
+
+module.exports = { createInternalEventsRoute, createInternalJobsRoute, createInternalOnlineRoute, isLoopbackAddr, secretMatches };

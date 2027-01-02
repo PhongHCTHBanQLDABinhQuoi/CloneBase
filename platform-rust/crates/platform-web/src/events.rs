@@ -88,6 +88,44 @@ impl Events {
         }
     }
 
+    /// Ai đang MỞ trang (giữ kết nối SSE). Chỉ Node biết, vì Node giữ các kết nối đó.
+    ///
+    /// Hỏi không được (Node tắt, cầu chưa bật, quá 2 giây) ⇒ trả danh sách RỖNG, nghĩa là "không
+    /// chắc ai đang trực tuyến" ⇒ chấm xám. Thà báo ngoại tuyến nhầm còn hơn báo trực tuyến nhầm:
+    /// người dùng nhắn cho một chấm xanh rồi ngồi đợi trả lời thì khó chịu hơn nhiều.
+    pub async fn node_online(&self) -> std::collections::HashSet<i64> {
+        use std::collections::HashSet;
+        if !self.enabled {
+            return HashSet::new();
+        }
+        let url = self.url.replace("/_internal/events", "/_internal/online");
+        let res = self
+            .http
+            .get(&url)
+            .header("x-internal-event-secret", &self.secret)
+            .timeout(std::time::Duration::from_secs(2))
+            .send()
+            .await;
+        let body = match res {
+            Ok(r) if r.status().is_success() => r.text().await.ok(),
+            Ok(r) => {
+                tracing::warn!("hỏi ai đang trực tuyến: Node trả {}", r.status());
+                None
+            }
+            Err(e) => {
+                tracing::warn!("hỏi ai đang trực tuyến của Node lỗi: {e}");
+                None
+            }
+        };
+        body.as_deref()
+            .and_then(|t| serde_json::from_str::<Value>(t).ok())
+            .as_ref()
+            .and_then(|v| v.get("online"))
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_i64).collect())
+            .unwrap_or_default()
+    }
+
     /// Báo Node bỏ bộ nhớ đệm `settings` sau khi Rust ghi. Chỉ gửi TÊN khoá, không gửi giá trị
     /// (mật khẩu SMTP không được đi qua cầu). **Chờ** Node trả lời (tối đa 2 giây) để yêu cầu kế tiếp
     /// phía Node thấy giá trị mới; không báo được chỉ ghi log, lệnh ghi của Rust vẫn thành công.

@@ -899,6 +899,8 @@ impl ChatService {
         if cids.is_empty() {
             return Ok(out);
         }
+        // Ai đang mở trang: hỏi Node MỘT LẦN cho cả danh sách, không hỏi theo từng người.
+        let truc_tuyen = self.bridge.node_online().await;
         for mut r in self
             .all(
                 "SELECT m.conversation_id, u.id, u.username, u.full_name, u.avatar_color, u.title, u.status, d.name AS department_name \
@@ -909,9 +911,10 @@ impl ChatService {
             .await?
         {
             let cid = vi(&r, "conversation_id");
+            let tt = truc_tuyen.contains(&vi(&r, "id"));
             if let Some(o) = r.as_object_mut() {
                 o.remove("conversation_id");
-                o.insert("online".into(), json!(false)); // NỢ: presence thời gian thực (SSE)
+                o.insert("online".into(), json!(tt));
             }
             out.insert(cid, r);
         }
@@ -972,6 +975,7 @@ impl ChatService {
         if mb.is_none() && !(group && Self::can_manage_all(u)) {
             return Err(forbidden("Bạn không phải thành viên của hội thoại này"));
         }
+        let truc_tuyen = self.bridge.node_online().await;
         let members: Vec<Value> = self
             .all(
                 "SELECT m.user_id, m.role, m.source, m.last_read_id, m.joined_at, u.username, u.full_name, u.avatar_color, u.title, u.status, d.name AS department_name \
@@ -983,7 +987,8 @@ impl ChatService {
             .into_iter()
             .map(|mut m| {
                 if let Some(o) = m.as_object_mut() {
-                    o.insert("online".into(), json!(false));
+                    let uid = o.get("user_id").and_then(Value::as_i64).unwrap_or(0);
+                    o.insert("online".into(), json!(truc_tuyen.contains(&uid)));
                 }
                 m
             })
@@ -1560,6 +1565,28 @@ fn j(r: R<Value>) -> Out {
     r.map(|v| Json(v).into_response()).map_err(into_resp)
 }
 
+/// `GET /api/chat/presence?ids=1,2,3` — trong những người này, ai đang MỞ trang.
+///
+/// Chỉ trả về id, không kèm tên hay phòng ban: người gọi đã biết mình hỏi ai. Giới hạn 300 id mỗi
+/// lượt như bản Node, để một yêu cầu không biến thành bản đồ "ai đang ngồi máy" của cả cơ quan.
+async fn presence(Extension(s): Svc, AuthUser(_u): AuthUser, Query(q): Query<PresenceQ>) -> Out {
+    let ids: Vec<i64> = q
+        .ids
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|x| x.trim().parse::<i64>().ok())
+        .filter(|x| *x > 0)
+        .take(300)
+        .collect();
+    let truc_tuyen = s.bridge.node_online().await;
+    j(Ok(json!({ "online": ids.into_iter().filter(|x| truc_tuyen.contains(x)).collect::<Vec<_>>() })))
+}
+
+#[derive(serde::Deserialize)]
+struct PresenceQ {
+    ids: Option<String>,
+}
+
 async fn unread(Extension(s): Svc, AuthUser(u): AuthUser) -> Out {
     j(s.unread_summary(u.id).await)
 }
@@ -1735,6 +1762,7 @@ pub fn routes<S: Clone + Send + Sync + 'static>() -> Router<S> {
     tools::routes(extra::routes(Router::new()))
         // Route tĩnh TRƯỚC route có tham số `{id}` (bẫy 405 → không rơi proxy).
         .route("/api/chat/unread", get(unread))
+        .route("/api/chat/presence", get(presence))
         .route("/api/chat/search", get(search))
         .route("/api/chat/saved", get(saved_list))
         .route("/api/chat/admin/channels", get(admin_channels))

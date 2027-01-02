@@ -21,7 +21,7 @@ const { createScheduler } = require('./core/scheduler');
 const { createMail } = require('./core/mail');
 const { setupModules } = require('./core/modules');
 const { coreRoutes } = require('./core/routes');
-const { createInternalEventsRoute, createInternalJobsRoute } = require('./core/internal-events');
+const { createInternalEventsRoute, createInternalJobsRoute, createInternalOnlineRoute } = require('./core/internal-events');
 const { createGroups } = require('./core/groups');
 const { createApiTokens } = require('./core/apitokens');
 const { createWebhooks } = require('./core/webhooks');
@@ -148,6 +148,7 @@ function createApp(ctx) {
   // session/CSRF và ngoài '/api' (máy-tới-máy). Chi tiết + kiểm thử: server/core/internal-events.js.
   app.post('/_internal/events', createInternalEventsRoute(ctx));
   app.get('/_internal/jobs', createInternalJobsRoute(ctx));
+  app.get('/_internal/online', createInternalOnlineRoute(ctx));
 
   app.use(ctx.auth.sessionMiddleware);
   app.use('/api', ctx.auth.csrfGuard);

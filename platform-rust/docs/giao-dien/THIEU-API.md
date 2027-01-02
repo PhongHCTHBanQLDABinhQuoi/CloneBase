@@ -2,6 +2,23 @@
 
 > Antigravity ghi vào đây thay vì bịa dữ liệu; phiên Claude Nền xử lý phía máy chủ.
 
+> ## ✅ ĐÃ ĐO LẠI BẰNG MÁY — 02/01/2027
+>
+> Tệp này ghi dần trong lúc dựng giao diện nên **phần lớn đã lỗi thời**. Đã rút tất cả 45 tuyến API
+> mà tệp nêu tên rồi dò từng tuyến trong bảng định tuyến thật của bản Rust:
+>
+> - **42/45 tuyến ĐÃ CÓ** ở bản Rust. Các mục bên dưới về `format=xlsx`, tệp đính kèm, `can_delete`,
+>   xuất dữ liệu của `citizen`… đều đã xong trong các đợt sau, chỉ chưa xóa khỏi tệp này.
+> - `POST /api/meetings/{id}/guests/send` — **cố ý để Node** (gửi thư mời khách ngoài cơ quan), xem
+>   ghi chú ngay trong mã `meetings/ext.rs:993`. Không phải khoảng cách.
+> - `GET /api/portal/summary` — mục 122 chỉ là **đề nghị**, bản Node cũng chưa từng có tuyến này.
+> - `GET /api/chat/presence` — **khoảng cách thật, đã vá 02/01/2027**: trước đây bản Rust trả
+>   `online: false` cứng cho mọi người. Nay hỏi sang Node qua `GET /_internal/online` (chỉ Node giữ
+>   kết nối SSE nên chỉ Node biết ai đang mở trang); hỏi không được thì coi như ngoại tuyến.
+>
+> ⛔ **Đừng dùng tệp này để giao việc** — cùng lỗi với cột "Cần máy chủ" của danh mục khoảng cách:
+> nó ghi lại *điều người dựng giao diện gặp lúc đó*, không phải *điều còn thiếu bây giờ*.
+
 | Phân hệ | METHOD đường dẫn | Đã gửi gì (tóm tắt) | Kết quả (mã lỗi, lời báo) | Cần cho chức năng nào |
 |---|---|---|---|---|
 

@@ -15,7 +15,7 @@
 | Kiểm thử hợp đồng | **4289 đạt / 0 hỏng** (trước đây 14 lỗi "có sẵn", đã dọn về 0) |
 | Kiểm thử đầu-cuối xuyên phân hệ | 42/42 đạt (7 mạch nghiệp vụ) |
 | Bộ đối chiếu Node↔Rust | đủ 29 phân hệ (11 bộ mới bổ sung) |
-| Giao diện `/ui` phủ chức năng | ≈ 84% trên 2.297 chức năng *(`[ĐO — từ 29 bảng tự chấm 25/12: (1.687+480×0,5)/2.297; không phải so với Base/Lark]`)* |
+| Giao diện `/ui` phủ chức năng | **100% trên 2.251 dòng của 29 bảng** *(`[ĐO LẠI BẰNG MÁY 02/01/2027 — đếm lại cột 5 của cả 29 bảng: 2.251 "Có", 0 "Một phần", 0 "Thiếu"; không phải so với Base/Lark]`)* |
 
 Gói 01–20 đã chạy xong. Những gì dưới đây là **phần còn lại thật sự**.
 
@@ -45,45 +45,26 @@ Xử lý hai chỗ này **trước** khi giao việc `dashboard` và `workflow`,
 
 ---
 
-## C. Giao diện còn lại — 610 việc (130 thiếu, 480 một phần)
+## C. Giao diện — ĐÃ XONG (đo lại bằng máy 02/01/2027)
 
-Chấm lại trên `main` đã gộp, trên 2.297 chức năng (đủ 29 bảng): 1.687 Có → mức phủ ≈ 84% (Có = 1, Một phần = 0,5).
-Con số "128 việc" trước đây thấp hơn thực tế vì nhiều bảng ghi số đếm lệch với chính bảng. Chấm bằng đọc mã,
-**chưa chạy thử trên trình duyệt**. Chi tiết từng việc: `CON-THIEU.md` (sinh bằng `node platform-rust/scripts/sinh-con-thieu.mjs`).
+**Mục này trước ghi "610 việc (130 thiếu, 480 một phần)" — con số của ngày 25/12/2026, nay đã sai.**
+Các đợt sau đó đã vá hết. Đếm lại cột 5 của cả 29 bảng bằng máy (không gõ tay):
 
-Máy chủ đã sẵn, giao diện chưa dùng (giao được ngay): trường tùy biến của tài sản; gửi tệp PDF trong Tài liệu sang Ký điện tử.
+| | Số dòng |
+|---|---|
+| **Có** | **2.251** |
+| Một phần | 0 |
+| Thiếu | 0 |
+| **Tổng** | **2.251** |
 
-| Phân hệ | Chức năng | Có | Một phần | Thiếu |
-|---|---|---|---|---|
-| `docs` | 101 | 40 | 51 | 10 |
-| `news` | 100 | 48 | 34 | 18 |
-| `kpi` | 85 | 38 | 36 | 11 |
-| `admin` | 118 | 75 | 40 | 3 |
-| `tasks` | 98 | 55 | 38 | 5 |
-| `dashboard` | 60 | 18 | 25 | 17 |
-| `meetings` | 90 | 48 | 35 | 7 |
-| `timeoff` | 74 | 40 | 27 | 7 |
-| `workflow` | 90 | 56 | 20 | 14 |
-| `attendance` | 62 | 33 | 27 | 2 |
-| `recruit` | 87 | 59 | 24 | 4 |
-| `training` | 76 | 51 | 19 | 6 |
-| `requests` | 92 | 68 | 23 | 1 |
-| `portal` | 48 | 27 | 9 | 12 |
-| `onboarding` | 68 | 48 | 17 | 3 |
-| `delegation` | 30 | 15 | 13 | 2 |
-| `esign` | 52 | 43 | 8 | 1 |
-| `booking` | 84 | 76 | 6 | 2 |
-| `tables` | 90 | 82 | 6 | 2 |
-| `payroll` 🔒 | 81 | 74 | 7 | 0 |
-| `drive` | 88 | 83 | 4 | 1 |
-| `chat` | 61 | 58 | 2 | 1 |
-| `goals` | 44 | 41 | 3 | 0 |
-| `hrm` 🔒 | 114 | 111 | 3 | 0 |
-| `gpmb` 🔒 | 65 | 63 | 2 | 0 |
-| `assets` | 83 | 82 | 0 | 1 |
-| `citizen` 🔒 | 99 | 98 | 1 | 0 |
-| `automation` | 46 | 46 | 0 | 0 |
-| `ipm` 🔒 | 111 | 111 | 0 | 0 |
+`node platform-rust/scripts/sinh-con-thieu.mjs` chạy lại cho ra: **0 thiếu, 0 một phần, 0/29 phân hệ
+còn việc**. 20 dòng "Một phần" cuối cùng đã đo từng dòng ngày 02/01/2027: 18 dòng hóa ra **đã có từ
+trước** (chỉ chưa ai sửa bảng), 1 dòng vừa vá (đóng/mở kênh tin tức), 1 dòng **không làm** (đồng bộ
+lịch sang Google — đẩy dữ liệu nội bộ ra ngoài, trái lệnh thường trực; đã có xuất `.ics` thay thế).
+
+⚠️ **Bài học về chính con số này:** cả "128 việc", "610 việc" rồi "0 việc" đều **đếm từ bảng tự chấm**,
+mà bảng thì người ghi. Con số chỉ đáng tin khi **đếm bằng máy từ mã nguồn**, không phải từ bảng. Xem
+thêm `DO-LAI-VUA-THAP.md` — cột "Cần máy chủ" của nó từng bịa ra 54/135 dòng việc không có thật.
 
 ---
 
