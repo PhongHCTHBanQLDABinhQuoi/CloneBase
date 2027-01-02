@@ -24,6 +24,13 @@ const EVENTS = [
   { name: 'citizen.petition.created', label: 'Tiếp nhận đơn của công dân', group: 'Tiếp công dân', fields: ['id', 'title', 'code', 'kind', 'actor_id'] },
   { name: 'gpmb.case.updated', label: 'Hồ sơ bồi thường, giải phóng mặt bằng được cập nhật', group: 'Bồi thường, GPMB', fields: ['id', 'title', 'code', 'status', 'actor_id'] },
   { name: 'tables.record.created', label: 'Bản ghi bảng dữ liệu được tạo', group: 'Bảng dữ liệu', fields: ['id', 'title', 'table_id', 'table_name', 'source', 'form_id', 'actor_id'] },
+  // Do 02/01/2027: nam su kien duoi day may chu VAN PHAT tu lau (webhook nhan duoc), nhung khong
+  // co trong danh sach nay nen nguoi dung KHONG chon duoc lam dieu kien cho luat tu dong hoa.
+  { name: 'recruit.hired', label: 'Người trúng tuyển được tiếp nhận thành nhân sự', group: 'Tuyển dụng', fields: ['id', 'user_id', 'actor_id'] },
+  { name: 'training.completed', label: 'Học viên hoàn thành khóa đào tạo', group: 'Đào tạo', fields: ['id', 'title', 'course_id', 'user_id', 'actor_id'] },
+  { name: 'request.updated', label: 'Đề xuất được sửa', group: 'Đề xuất', fields: ['id', 'actor_id'] },
+  { name: 'request.deleted', label: 'Đề xuất bị xóa', group: 'Đề xuất', fields: ['id', 'actor_id'] },
+  { name: 'workflow.updated', label: 'Phiếu quy trình được sửa (đổi người xử lý, sửa thông tin)', group: 'Quy trình', fields: ['id', 'title', 'code', 'template_id', 'status', 'step_id', 'assignee_id', 'change', 'actor_id'] },
 ];
 const EVENT_MAP = new Map(EVENTS.map((e) => [e.name, e]));
 

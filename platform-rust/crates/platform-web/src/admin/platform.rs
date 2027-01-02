@@ -309,6 +309,11 @@ const EVENTS: &[(&str, &str)] = &[
     ("docs.outgoing.issued", "Văn bản đi: phát hành"), ("esign.completed", "Ký điện tử: hoàn tất"), ("timeoff.approved", "Nghỉ phép, công tác: được duyệt"),
     ("meeting.created", "Lịch họp: tạo mới"), ("citizen.petition.created", "Tiếp công dân: đơn mới"), ("gpmb.case.updated", "Giải phóng mặt bằng: cập nhật hồ sơ"),
     ("tables.record.created", "Bảng dữ liệu: thêm bản ghi"),
+    // Thêm 02/01/2027 — cùng lúc với Tự động hóa: năm sự kiện này máy chủ vốn đã phát, webhook vẫn
+    // nhận được nếu đăng ký `*`, nhưng không chọn riêng được vì không có trong danh mục này.
+    ("recruit.hired", "Tuyển dụng: tiếp nhận người trúng tuyển thành nhân sự"), ("training.completed", "Đào tạo: học viên hoàn thành khóa"),
+    ("request.updated", "Đề xuất: được sửa"), ("request.deleted", "Đề xuất: bị xóa"),
+    ("workflow.updated", "Quy trình: sửa phiếu (đổi người xử lý, sửa thông tin)"),
 ];
 fn events_json() -> Value {
     Value::Array(EVENTS.iter().map(|(name, label)| json!({ "name": name, "label": label })).collect())

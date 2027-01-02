@@ -72,6 +72,14 @@ pub(crate) const EVENTS: &[Ev] = &[
     ("citizen.petition.created", "Tiếp nhận đơn của công dân", "Tiếp công dân", &["id", "title", "code", "kind", "actor_id"]),
     ("gpmb.case.updated", "Hồ sơ bồi thường, giải phóng mặt bằng được cập nhật", "Bồi thường, GPMB", &["id", "title", "code", "status", "actor_id"]),
     ("tables.record.created", "Bản ghi bảng dữ liệu được tạo", "Bảng dữ liệu", &["id", "title", "table_id", "table_name", "source", "form_id", "actor_id"]),
+    // Dò 02/01/2027: năm sự kiện dưới đây máy chủ VẪN PHÁT từ lâu (webhook nhận được), nhưng không
+    // có trong danh sách này nên người dùng KHÔNG chọn được làm điều kiện cho luật tự động hóa.
+    // Việc hay cần nhất: tiếp nhận nhân sự mới xong thì tự giao việc chuẩn bị chỗ làm, cấp tài khoản.
+    ("recruit.hired", "Người trúng tuyển được tiếp nhận thành nhân sự", "Tuyển dụng", &["id", "user_id", "actor_id"]),
+    ("training.completed", "Học viên hoàn thành khóa đào tạo", "Đào tạo", &["id", "title", "course_id", "user_id", "actor_id"]),
+    ("request.updated", "Đề xuất được sửa", "Đề xuất", &["id", "actor_id"]),
+    ("request.deleted", "Đề xuất bị xóa", "Đề xuất", &["id", "actor_id"]),
+    ("workflow.updated", "Phiếu quy trình được sửa (đổi người xử lý, sửa thông tin)", "Quy trình", &["id", "title", "code", "template_id", "status", "step_id", "assignee_id", "change", "actor_id"]),
 ];
 fn event_of(name: &str) -> Option<&'static Ev> {
     EVENTS.iter().chain(schedule::EVENTS).find(|e| e.0 == name)

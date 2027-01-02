@@ -42,6 +42,13 @@ const STANDARD_EVENTS = [
   { name: 'citizen.petition.created', label: 'Tiếp công dân: đơn mới' },
   { name: 'gpmb.case.updated', label: 'Giải phóng mặt bằng: cập nhật hồ sơ' },
   { name: 'tables.record.created', label: 'Bảng dữ liệu: thêm bản ghi' },
+  // Them 02/01/2027 - cung luc voi Tu dong hoa (xem automation/catalog.js): nam su kien nay may chu
+  // von da phat, webhook van nhan duoc neu dang ky `*`, nhung khong chon rieng duoc.
+  { name: 'recruit.hired', label: 'Tuyển dụng: tiếp nhận người trúng tuyển thành nhân sự' },
+  { name: 'training.completed', label: 'Đào tạo: học viên hoàn thành khóa' },
+  { name: 'request.updated', label: 'Đề xuất: được sửa' },
+  { name: 'request.deleted', label: 'Đề xuất: bị xóa' },
+  { name: 'workflow.updated', label: 'Quy trình: sửa phiếu (đổi người xử lý, sửa thông tin)' },
 ];
 const PING = 'webhook.ping';
 

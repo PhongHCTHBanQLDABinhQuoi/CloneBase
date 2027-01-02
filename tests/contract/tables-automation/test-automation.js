@@ -54,7 +54,11 @@ let HOOK_PORT = 0;
   r = await mgr.get('/api/automation/meta');
   ok(r.status === 403, 'trưởng phòng mặc định chưa có quyền', r.status);
   r = await admin.get('/api/automation/meta');
-  ok(r.status === 200 && r.data.events.length === 19 && r.data.events.some((e) => e.name === 'tables.record.created'), 'meta: 19 sự kiện chuẩn', r.data.events && r.data.events.length);
+  // Số 24 = 19 sự kiện cũ + 5 sự kiện máy chủ vốn đã phát nhưng trước đây không chọn được (thêm
+  // 02/01/2027). Phép kiểm soi CẢ SỐ LƯỢNG lẫn tên, để không ai lỡ bỏ một sự kiện mà vẫn ĐẠT.
+  const phaiCo = ['tables.record.created', 'recruit.hired', 'training.completed', 'request.updated', 'request.deleted', 'workflow.updated'];
+  const thieu = phaiCo.filter((n) => !r.data.events.some((e) => e.name === n));
+  ok(r.status === 200 && r.data.events.length === 24 && thieu.length === 0, 'meta: 24 sự kiện chuẩn, có đủ 5 sự kiện mới', { so: r.data.events && r.data.events.length, thieu });
   ok(r.data.listen_mode === 'onAny', 'nghe sự kiện qua ctx.events.onAny', r.data.listen_mode);
   r = await admin.get('/api/automation/templates');
   ok(r.status === 200 && r.data.length >= 5 && r.data[0].rule.actions[0].config.assignee.kind === 'dept', 'mẫu luật dựng sẵn (Mua sắm giao Phòng KH-TC)', r.data[0]);

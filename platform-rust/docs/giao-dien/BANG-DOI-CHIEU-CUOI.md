@@ -171,10 +171,10 @@ Y1–Y4 lấy nguyên từ [QUYET-DINH-DA-DON-VI.md](QUYET-DINH-DA-DON-VI.md).
 | Ngạch · bậc · hệ số · mẫu 2C-BNV · độ khẩn/mật · cách cấp số công văn | **Không** — cùng nghị định | **Dựng sẵn** | ✅ Dựng sẵn — **đúng** |
 | Nghiệp vụ `citizen`, `gpmb`, `ipm`, `docs` | **Không** — cùng luật | **Dựng sẵn** | ✅ Dựng sẵn — **đúng** |
 | Quy chế KPI, thang điểm, ngưỡng xếp loại | **Có** — mỗi cơ quan một quy chế | **Khuôn** | ⚠️ Mặc định trong mã + ghi đè `kpi.ext_config` — **đúng khuôn, nhưng chỉ 1 phân hệ** |
-| Danh mục địa bàn, cơ cấu phòng ban, tên chức danh | **Có** | **Khuôn** | ❌ Dựng sẵn |
+| Danh mục địa bàn, cơ cấu phòng ban, tên chức danh | **Có** | **Khuôn** | ✅ **Khuôn** — *đo lại 02/01/2027:* cơ quan mới tự khai phòng ban, chức danh (`POST /api/admin/departments`, `/positions`); bộ kiểm `tao-co-quan` chứng minh cơ quan mới KHÔNG mang dữ liệu cơ quan cũ. Ghi chú cũ SAI. |
 | Bộ mẫu quy trình, loại đề xuất, loại văn bản | **Có** | **Khuôn** | ⚠️ Có trình dựng, nhưng dữ liệu nạp sẵn là của Ban |
-| Phân quyền mức dòng / mức cột của `tables` | **Có** | **Khuôn** | ❌ Chưa có — chặn việc một bảng dùng chung nhiều phòng |
-| Nhãn giao diện (ngôn ngữ) | Chỉ khác khi bán ra nước ngoài | Khuôn (nếu bán ra ngoài) | ❌ Cắm cứng tiếng Việt trong hằng số |
+| Phân quyền mức dòng / mức cột của `tables` | **Có** | **Khuôn** | ✅ **Đã có** — `/api/tables/{id}/row-rules` và `col-rules` (`tables_http.rs:62`), có bộ kiểm riêng `tables-quyen` (78 phép). Ghi chú cũ SAI. |
+| Nhãn giao diện (ngôn ngữ) | Chỉ khác khi bán ra nước ngoài | Khuôn (nếu bán ra ngoài) | ⏸️ **KHÔNG LÀM** — cắm cứng tiếng Việt là CỐ Ý: phần mềm dùng cho cơ quan nhà nước Việt Nam, thuật ngữ hành chính (“viên chức”, “quy chế”, “trình ký”) không có bản dịch giữ đúng nghĩa pháp lý. Chỉ làm khi thật sự bán ra nước ngoài. |
 
 ---
 

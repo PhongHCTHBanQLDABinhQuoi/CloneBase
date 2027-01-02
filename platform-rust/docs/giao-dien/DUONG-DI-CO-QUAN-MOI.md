@@ -100,13 +100,16 @@ trên bộ định tuyến Rust. Kết quả **không phải "đã xong"**, mà 
 |---|---|---|
 | `/api/admin/settings` | ✅ Rust (`admin.rs:597`) | ✅ **Rust** *(đợt 1, `a233494` — 31/12 02:56; giữ 23 khóa)* |
 | `/api/admin/mail` | ✅ Rust (`admin/platform.rs:33`) | ✅ **Rust** *(đợt 1, `a233494` — 31/12 02:56)* |
-| `/api/admin/mail/test` | — | ❌ `any(proxy_handler)` — vẫn Node |
+| `/api/admin/mail/test` | — | ⏸️ **Cố ý để Node** — gửi thư thật đi qua hàng đợi thư của Node (WAVE 8.4: Node là worker nền). Không phải khoảng cách. |
 | `/api/admin/mail/retry` | — | ✅ Rust |
-| `/api/directory/departments` | ✅ Rust (`core_directory.rs:30`) | ❌ `.fallback(proxy_handler)` — vẫn Node |
-| `/api/directory/positions` | ✅ Rust (`core_directory.rs:31`) | ❌ `.fallback(proxy_handler)` — vẫn Node |
+| `/api/directory/departments` | ✅ Rust (`core_directory.rs:30`) | ✅ **Rust** — *đo lại 02/01/2027:* GET do Rust phục vụ trọn vẹn (kể cả lọc phạm vi của khách, `core_directory.rs:174`). `.fallback` chỉ bắt phương thức khác, mà Node cũng không có phương thức ghi ở đường dẫn này (ghi nằm ở `/api/admin/departments`) ⇒ ghi chú cũ SAI. |
+| `/api/directory/positions` | ✅ Rust (`core_directory.rs:31`) | ✅ **Rust** — như trên, ghi chú cũ SAI. |
 | `/api/groups` | ✅ Rust | ✅ **Rust trọn bộ** (`groups.rs:31–36`: thêm, sửa, xóa, thành viên, vai trò) |
-| `/api/admin/logo` | ❌ không có trong Rust | ❌ không có trong Rust |
+| `/api/admin/logo` | ❌ không có trong Rust | ✅ **Rust** (`admin/platform.rs:43`: đặt và xóa biểu trưng) — đã port, ghi chú cũ lỗi thời. |
 
+> ⚠️ **Đo lại 02/01/2027: bảng này đã lỗi thời — 3 trong 4 dòng ❌ là SAI, dòng thứ tư là cố ý.**
+> Giữ nguyên bài học bên dưới vì nó vẫn đúng về cách đọc, nhưng **đừng dùng bảng để giao việc**.
+>
 > **Quy luật rút ra: đọc đã sang Rust, ghi thì phần lớn chưa.** Đây là hình rất dễ đọc nhầm thành
 > "đã chuyển xong", vì tìm tên tuyến trong mã Rust sẽ thấy **có** — nhưng phương thức ghi lại được
 > khai thẳng là `proxy_handler`. Tôi đã đọc nhầm đúng kiểu đó một lần trước khi xem kỹ phương thức.

@@ -189,6 +189,14 @@ ok((await admin('POST', '/api/admin/webhooks', { ...hook, events: ['SAI'] })).st
 r = await admin('POST', '/api/admin/webhooks', hook);
 ok(r.status === 200 && r.data.secret.length === 48, 'tạo webhook', r.data.error);
 const wid = r.data.id; const sec = r.data.secret;
+// Danh mục sự kiện webhook phải KHỚP danh mục Tự động hóa: sự kiện chọn được ở một nơi mà không
+// chọn được ở nơi kia là lỗ âm thầm (02/01/2027 thêm 5 sự kiện máy chủ vốn đã phát từ lâu).
+{
+  const dm = await admin('GET', '/api/admin/webhooks');
+  const ten = (dm.data.events || []).map((e) => e.name);
+  const thieu = ['recruit.hired', 'training.completed', 'request.updated', 'request.deleted', 'workflow.updated'].filter((n) => !ten.includes(n));
+  ok(thieu.length === 0, 'danh mục sự kiện webhook có đủ 5 sự kiện mới', { thieu, so: ten.length });
+}
 r = await admin('GET', '/api/admin/webhooks');
 const w = r.data.items.find((x) => x.id === wid);
 ok(w && w.enabled && w.events.join() === 'task.created' && !JSON.stringify(r.data).includes(sec), 'danh sách webhook không lộ khóa', w);
