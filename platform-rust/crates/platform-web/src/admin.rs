@@ -16,6 +16,8 @@
 
 pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 mod platform;
+/// `GET /api/meta/logo` — gắn ở `account::routes()` vì tuyến này KHÔNG cần đăng nhập.
+pub(crate) use platform::logo_get as platform_logo;
 
 use platform_core::bootstrap::{cap_lien_ket, huy_lien_ket, CHUA_DAT, GIO_LIEN_KET};
 use crate::auth::{csrf_ok, err, AuthUser};

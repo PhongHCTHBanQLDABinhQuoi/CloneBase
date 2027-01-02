@@ -3,7 +3,6 @@
 //! sao lưu (liệt kê, tạo, tải, xóa), nhật ký bàn giao, báo cáo sử dụng + xuất Excel.
 //!
 //! CÒN Ở NODE (tuyến `any(proxy)` hoặc ký tự đại diện):
-//!  - biểu trưng: vướng thư mục tệp;
 //!  - gửi thư thử, gửi/gửi lại/gửi thử webhook: tiến trình gửi (TLS) nằm ở Node;
 //!  - xem trước + thực hiện bàn giao: móc nối nằm trong từng phân hệ Node;
 //!  - phục hồi sao lưu: phải đóng/mở CSDL Node đang dùng chung; tài liệu API: đọc từ router Node.
@@ -12,6 +11,7 @@
 //! không bao giờ trả về; không ghi bí mật vào nhật ký.
 
 use super::*;
+use axum::body::Bytes;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path as FsPath, PathBuf};
@@ -40,6 +40,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/admin/handover/logs", get(handover_logs))
         .route("/api/admin/usage", get(usage_get))
         .route("/api/admin/usage/export", get(usage_export))
+        .route("/api/admin/logo", post(logo_set).delete(logo_remove))
 }
 
 const API: &str = "admin.api.manage";
@@ -1052,5 +1053,132 @@ mod tests {
         assert_eq!(module_of("task"), "tasks");
         assert_eq!(module_of("user"), "admin");
         assert_eq!(module_of("auth"), "core");
+    }
+}
+
+// ── Biểu trưng đơn vị ─────────────────────────────────────────────────────────────────────
+// Trước đây phần này "vướng thư mục tệp" nên để Node. Nhưng `GET /api/meta` do Rust phục vụ đã trả
+// `logoUrl` trỏ tới `/api/meta/logo`, nên khi chạy **một tiến trình Rust cho một cơ quan** (Cách A)
+// thì đường dẫn ấy 404: trang đăng nhập và đầu trang mất biểu trưng. Thư mục tệp không có gì vướng
+// hơn ảnh đại diện — dùng lại đúng cách đọc/ghi của `account.rs`.
+
+/// 1 MB, đúng hạn mức của bản Node (`imageUpload(1024 * 1024, 'Biểu trưng')`).
+const LOGO_MAX: usize = 1024 * 1024;
+
+/// Đường dẫn tệp biểu trưng, chỉ trong `branding/`, không cho đi ra ngoài kho tải lên.
+fn logo_path(rel: &str) -> Option<PathBuf> {
+    let name = rel.strip_prefix("branding/")?;
+    (!name.is_empty() && !name.contains(['/', '\\']) && !name.contains(".."))
+        .then(|| crate::account::upload_dir().join("branding").join(name))
+}
+
+/// `logoUrl` trả về giao diện: kèm mốc sửa để trình duyệt không giữ ảnh cũ trong bộ đệm.
+async fn logo_url(db: &PgPool) -> Value {
+    let rel = setting_str(db, "org.logo_path").await;
+    if rel.is_empty() {
+        return Value::Null;
+    }
+    let ver = Some(setting_str(db, "org.logo_updated_at").await).filter(|s| !s.is_empty()).unwrap_or_else(|| "1".into());
+    json!(format!("/api/meta/logo?v={}", ver.replace([' ', ':'], "-")))
+}
+
+async fn logo_set(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, body: Bytes) -> Out {
+    csrf(&h)?;
+    need(&u, SETTINGS)?;
+    let ct = h.get(axum::http::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("");
+    let data = crate::account::file_part(ct, &body).filter(|d| !d.is_empty()).ok_or_else(|| bad("Chưa chọn tệp ảnh"))?;
+    if data.len() > LOGO_MAX {
+        return Err(err(StatusCode::PAYLOAD_TOO_LARGE, "Biểu trưng vượt quá dung lượng cho phép (1024 KB)"));
+    }
+    // Loại ảnh theo NỘI DUNG THẬT, không tin đuôi tệp hay Content-Type người gửi khai.
+    let (ext, mime) = crate::account::sniff_image(data).ok_or_else(|| bad("Tệp không phải ảnh JPG, PNG hoặc WebP hợp lệ"))?;
+    let dir = crate::account::upload_dir().join("branding");
+    let io = |e: std::io::Error| {
+        tracing::error!("biểu trưng: lưu tệp: {e}");
+        err(StatusCode::INTERNAL_SERVER_ERROR, "không lưu được biểu trưng")
+    };
+    std::fs::create_dir_all(&dir).map_err(io)?;
+    let rand = platform_core::security::random_token().ok_or_else(|| err(StatusCode::INTERNAL_SERVER_ERROR, "không lưu được biểu trưng"))?;
+    let name = format!("logo-{}-{}.{ext}", crate::account::unix_now(), &rand[..12]);
+    std::fs::write(dir.join(&name), data).map_err(io)?;
+    let rel = format!("branding/{name}");
+    let cu = setting_str(&st.pg, "org.logo_path").await;
+    crate::admin::save_settings(
+        &st.pg,
+        &st.events,
+        u.id,
+        &[("org.logo_path", json!(rel)), ("org.logo_updated_at", json!(now_ts()))],
+    )
+    .await?;
+    // Xóa tệp cũ SAU khi đã ghi khóa mới: đổi thứ tự thì lỗi ghi sẽ để lại một khóa trỏ vào hư không.
+    if !cu.is_empty() && cu != rel {
+        if let Some(p) = logo_path(&cu) {
+            let _ = std::fs::remove_file(p);
+        }
+    }
+    audit(
+        &st.pg,
+        u.id,
+        "settings.logo",
+        "settings",
+        None,
+        "Thay biểu trưng đơn vị",
+        Some(&json!({ "size": data.len(), "mime": mime })),
+    )
+    .await;
+    ok(json!({ "logoUrl": logo_url(&st.pg).await }))
+}
+
+async fn logo_remove(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap) -> Out {
+    csrf(&h)?;
+    need(&u, SETTINGS)?;
+    let cu = setting_str(&st.pg, "org.logo_path").await;
+    crate::admin::save_settings(
+        &st.pg,
+        &st.events,
+        u.id,
+        &[("org.logo_path", Value::Null), ("org.logo_updated_at", json!(now_ts()))],
+    )
+    .await?;
+    if !cu.is_empty() {
+        if let Some(p) = logo_path(&cu) {
+            let _ = std::fs::remove_file(p);
+        }
+    }
+    audit(&st.pg, u.id, "settings.logo_reset", "settings", None, "Dùng lại biểu trưng mặc định", None).await;
+    ok(json!({ "logoUrl": Value::Null }))
+}
+
+/// `GET /api/meta/logo` — ảnh biểu trưng. KHÔNG cần đăng nhập: trang đăng nhập cũng hiện biểu trưng.
+pub(crate) async fn logo_get(State(st): State<AppState>) -> Result<Response, Response> {
+    let none = || err(StatusCode::NOT_FOUND, "Chưa đặt biểu trưng riêng");
+    let rel = setting_str(&st.pg, "org.logo_path").await;
+    let path = Some(rel).filter(|s| !s.is_empty()).as_deref().and_then(logo_path).ok_or_else(none)?;
+    let data = std::fs::read(&path).map_err(|_| err(StatusCode::NOT_FOUND, "Biểu trưng không còn trên máy chủ"))?;
+    let (_, mime) = crate::account::sniff_image(&data).ok_or_else(none)?;
+    Ok((
+        [
+            (axum::http::header::CONTENT_TYPE, mime),
+            (axum::http::header::CACHE_CONTROL, "public, max-age=86400"),
+            (axum::http::header::CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox"),
+            (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        ],
+        data,
+    )
+        .into_response())
+}
+
+#[cfg(test)]
+mod thu_bieu_trung {
+    use super::logo_path;
+
+    #[test]
+    fn duong_dan_bieu_trung_khong_di_ra_ngoai_kho_tai_len() {
+        assert!(logo_path("branding/logo-1.png").is_some());
+        assert!(logo_path("branding/../app.db").is_none());
+        assert!(logo_path("branding/a/b.png").is_none());
+        assert!(logo_path("avatars/u1.png").is_none(), "chỉ nhận thư mục branding");
+        assert!(logo_path("branding/").is_none());
+        assert!(logo_path("app.db").is_none());
     }
 }

@@ -34,6 +34,8 @@ type Out = Result<Response, Response>;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/meta", get(meta))
+        // Biểu trưng: KHÔNG cần đăng nhập (trang đăng nhập cũng hiện). Xử lý ở admin::platform.
+        .route("/api/meta/logo", get(crate::admin::platform_logo))
         .route("/api/auth/login/2fa", post(login_2fa))
         .route("/api/auth/forgot", post(forgot))
         .route("/api/auth/reset", post(reset))
@@ -80,7 +82,7 @@ fn ip_of(h: &HeaderMap) -> String {
 fn ua_of(h: &HeaderMap) -> String {
     h.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").chars().take(300).collect()
 }
-fn unix_now() -> i64 {
+pub(crate) fn unix_now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 
@@ -1045,7 +1047,7 @@ async fn prefs_put(State(st): State<AppState>, user: Option<axum::Extension<User
 }
 
 // ── Ảnh đại diện ───────────────────────────────────────────────────────────────────────────
-fn upload_dir() -> std::path::PathBuf {
+pub(crate) fn upload_dir() -> std::path::PathBuf {
     std::path::PathBuf::from(std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "../data/uploads".to_string()))
 }
 /// Loại ảnh theo nội dung thật (không tin đuôi tệp hay Content-Type).
@@ -1063,7 +1065,7 @@ pub(crate) fn sniff_image(b: &[u8]) -> Option<(&'static str, &'static str)> {
     }
 }
 /// Nội dung phần `name="file"` của thân multipart/form-data.
-fn file_part<'a>(content_type: &str, body: &'a [u8]) -> Option<&'a [u8]> {
+pub(crate) fn file_part<'a>(content_type: &str, body: &'a [u8]) -> Option<&'a [u8]> {
     let find = |hay: &[u8], needle: &[u8]| hay.windows(needle.len()).position(|w| w == needle);
     let boundary = content_type.split("boundary=").nth(1)?.split(';').next()?.trim().trim_matches('"');
     if boundary.is_empty() {
