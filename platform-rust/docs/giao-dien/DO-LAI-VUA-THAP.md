@@ -251,7 +251,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | 499 | Đặt khung chữ ký / mã QR **trực tiếp trên trang PDF** | **Phần máy chủ ĐỦ RỒI**: `POST /api/drive/files/{id}/send-to-esign` (`drive.rs:2074`) đưa tệp sang trình ký, nơi **vị trí từng ô ký của từng người** (trang/x/y/rộng/cao) đã có và có kiểm biên (`esign/ext.rs:438`, xem dòng 591). Việc còn lại là **màn hình kéo-thả ô ký lên trang PDF**, không phải việc máy chủ | 🖥️ **việc giao diện** — *soát lại 31/12* |
 | 500 | **Kéo thả** mục vào thư mục trên cây | Máy chủ đã có tuyến Di chuyển; kéo thả là việc giao diện | 🖥️ **xếp nhầm cột** |
 | 586 | **Tải lên cả thư mục** + tải nhiều tệp về dạng **nén** | Nửa tải **về** đã có sẵn: `GET /api/drive/zip` (`drive.rs:2064` → `export.rs:108 zip_items`), tới 200 mục. Nửa tải **lên** **ĐÃ VÁ 31/12**: `POST /api/drive/folders/path` tạo hoặc **dùng lại** từng cấp theo `webkitRelativePath` (9 phép kiểm; drive 81 → 90 đạt) | ✅ **ĐÃ XONG** (vá 31/12) |
-| 587 | Xem trước Word / Excel trong ứng dụng | Đã soát lại: không có tuyến xem trước / chuyển đổi nào ở `drive` (chỉ `/api/drive/docs` là tài liệu soạn trong hệ thống) | ❌ **bảng đúng** — *đã soát lại* |
+| 587 | Xem trước Word / Excel trong ứng dụng | **ĐÃ VÁ 02/01/2027.** `GET /api/drive/files/{id}/preview` — máy chủ TỰ đọc `.docx` / `.xlsx` và dựng HTML. **Không gọi dịch vụ ngoài** (Office Online, Google Docs Viewer): tệp ở đây có hồ sơ dân. Tệp mới `drive/xem_truoc.rs`: mở tệp nén bằng `zip` (đã dùng cho `docx_template`) + bộ quét XML gọn viết tay — không thêm thư viện, và vì không đọc DTD nên cũng không dính lỗ hổng thực thể ngoài (XXE). Word: đoạn, đề mục `Heading1..6`, in đậm / nghiêng, xuống dòng, danh sách, bảng. Excel: mỗi trang tính một bảng, **tên và thứ tự trang lấy từ `workbook.xml`** (xếp theo SỐ nên `sheet10` không chen trước `sheet2`), tra `sharedStrings`, chữ nhập thẳng trong ô, ô đúng/sai ra chữ, **ô rỗng giữ chỗ nên không lệch cột**, công thức hiện kết quả đã lưu. Chốt an toàn: quyền y như xem tệp (`VIEW`), chỉ đọc; mọi chữ lấy từ tệp đều **che ký tự HTML**; trần 20 MB tệp, 80 MB giải nén (chống bom nén), 2.000 dòng / 20.000 ô; tệp hỏng báo lỗi rõ. **+21 phép kiểm** (90 → 111 đạt) dựng `.docx`/`.xlsx` **thật** ngay trong phép kiểm; lượt Node 83 đạt, 0 lỗi | ✅ **đã vá** |
 | 588 | **Xuất danh sách tài liệu ra Excel** (kiểm kê theo không gian) | **CÓ**: `GET /api/drive/export` (`drive.rs:2063` → `export.rs:52 export_list`), lọc theo `space` / `folder` / `dept` | ✅ **bảng sai** — ghi chú *"hiện chỉ có hộp Thống kê dung lượng"* **sai** |
 
 **Tạm kết `drive`** (số dựng từ các ô, xem bảng cuối tệp)**:** 1 đúng · 2 sai · 1 xong (vá 31/12) · 1 nhầm cột — *lưu ý 586 nay là "ĐÃ XONG" chứ không còn là "một phần".*
@@ -535,17 +535,17 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **6** | **89** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **5** | **90** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
-| ✅ **Đã vá trong chính đêm nay** | **19** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số |
+| ✅ **Đã vá trong chính đêm nay** | **20** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **6** (4%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **5** (4%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 3 dòng trên tổng 134 — tức 2%.** *(503, 527, 544, 576, 584, 594, 595, 596, 610, 615, 616, 622, 624, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571, 623 và 636 soát lại thì vốn đã có sẵn.)*
+> ⇒ **Việc viết mã còn lại: 2 dòng trên tổng 134 — tức 1%.** *(503, 527, 544, 576, 584, 587, 594, 595, 596, 610, 615, 616, 622, 624, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571, 623 và 636 soát lại thì vốn đã có sẵn.)*
 
-### 6 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 5 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -574,13 +574,12 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | attendance | 575 | Ứng dụng di động chấm công riêng |
 | docs | 583 | Soạn thảo theo khối, nhúng thẻ, nhắc @ |
 | docs | 585 | Ký số bằng **chứng thư CA thật** |
-| drive | 587 | Xem trước Word / Excel trong ứng dụng |
 | esign | 589 | Ký số bằng **chứng thư CA thật** |
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 89 dòng ghi sai so với 3 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **6 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 90 dòng ghi sai so với 2 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **5 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

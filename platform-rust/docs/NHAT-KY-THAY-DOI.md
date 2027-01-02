@@ -39,6 +39,18 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Xem trước Word và Excel ngay trong Tài liệu.** Trước đây muốn biết trong một tệp .docx hay .xlsx
+có gì thì phải tải xuống rồi mở bằng Word hoặc Excel — trên điện thoại thì chịu, và mỗi lần tìm một
+tệp là một lần hồ sơ của dân nằm thêm trên một máy nữa. Nay bấm vào là xem được ngay: máy chủ tự đọc
+tệp và dựng ra phần chữ, đề mục, in đậm, in nghiêng, danh sách và bảng biểu; với Excel thì từng
+trang tính thành một bảng, giữ đúng thứ tự trang và giữ chỗ các ô rỗng nên không lệch cột.
+
+Máy chủ tự đọc, **không gửi tệp ra bất cứ dịch vụ nào bên ngoài** — tệp ở đây có hồ sơ dân, đưa sang
+Google Docs Viewer hay Office Online là đưa dữ liệu ra ngoài. Đổi lại, bản xem trước chỉ là phần
+chữ và bảng, không phải bản in đúng từng ly; màn hình nói rõ điều đó và vẫn để người dùng tải xuống.
+Mọi chữ lấy từ tệp đều được che trước khi dựng, nên một tệp cố tình nhét thẻ HTML vào cũng không
+chạy được gì. Tệp quá 20 MB thì mời tải xuống, và tệp hỏng thì báo hỏng chứ không làm máy chủ vỡ.
+
 **Bộ chỉ số cho Mục tiêu.** Trước đây mỗi kết quả then chốt tự khai tên, đơn vị và cách đo riêng.
 Hai mục tiêu cùng đo "tỷ lệ hồ sơ đúng hạn" nhưng gõ khác nhau thì không gộp được, không so sánh
 được, và muốn sửa đơn vị thì phải sửa từng nơi. Nay có một danh mục chỉ số dùng chung cho cả cơ

@@ -238,5 +238,117 @@ const { readZip } = require(E.repoPath('server/lib/zip.js'));
     }
   }
 
+  // =========================================================== XEM TRƯỚC WORD / EXCEL (dòng 587)
+  // Chỉ cổng Rust. Dò bằng chính tuyến mới: Node chưa có `/preview` nên trả 404. Tuyến này KHÔNG
+  // phải thứ đang thử sâu bên dưới (nội dung HTML dựng ra), nên không tự xác nhận lấy mình.
+  {
+    console.log('\n--- Xem trước Word / Excel');
+    // Dựng .docx / .xlsx THẬT: tệp nén không nén (phương thức store), tự tay ghép đầu mục.
+    const crcBang = (() => {
+      const b = new Int32Array(256);
+      for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; b[n] = c; }
+      return b;
+    })();
+    const crc32 = (buf) => { let c = -1; for (const x of buf) c = crcBang[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+    const nenStore = (muc) => {
+      const cuc = []; const tt = []; let off = 0;
+      for (const [ten, noi] of muc) {
+        const n = Buffer.from(ten, 'utf8'); const d = Buffer.from(noi, 'utf8'); const c = crc32(d);
+        const lh = Buffer.alloc(30);
+        lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0, 6); lh.writeUInt16LE(0, 8);
+        lh.writeUInt32LE(c, 14); lh.writeUInt32LE(d.length, 18); lh.writeUInt32LE(d.length, 22);
+        lh.writeUInt16LE(n.length, 26); lh.writeUInt16LE(0, 28);
+        cuc.push(lh, n, d);
+        const ch = Buffer.alloc(46);
+        ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6);
+        ch.writeUInt32LE(c, 16); ch.writeUInt32LE(d.length, 20); ch.writeUInt32LE(d.length, 24);
+        ch.writeUInt16LE(n.length, 28); ch.writeUInt32LE(off, 42);
+        tt.push(ch, n);
+        off += lh.length + n.length + d.length;
+      }
+      const than = Buffer.concat(cuc); const tthu = Buffer.concat(tt);
+      const cuoi = Buffer.alloc(22);
+      cuoi.writeUInt32LE(0x06054b50, 0); cuoi.writeUInt16LE(muc.length, 8); cuoi.writeUInt16LE(muc.length, 10);
+      cuoi.writeUInt32LE(tthu.length, 12); cuoi.writeUInt32LE(than.length, 16);
+      return Buffer.concat([than, tthu, cuoi]);
+    };
+    const RELS = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>';
+    const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    const docx = nenStore([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>'],
+      ['_rels/.rels', RELS],
+      ['word/document.xml', `<?xml version="1.0" encoding="UTF-8"?><w:document ${W}><w:body>`
+        + '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Báo cáo tháng 5</w:t></w:r></w:p>'
+        + '<w:p><w:r><w:t xml:space="preserve">Kính gửi </w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>Ban Giám đốc</w:t></w:r>'
+        + '<w:r><w:t xml:space="preserve"> về &lt;hồ sơ&gt; &amp; tiến độ</w:t></w:r></w:p>'
+        + '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/></w:numPr></w:pPr><w:r><w:t>Việc thứ nhất</w:t></w:r></w:p>'
+        + '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/></w:numPr></w:pPr><w:r><w:t>Việc thứ hai</w:t></w:r></w:p>'
+        + '<w:p><w:r><w:rPr><w:i/></w:rPr><w:t>Ghi chú nghiêng</w:t></w:r><w:r><w:br/></w:r><w:r><w:t>Xuống dòng</w:t></w:r></w:p>'
+        + '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Cột A</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Cột B</w:t></w:r></w:p></w:tc></w:tr>'
+        + '<w:tr><w:tc><w:p><w:r><w:t>1</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>2</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
+        + '<w:p><w:r><w:t>&lt;script&gt;alert(1)&lt;/script&gt;</w:t></w:r></w:p>'
+        + '</w:body></w:document>'],
+    ]);
+    const S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const xlsx = nenStore([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>'],
+      ['_rels/.rels', RELS],
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8"?><workbook ${S}><sheets><sheet name="Tổng hợp" sheetId="1" r:id="rId1"/><sheet name="Chi tiết" sheetId="2" r:id="rId2"/></sheets></workbook>`],
+      ['xl/sharedStrings.xml', `<?xml version="1.0" encoding="UTF-8"?><sst ${S} count="3" uniqueCount="3"><si><t>Họ tên</t></si><si><t>Số hồ sơ</t></si><si><t>Nguyễn Văn &amp; Bé</t></si></sst>`],
+      ['xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8"?><worksheet ${S}><sheetData>`
+        + '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>'
+        + '<row r="2"><c r="A2" t="s"><v>2</v></c><c r="C2"><v>12</v></c></row>'
+        + '<row r="3"><c r="A3" t="b"><v>1</v></c><c r="B3"><f>SUM(C2:C2)</f><v>12</v></c></row>'
+        + '</sheetData></worksheet>'],
+      ['xl/worksheets/sheet2.xml', `<?xml version="1.0" encoding="UTF-8"?><worksheet ${S}><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Trang hai</t></is></c></row></sheetData></worksheet>`],
+    ]);
+
+    const upW = await staff.upload('bao-cao.docx', docx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    const taoW = await staff.post('/api/drive/files', { file_ids: [upW.id], space: 'my' });
+    check('Đưa tệp .docx vào Tài liệu', taoW.status === 200 && taoW.data.items && taoW.data.items[0], taoW.data);
+    const idW = ((taoW.data.items || [])[0] || {}).id;
+    let pv = await staff.get(`/api/drive/files/${idW}/preview`);
+    const laRust = pv.status === 200 && typeof (pv.data || {}).html === 'string';
+    // CANH ĐIỀU KIỆN DÒ: không phải cổng Rust thì tuyến PHẢI chưa có. Mã khác nghĩa là phép dò hỏng.
+    if (!laRust) check('Không phải cổng Rust: tuyến xem trước chưa có (mã khác 404 ⇒ phép dò hỏng)', [404, 501].includes(pv.status), { ma: pv.status, than: pv.data, idW });
+    if (laRust) {
+      const h = pv.data.html;
+      check('Xem trước .docx: đề mục', /<h1>Báo cáo tháng 5<\/h1>/.test(h), h.slice(0, 200));
+      check('Xem trước .docx: in đậm trong đoạn', /Kính gửi <strong>Ban Giám đốc<\/strong>/.test(h), h);
+      check('Xem trước .docx: in nghiêng và xuống dòng', /<em>Ghi chú nghiêng<\/em>/.test(h) && /<br>/.test(h), h);
+      check('Xem trước .docx: danh sách gạch đầu dòng', /<ul class="xt-ds"><li>Việc thứ nhất<\/li><li>Việc thứ hai<\/li><\/ul>/.test(h), h);
+      check('Xem trước .docx: bảng dựng thành <table>', /<table class="xt-bang"><tr><td><p>Cột A<\/p><\/td>/.test(h), h);
+      check('Xem trước .docx: dấu < > & trong tệp được che', /&lt;hồ sơ&gt; &amp; tiến độ/.test(h), h);
+      check('Xem trước .docx: không để lọt thẻ script từ nội dung tệp', !/<script/i.test(h) && /&lt;script&gt;alert\(1\)/.test(h), h);
+      check('Xem trước .docx: nói rõ chỉ là bản xem trước', /bản in/.test(pv.data.note || '') && pv.data.kind === 'word', pv.data.note);
+
+      const upX = await staff.upload('so-lieu.xlsx', xlsx, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      const idX = (await staff.post('/api/drive/files', { file_ids: [upX.id], space: 'my' })).data.items[0].id;
+      pv = await staff.get(`/api/drive/files/${idX}/preview`);
+      check('Xem trước .xlsx trả 200', pv.status === 200 && pv.data.kind === 'excel', pv.data);
+      const x = pv.data.html || '';
+      check('Xem trước .xlsx: tên trang tính theo đúng thứ tự trong sổ', /<h3 class="xt-trang">Tổng hợp<\/h3>[\s\S]*<h3 class="xt-trang">Chi tiết<\/h3>/.test(x), x.slice(0, 300));
+      check('Xem trước .xlsx: chuỗi dùng chung được tra đúng', /<td>Họ tên<\/td><td>Số hồ sơ<\/td>/.test(x), x);
+      check('Xem trước .xlsx: dấu & trong ô được che', /Nguyễn Văn &amp; Bé/.test(x), x);
+      check('Xem trước .xlsx: ô rỗng giữ chỗ nên không lệch cột', /<td>Nguyễn Văn &amp; Bé<\/td><td><\/td><td class="xt-so">12<\/td>/.test(x), x);
+      check('Xem trước .xlsx: ô đúng/sai đọc ra chữ', /<td>ĐÚNG<\/td>/.test(x), x);
+      check('Xem trước .xlsx: công thức hiện kết quả đã lưu trong tệp', /<td class="xt-so">12<\/td><\/tr>/.test(x), x);
+      check('Xem trước .xlsx: chữ nhập thẳng trong ô cũng đọc được', /Trang hai/.test(x), x);
+
+      // Không phải Word/Excel thì từ chối, không đoán bừa.
+      const upT = await staff.upload('ghi-chu.txt', Buffer.from('xin chào', 'utf8'), 'text/plain');
+      const idT = (await staff.post('/api/drive/files', { file_ids: [upT.id], space: 'my' })).data.items[0].id;
+      check('Không xem trước tệp .txt', (await staff.get(`/api/drive/files/${idT}/preview`)).status === 400);
+      // Tệp hỏng: báo lỗi rõ ràng chứ không vỡ máy chủ.
+      const upH = await staff.upload('hong.docx', Buffer.from('day khong phai tep nen', 'utf8'), 'application/octet-stream');
+      const idH = (await staff.post('/api/drive/files', { file_ids: [upH.id], space: 'my' })).data.items[0].id;
+      const hong = await staff.get(`/api/drive/files/${idH}/preview`);
+      check('Tệp .docx hỏng báo lỗi rõ ràng', hong.status === 400 && /hỏng|không phải/.test(hong.data.error || ''), hong.data);
+      // Quyền: xem trước không nới quyền xem.
+      check('Người ngoài phạm vi không xem trước được', [403, 404].includes((await mgrKt.get(`/api/drive/files/${idW}/preview`)).status));
+      check('Khách chưa đăng nhập không xem trước được', [401, 403].includes((await anon.get(`/api/drive/files/${idW}/preview`)).status));
+    }
+  }
+
   process.exitCode = summary() ? 1 : 0;
 })().catch((e) => { console.error('LỖI KỊCH BẢN:', e); summary(); process.exitCode = 2; });

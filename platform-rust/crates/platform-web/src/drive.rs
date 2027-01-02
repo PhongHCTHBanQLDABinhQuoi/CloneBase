@@ -2049,6 +2049,7 @@ pub async fn seed_perms(db: &SqlitePool) -> Result<(), sqlx::Error> {
 // ROUTES — /api/drive/*  (đăng ký MERGE, không nest; route tĩnh khai báo trước `{id}`)
 // ══════════════════════════════════════════════════════════════════════════════════════════════
 mod export;
+mod xem_truoc; // dòng 587: xem trước Word / Excel ngay trong ứng dụng
 
 type Svc = Extension<DriveService>;
 type Q = Query<HashMap<String, String>>;
@@ -2074,6 +2075,8 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/drive/files/{id}/send-to-esign", post(send_to_esign))
         .route("/api/drive/files/{id}/unlock", post(unlock_post))
         .route("/api/drive/files/{id}/text", get(text_get).put(text_put))
+        // Dòng 587: xem trước .docx / .xlsx (máy chủ tự dựng HTML, không gửi tệp ra dịch vụ ngoài).
+        .route("/api/drive/files/{id}/preview", get(preview_get))
         .route("/api/drive/move", post(move_items))
         .route("/api/drive/trash", post(trash_items))
         .route("/api/drive/restore", post(restore_items))
@@ -3088,6 +3091,37 @@ async fn text_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64
     js(json!({
         "id": id, "name": it.get("name"), "version": it.get("version"), "text": String::from_utf8_lossy(&buf[if bom { 3 } else { 0 }..]), "bom": bom,
         "can_edit": a.level >= EDIT, "lock": svc.lock_state(&it, u.id).await, "lock_minutes": svc.lock_minutes().await, "updated_at": it.get("updated_at"),
+    }))
+}
+/// Dòng 587 — XEM TRƯỚC Word / Excel. Trả HTML đã che ký tự, để màn hình dựng thẳng.
+///
+/// Quyền: y như xem tệp (`VIEW`) — xem trước không nới thêm gì. Không ghi phiên bản, không đổi
+/// tệp; chỉ đọc. Có ghi vào "gần đây" như `text_get`, vì đây cũng là một lần người dùng mở tệp.
+async fn preview_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
+    let cx = svc.cx(&u).await;
+    let (it, a) = load_file(&svc, &cx, id, VIEW).await?;
+    let ext = ext_of(&vs(&it, "name"));
+    // `ext_of` trả kèm dấu chấm (".docx"), không phải "docx".
+    if !matches!(ext.as_str(), ".docx" | ".xlsx") {
+        return bad("Chỉ xem trước được tệp .docx và .xlsx");
+    }
+    if vi(&it, "size") as usize > xem_truoc::MAX_SIZE {
+        return bad("Tệp lớn hơn 20 MB, hãy tải xuống để xem");
+    }
+    let Some(f) = one(&svc.db, "SELECT * FROM files WHERE id = ? AND deleted_at IS NULL", &[pi(oi(&it, "current_file_id"))]).await else {
+        return nf("Tệp không còn nội dung");
+    };
+    let buf = svc.read_text_file(&f)?;
+    let (html, dem) = match ext.as_str() {
+        ".docx" => xem_truoc::docx_sang_html(buf),
+        _ => xem_truoc::xlsx_sang_html(buf),
+    }
+    .map_err(|m| e_bad(&m))?;
+    svc.touch_recent(u.id, "file", id).await;
+    js(json!({
+        "id": id, "name": it.get("name"), "kind": if ext == ".docx" { "word" } else { "excel" },
+        "html": html, "blocks": dem, "version": it.get("version"), "can_edit": a.level >= EDIT,
+        "note": "Bản xem trước chỉ dựng phần chữ và bảng — tải xuống để xem đúng bản in.",
     }))
 }
 async fn text_put(Extension(svc): Svc, AuthUser(u): AuthUser, State(st): State<crate::AppState>, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
