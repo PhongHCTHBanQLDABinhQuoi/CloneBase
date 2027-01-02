@@ -39,6 +39,16 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Một mục tiêu giờ nối được với nhiều mục tiêu khác.** Trước đây mỗi mục tiêu có đúng một mục tiêu
+cha, nên khi một việc góp phần cho hai, ba chỗ thì phải chọn lấy một rồi bỏ qua phần còn lại — hoặc
+dựng thêm mục tiêu giả cho đủ nhánh. Nay có thêm liên kết ngang: góp phần cho, liên quan, đang chặn,
+bị chặn bởi. Nhìn từ mục tiêu bên kia sẽ thấy đúng chiều ngược lại, không thấy y nguyên.
+
+Hai điều cố ý giữ nguyên. **Tiến độ vẫn chỉ lan theo cây cha–con**, không lan theo liên kết ngang: lan
+cả hai đường thì một kết quả bị cộng hai lần ở hai nhánh và không ai lần ra con số ở đâu nữa. Và
+**liên kết không phải cách chia sẻ**: mục tiêu mà người đang xem không có quyền đọc thì biến mất khỏi
+danh sách liên kết, không hiện tên; muốn họ thấy thì phải chia sẻ mục tiêu ấy cho họ như trước.
+
 **Bình luận ngay dưới từng lần check-in mục tiêu.** Mỗi lần check-in vẫn luôn có ô ghi chú của chính
 người check-in — nhưng đó là lời của một người, không phải một cuộc trao đổi. Muốn hỏi về một con số
 đã báo ("tháng này tụt vì đâu?") thì phải bình luận ở mục tiêu, nơi chẳng ai biết đang nói tới lần báo

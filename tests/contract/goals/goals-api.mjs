@@ -326,4 +326,92 @@ t.status(await admin.get('/goals/meta'), 200, 'admin meta');
     t.ok([400, 403, 404].includes((await staff.get('/files?entity=goal_checkin&entity_id=' + cid)).status) || ((await staff.get('/files?entity=goal_checkin&entity_id=' + cid)).data || []).length === 0, 'không treo tệp vào một lần check-in');
 }
 
+// ======================= Dòng 593 — LIÊN KẾT CHÉO GIỮA CÁC MỤC TIÊU =======================
+// Chỉ cổng Rust (Node chưa có tuyến này). Dò bằng CHÍNH tuyến liên kết, trên một mục tiêu người dò
+// CHẮC CHẮN xem được — hỏi id bất kỳ thì Node trả 403 vì không có quyền, và phép dò hiểu nhầm là Rust.
+// Nếu mã trả về không phải 404/501 thì phép dò hỏng ⇒ báo lỗi chứ không lặng lẽ bỏ qua.
+{
+  {
+    let r = await dir.post('/goals/periods', { kind: 'month', year: 2032, month: 9, name: `Kỳ LK ${tag}` });
+    const pLk = r.data.id;
+    t.ok(r.status === 200 && pLk, 'tạo kỳ riêng cho phần liên kết chéo', r.data);
+    const mkLk = (c, b) => c.post('/goals', { period_id: pLk, ...b });
+    r = await mkLk(dir, { title: `LK Ban ${tag}`, level: 'org' });
+    const lkBan = r.data.id;
+    r = await mkLk(mgr, { title: `LK Phòng ${tag}`, level: 'dept', department_id: HCTH });
+    const lkPhong = r.data.id;
+    r = await mkLk(staff, { title: `LK Cá nhân ${tag}`, level: 'personal' });
+    const lkCn = r.data.id;
+    r = await mkLk(staff, { title: `LK Kín ${tag}`, level: 'personal', visibility: 'private' });
+    const lkKin = r.data.id;
+    r = await mkLk(staff2, { title: `LK Người khác ${tag}`, level: 'personal', visibility: 'private' });
+    const lkNgoai = r.data.id;
+    t.ok([lkBan, lkPhong, lkCn, lkKin, lkNgoai].every(Boolean), 'dựng đủ mục tiêu để thử liên kết', { lkBan, lkPhong, lkCn, lkKin, lkNgoai });
+
+    const thu = await staff.get(`/goals/${lkCn}/links`);
+    const laRust = thu.status === 200 && Array.isArray(thu.data.kinds);
+    if (!laRust) {
+      t.ok([404, 501].includes(thu.status), 'không phải cổng Rust: bỏ qua phần liên kết chéo — mã khác 404/501 ⇒ phép dò hỏng', thu.status);
+    } else {
+
+    // --- loại liên kết và ràng buộc ---
+    t.ok(thu.data.kinds.length === 4, 'có 4 loại liên kết để chọn');
+    t.status(await staff.post(`/goals/${lkCn}/links`, { target_id: lkCn }), 400, 'không liên kết với chính nó');
+    t.status(await staff.post(`/goals/${lkCn}/links`, { target_id: lkBan, kind: 'bay-dau' }), 400, 'loại liên kết lạ bị từ chối');
+    t.status(await staff.post(`/goals/${lkCn}/links`, {}), 400, 'thiếu mục tiêu cần liên kết');
+    // Mục tiêu KÍN của người khác: trả 400 "không tìm thấy", KHÔNG nói là có tồn tại.
+    r = await staff.post(`/goals/${lkCn}/links`, { target_id: lkNgoai });
+    t.ok(r.status === 400 && !JSON.stringify(r.data).includes('Người khác'), 'không liên kết tới mục tiêu mình không xem được, và không lộ tên', r.data);
+    t.status(await staff.post(`/goals/${lkCn}/links`, { target_id: 99999999 }), 400, 'mục tiêu không có thật');
+
+    // --- thêm liên kết thật ---
+    r = await staff.post(`/goals/${lkCn}/links`, { target_id: lkBan, kind: 'align', note: 'góp phần vào chỉ tiêu Ban' });
+    t.ok(r.status === 200 && r.data.items.length === 1 && r.data.items[0].goal_id === lkBan && r.data.items[0].kind === 'align', 'thêm liên kết góp phần', r.data);
+    t.status(await staff.post(`/goals/${lkCn}/links`, { target_id: lkBan, kind: 'relate' }), 400, 'không liên kết trùng hai lần');
+    // Chiều ngược: từ đầu kia nhìn sang phải thấy ĐÚNG quan hệ ngược, không thấy y nguyên.
+    r = await dir.get(`/goals/${lkBan}/links`);
+    const nguoc = r.data.items.find((x) => x.goal_id === lkCn);
+    t.ok(nguoc && nguoc.incoming === true && nguoc.kind === 'aligned_by', 'đầu kia thấy quan hệ CHIỀU NGƯỢC', r.data.items);
+    r = await staff.post(`/goals/${lkCn}/links`, { target_id: lkPhong, kind: 'blocked_by' });
+    t.ok(r.status === 200 && r.data.items.length === 2, 'thêm được nhiều liên kết — quan hệ nhiều–nhiều', r.data.items && r.data.items.length);
+    r = await mgr.get(`/goals/${lkPhong}/links`);
+    t.ok((r.data.items.find((x) => x.goal_id === lkCn) || {}).kind === 'blocks', 'chặn ↔ bị chặn đổi đúng chiều', r.data.items);
+
+    // --- quyền ---
+    t.status(await staff2.post(`/goals/${lkBan}/links`, { target_id: lkPhong }), 403, 'người không sửa được mục tiêu thì không thêm liên kết');
+    t.status(await staff2.del(`/goals/${lkCn}/links/${lkBan}`), 403, 'người ngoài không gỡ liên kết');
+    // Liên kết KHÔNG phải cách chia sẻ: mục tiêu kín vẫn kín với người không được xem.
+    r = await staff.post(`/goals/${lkKin}/links`, { target_id: lkBan, kind: 'relate' });
+    t.ok(r.status === 200, 'liên kết mục tiêu kín vào mục tiêu Ban', r.data);
+    r = await staff2.get(`/goals/${lkBan}/links`);
+    t.ok(!r.data.items.some((x) => x.goal_id === lkKin), 'người không xem được mục tiêu kín thì KHÔNG thấy nó trong danh sách liên kết', r.data.items);
+    t.ok(r.data.items.some((x) => x.goal_id === lkCn), 'nhưng vẫn thấy liên kết tới mục tiêu mình xem được', r.data.items);
+
+    // --- đã là cha–con trong cây thì thôi ---
+    r = await mkLk(staff, { title: `LK Con ${tag}`, level: 'personal', parent_id: lkPhong });
+    const lkCon = r.data.id;
+    t.status(await staff.post(`/goals/${lkCon}/links`, { target_id: lkPhong }), 400, 'cha–con trong cây thì không thêm liên kết chéo nữa');
+
+    // --- tiến độ KHÔNG lan theo liên kết chéo ---
+    const truoc = (await dir.get(`/goals/${lkBan}`)).data.progress;
+    r = await staff.post(`/goals/${lkCn}/krs`, { title: 'Chỉ tiêu lan', kind: 'number', target_value: 10 });
+    await staff.post(`/goals/krs/${r.data.id}/checkins`, { confidence: 'on_track', value: '10' });
+    const sau = (await dir.get(`/goals/${lkBan}`)).data.progress;
+    t.ok(truoc === sau, 'tiến độ KHÔNG lan theo liên kết chéo (chỉ lan theo cây)', { truoc, sau });
+
+    // --- chi tiết mục tiêu kèm sẵn liên kết ---
+    r = await staff.get(`/goals/${lkCn}`);
+    t.ok(Array.isArray(r.data.links) && r.data.links.length === 2, 'chi tiết mục tiêu kèm sẵn danh sách liên kết', r.data.links);
+    t.ok(r.data.links.every((x) => x.title && x.kind_label), 'mỗi liên kết có tên và nhãn quan hệ đọc được', r.data.links);
+
+    // --- gỡ từ bất kỳ đầu nào ---
+    r = await dir.del(`/goals/${lkBan}/links/${lkCn}`);
+    t.ok(r.status === 200 && !r.data.items.some((x) => x.goal_id === lkCn), 'gỡ được liên kết từ ĐẦU KIA của nó', r.data.items);
+    t.status(await dir.del(`/goals/${lkBan}/links/${lkCn}`), 404, 'gỡ lần nữa thì không còn gì để gỡ');
+    r = await staff.get(`/goals/${lkCn}/links`);
+    t.ok(r.data.items.length === 1, 'gỡ đúng một liên kết, các liên kết khác còn nguyên', r.data.items);
+    }
+  }
+}
+
 process.exit(t.report('goals'));

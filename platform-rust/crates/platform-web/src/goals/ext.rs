@@ -208,6 +208,156 @@ pub(super) async fn viewers_put(Extension(svc): Svc, AuthUser(u): AuthUser, Path
     ok(json!({ "ok": true, "count": ids.len() }))
 }
 
+// ── Dòng 593: liên kết CHÉO giữa các mục tiêu ────────────────────────────────
+//
+// `parent_id` là CÂY: một cha, tiến độ lan lên theo cây. Thực tế một mục tiêu thường góp phần cho
+// nhiều mục tiêu khác, hoặc chặn / bị chặn bởi mục tiêu của phòng khác. Nhét hết vào cây thì hoặc
+// phải chọn một cha duy nhất rồi bỏ qua phần còn lại, hoặc dựng cây giả.
+//
+// **Tiến độ KHÔNG lan theo liên kết chéo** — chỉ lan theo cây. Lan theo cả hai thì một kết quả được
+// tính hai lần ở hai nhánh và không ai lần ra con số ở đâu nữa. Liên kết chéo là để người đọc THẤY
+// mối quan hệ, không phải để máy cộng số.
+pub(super) const LINK_KINDS: [(&str, &str); 4] = [
+    ("align", "Góp phần cho"),
+    ("relate", "Liên quan"),
+    ("blocks", "Đang chặn"),
+    ("blocked_by", "Bị chặn bởi"),
+];
+/// Chiều ngược của một loại, để mục tiêu bên kia thấy đúng mối quan hệ chứ không thấy ngược.
+fn kind_nguoc(k: &str) -> &'static str {
+    match k {
+        "align" => "aligned_by",
+        "blocks" => "blocked_by",
+        "blocked_by" => "blocks",
+        _ => "relate",
+    }
+}
+fn nhan_kind(k: &str) -> &'static str {
+    match k {
+        "aligned_by" => "Được góp phần bởi",
+        _ => LINK_KINDS.iter().find(|(c, _)| *c == k).map(|(_, l)| *l).unwrap_or("Liên quan"),
+    }
+}
+
+/// Mọi liên kết chéo của một mục tiêu: chiều đi và chiều về gộp làm một danh sách.
+///
+/// Chỉ trả những mục tiêu mà **chính người đang hỏi** xem được; mục tiêu kia không xem được thì bỏ
+/// hẳn khỏi danh sách, không trả tên. Liên kết là cách DẪN, không phải cách chia sẻ.
+pub(super) async fn links_of(svc: &GoalService, u: &User, id: i64) -> Vec<Value> {
+    let rows = sqlx::query(
+        "SELECT l.target_id AS other_id, l.kind, l.note, l.created_at, 1 AS di FROM gl_goal_links l WHERE l.goal_id = ?1 \
+         UNION ALL \
+         SELECT l.goal_id AS other_id, l.kind, l.note, l.created_at, 0 AS di FROM gl_goal_links l WHERE l.target_id = ?1 \
+         ORDER BY created_at",
+    )
+    .bind(id)
+    .fetch_all(&svc.db)
+    .await
+    .unwrap_or_default();
+    let mut out = vec![];
+    for r in rows.iter().map(row_json) {
+        let oid = r["other_id"].as_i64().unwrap_or(0);
+        let Ok(Some(g)) = svc.get(oid).await else { continue };
+        if !svc.can_view(u, &g).await {
+            continue;
+        }
+        let di = r["di"].as_i64().unwrap_or(1) == 1;
+        let kind = r["kind"].as_str().unwrap_or("relate").to_string();
+        let kind = if di { kind } else { kind_nguoc(&kind).to_string() };
+        out.push(json!({
+            "goal_id": oid, "title": g.title, "level": g.level, "status": g.status,
+            "progress": g.progress, "kind": kind, "kind_label": nhan_kind(&kind),
+            "note": r["note"], "incoming": !di,
+        }));
+    }
+    out
+}
+
+/// GET /api/goals/{id}/links
+pub(super) async fn links_get(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
+    let _ = svc.load_goal(&u, id).await?;
+    ok(json!({ "items": links_of(&svc, &u, id).await, "kinds": LINK_KINDS.iter().map(|(c, l)| json!({ "code": c, "label": l })).collect::<Vec<_>>() }))
+}
+
+/// POST /api/goals/{id}/links — thêm một liên kết chéo.
+pub(super) async fn link_add(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let g = svc.load_goal(&u, id).await?;
+    if !svc.can_edit(&u, &g).await {
+        return Err(into_resp(forbidden("Chỉ người có quyền sửa mục tiêu được thêm liên kết")));
+    }
+    let target = b.get("target_id").and_then(|v| number_of(v)).filter(|x| x.fract() == 0.0).map(|x| x as i64).unwrap_or(0);
+    if target <= 0 {
+        return Err(invalid("target_id", "Thiếu mục tiêu cần liên kết"));
+    }
+    if target == id {
+        return Err(invalid("target_id", "Không liên kết một mục tiêu với chính nó"));
+    }
+    let kind = b.get("kind").and_then(|v| v.as_str()).unwrap_or("align").trim().to_string();
+    if !LINK_KINDS.iter().any(|(c, _)| *c == kind) {
+        return Err(invalid("kind", "Loại liên kết không hợp lệ"));
+    }
+    // Phải XEM ĐƯỢC mục tiêu kia. Không thì liên kết thành cách dò xem mục tiêu nào có thật.
+    let Ok(Some(tg)) = svc.get(target).await else {
+        return Err(invalid("target_id", "Không tìm thấy mục tiêu cần liên kết"));
+    };
+    if !svc.can_view(&u, &tg).await {
+        return Err(invalid("target_id", "Không tìm thấy mục tiêu cần liên kết"));
+    }
+    // Đã là cha/con trong CÂY thì thôi: quan hệ ấy đã có, thêm liên kết chéo nữa chỉ làm màn hình
+    // hiện hai lần cùng một thứ.
+    if g.parent_id == Some(target) || tg.parent_id == Some(id) {
+        return Err(invalid("target_id", "Hai mục tiêu đã là cha–con trong cây căn chỉnh"));
+    }
+    let san: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM gl_goal_links WHERE (goal_id = ?1 AND target_id = ?2) OR (goal_id = ?2 AND target_id = ?1)")
+        .bind(id)
+        .bind(target)
+        .fetch_one(&svc.db)
+        .await
+        .unwrap_or(1);
+    if san > 0 {
+        return Err(invalid("target_id", "Hai mục tiêu này đã liên kết với nhau"));
+    }
+    let so: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM gl_goal_links WHERE goal_id = ?").bind(id).fetch_one(&svc.db).await.unwrap_or(0);
+    if so >= 20 {
+        return Err(invalid("target_id", "Mỗi mục tiêu liên kết tối đa 20 mục tiêu khác"));
+    }
+    let note: String = b.get("note").and_then(|v| v.as_str()).unwrap_or("").trim().chars().take(300).collect();
+    sqlx::query("INSERT INTO gl_goal_links (goal_id, target_id, kind, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(id)
+        .bind(target)
+        .bind(&kind)
+        .bind(&note)
+        .bind(u.id)
+        .bind(now_str())
+        .execute(&svc.db)
+        .await
+        .map_err(dbe)?;
+    svc.audit(u.id, "goal.link", "goal", id, format!("Liên kết mục tiêu \"{}\" → \"{}\" ({})", g.title, tg.title, nhan_kind(&kind))).await;
+    ok(json!({ "ok": true, "items": links_of(&svc, &u, id).await }))
+}
+
+/// DELETE /api/goals/{id}/links/{target} — gỡ liên kết, từ BẤT KỲ đầu nào của nó.
+pub(super) async fn link_del(Extension(svc): Svc, AuthUser(u): AuthUser, Path((id, target)): Path<(i64, i64)>, h: HeaderMap) -> Out {
+    guard_csrf(&h)?;
+    let g = svc.load_goal(&u, id).await?;
+    if !svc.can_edit(&u, &g).await {
+        return Err(into_resp(forbidden("Chỉ người có quyền sửa mục tiêu được gỡ liên kết")));
+    }
+    let n = sqlx::query("DELETE FROM gl_goal_links WHERE (goal_id = ?1 AND target_id = ?2) OR (goal_id = ?2 AND target_id = ?1)")
+        .bind(id)
+        .bind(target)
+        .execute(&svc.db)
+        .await
+        .map_err(dbe)?
+        .rows_affected();
+    if n == 0 {
+        return Err(into_resp(not_found("Không có liên kết này")));
+    }
+    svc.audit(u.id, "goal.unlink", "goal", id, format!("Gỡ liên kết của mục tiêu \"{}\"", g.title)).await;
+    ok(json!({ "ok": true, "items": links_of(&svc, &u, id).await }))
+}
+
 // ── Lãnh đạo đánh giá ────────────────────────────────────────────────────────────────────────
 pub(super) async fn review_put(Extension(svc): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;

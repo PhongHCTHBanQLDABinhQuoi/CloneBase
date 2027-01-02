@@ -1589,6 +1589,8 @@ async fn goal_detail(Extension(svc): Svc, State(app): State<AppState>, AuthUser(
         .bind(id).fetch_optional(&svc.db).await.ok().flatten().map(|r| row_json(&r)).unwrap_or(Value::Null);
     g["viewers"] = json!(sqlx::query_scalar::<_, i64>("SELECT user_id FROM gl_goal_viewers WHERE goal_id = ? ORDER BY user_id").bind(id).fetch_all(&svc.db).await.unwrap_or_default());
     g["tree_locked"] = json!(locked);
+    // Dòng 593 — liên kết chéo (nhiều–nhiều). Tiến độ KHÔNG lan theo đây, chỉ lan theo cây.
+    g["links"] = json!(ext::links_of(&svc, &u, id).await);
     let child_count = g["child_count"].as_i64().unwrap_or(0);
     g["perm"] = json!({
         "edit": can_edit && !locked, "checkin": can_checkin, "delete": can_edit && child_count == 0 && !locked, "manage": svc.can_manage(&u),
@@ -1793,6 +1795,8 @@ where
         .route("/api/goals/ext/config", get(ext::config_get).put(ext::config_put))
         .route("/api/goals/periods/{pid}/lock", post(ext::period_lock))
         .route("/api/goals/{id}/viewers", put(ext::viewers_put))
+        .route("/api/goals/{id}/links", get(ext::links_get).post(ext::link_add))
+        .route("/api/goals/{id}/links/{target}", delete(ext::link_del))
         .route("/api/goals/{id}/review", put(ext::review_put))
         .route("/api/goals/krs/{kid}/tasks", post(ext::task_link))
         .route("/api/goals/krs/{kid}/tasks/{tid}", delete(ext::task_unlink))
