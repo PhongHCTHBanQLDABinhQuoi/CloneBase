@@ -1,9 +1,27 @@
 # Nhật ký thay đổi — dành cho người dùng
 
-> Cập nhật **01/01/2027** (Đợt dài 9 — Việc 3). Tổng hợp từ lịch sử `main`, **viết theo góc nhìn
+> Cập nhật **02/01/2027** (Đợt dài 9 — Việc 3). Tổng hợp từ lịch sử `main`, **viết theo góc nhìn
 > người dùng và người quản trị** (không chép thông điệp kỹ thuật).
 
 ---
+
+## Ngày 02/01/2027
+
+**Số định danh và mã số thuế che sẵn, bấm con mắt mới hiện.** Trước đây muốn xem đủ số định danh
+của người phụ thuộc thì phải mở hộp sửa, mà bảng thì chỉ hiện 4 số cuối. Nay ngay trên bảng có
+con mắt: bấm là hiện đủ, và **tự che lại sau 20 giây** — màn hình không còn nằm phơi khi anh chị
+đứng dậy khỏi bàn hay khi có người chụp ảnh màn hình. Đây chỉ là lớp che *trên màn hình*: ai
+không được xem thì hệ thống vẫn không gửi số đó xuống máy, bấm cũng không có gì để hiện.
+
+**Lịch họp xem được theo ngày, tuần hoặc tháng — cùng một chỗ.** Màn hình lịch có thêm ba nút
+**Ngày / Tuần / Tháng**. Nút lùi–tới đi theo đúng khoảng đang xem (đang xem tháng thì lùi một
+tháng, không phải lùi bảy ngày), và ngày 31 của tháng không còn nhảy vọt qua tháng sau. Bản
+*In lịch tuần* vẫn giữ nguyên khuôn cũ nên chỉ bật ở chế độ Tuần.
+
+**Kho mẫu tự động hóa hiện đủ cả ba nhóm.** Khi tạo quy tắc tự động, danh sách mẫu nay gồm cả
+8 kịch bản liên ứng dụng thêm hôm trước (ký xong thì báo, công văn đi thì giao việc theo dõi,
+đơn thư đến thì giao xử lý, hồ sơ bồi thường đổi trạng thái thì báo…), không còn phải tự dựng
+từ đầu.
 
 ## Ngày 01/01/2027
 
