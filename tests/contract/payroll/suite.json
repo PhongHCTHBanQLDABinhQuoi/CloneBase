@@ -1,10 +1,27 @@
 {
   "title": "Lương",
-  "modules": ["payroll"],
+  "modules": [
+    "payroll"
+  ],
   "steps": [
-    { "file": "unit.js", "local": true },
-    { "file": "smoke.js" },
-    { "file": "api.js", "db": true },
-    { "file": "sources-unit.js", "db": true, "local": true }
+    {
+      "file": "unit.js",
+      "local": true
+    },
+    {
+      "file": "smoke.js"
+    },
+    {
+      "file": "api.js",
+      "db": true
+    },
+    {
+      "file": "sources-unit.js",
+      "db": true,
+      "local": true
+    },
+    {
+      "file": "mau-in.js"
+    }
   ]
 }

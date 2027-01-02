@@ -39,6 +39,13 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**In phiếu lương theo mẫu Word do cơ quan tự thiết kế.** Trước đây phiếu lương chỉ xuất được ra Excel
+theo một khuôn cố định trong phần mềm, muốn đổi chữ nghĩa hay bố cục thì phải sửa mã. Nay HC-TH soạn
+phiếu lương ngay trong Word, đặt các chỗ điền dạng hai ngoặc nhọn với mã cột, tải tệp lên làm mẫu, rồi
+in cho một người hoặc cả kỳ (nhiều người thì nhận về một tệp nén). Số tiền in ra theo lối Việt Nam.
+Chỗ nào mẫu có mà bảng lương không có số liệu thì để trống và báo lại, chứ không điền đại. Đặt mẫu và
+in phiếu đều cần quyền lập bảng lương, và chỉ in được cho người thật sự nằm trong kỳ lương đó.
+
 **Thêm tám kịch bản tự động dựng sẵn nối các ứng dụng với nhau.** Trước đây phần tự động hóa mới có
 mẫu cho một vài sự kiện; nhiều việc hay gặp vẫn phải tự dựng luật từ đầu. Nay có sẵn: ký số xong thì
 báo người trình và trưởng phòng; văn bản đi phát hành thì giao việc theo dõi; tiếp nhận đơn của công

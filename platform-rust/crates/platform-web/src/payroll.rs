@@ -10,6 +10,8 @@ pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 pub mod cfg;
 pub mod formula;
 mod r_extra;
+// Dòng 617 — mẫu in phiếu lương bằng tệp Word tự thiết kế
+mod mau_in;
 mod r_main;
 mod reauth;
 pub mod src;
@@ -340,6 +342,8 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/payroll/advances/{aid}/cancel", post(m::advance_cancel))
         .route("/api/payroll/advances/{aid}/decide", post(m::advance_decide))
         .route("/api/payroll/advances/{aid}/deduct", put(m::advance_deduct))
+        // Dòng 617 — mẫu in phiếu lương bằng tệp Word tự thiết kế
+        .merge(mau_in::routes())
         .route_layer(from_fn(gate))
         .layer(Extension(PrDb(db)))
 }

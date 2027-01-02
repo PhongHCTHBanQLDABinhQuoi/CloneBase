@@ -62,6 +62,7 @@
 //! Sau đó: 0917_noi_quy.sql (danh mục nội quy lao động riêng của cơ quan + sổ vi phạm nội quy)
 //! Sau đó: 0918_att_devices.sql (may cham cong tu day len: khoa thiet bi bam SHA-256 + dai IP)
 //! Sau đó: 0919_portal_notes.sql (Cong nhan vien: ghi chu ca nhan + tai lieu ghim)
+//! Sau đó: 0920_payroll_print.sql (mau in phieu luong bang tep Word tu thiet ke)
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 
