@@ -103,6 +103,19 @@ if (laRust) {
 r = await staff.get(`/kpi/evaluations/${mine}`); t.ok(r.status === 200 && r.data.actions.submit && r.data.peer === null, 'phiếu của tôi', r.data.actions);
 const scores = Object.fromEntries(r.data.form.criteria.map((c) => [c.key, c.type === 'level' ? c.levels[0].value : c.max]));
 t.status(await staff.put(`/kpi/evaluations/${mine}/scores`, { column: 'final', scores }), 403, 'không tự chấm cột Giám đốc');
+// Dòng 516 — TÍNH LẠI GỢI Ý: đặt ở ĐÂY vì `mine` lúc này chắc chắn CÒN NHÁP. Đặt ở cuối bộ kiểm thì
+// phải đi tìm một phiếu nháp, không thấy là lặng lẽ bỏ qua mà vẫn báo ĐẠT — tính năng coi như chưa kiểm.
+{
+  const laR = await fetch(E.BASE + '/health').then((x) => x.json()).then((x) => 'sqlite' in x).catch(() => false);
+  if (!laR) t.ok(true, 'không phải cổng Rust: bỏ qua phần tính lại gợi ý (phiếu nháp)');
+  if (laR) {
+    let g = await staff.post(`/kpi/evaluations/${mine}/suggestions`, {});
+    t.ok(g.status === 200 && g.data.frozen === false, 'phiếu nháp: tính lại được gợi ý', g.data);
+    t.ok(!!g.data.takenAt, 'kèm thời điểm tính để màn hình nói rõ số liệu chụp lúc nào', g.data.takenAt);
+    t.ok(g.data.suggestions && typeof g.data.suggestions === 'object', 'trả về đúng gói gợi ý', Object.keys(g.data.suggestions || {}));
+    t.ok([403, 404].includes((await staff2.post(`/kpi/evaluations/${mine}/suggestions`, {})).status), 'người khác không tính lại gợi ý phiếu của tôi');
+  }
+}
 t.status(await staff.post(`/kpi/evaluations/${mine}/submit`, { scores }), 400, 'thiếu báo cáo');
 r = await staff.post(`/kpi/evaluations/${mine}/submit`, { scores, report: 'Báo cáo thử' }); t.ok(r.status === 200, 'nộp phiếu', r.data);
 if (r.data.status === 'submitted') { r = await mgr.post(`/kpi/evaluations/${mine}/forward`, { comment: 'Đồng ý' }); t.status(r, 200, 'trưởng phòng nhận xét'); }
@@ -142,5 +155,15 @@ t.ok(await csv(hr, `/kpi/quarter/export?year=${year}&quarter=${quarter}`), 'xu�
 t.status(await hr.post('/kpi/quarter/reopen', { year, quarter, reason: 'x' }), 403, 'HCTH không thu hồi phê duyệt');
 t.status(await dir.post('/kpi/quarter/reopen', { year, quarter, reason: 'Điều chỉnh' }), 200, 'thu hồi quý');
 t.status(await hr.del(`/kpi/periods/${pid}`), 400, 'kỳ có phiếu đã nộp không xóa');
+
+// ================ Dòng 516 — TÍNH LẠI GỢI Ý KHI PHIẾU CÒN NHÁP ================
+// Chỉ cổng Rust (dùng `laRust` đã dò ở trên bằng /health).
+if (!laRust) t.ok(true, 'không phải cổng Rust: bỏ qua phần tính lại gợi ý');
+if (laRust) {
+  // `mine` lúc này đã NỘP/CHỐT ở các phép kiểm trên ⇒ phải từ chối tính lại.
+  let r = await staff.post(`/kpi/evaluations/${mine}/suggestions`, {});
+  t.ok([400, 403].includes(r.status), 'phiếu đã chốt thì không tính lại gợi ý', r.data);
+  t.status(await staff.post('/kpi/evaluations/99999999/suggestions', {}), 404, 'phiếu không có thật: 404');
+}
 void admin;
 process.exit(t.report('KPI'));

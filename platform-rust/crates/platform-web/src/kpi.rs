@@ -1730,6 +1730,24 @@ impl KpiService {
         Ok(json!({"ok": true}))
     }
 
+    /// Dòng 516 — tính LẠI các con số gợi ý của một phiếu còn nháp.
+    ///
+    /// Gợi ý vốn đã được tính mỗi lần mở chi tiết phiếu, nhưng không có cách nào lấy riêng: muốn số
+    /// mới sau khi vừa xong thêm việc thì phải tải lại cả phiếu, và người dùng không biết con số
+    /// mình đang nhìn được chụp lúc nào.
+    ///
+    /// Phiếu **đã chốt** thì từ chối, không tính lại: số trên phiếu đã duyệt là số đã duyệt. Trả kèm
+    /// `takenAt` để màn hình nói rõ "số liệu tính lúc …".
+    pub async fn suggestions_again(&self, u: &User, id: i64) -> R<Value> {
+        let (ev, period) = self.load_eval(u, id).await?;
+        let calc = self.compute_eval(&ev, &period).await?;
+        if calc["frozen"].as_bool().unwrap_or(false) {
+            return Err(bad("Phiếu đã chốt — số liệu trên phiếu là số đã duyệt, không tính lại"));
+        }
+        let sug = self.suggestions(&ev, &period, &calc).await;
+        Ok(json!({ "suggestions": sug, "takenAt": now_str(), "frozen": false }))
+    }
+
     pub async fn evaluation_detail(&self, u: &User, id: i64) -> R<Value> {
         let (ev, period) = self.load_eval(u, id).await?;
         let calc = self.compute_eval(&ev, &period).await?;
@@ -2102,6 +2120,12 @@ async fn period_delete(State(st): State<AppState>, Extension(s): Svc, AuthUser(u
 async fn eval_get(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>) -> Out {
     j(s.evaluation_detail(&u, id).await)
 }
+/// Dòng 516 — POST, không GET: đây là một HÀNH ĐỘNG người dùng bấm, và nó đọc lại thống kê của cả kỳ.
+async fn eval_suggestions(Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap) -> Out {
+    guard_csrf(&h)?;
+    j(s.suggestions_again(&u, id).await)
+}
+
 async fn eval_scores(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, Path(id): Path<i64>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let r: R<Value> = async {
@@ -2282,6 +2306,8 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/kpi/periods/{id}/sync-users", post(period_sync))
         .route("/api/kpi/evaluations/{id}", get(eval_get).delete(eval_delete))
         .route("/api/kpi/evaluations/{id}/evidence", get(evidence::evidence_get))
+        // Dòng 516 — tính lại gợi ý khi phiếu còn nháp, không phải tải lại cả phiếu
+        .route("/api/kpi/evaluations/{id}/suggestions", post(eval_suggestions))
         .route("/api/kpi/evaluations/{id}/scores", put(eval_scores))
         .route("/api/kpi/evaluations/{id}/submit", post(eval_submit))
         .route("/api/kpi/evaluations/{id}/forward", post(eval_forward))
