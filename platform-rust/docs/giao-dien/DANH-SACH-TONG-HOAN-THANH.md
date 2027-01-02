@@ -12,7 +12,7 @@
 | Phân hệ | 29 |
 | Tuyến API cấp phân hệ cổng Rust phục vụ trực tiếp | ~1.430 / ~1.445 (≈ 99%) *(`[ƯỚC — mốc 25/12, không kèm lệnh tái lập]`)* |
 | Kiểm thử Rust | 23 + 290 đạt, 0 hỏng |
-| Kiểm thử hợp đồng | **4289 đạt / 0 hỏng** (trước đây 14 lỗi "có sẵn", đã dọn về 0) |
+| Kiểm thử hợp đồng | **34/34 bộ, 7.313 đạt / 0 hỏng ở lượt cổng Rust; 6.162 / 0 ở lượt Node** *(đo 02/01/2027; con số 4.289 cũ là của trước khi bổ sung các bộ mới)* |
 | Kiểm thử đầu-cuối xuyên phân hệ | 42/42 đạt (7 mạch nghiệp vụ) |
 | Bộ đối chiếu Node↔Rust | đủ 29 phân hệ (11 bộ mới bổ sung) |
 | Giao diện `/ui` phủ chức năng | **100% trên 2.251 dòng của 29 bảng** *(`[ĐO LẠI BẰNG MÁY 02/01/2027 — đếm lại cột 5 của cả 29 bảng: 2.251 "Có", 0 "Một phần", 0 "Thiếu"; không phải so với Base/Lark]`)* |
@@ -70,13 +70,22 @@ thêm `DO-LAI-VUA-THAP.md` — cột "Cần máy chủ" của nó từng bịa r
 
 ## D. Máy chủ còn thiếu
 
-### D1. 47 mục trong `THIEU-API.md`
-Giao diện cần cờ hoặc tuyến mà máy chủ chưa trả. Hai mục nặng nhất, đã xác minh:
+### D1. `THIEU-API.md` — ĐÃ ĐO LẠI BẰNG MÁY 02/01/2027: **hết việc**
 
-- `GET /api/files` và `GET /api/comments` **không trả `can_delete`** theo từng tệp / từng bình luận.
-  Hệ quả: nút xóa tự tính ở trình duyệt — hiện cho người không có quyền (bấm vào thì 403), và
-  **bị giấu với người có quyền**. Phải trả cờ từ máy chủ, kèm cờ khóa khi tệp đang trình ký.
-- Bước *"Cấp số, ngày ban hành"* không giao được khi trình ký — máy chủ chặn (`esign.rs:990`).
+Rút 45 tên tuyến trong tệp đó rồi đối chiếu với bảng tuyến thật của Rust: **42 tuyến CÓ**,
+`POST /api/meetings/{id}/guests/send` cố ý để Node (gửi thư), `GET /api/portal/summary` chưa bao giờ
+là tuyến thật (chỉ là một đề nghị), `GET /api/chat/presence` là khoảng cách thật duy nhất — **đã vá**
+(commit `1cd1401`).
+
+Hai mục từng ghi là "nặng nhất" đều **SAI**:
+
+- `GET /api/files` **CÓ** trả `can_delete` và `locked_for_signing` theo từng tệp
+  (`core_files.rs:214`). Lý do trước đây tưởng thiếu: phép kiểm của chúng chỉ chạy khi có biến
+  `CONTRACT_FILES_FLAGS=1`, **mà không nơi nào đặt biến đó** — nên chúng CHƯA TỪNG chạy trong cổng
+  kiểm, và không ai thấy là đã có. Đã bật ở lượt Rust (`gate-mod.ps1`), bộ `core` 465 → 468 đạt.
+  Đây đúng là chỗ LỆNH THƯỜNG TRỰC số 2 nói: tệp đang trình ký khóa xóa kể cả admin.
+- Bước *"Cấp số, ngày ban hành"*: `esign.rs` chặn là **cố ý** — số và ngày ban hành do văn thư cấp
+  sau khi ký xong, không giao cho một bước trong phiếu trình ký.
 
 ### D2. ~31 tuyến đường nóng còn ở Node — **cần HCTH quyết**
 Đường nóng **cấp phân hệ** đã native ~100%. Phần còn lại là **lõi nền tảng dùng chung**, luôn bật,

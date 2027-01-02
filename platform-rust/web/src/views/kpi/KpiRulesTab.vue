@@ -47,6 +47,26 @@
         <BaseButton variant="secondary" size="sm" @click="remind">Chạy nhắc việc</BaseButton>
       </div>
     </BaseCard>
+    <BaseCard v-if="meta.perms.manage && quyChe" class="kpi-block">
+      <h3>Quy chế đánh giá của cơ quan</h3>
+      <p class="faint">
+        Bộ tiêu chí, bộ biểu mẫu và mã xếp loại đang dùng:
+        <strong>{{ quyChe.nguon }}</strong> — {{ quyChe.soBieuMau }} biểu mẫu,
+        {{ quyChe.soTieuChi }} tiêu chí, {{ quyChe.soXepLoai }} mã xếp loại
+        (bản {{ quyChe.phienBan }}).
+      </p>
+      <p class="faint">
+        Cơ quan có quy chế riêng thì nạp tệp JSON của mình vào đây.
+        Nạp hoặc gỡ chỉ có hiệu lực <strong>sau khi khởi động lại phần mềm</strong>,
+        để không phiếu nào đang chấm dở bị đổi thang điểm giữa chừng.
+      </p>
+      <div class="kpi-bar">
+        <input ref="oTep" type="file" accept="application/json,.json" aria-label="Tệp quy chế" @change="chonTep" />
+        <BaseButton v-if="quyChe.coTepRieng" variant="secondary" size="sm" @click="goQuyChe">
+          Gỡ quy chế riêng
+        </BaseButton>
+      </div>
+    </BaseCard>
     <KpiConfirm ref="confirm" />
   </div>
 </template>
@@ -121,5 +141,50 @@ function remind() {
     }
   });
 }
-onMounted(load);
+const quyChe = ref(null);
+const oTep = ref(null);
+async function napQuyChe() {
+  try {
+    quyChe.value = await kpiApi.quyChe();
+  } catch {
+    quyChe.value = null; // không có quyền hoặc cổng Node: ẩn hẳn khối, không báo lỗi rối mắt
+  }
+}
+async function chonTep(e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  let noiDung;
+  try {
+    noiDung = JSON.parse(await f.text());
+  } catch (err) {
+    toast.push(`Tệp không phải JSON hợp lệ: ${err.message}`, 'err');
+    if (oTep.value) oTep.value.value = '';
+    return;
+  }
+  confirm.value.ask({
+    title: 'Nạp quy chế riêng của cơ quan?',
+    message: 'Quy chế hiện tại sẽ được thay. Phải khởi động lại phần mềm thì bộ mới có hiệu lực.',
+    run: async () => {
+      const r = await kpiApi.napQuyChe(noiDung);
+      toast.push(r.ghiChu, 'ok');
+      if (oTep.value) oTep.value.value = '';
+      await napQuyChe();
+    }
+  });
+}
+function goQuyChe() {
+  confirm.value.ask({
+    title: 'Gỡ quy chế riêng?',
+    message: 'Cơ quan sẽ quay về quy chế mặc định sau khi khởi động lại phần mềm.',
+    run: async () => {
+      const r = await kpiApi.goQuyChe();
+      toast.push(r.ghiChu, 'ok');
+      await napQuyChe();
+    }
+  });
+}
+onMounted(() => {
+  load();
+  napQuyChe();
+});
 </script>

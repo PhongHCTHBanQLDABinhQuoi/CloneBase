@@ -45,6 +45,9 @@ export const kpiApi = {
 
   extMeta: () => api.get(`${B}/ext/meta`),
   saveConfig: (body) => api.put(`${B}/ext/config`, body),
+  quyChe: () => api.get(`${B}/quy-che`),
+  napQuyChe: (body) => api.put(`${B}/quy-che`, body),
+  goQuyChe: () => api.del(`${B}/quy-che`),
   compare: (query) => api.get(`${B}/compare`, { query }),
   exportCompare: (query) => dl('/compare', { ...query, format: 'xlsx' }, 'so-sanh-ket-qua.xlsx'),
 

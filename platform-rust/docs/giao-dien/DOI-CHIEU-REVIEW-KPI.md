@@ -60,13 +60,22 @@ Sự thật nằm chính giữa, và phải đọc cả hai nơi mới thấy:
 | **Ngưỡng xếp loại** `HTXS`/`HTT`/`HT`, `basis`, `noHtxsIfQuarterKht`, `disciplineKht`, `htxsCapPercent`, `capBase` | `default_config()` + `kpi.ext_config` | ✅ **Được** |
 | **Ma trận** `perfHigh` / `perfMid` | nt | ✅ **Được** |
 | **Chấm theo sản phẩm**: trọng số tiến độ/kết quả, bậc trừ theo trễ, `kpiMax`, `generalMax`, `bonusPerItemPct`, `bonusCapPct`, `exceedMinPct`, `lateMaxPctForHT`, `defaultStdPoints`, `defaultDifficulty` | nt | ✅ **Được** |
-| **Bộ tiêu chí** — `catalog` 50 mục | `kpi_data.json`, `include_str!` | ❌ **Không** |
-| **Bộ biểu mẫu** — `1A_LD`, `1A_CM`, `1B_LX`, `1B_BV`, `1B_TV`, `1B_KHAC` | nt | ❌ **Không** |
-| **Nhóm chức danh** I / II / III | nt | ❌ **Không** |
-| **Mã xếp loại** `KHT` / `HT` / `HTT` / `HTXS` | nt | ❌ **Không** |
-| **8 luật**: `extraDeductionCapPerMonth`, `demoteLate30Times`, `demoteUnpaidDays`, `demoteFlagAbsences`, `earlyRateThreshold`, `meetingLateMinutes`, `appealWorkingDays`, `extraGroups` | nt | ❌ **Không** |
+| **Bộ tiêu chí** — `catalog` 50 mục | `kpi_data.json`, `include_str!` | ✅ **Được** — *vá 02/01/2027:* cơ quan nạp quy chế riêng qua `PUT /api/kpi/quy-che` (tệp `<DATA_DIR>/kpi-quy-che.json`), có hiệu lực sau khi khởi động lại tiến trình của cơ quan. |
+| **Bộ biểu mẫu** — `1A_LD`, `1A_CM`, `1B_LX`, `1B_BV`, `1B_TV`, `1B_KHAC` | nt | ✅ **Được** — *vá 02/01/2027:* cơ quan nạp quy chế riêng qua `PUT /api/kpi/quy-che` (tệp `<DATA_DIR>/kpi-quy-che.json`), có hiệu lực sau khi khởi động lại tiến trình của cơ quan. |
+| **Nhóm chức danh** I / II / III | nt | ✅ **Được** — *vá 02/01/2027:* cơ quan nạp quy chế riêng qua `PUT /api/kpi/quy-che` (tệp `<DATA_DIR>/kpi-quy-che.json`), có hiệu lực sau khi khởi động lại tiến trình của cơ quan. |
+| **Mã xếp loại** `KHT` / `HT` / `HTT` / `HTXS` | nt | ✅ **Được** — *vá 02/01/2027:* cơ quan nạp quy chế riêng qua `PUT /api/kpi/quy-che` (tệp `<DATA_DIR>/kpi-quy-che.json`), có hiệu lực sau khi khởi động lại tiến trình của cơ quan. |
+| **8 luật**: `extraDeductionCapPerMonth`, `demoteLate30Times`, `demoteUnpaidDays`, `demoteFlagAbsences`, `earlyRateThreshold`, `meetingLateMinutes`, `appealWorkingDays`, `extraGroups` | nt | ✅ **Được** — *vá 02/01/2027:* `rules` nằm trong cùng tệp quy chế, nạp qua `PUT /api/kpi/quy-che`. |
 
-**Nói gọn: các NÚM VẶN chỉnh được, còn BỘ TIÊU CHÍ và BỘ BIỂU MẪU thì không.**
+**Nói gọn (đã lỗi thời từ 02/01/2027): các NÚM VẶN chỉnh được, BỘ TIÊU CHÍ và BỘ BIỂU MẪU nay cũng
+nạp được.** Cơ quan khác nạp quy chế của mình bằng một tệp JSON ở màn hình *KPI → Quy chế*, hoặc
+`PUT /api/kpi/quy-che`. Tệp được kiểm ngay lúc nạp bằng CHÍNH kiểu dữ liệu mà hệ thống đọc (thiếu
+phần nào, hay thứ tự xếp loại nhắc mã lạ, là từ chối tại chỗ) — để cơ quan không mất một lần khởi
+động mới biết tệp hỏng. Nạp hỏng thì quy chế đang chạy vẫn nguyên.
+
+Vì sao phải khởi động lại mới có hiệu lực, chứ không đổi nóng: bộ tiêu chí được đọc ở 22 chỗ trong
+mã dưới dạng `&'static`, và quan trọng hơn — đổi thang điểm giữa lúc có phiếu đang chấm dở thì số
+chấm trước và sau không còn so được với nhau. Mỗi cơ quan chạy một tiến trình riêng nên khởi động
+lại là việc của riêng cơ quan đó.
 
 ### Nghĩa là gì cho mục tiêu bán cho cơ quan khác
 

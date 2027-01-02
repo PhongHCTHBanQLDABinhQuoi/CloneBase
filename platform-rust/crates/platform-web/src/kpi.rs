@@ -149,9 +149,49 @@ pub struct Data {
     pub rules: Rules,
 }
 static DATA: OnceLock<Data> = OnceLock::new();
+static NGUON: OnceLock<String> = OnceLock::new();
 static RAW: &str = include_str!("kpi_data.json");
+
+/// Tệp quy chế RIÊNG của cơ quan, nếu cơ quan đã nạp: `<DATA_DIR>/kpi-quy-che.json`.
+///
+/// Vì sao lại là tệp chứ không phải một khóa trong `settings`: bộ tiêu chí là hàng trăm KB và được
+/// đọc ở 22 chỗ trong mã dưới dạng `&'static` — đọc CSDL ở mỗi chỗ sẽ phải sửa cả 22 chỗ và làm
+/// chậm mọi phiếu. Mỗi cơ quan chạy MỘT TIẾN TRÌNH riêng (quyết 31/12/2026), nên nạp tệp rồi khởi
+/// động lại tiến trình của cơ quan đó là cách gọn và an toàn hơn đổi nóng giữa chừng: không có
+/// phiếu nào đang chấm dở bị đổi thang điểm dưới chân.
+pub(crate) fn tep_quy_che() -> std::path::PathBuf {
+    std::path::PathBuf::from(std::env::var("DATA_DIR").unwrap_or_else(|_| "../data".to_string()))
+        .join("kpi-quy-che.json")
+}
+/// Quy chế đang dùng: của cơ quan nếu nạp được, nếu không thì bản mặc định nhúng lúc build.
+///
+/// Tệp hỏng thì KHÔNG để hệ thống chết: quay về bản mặc định và ghi rõ lý do vào `nguon_quy_che()`,
+/// để người quản trị thấy ngay trên màn hình cấu hình thay vì đoán.
 pub fn data() -> &'static Data {
-    DATA.get_or_init(|| serde_json::from_str(RAW).expect("kpi_data.json hợp lệ"))
+    DATA.get_or_init(|| {
+        let tep = tep_quy_che();
+        match std::fs::read_to_string(&tep) {
+            Ok(noi_dung) => match serde_json::from_str::<Data>(&noi_dung) {
+                Ok(d) => {
+                    let _ = NGUON.set(format!("cơ quan ({})", tep.display()));
+                    return d;
+                }
+                Err(e) => {
+                    let _ = NGUON.set(format!("mặc định — tệp quy chế của cơ quan KHÔNG đọc được: {e}"));
+                    tracing::error!("kpi: tệp quy chế {} không hợp lệ ({e}) — dùng bản mặc định", tep.display());
+                }
+            },
+            Err(_) => {
+                let _ = NGUON.set("mặc định".to_string());
+            }
+        }
+        serde_json::from_str(RAW).expect("kpi_data.json hợp lệ")
+    })
+}
+/// Nguồn của quy chế đang dùng, để hiện trên màn hình cấu hình.
+pub fn nguon_quy_che() -> String {
+    data();
+    NGUON.get().cloned().unwrap_or_else(|| "mặc định".to_string())
 }
 fn raw_json() -> Value {
     serde_json::from_str(RAW).unwrap_or(Value::Null)

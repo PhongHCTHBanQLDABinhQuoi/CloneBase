@@ -165,5 +165,36 @@ if (laRust) {
   t.ok([400, 403].includes(r.status), 'phiếu đã chốt thì không tính lại gợi ý', r.data);
   t.status(await staff.post('/kpi/evaluations/99999999/suggestions', {}), 404, 'phiếu không có thật: 404');
 }
+// ================ QUY CHẾ RIÊNG CỦA CƠ QUAN (chỉ cổng Rust) ================
+// Bộ tiêu chí trước đây nhúng cứng lúc build theo quy chế của Ban; cơ quan khác không sửa được.
+// Phép canh E.LA_RUST: ở lượt cổng Rust khối này BẮT BUỘC phải chạy (xem gate-mod.ps1 CONTRACT_LEG).
+if (!laRust) t.ok(true, 'không phải cổng Rust: bỏ qua phần quy chế riêng');
+if (laRust) {
+  let r = await hr.get('/kpi/quy-che');
+  t.ok(r.status === 200 && r.data.soBieuMau > 0 && r.data.soTieuChi > 0 && r.data.soXepLoai > 0,
+    'xem quy chế đang dùng', r.data);
+  const gocSoTieuChi = r.data.soTieuChi;
+  t.status(await staff.get('/kpi/quy-che'), 403, 'nhân viên không xem quy chế');
+  t.status(await staff.put('/kpi/quy-che', { forms: {}, catalog: [], ranks: {}, rank_order: [] }), 403, 'nhân viên không nạp quy chế');
+  // Quy chế rỗng / thiếu phần: phải bị từ chối, KHÔNG được ghi đè rồi để hệ thống chết lúc khởi động.
+  t.status(await hr.put('/kpi/quy-che', {}), 400, 'quy chế rỗng: 400');
+  t.status(await hr.put('/kpi/quy-che', { forms: {}, catalog: [], ranks: {}, rank_order: [], current_version: 'x', rules: {} }), 400, 'quy chế thiếu phần: 400');
+  // Thứ tự xếp loại nhắc mã không có trong bộ mã: bắt ngay, vì lỗi này làm sai cả bảng xếp loại.
+  const mau = {
+    current_version: 'kiem-thu-1', rules: {},
+    forms: { '1A_CM': { code: '1A_CM', criteria: [] } },
+    catalog: [{ code: 'KT1', scope: 'all', label: 'Tiêu chí kiểm thử', points: 0, section: 'A', reference: '' }],
+    ranks: { HT: { code: 'HT', label: 'Hoàn thành' } }, rank_order: ['HT', 'KHONG_CO'],
+  };
+  t.status(await hr.put('/kpi/quy-che', mau), 400, 'thứ tự xếp loại nhắc mã lạ: 400');
+  // Chưa nạp gì thì gỡ phải báo lỗi rõ ràng, không im lặng.
+  t.status(await hr.del('/kpi/quy-che'), 400, 'chưa nạp quy chế riêng thì không gỡ được');
+  // Xem lại: bộ tiêu chí KHÔNG được đổi sau mấy lần nạp hỏng ở trên.
+  r = await hr.get('/kpi/quy-che');
+  t.ok(r.data.soTieuChi === gocSoTieuChi && r.data.coTepRieng === false,
+    'nạp hỏng không làm hỏng quy chế đang dùng', { soTieuChi: r.data.soTieuChi, coTepRieng: r.data.coTepRieng });
+  t.ok(E.LA_RUST !== true || r.status === 200, 'Ở lượt cổng Rust thì khối quy chế riêng BẮT BUỘC phải chạy', { laRust, nguon: r.data.nguon });
+}
+
 void admin;
 process.exit(t.report('KPI'));

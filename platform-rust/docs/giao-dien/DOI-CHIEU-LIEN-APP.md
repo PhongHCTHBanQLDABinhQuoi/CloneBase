@@ -59,11 +59,11 @@ phải hành động automation. **Không tạo được đề xuất.**
 | **Workflow→Request** | ✅ | `workflow.done` → `create_request` |
 | **Wework→Request** | ✅ | `task.done` → `create_request` |
 | **Request→Request** | ✅ | `request.approved` → `create_request` |
-| Request→HRM (hợp đồng lao động) | ❌ | không có hành động ghi vào HRM |
-| Request→HRM (phát triển sự nghiệp) | ❌ | nt |
-| Wework→Onboard | ❌ | không có đích Onboard |
-| E-hiring→Onboard / Request / Wework / Workflow | ❌ | `recruit` CÓ module nhưng **không phát sự kiện automation nào** — không có `recruit.*` trong danh sách sự kiện |
-| Work+→Goal (checkin tự động) | ❌ | không có hành động checkin mục tiêu |
+| Request→HRM (hợp đồng lao động) | ⏸️ | **KHÔNG LÀM — có lý do nghiệp vụ:** ở cơ quan nhà nước, hồ sơ nhân sự (hệ số lương, ngạch, chức vụ, hợp đồng) chỉ đổi khi có **quyết định**, không đổi theo một luật tự động. Một luật đặt sai là sai lương của một người, và người đó không biết vì sao. Nơi duy nhất ghi HRM tự động là lúc **tiếp nhận người trúng tuyển** (`recruit/campaign.rs:1815`) — vì ở đó đã có quyết định tiếp nhận làm căn cứ. |
+| Request→HRM (phát triển sự nghiệp) | ⏸️ | **KHÔNG LÀM** — như trên. Quá trình công tác, đào tạo, khen thưởng ghi vào HRM qua màn hình HRM có người chịu trách nhiệm, không qua luật tự động. |
+| Wework→Onboard | ⏸️ | **KHÔNG LÀM — có lý do:** quy trình tiếp nhận được mở tự động từ *tuyển dụng* (`onboarding::start_for_hire` chạy ngay khi tiếp nhận người trúng tuyển), là lúc duy nhất nó có nghĩa. Mở quy trình tiếp nhận từ một công việc bất kỳ chỉ tạo hồ sơ tiếp nhận rác. |
+| E-hiring→Onboard / Request / Wework / Workflow | ✅ | **ĐÃ XONG 02/01/2027** — quy trình tiếp nhận tự mở khi tiếp nhận người trúng tuyển (`recruit/campaign.rs:1843 start_for_hire`, đồng thời lập hồ sơ HRM), và `recruit.hired` nay CHỌN ĐƯỢC làm điều kiện luật tự động hóa nên còn giao được việc, tạo phiếu, gửi thông báo. Ghi chú cũ đúng phần “không có `recruit.*` trong danh sách sự kiện |
+| Work+→Goal (checkin tự động) | ✅ | **ĐÃ CÓ** — hành động `goal_checkin` “Check-in kết quả then chốt của Mục tiêu” (`automation.rs` ACTIONS). *Đo lại 02/01/2027, ghi chú cũ SAI.* |
 
 **9 trên 17** (trước khi vá: 4/17). Tám cặp còn thiếu đều vì **thiếu ĐÍCH**, không phải
 thiếu hành động tạo: HRM (hợp đồng, phát triển sự nghiệp), Onboard, checkin Goal, và

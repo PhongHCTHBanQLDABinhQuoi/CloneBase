@@ -899,6 +899,75 @@ async fn ext_config(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): 
     let r = s.save_config(&u, &body(b)).await;
     done(&st, "kpi.config.updated", "kpi", 0, u.id, r)
 }
+// ── Quy chế riêng của cơ quan ───────────────────────────────────────────────────────────────────
+//
+// Bộ tiêu chí, bộ biểu mẫu, nhóm chức danh và mã xếp loại trước đây nhúng cứng lúc build theo quy
+// chế của Ban (QĐ 09/QĐ-BQLDA-HCTH). Cơ quan khác có quy chế khác — không sửa được nghĩa là bán
+// không được. Ba tuyến dưới đây cho cơ quan xem, nạp và gỡ bộ quy chế của chính mình.
+//
+// Có hiệu lực sau khi khởi động lại tiến trình của cơ quan (xem `kpi::data`), nên câu trả lời nói
+// thẳng điều đó thay vì để người quản trị tưởng đã đổi ngay rồi chấm nhầm cả quý.
+async fn quy_che_get(AuthUser(u): AuthUser) -> Out {
+    need(&u, &[PERM_MANAGE])?;
+    let tep = crate::kpi::tep_quy_che();
+    let co_tep = tep.exists();
+    ok(json!({
+        "nguon": crate::kpi::nguon_quy_che(),
+        "coTepRieng": co_tep,
+        "phienBan": crate::kpi::data().current_version,
+        "soBieuMau": crate::kpi::data().forms.len(),
+        "soTieuChi": crate::kpi::data().catalog.len(),
+        "soXepLoai": crate::kpi::data().ranks.len(),
+        "ghiChu": "Nạp hoặc gỡ quy chế chỉ có hiệu lực sau khi khởi động lại phần mềm của cơ quan.",
+    }))
+}
+async fn quy_che_put(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap, b: Body) -> Out {
+    guard_csrf(&h)?;
+    need(&u, &[PERM_MANAGE])?;
+    let moi = body(b);
+    // Kiểm ngay tại đây bằng CHÍNH kiểu dữ liệu mà hệ thống đọc: nạp được thành `Data` thì mới ghi.
+    // Nếu chỉ ghi rồi để lúc khởi động mới phát hiện hỏng, cơ quan mất cả lần khởi động để biết.
+    let d: crate::kpi::Data = serde_json::from_value(moi.clone())
+        .map_err(|e| into_resp(bad(format!("Quy chế không hợp lệ: {e}"))))?;
+    if d.forms.is_empty() || d.catalog.is_empty() || d.ranks.is_empty() || d.rank_order.is_empty() {
+        return Err(into_resp(bad("Quy chế phải có đủ: bộ biểu mẫu, bộ tiêu chí, mã xếp loại và thứ tự xếp loại")));
+    }
+    for ma in &d.rank_order {
+        if !d.ranks.contains_key(ma) {
+            return Err(into_resp(bad(format!("Thứ tự xếp loại nhắc mã “{ma}” mà bộ mã xếp loại không có"))));
+        }
+    }
+    let tep = crate::kpi::tep_quy_che();
+    if let Some(cha) = tep.parent() {
+        let _ = std::fs::create_dir_all(cha);
+    }
+    std::fs::write(&tep, serde_json::to_vec_pretty(&moi).unwrap_or_default())
+        .map_err(|e| into_resp(bad(format!("Không ghi được tệp quy chế: {e}"))))?;
+    let tom_tat = format!(
+        "Nạp quy chế riêng của cơ quan: {} biểu mẫu, {} tiêu chí, {} mã xếp loại",
+        d.forms.len(), d.catalog.len(), d.ranks.len()
+    );
+    s.audit(u.id, "kpi.quy_che.nap", "kpi", 0, &tom_tat).await;
+    done(&st, "kpi.config.updated", "kpi", 0, u.id, Ok(json!({
+        "daGhi": true,
+        "soBieuMau": d.forms.len(), "soTieuChi": d.catalog.len(), "soXepLoai": d.ranks.len(),
+        "ghiChu": "Đã ghi. Khởi động lại phần mềm của cơ quan để quy chế mới có hiệu lực.",
+    })))
+}
+async fn quy_che_del(State(st): State<AppState>, Extension(s): Svc, AuthUser(u): AuthUser, h: HeaderMap) -> Out {
+    guard_csrf(&h)?;
+    need(&u, &[PERM_MANAGE])?;
+    let tep = crate::kpi::tep_quy_che();
+    if !tep.exists() {
+        return Err(into_resp(bad("Cơ quan chưa nạp quy chế riêng nào")));
+    }
+    std::fs::remove_file(&tep).map_err(|e| into_resp(bad(format!("Không xóa được tệp quy chế: {e}"))))?;
+    s.audit(u.id, "kpi.quy_che.go", "kpi", 0, "Gỡ quy chế riêng, quay về bản mặc định").await;
+    done(&st, "kpi.config.updated", "kpi", 0, u.id, Ok(json!({
+        "daGo": true,
+        "ghiChu": "Đã gỡ. Khởi động lại phần mềm của cơ quan để quay về quy chế mặc định.",
+    })))
+}
 async fn compare(Extension(s): Svc, AuthUser(u): AuthUser, Query(q): Qs) -> Out {
     let d = s.compare(&u, &q).await.map_err(into_resp)?;
     if !matches!(q.get("format").map(String::as_str), Some("xlsx" | "csv")) {
@@ -1031,6 +1100,7 @@ pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/kpi/ext/meta", get(ext_meta))
         .route("/api/kpi/ext/config", put(ext_config))
+        .route("/api/kpi/quy-che", get(quy_che_get).put(quy_che_put).delete(quy_che_del))
         .route("/api/kpi/compare", get(compare))
         .route("/api/kpi/annual", get(annual_list))
         .route("/api/kpi/annual/generate", post(annual_generate))
