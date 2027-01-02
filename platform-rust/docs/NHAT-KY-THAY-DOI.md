@@ -39,6 +39,14 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Máy chấm công tự gửi dữ liệu lên, không phải xuất tệp rồi mang vào nhập nữa.** Trước đây phần mềm
+đã đọc được đúng tệp máy chấm công xuất ra, nhưng vẫn phải có người xuất tệp rồi tải lên. Nay khai báo
+máy một lần, hệ thống cấp một khóa riêng cho máy đó (khóa chỉ hiện đúng một lần, chép ngay vào phần
+mềm của máy; mất thì cấp lại, khóa cũ hết hiệu lực ngay), và máy tự đẩy từng lần quẹt lên. Có thể đặt
+thêm dải mạng được phép gửi, để ngoài khóa ra còn một lớp chặn nữa. Máy gửi trùng hay gửi lại cả gói
+cũ đều an toàn: hệ thống bỏ qua trùng chứ không nhân đôi công; dòng nào hỏng thì bỏ riêng dòng đó kèm
+lý do, không đổ cả gói. Gỡ máy đi thì những lần chấm đã nhận vẫn còn nguyên.
+
 **Mỗi cơ quan tự đặt nội quy lao động của mình.** Trước đây kỷ luật chỉ có chỗ ghi ở thẻ Khen
 thưởng - Kỷ luật và ở sổ vi phạm của KPI, mà sổ KPI thì bám quy chế chấm điểm của Ban, cơ quan khác
 dùng không vừa. Nay Hồ sơ nhân sự có danh mục nội quy riêng: đặt nhóm quy định, rồi đặt từng điều

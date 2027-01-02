@@ -8,6 +8,7 @@
 
 pub(crate) mod overview; // w6: tìm kiếm + tổng quan
 pub mod engine;
+mod thiet_bi;
 pub mod svc;
 mod r_core;
 mod r_ext;

@@ -44,6 +44,11 @@ pub fn routes() -> Router<crate::AppState> {
         // nhập máy chấm công, nhật ký
         .route("/api/attendance/import", post(import_csv).layer(DefaultBodyLimit::max(6 * 1024 * 1024)))
         .route("/api/attendance/imports", get(imports_list))
+        // Dòng 480 — máy chấm công tự đẩy lên: khai báo máy + tuyến nhận (xác thực bằng khóa thiết bị)
+        .route("/api/attendance/devices", get(super::thiet_bi::list).post(super::thiet_bi::create))
+        .route("/api/attendance/devices/{id}", axum::routing::put(super::thiet_bi::update).delete(super::thiet_bi::delete_one))
+        .route("/api/attendance/devices/{id}/rotate-key", post(super::thiet_bi::rotate))
+        .route("/api/attendance/devices/{id}/punches", post(super::thiet_bi::push))
         .route("/api/attendance/punches", get(punches_list))
         .route("/api/attendance/punches/{id}", delete(punch_delete))
         .route("/api/attendance/my", get(my))
