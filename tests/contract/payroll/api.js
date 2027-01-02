@@ -250,6 +250,7 @@ const R0 = (x) => Math.round(x);
   r = await hr.post(`/payroll/periods/${pid}/submit`); ok(r.status === 200, 'Trình duyệt');
   r = await hr.post(`/payroll/periods/${pid}/sync`); ok(r.status === 400, 'Không cập nhật dữ liệu nguồn khi không còn nháp');
   r = await dir.post(`/payroll/periods/${pid}/approve`, { note: 'Đồng ý' }); ok(r.status === 200, 'Duyệt bảng lương');
+
   r = await dir.get(`/payroll/periods/${pid}/bank-check`); ok(r.status === 403, 'Người duyệt không lập tệp chuyển khoản');
   r = await admin.get(`/payroll/periods/${pid}/bank-file`); ok(r.status === 403, 'Quản trị hệ thống không lập tệp chuyển khoản');
   r = await hr.get(`/payroll/periods/${pid}/bank-check`);
@@ -361,6 +362,65 @@ const R0 = (x) => Math.round(x);
   ok(r.data.rows.length === 2 && r.data.rows.find((x) => x.user_id === s1.id).calc.LUONG_HS === R0(2.34 * r.data.def.constants.find((c) => c.code === 'LCS').value), 'Mẫu cũ: công thức tính đúng', r.data.rows[0].calc);
   ok(r.data.has_sources === false, 'Mẫu cũ không có cột hệ thống');
   r = await hr.post(`/payroll/periods/${pOld}/submit`); ok(r.status === 200, 'Mẫu cũ: trình duyệt');
+
+  // ---------------------------------------------------------------- 12. Đẩy số liệu ngược về hồ sơ nhân sự (dòng 527; chỉ cổng Rust)
+  // Dùng KỲ LƯƠNG RIÊNG, đặt ở cuối: khối này phải sửa tay một ô lấy nguồn từ hồ sơ, mà làm thế
+  // trên kỳ chính thì đổi luôn số thực lĩnh và phá các phép kiểm cộng dồn năm ở các mục trên.
+  // Nhận biết cổng Rust qua DANH MỤC NGUỒN, không qua chính tuyến cần kiểm (lấy chính nó ra dò thì
+  // khi tuyến hỏng lại tưởng là "đang chạy vào Node" rồi bỏ qua êm).
+  {
+    const nguon = (await hr.get('/payroll/sources')).data.groups || [];
+    const laRust = nguon.some((g) => g.key === 'hrm' && (g.items || []).some((i) => i.key === 'hrm.tax_policy'));
+    if (laRust) {
+      let rD = await hr.post('/payroll/periods', { template_id: tVC.id, month: 8, year: 2026, add_all: true, name: 'Kỳ thử đẩy về hồ sơ' });
+      const pD = rD.data && rD.data.id;
+      ok(rD.status === 200 && pD, 'Lập kỳ riêng để thử đẩy về hồ sơ', rD.data);
+      const hD = (await hr.get(`/payroll/periods/${pD}`)).data.rows.find((x) => x.user_id === s2.id);
+      const cuHSL = Number(hD && hD.data && hD.data.HSL);
+      // Phải LỆCH thật so với hồ sơ: cộng thêm chứ đừng gõ một con số cố định — hồ sơ gieo sẵn có
+      // thể đang đúng bằng con số đó, khi ấy không có chỗ lệch nào và cả khối dưới thành vô nghĩa.
+      const hslMoi = Math.round((cuHSL + 0.42) * 100) / 100;
+      ok(Number.isFinite(cuHSL) && cuHSL > 0, 'Kỳ riêng lấy được hệ số lương từ hồ sơ', hD && hD.data);
+
+      rD = await hr.put(`/payroll/periods/${pD}/rows/${hD.id}`, { code: 'HSL', value: String(hslMoi) });
+      ok(rD.status === 200, 'Sửa tay hệ số lương trong bảng lương (chưa sửa hồ sơ)', rD.data);
+
+      // CANH ĐIỀU KIỆN DÒ: đã xác định là cổng Rust thì tuyến này PHẢI có VÀ PHẢI thấy chỗ lệch —
+      // trượt một trong hai tức là cả khối dưới bị bỏ qua âm thầm mà cổng vẫn báo ĐẠT.
+      const xem = await hr.get(`/payroll/periods/${pD}/sync-back`);
+      ok(xem.status === 200 && xem.data.count > 0, 'Cổng Rust thấy chỗ lệch để đẩy về hồ sơ (trượt là khối dưới bị bỏ qua)', xem.data || xem.status);
+      ok(xem.data.items.some((x) => x.user_id === s2.id && x.field === 'salary_coef' && Number(x.payroll) === hslMoi && Number(x.hrm) === cuHSL), 'Xem trước chỉ rõ ai, trường nào, số cũ và số mới', xem.data.items);
+      ok((await hr.post(`/payroll/periods/${pD}/sync-back`, {})).status === 400, 'Chưa duyệt bảng lương thì chưa đẩy về hồ sơ');
+
+      ok((await hr.post(`/payroll/periods/${pD}/submit`)).status === 200, 'Kỳ riêng: trình duyệt');
+      ok((await dir.post(`/payroll/periods/${pD}/approve`, { note: 'Đồng ý' })).status === 200, 'Kỳ riêng: duyệt');
+
+      ok((await dir.post(`/payroll/periods/${pD}/sync-back`, {})).status === 403, 'Người duyệt không đẩy về hồ sơ');
+      ok((await admin.get(`/payroll/periods/${pD}/sync-back`)).status === 403, 'Quản trị hệ thống không xem chỗ lệch');
+      ok((await hr.post(`/payroll/periods/${pD}/sync-back`, { user_ids: [] })).status === 400, 'Chọn rỗng → 400');
+
+      rD = await hr.post(`/payroll/periods/${pD}/sync-back`, { user_ids: [s2.id] });
+      ok(rD.status === 200 && rD.data.created === 1 && rD.data.requests[0] && rD.data.requests[0].user_id === s2.id, 'Đẩy về hồ sơ: dựng đề xuất cho nhân sự duyệt', rD.data);
+      const crid = rD.data.requests[0] && rD.data.requests[0].request_id;
+      if (crid) {
+        // Hồ sơ CHƯA đổi: đây mới là đề xuất, người làm lương không sửa thẳng hồ sơ.
+        ok(Number((await hr.get(`/hrm/people/${s2.id}`)).data.profile.salary_coef) === cuHSL, 'Hồ sơ chưa đổi khi đề xuất còn chờ duyệt');
+        const cr = await hr.get(`/hrm/changes/${crid}`);
+        ok(cr.status === 200 && cr.data.source === 'payroll' && Number(cr.data.source_id) === pD, 'Đề xuất ghi rõ đến từ bảng lương nào', { s: cr.data.source, id: cr.data.source_id });
+        const tai = typeof cr.data.payload === 'string' ? JSON.parse(cr.data.payload) : (cr.data.payload || {});
+        ok(Number(tai.salary_coef) === hslMoi, 'Nội dung đề xuất đúng hệ số mới', cr.data.payload);
+
+        // Nhân sự duyệt thì hồ sơ mới đổi — vòng khép kín hai chiều.
+        ok((await hr.post(`/hrm/changes/${crid}/approve`, {})).status === 200, 'Nhân sự duyệt đề xuất từ bảng lương');
+        ok(Number((await hr.get(`/hrm/people/${s2.id}`)).data.profile.salary_coef) === hslMoi, 'Hồ sơ nhận hệ số mới sau khi duyệt');
+        ok((await hr.get(`/payroll/periods/${pD}/sync-back`)).data.items.every((x) => !(x.user_id === s2.id && x.field === 'salary_coef')), 'Đẩy xong thì hết lệch');
+        ok((await hr.post(`/payroll/periods/${pD}/sync-back`, { user_ids: [s2.id] })).status === 400, 'Không còn lệch thì không dựng đề xuất rỗng');
+
+        // Trả hồ sơ về số cũ để các bộ kiểm khác không bị lệch theo.
+        await hr.put(`/hrm/people/${s2.id}`, { salary_coef: cuHSL });
+      }
+    }
+  }
 
   process.exit(summary('API LƯƠNG') ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

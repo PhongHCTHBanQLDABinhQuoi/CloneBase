@@ -39,6 +39,13 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Lương đẩy ngược được về hồ sơ nhân sự.** Trước đây liên kết chỉ một chiều: hồ sơ chảy sang
+bảng lương. Khi quyết định nâng lương đã áp vào bảng lương mà chưa ai sửa hồ sơ thì hai nơi lệch
+nhau âm thầm, và kỳ sau lại lấy về đúng số cũ. Nay bảng lương đã duyệt xem được ngay những chỗ
+lệch — ai, trường nào, số cũ và số mới — rồi đẩy về hồ sơ. Đẩy về **không sửa thẳng hồ sơ**: nó
+dựng đề xuất cập nhật để bên nhân sự duyệt bằng đúng màn hình sẵn có, ghi rõ đề xuất đến từ bảng
+lương nào. Người làm lương không vượt quyền sửa hồ sơ, và hồ sơ chỉ đổi sau khi nhân sự đồng ý.
+
 **Góp ý gắn thẳng vào đoạn văn bản.** Trước đây bình luận chỉ treo vào cả văn bản, nên người
 đọc không biết góp ý đang nói về đoạn nào, và góp ý đã xử lý xong vẫn nằm lẫn với góp ý còn mở.
 Nay mỗi góp ý trỏ được vào một đoạn cụ thể và giữ lại đúng câu chữ lúc góp ý — văn bản có sửa

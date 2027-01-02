@@ -502,3 +502,127 @@ pub async fn sync_period(db: &SqlitePool, p: &Value, actor: &platform_core::User
     run(db, "UPDATE pr_periods SET def_json = ?, sync_json = ?, updated_at = ? WHERE id = ?", &[P::S(def.to_json().to_string()), P::S(sync.to_string()), P::S(t), P::I(pid)]).await?;
     Ok(SyncResult { rows: rows.len(), missing_rows, warnings: r.warnings })
 }
+
+// ── Chiều NGƯỢC: từ bảng lương đẩy về hồ sơ nhân sự (dòng 527) ─────────────────────────────────
+//
+// Trước đây liên kết chỉ một chiều: hồ sơ → bảng lương. Khi quyết định nâng lương đã áp vào bảng
+// lương mà chưa ai sửa hồ sơ, hai nơi lệch nhau âm thầm và kỳ sau lại lấy về số cũ.
+//
+// Chiều ngược này KHÔNG ghi thẳng vào hồ sơ. Nó dựng **đề xuất cập nhật hồ sơ**
+// (`hrm_change_requests`, `source = 'payroll'`) để bên nhân sự duyệt bằng đúng màn hình sẵn có —
+// người làm lương không vượt quyền sửa hồ sơ, và mọi thay đổi vẫn có người chịu trách nhiệm.
+
+/// Một chỗ lệch giữa ô trong bảng lương và trường trong hồ sơ nhân sự.
+pub struct Lech {
+    pub user_id: i64,
+    pub full_name: String,
+    pub code: String,
+    pub col_name: String,
+    pub field: String,
+    pub cu: Value,
+    pub moi: Value,
+}
+
+impl Lech {
+    pub fn to_json(&self) -> Value {
+        json!({
+            "user_id": self.user_id, "full_name": self.full_name, "code": self.code,
+            "col_name": self.col_name, "field": self.field, "hrm": self.cu, "payroll": self.moi,
+        })
+    }
+}
+
+/// So cùng một con số ở hai nơi: hồ sơ lưu kiểu số hoặc chuỗi tùy trường, nên so theo GIÁ TRỊ SỐ
+/// khi cả hai đọc ra được số, còn lại mới so chuỗi. Không thì 2.34 và "2.34" bị coi là lệch.
+fn bang_nhau(a: &Value, b: &Value) -> bool {
+    let so = |v: &Value| -> Option<f64> {
+        match v {
+            Value::Number(n) => n.as_f64(),
+            Value::String(s) => s.trim().replace(',', ".").parse::<f64>().ok(),
+            _ => None,
+        }
+    };
+    match (so(a), so(b)) {
+        (Some(x), Some(y)) => (x - y).abs() < 1e-9,
+        _ => {
+            let chuoi = |v: &Value| match v {
+                Value::Null => String::new(),
+                Value::String(s) => s.trim().to_string(),
+                v => v.to_string(),
+            };
+            chuoi(a) == chuoi(b)
+        }
+    }
+}
+
+/// Dò các chỗ lệch giữa một kỳ lương và hồ sơ nhân sự.
+///
+/// Chỉ xét cột lấy nguồn `hrm.*` (trừ `hrm.dependents` — người phụ thuộc là bảng riêng, có luồng
+/// duyệt riêng của nhân sự), và chỉ xét trường mà hồ sơ THẬT SỰ có cột.
+pub async fn do_lech(db: &SqlitePool, p: &Value) -> R<Vec<Lech>> {
+    let def = def_of(p);
+    let pid = vi(p, "id");
+    let cols = table_cols(db, "hrm_profiles").await;
+    if cols.is_empty() {
+        return Ok(vec![]);
+    }
+    let names: HashSet<&str> = cols.iter().map(|c| c.0.as_str()).collect();
+    let tn = tnvk_column(&cols);
+    // (mã cột, tên cột, trường hồ sơ)
+    let mut map: Vec<(String, String, String)> = vec![];
+    for c in def.columns.iter() {
+        let s = src(c);
+        if !s.starts_with("hrm.") || s == "hrm.dependents" {
+            continue;
+        }
+        let field = if s == "hrm.tnvk" { tn.clone() } else { Some(s[4..].to_string()) };
+        if let Some(f) = field.filter(|f| names.contains(f.as_str())) {
+            map.push((c.code.clone(), c.name.clone(), f));
+        }
+    }
+    if map.is_empty() {
+        return Ok(vec![]);
+    }
+    let mut fields: Vec<String> = vec![];
+    for (_, _, f) in &map {
+        if !fields.contains(f) {
+            fields.push(f.clone());
+        }
+    }
+    let rows = all(db, "SELECT id, user_id, full_name, data FROM pr_rows WHERE period_id = ? AND deleted_at IS NULL ORDER BY id", &[P::I(pid)]).await;
+    let mut out = vec![];
+    for row in &rows {
+        let uid = vi(row, "user_id");
+        if uid <= 0 {
+            continue;
+        }
+        let data = parse_obj(row["data"].as_str());
+        let sql = format!(
+            "SELECT {} FROM hrm_profiles WHERE user_id = ?",
+            fields.iter().map(|f| format!("\"{f}\"")).collect::<Vec<_>>().join(", ")
+        );
+        let Some(hs) = one(db, &sql, &[P::I(uid)]).await else { continue };
+        for (code, col_name, field) in &map {
+            // Ô chưa nhập thì không coi là "bảng lương sửa", tránh xóa trắng hồ sơ.
+            let moi = match data.get(code) {
+                None | Some(Value::Null) => continue,
+                Some(Value::String(s)) if s.trim().is_empty() => continue,
+                Some(v) => v.clone(),
+            };
+            let cu = hs.get(field).cloned().unwrap_or(Value::Null);
+            if bang_nhau(&cu, &moi) {
+                continue;
+            }
+            out.push(Lech {
+                user_id: uid,
+                full_name: vs(row, "full_name"),
+                code: code.clone(),
+                col_name: col_name.clone(),
+                field: field.clone(),
+                cu,
+                moi,
+            });
+        }
+    }
+    Ok(out)
+}

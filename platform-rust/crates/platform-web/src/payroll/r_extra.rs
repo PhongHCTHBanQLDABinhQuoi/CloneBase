@@ -381,3 +381,87 @@ pub async fn bank_file(Extension(db): Db, State(st): State<crate::AppState>, Aut
     }
     Ok(crate::proxy::proxy_handler(State(st), req).await)
 }
+
+// ── Đẩy số liệu ngược về hồ sơ nhân sự (dòng 527) ──────────────────────────────────────────────
+
+/// `GET /api/payroll/periods/{id}/sync-back` — xem trước các chỗ lệch, KHÔNG ghi gì.
+pub async fn sync_back_preview(Extension(db): Db, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
+    need_manage(&u)?;
+    let id = id_of(&id)?;
+    let p = load_period(&db.0, id).await?;
+    let lech = src::do_lech(&db.0, &p).await?;
+    ok(json!({
+        "period_id": id,
+        "count": lech.len(),
+        "items": lech.iter().map(src::Lech::to_json).collect::<Vec<_>>(),
+    }))
+}
+
+/// `POST /api/payroll/periods/{id}/sync-back` — dựng đề xuất cập nhật hồ sơ cho bên nhân sự duyệt.
+///
+/// Không ghi thẳng vào hồ sơ: người làm lương không có quyền sửa hồ sơ nhân sự. Mỗi người một đề
+/// xuất (gộp mọi trường lệch của người đó), gắn `source = 'payroll'` + `source_id` = kỳ lương để
+/// bên nhân sự biết đề xuất từ đâu ra.
+///
+/// Chỉ cho chạy khi kỳ lương đã **duyệt xong**: số liệu chưa duyệt thì chưa đáng tin để sửa hồ sơ.
+pub async fn sync_back_apply(Extension(db): Db, AuthUser(u): AuthUser, h: HeaderMap, Path(id): Path<String>, body: Bytes) -> Out {
+    write_guard(&h)?;
+    need_manage(&u)?;
+    let id = id_of(&id)?;
+    let p = load_period(&db.0, id).await?;
+    if vs(&p, "status") != "approved" {
+        return Err(bad("Chỉ đẩy về hồ sơ khi bảng lương đã được duyệt"));
+    }
+    let b = body_of(&body);
+    // Không truyền gì thì đẩy tất cả; truyền `user_ids` thì chỉ đẩy của những người đó.
+    let chon: Option<Vec<i64>> = b.get("user_ids").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect());
+    if let Some(ds) = &chon {
+        if ds.is_empty() {
+            return Err(bad("Chưa chọn nhân sự nào để đẩy về hồ sơ"));
+        }
+        if ds.len() > 500 {
+            return Err(bad("Mỗi lần chỉ đẩy tối đa 500 nhân sự"));
+        }
+    }
+    let lech = src::do_lech(&db.0, &p).await?;
+    let lech: Vec<&src::Lech> = lech.iter().filter(|x| chon.as_ref().map_or(true, |ds| ds.contains(&x.user_id))).collect();
+    if lech.is_empty() {
+        return Err(bad("Bảng lương và hồ sơ nhân sự không có chỗ nào lệch"));
+    }
+    // Gộp theo người: mỗi người MỘT đề xuất, để bên nhân sự duyệt một lần là xong.
+    let mut theo_nguoi: Vec<(i64, Vec<&src::Lech>)> = vec![];
+    for x in &lech {
+        match theo_nguoi.iter_mut().find(|(uid, _)| *uid == x.user_id) {
+            Some((_, v)) => v.push(x),
+            None => theo_nguoi.push((x.user_id, vec![x])),
+        }
+    }
+    let svc = crate::hrm::HrmService::new(db.0.clone());
+    let ky = vs(&p, "name");
+    let mut tao = vec![];
+    let mut bo_qua = vec![];
+    for (uid, ds) in &theo_nguoi {
+        let mut payload = serde_json::Map::new();
+        for x in ds {
+            payload.insert(x.field.clone(), x.moi.clone());
+        }
+        let ghi_chu = format!(
+            "Đẩy từ bảng lương \"{ky}\": {}",
+            ds.iter().map(|x| format!("{} = {}", x.col_name, x.moi)).collect::<Vec<_>>().join("; ")
+        );
+        match svc
+            .create_profile_request(&u, *uid, &Value::Object(payload), Some(ghi_chu), Some(("payroll", id)))
+            .await
+        {
+            Ok((cr, _)) => tao.push(json!({ "user_id": uid, "request_id": cr, "fields": ds.len() })),
+            // Một người hỏng (trường hồ sơ không nhận giá trị đó) thì không chặn cả danh sách.
+            Err((_, m)) => bo_qua.push(json!({ "user_id": uid, "error": m })),
+        }
+    }
+    if tao.is_empty() {
+        return Err(bad("Không dựng được đề xuất nào; xem lại dữ liệu các ô lệch"));
+    }
+    log(&db.0, id, u.id, "sync_back", &format!("đẩy {} nhân sự về hồ sơ (đề xuất chờ nhân sự duyệt)", tao.len())).await;
+    audit(&db.0, u.id, "payroll.period.sync_back", "pr_period", Some(id), &format!("Đẩy số liệu bảng lương về hồ sơ nhân sự: {ky}"), None).await;
+    ok(json!({ "ok": true, "created": tao.len(), "requests": tao, "skipped": bo_qua }))
+}

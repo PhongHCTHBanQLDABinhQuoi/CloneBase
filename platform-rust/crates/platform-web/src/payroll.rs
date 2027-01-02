@@ -302,6 +302,8 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/payroll/periods", get(m::periods_list).post(m::period_create))
         .route("/api/payroll/periods/{id}", get(m::period_get).put(m::period_put).delete(m::period_delete))
         .route("/api/payroll/periods/{id}/refresh", post(m::period_refresh))
+        // Dòng 527: chiều ngược lương → hồ sơ nhân sự (dựng đề xuất để nhân sự duyệt, không ghi thẳng)
+        .route("/api/payroll/periods/{id}/sync-back", get(x::sync_back_preview).post(x::sync_back_apply))
         .route("/api/payroll/periods/{id}/constants", put(m::period_constants))
         // GET không có thật: trả đúng 404 như bản gốc, không để axum trả 405.
         .route("/api/payroll/periods/{id}/rows", post(m::rows_add).get(|| async { notf("API không tồn tại") }))

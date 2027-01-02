@@ -1085,7 +1085,10 @@ impl HrmService {
     }
 
     /// Tạo đề xuất cập nhật hồ sơ (kind = profile) cho chính chủ tự gửi. Bảng `hrm_change_requests` dùng chung với Node.
-    async fn create_profile_request(&self, actor: &User, uid: i64, payload: &Value, note: Option<String>, source: Option<(&str, i64)>) -> R<(i64, Vec<String>)> {
+    ///
+    /// `pub(crate)` vì bảng lương cũng dựng đề xuất kiểu này khi đẩy số liệu ngược về hồ sơ
+    /// (dòng 527): người làm lương không sửa thẳng hồ sơ, chỉ đề xuất để nhân sự duyệt.
+    pub(crate) async fn create_profile_request(&self, actor: &User, uid: i64, payload: &Value, note: Option<String>, source: Option<(&str, i64)>) -> R<(i64, Vec<String>)> {
         let subject = self.user_row(uid).await?.ok_or_else(|| not_found("Không tìm thấy nhân sự"))?;
         let mut labels = vec![];
         let p = self.profile_row(uid).await?;

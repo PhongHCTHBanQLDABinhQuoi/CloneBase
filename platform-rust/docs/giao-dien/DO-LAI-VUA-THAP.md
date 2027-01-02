@@ -178,7 +178,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
-| 527 | Đồng bộ **hai chiều** lương ↔ hồ sơ nhân sự | Đã soát lại: `sync_period` chỉ **đọc** cấu hình, hằng số, biểu thuế và nguồn HRM rồi tính lại (`payroll/src.rs:424`) — **0 lệnh ghi** ngược sang `hrm_profiles`. Một chiều | ❌ **bảng đúng** — *đã soát lại* |
+| 527 | Đồng bộ **hai chiều** lương ↔ hồ sơ nhân sự | **ĐÃ VÁ 02/01/2027.** Thêm `src::do_lech` (`payroll/src.rs`): so từng ô lấy nguồn `hrm.*` trong kỳ lương với trường tương ứng trong hồ sơ, so **theo giá trị số** nên 2.34 và "2.34" không bị coi là lệch, và ô chưa nhập thì bỏ qua để không xóa trắng hồ sơ. Hai tuyến mới: `GET /api/payroll/periods/{id}/sync-back` (xem trước — ai, trường nào, số cũ, số mới; không ghi gì) và `POST` cùng đường dẫn (đẩy về, nhận `user_ids` để chọn người, tối đa 500). **Không ghi thẳng vào hồ sơ:** mỗi người một **đề xuất cập nhật hồ sơ** (`hrm_change_requests`, `source = 'payroll'`, `source_id` = kỳ lương) để nhân sự duyệt bằng đúng màn hình sẵn có — người làm lương không vượt quyền sửa hồ sơ, hồ sơ chỉ đổi sau khi duyệt. Chỉ chạy khi kỳ đã **duyệt xong**; người duyệt lương và quản trị `*` đều không gọi được. **+19 phép kiểm** (150 → 184 đạt). **Ba bẫy đã trả giá:** `hrm_profiles` **không có cột `deleted_at`** (khóa chính là `user_id`) nên câu truy vấn im lặng trả rỗng ⇒ 0 chỗ lệch; phép kiểm gõ cứng một con số trùng đúng số đang có trong hồ sơ ⇒ cũng 0 chỗ lệch; và sửa ô trên **kỳ lương chính** làm đổi thực lĩnh ⇒ đổ 6 phép kiểm cộng dồn năm ở các mục sau, phải tách kỳ riêng đặt ở cuối bộ kiểm | ✅ **đã vá** |
 | 528 | Phiếu lương **xuất thẳng PDF** | **CÓ**: `GET /api/payroll/slips/{pid}/pdf` (`payroll.rs:329` → `payroll/r_main.rs:1012`), trả `application/pdf` dạng tệp đính kèm; có cả phép kiểm `so_tren_pdf_giong_man_hinh` (`r_main.rs:1376`) | ✅ **bảng sai** |
 | 529 | **Xác thực lại** trước khi mở phiếu lương của tôi | **CÓ**: cả một module `payroll/reauth` — `GET/POST/PUT /api/payroll/reauth` (`payroll.rs:327`), và `reauth::require` được gọi trước khi trả dữ liệu (`payroll/r_extra.rs:105`) | ✅ **bảng sai** |
 | 530 | Che mặc định trường nhạy cảm, bấm mới hiện | Chính ghi chú của dòng đã nói rõ: che hiển thị là **việc giao diện**, không thay cho kiểm quyền | 🖥️ **xếp nhầm cột** |
@@ -535,17 +535,17 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **12** | **83** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **11** | **84** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
-| ✅ **Đã vá trong chính đêm nay** | **14** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn |
+| ✅ **Đã vá trong chính đêm nay** | **15** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **12** (9%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **11** (8%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 9 dòng trên tổng 134 — tức 7%.** *(503, 544, 584, 595, 596, 610, 615, 622, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571 và 623 soát lại thì vốn đã có sẵn.)*
+> ⇒ **Việc viết mã còn lại: 8 dòng trên tổng 134 — tức 6%.** *(503, 527, 544, 584, 595, 596, 610, 615, 622, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571 và 623 soát lại thì vốn đã có sẵn.)*
 
-### 12 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 11 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -578,15 +578,14 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | drive | 587 | Xem trước Word / Excel trong ứng dụng |
 | esign | 589 | Ký số bằng **chứng thư CA thật** |
 | goals | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức |
-| payroll | 527 | Đồng bộ **hai chiều** lương ↔ hồ sơ nhân sự |
 | payroll | 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** |
 | requests | 624 | Trình dựng luồng dạng **cây rẽ nhánh** |
 | workflow | 636 | Luồng **rẽ nhánh dạng cây** |
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 83 dòng ghi sai so với 9 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **12 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 84 dòng ghi sai so với 8 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **11 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng
