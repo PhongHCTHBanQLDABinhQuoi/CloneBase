@@ -76,7 +76,14 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/tables/{id}/import/parse", post(import_parse).layer(axum::extract::DefaultBodyLimit::max(6 * 1024 * 1024)))
         .route("/api/tables/{id}/export", get(export))
         .route("/api/tables/{id}/views", get(views_list).post(view_create))
+        // Dòng 541 — chế độ xem được chia sẻ CHO TÔI (kể cả bảng tôi không có vai trò nào): chỉ đọc
+        .route("/api/tables/shared", get(shared_list))
+        .route("/api/tables/shared/{vid}", get(shared_meta))
+        .route("/api/tables/shared/{vid}/records", get(shared_records))
         .route("/api/tables/{id}/views/{vid}", put(view_update).delete(view_delete))
+        // Dòng 541 — chia sẻ chế độ xem chỉ đọc (người quản lý bảng chỉ định người nhận)
+        .route("/api/tables/{id}/views/{vid}/shares", get(shares_list).post(share_add))
+        .route("/api/tables/{id}/views/{vid}/shares/{sid}", delete(share_revoke))
         .route("/api/tables/{id}/forms", get(forms_list).post(form_create))
         .route("/api/tables/{id}/forms/{fid}", put(form_update).delete(form_delete))
         .route("/api/tables/{id}/forms/{fid}/token", post(form_token))
@@ -1492,6 +1499,19 @@ fn clean_view_config(cfg: &Value, cols: &[Col]) -> Value {
         "match": if c.get("match").and_then(|m| m.as_str()) == Some("any") { "any" } else { "all" },
         "filters": filters, "sort": sort, "group_col": group, "hidden": hidden, "size": size,
     });
+    // Dòng 541 — `cols`: danh sách cột ĐƯỢC HIỆN, nói thẳng thay vì suy từ `hidden`.
+    //
+    // Chế độ xem thường dùng `hidden` (cột bị ẩn), mặc định là hiện hết. Với chia sẻ ra ngoài thì
+    // mặc định "hiện hết" là sai hướng: phải nói rõ cho xem cột nào. Khóa này chỉ xuất hiện khi
+    // người soạn đặt, và chỉ nó mới dùng được để chia sẻ.
+    let cot_hien: Vec<Value> = c
+        .get("cols")
+        .and_then(|x| x.as_array())
+        .map(|a| a.iter().take(200).filter_map(col_ref).map(Value::String).collect())
+        .unwrap_or_default();
+    if !cot_hien.is_empty() {
+        out["cols"] = Value::Array(cot_hien);
+    }
     // Khóa mở rộng chỉ xuất hiện khi dùng tới, để chế độ lưới/kanban giữ nguyên dạng của Node.
     let typed_col = |k: &str, ty: &str| c.get(k).and_then(|v| js_str(v).trim_start_matches('c').parse::<i64>().ok()).filter(|i| cols.iter().any(|x| x.id == *i && x.ty == ty));
     if mode == "calendar" {
@@ -1588,6 +1608,242 @@ async fn load_view(db: &SqlitePool, u: &platform_core::User, tid: i64, vid: i64,
     }
     Ok(v)
 }
+// ── Dòng 541: chia sẻ một chế độ xem CHỈ ĐỌC, có THU HẸP quyền dữ liệu ───────────────
+//
+// `config.audience` vốn chỉ *ẩn chế độ xem khỏi danh sách* — quyền dữ liệu vẫn theo vai trò bảng, nên
+// nó không chia sẻ được gì cho người chưa có quyền. Ở đây người quản lý bảng chỉ đích danh người (hoặc
+// phòng) được xem ĐÚNG một chế độ xem: đúng cột nó chọn, đúng dòng bộ lọc của nó giữ lại.
+//
+// Ranh giới, cố ý và không nới:
+//
+// * **Không có liên kết công khai / ẩn danh.** Bảng ở đây chứa hồ sơ người dân; một đường dẫn đoán được
+//   hay chuyển tiếp được là cách rò dữ liệu mà không ai biết ai đã xem.
+// * **Chỉ đọc.** Không một tuyến ghi nào nhận đường này.
+// * **Chế độ xem phải liệt kê cột.** Không liệt kê ⇒ TỪ CHỐI chia sẻ, thay vì hiểu là "chia sẻ tất cả".
+// * **Phải có hạn**, tối đa 180 ngày. Thu hồi được. Mỗi lần mở ghi nhật ký.
+// * Cột kiểu liên kết **không trả nhãn bản ghi nguồn** — người nhận không có quyền ở bảng nguồn; phần
+//   này do `decorate` lo sẵn khi truyền đúng người đang xem.
+const CHIA_SE_NGAY_TOI_DA: i64 = 180;
+
+/// Các mã cột mà chế độ xem chọn hiện. Rỗng = chế độ xem không nói gì ⇒ không chia sẻ được.
+fn cot_cua_che_do_xem(cfg: &Value) -> Vec<i64> {
+    let mut out = vec![];
+    for c in cfg.get("cols").and_then(|x| x.as_array()).into_iter().flatten().take(200) {
+        let id = match c {
+            Value::Number(n) => n.as_i64(),
+            Value::String(s) => s.strip_prefix('c').unwrap_or(s).parse().ok(),
+            Value::Object(_) => c.get("id").and_then(|x| x.as_i64()).or_else(|| c.get("col").and_then(|x| x.as_i64())),
+            _ => None,
+        };
+        if let Some(id) = id.filter(|x| *x > 0) {
+            if !out.contains(&id) {
+                out.push(id);
+            }
+        }
+    }
+    out
+}
+
+/// Chế độ xem đang được chia sẻ cho `u` (còn hạn, chưa thu hồi), kèm bảng của nó.
+///
+/// Trả cả chế độ xem của bảng mà `u` **không** có vai trò nào — đó chính là điểm của tính năng này.
+async fn chia_se_cho_toi(db: &SqlitePool, u: &platform_core::User, vid: Option<i64>) -> Vec<Value> {
+    let depts = dept_chain(db, u).await;
+    let mut sql = "SELECT s.*, v.name AS view_name, v.config AS view_config, v.shared AS view_shared, v.deleted_at AS view_deleted, \
+                   t.name AS table_name, t.deleted_at AS table_deleted, us.full_name AS created_by_name \
+                   FROM tbl_view_shares s JOIN tbl_views v ON v.id = s.view_id JOIN tbl_tables t ON t.id = s.table_id \
+                   LEFT JOIN users us ON us.id = s.created_by \
+                   WHERE s.revoked_at IS NULL AND v.deleted_at IS NULL AND t.deleted_at IS NULL \
+                   AND (s.expires_at IS NULL OR s.expires_at > ?) AND ((s.kind = 'user' AND s.ref_id = ?)"
+        .to_string();
+    let mut ps = vec![P::S(now_ts()), P::I(u.id)];
+    if !depts.is_empty() {
+        sql.push_str(&format!(" OR (s.kind = 'dept' AND s.ref_id IN ({}))", placeholders(depts.len())));
+        ps.extend(ids_p(&depts));
+    }
+    sql.push(')');
+    if let Some(v) = vid {
+        sql.push_str(" AND s.view_id = ?");
+        ps.push(P::I(v));
+    }
+    sql.push_str(" ORDER BY s.id DESC");
+    all(db, &sql, &ps).await
+}
+
+/// Cột người nhận được thấy: giao của (cột chế độ xem chọn) × (cột người CHỈ XEM được đọc).
+///
+/// Lấy quyền cột theo vai trò `viewer` — vai trò thấp nhất — chứ **không** theo vai trò của người đã
+/// chia sẻ. Chia sẻ là để thu hẹp, không phải để mượn quyền của người khác.
+async fn cot_duoc_thay(db: &SqlitePool, u: &platform_core::User, tid: i64, cfg: &Value) -> (Vec<Col>, HashSet<i64>) {
+    let (cols, secret) = readable_cols(db, u, tid, "viewer").await;
+    let chon = cot_cua_che_do_xem(cfg);
+    let cols: Vec<Col> = cols.into_iter().filter(|c| chon.contains(&c.id) && !secret.contains(&c.id)).collect();
+    (cols, secret)
+}
+
+async fn shares_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, vid)): Path<(i64, i64)>) -> Out {
+    load_table(&db, &u, id, "manager").await?;
+    let rows = all(
+        &db,
+        "SELECT s.*, us.full_name AS user_name, d.name AS dept_name, ub.full_name AS created_by_name \
+         FROM tbl_view_shares s LEFT JOIN users us ON us.id = s.ref_id AND s.kind = 'user' \
+         LEFT JOIN departments d ON d.id = s.ref_id AND s.kind = 'dept' LEFT JOIN users ub ON ub.id = s.created_by \
+         WHERE s.view_id = ? AND s.table_id = ? ORDER BY s.id DESC",
+        &[P::I(vid), P::I(id)],
+    )
+    .await;
+    let now = now_ts();
+    ok(json!({
+        "items": rows.into_iter().map(|mut r| {
+            let het = vs(&r, "expires_at");
+            r["ten"] = json!(if vs(&r, "kind") == "dept" { vs(&r, "dept_name") } else { vs(&r, "user_name") });
+            r["con_hieu_luc"] = json!(r.get("revoked_at").is_none_or(Value::is_null) && (het.is_empty() || het > now));
+            r
+        }).collect::<Vec<_>>(),
+        "ngay_toi_da": CHIA_SE_NGAY_TOI_DA,
+    }))
+}
+
+async fn share_add(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, vid)): Path<(i64, i64)>, h: HeaderMap, Json(b): Json<Value>) -> Out {
+    guard_csrf(&h)?;
+    let (t, role) = load_table(&db, &u, id, "manager").await?;
+    let v = load_view(&db, &u, id, vid, role).await?;
+    let cfg = parse_json(v.get("config").and_then(|x| x.as_str()), json!({}));
+    // Chế độ xem RIÊNG là của một người; chia sẻ nó đi là chia sẻ thứ người khác chưa từng đồng ý.
+    if vi(&v, "shared") == 0 {
+        return fb("Chỉ chia sẻ được chế độ xem dùng chung — hãy lưu chế độ xem này thành dùng chung trước");
+    }
+    if cot_cua_che_do_xem(&cfg).is_empty() {
+        return bd("Chế độ xem chưa chọn cột nào để hiện — chia sẻ lúc này là chia sẻ cả bảng, không phải thu hẹp");
+    }
+    let kind = js_str(b.get("kind").unwrap_or(&json!("user")));
+    if kind != "user" && kind != "dept" {
+        return bd("Chỉ chia sẻ cho người dùng hoặc phòng ban");
+    }
+    let Some(ref_id) = b.get("ref_id").and_then(|x| x.as_i64()).filter(|x| *x > 0) else { return bd("Thiếu người hoặc phòng được chia sẻ") };
+    let co = if kind == "dept" {
+        count(&db, "SELECT COUNT(*) FROM departments WHERE id = ? AND deleted_at IS NULL", &[P::I(ref_id)]).await
+    } else {
+        count(&db, "SELECT COUNT(*) FROM users WHERE id = ? AND status = 'active'", &[P::I(ref_id)]).await
+    };
+    if co == 0 {
+        return bd(if kind == "dept" { "Phòng ban không tồn tại" } else { "Người dùng không tồn tại hoặc đã ngừng hoạt động" });
+    }
+    // Hạn BẮT BUỘC: một quyền xem không hạn thì không ai nhớ mà gỡ.
+    let ngay = b.get("ngay").and_then(|x| x.as_i64()).unwrap_or(30);
+    if !(1..=CHIA_SE_NGAY_TOI_DA).contains(&ngay) {
+        return bd(format!("Thời hạn chia sẻ phải từ 1 đến {CHIA_SE_NGAY_TOI_DA} ngày"));
+    }
+    let het = crate::meetings::add_days(&now_ts()[..10], ngay);
+    let note: String = js_str(b.get("note").unwrap_or(&json!(""))).trim().chars().take(300).collect();
+    let da = count(&db, "SELECT COUNT(*) FROM tbl_view_shares WHERE view_id = ? AND kind = ? AND ref_id = ? AND revoked_at IS NULL", &[P::I(vid), P::S(kind.clone()), P::I(ref_id)]).await;
+    if da > 0 {
+        return bd("Đã chia sẻ chế độ xem này cho người/phòng đó rồi");
+    }
+    run(
+        &db,
+        "INSERT INTO tbl_view_shares (view_id, table_id, kind, ref_id, note, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        &[P::I(vid), P::I(id), P::S(kind.clone()), P::I(ref_id), P::S(note), P::S(format!("{het} 23:59:59")), P::I(u.id), P::S(now_ts())],
+    )
+    .await
+    .map_err(|_| crate::meetings::into_resp(crate::meetings::bad("Không lưu được chia sẻ")))?;
+    audit(&db, u.id, "tables.view.share", "tables_view", Some(vid), &format!("Chia sẻ chế độ xem \"{}\" của bảng \"{}\" tới {kind} #{ref_id}, hết hạn {het}", vs(&v, "name"), vs(&t, "name")), None).await;
+    ok(json!({ "ok": true, "expires_at": het }))
+}
+
+async fn share_revoke(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, vid, sid)): Path<(i64, i64, i64)>, h: HeaderMap) -> Out {
+    guard_csrf(&h)?;
+    load_table(&db, &u, id, "manager").await?;
+    let n = run(
+        &db,
+        "UPDATE tbl_view_shares SET revoked_at = ?, revoked_by = ? WHERE id = ? AND view_id = ? AND table_id = ? AND revoked_at IS NULL",
+        &[P::S(now_ts()), P::I(u.id), P::I(sid), P::I(vid), P::I(id)],
+    )
+    .await
+    .unwrap_or(0);
+    if n == 0 {
+        return nf("Không tìm thấy chia sẻ này, hoặc đã thu hồi rồi");
+    }
+    audit(&db, u.id, "tables.view.unshare", "tables_view", Some(vid), &format!("Thu hồi chia sẻ #{sid} của chế độ xem #{vid}"), None).await;
+    ok(json!({ "ok": true }))
+}
+
+/// GET /api/tables/shared — các chế độ xem đang được chia sẻ CHO TÔI.
+async fn shared_list(Extension(TblDb(db)): Db, AuthUser(u): AuthUser) -> Out {
+    let rows = chia_se_cho_toi(&db, &u, None).await;
+    let mut out = vec![];
+    let mut da_co = HashSet::new();
+    for r in rows {
+        let vid = vi(&r, "view_id");
+        if !da_co.insert(vid) {
+            continue;
+        }
+        out.push(json!({
+            "view_id": vid, "table_id": vi(&r, "table_id"), "view_name": r["view_name"], "table_name": r["table_name"],
+            "expires_at": r["expires_at"], "note": r["note"], "created_by_name": r["created_by_name"],
+        }));
+    }
+    ok(json!({ "items": out }))
+}
+
+/// GET /api/tables/shared/{vid} — cột được thấy của một chế độ xem được chia sẻ.
+async fn shared_meta(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(vid): Path<i64>) -> Out {
+    let Some(sh) = chia_se_cho_toi(&db, &u, Some(vid)).await.into_iter().next() else {
+        return nf("Chế độ xem này không được chia sẻ cho bạn, hoặc đã hết hạn");
+    };
+    let tid = vi(&sh, "table_id");
+    let cfg = parse_json(sh.get("view_config").and_then(|x| x.as_str()), json!({}));
+    let (cols, _) = cot_duoc_thay(&db, &u, tid, &cfg).await;
+    ok(json!({
+        "view_id": vid, "table_id": tid, "view_name": sh["view_name"], "table_name": sh["table_name"],
+        "expires_at": sh["expires_at"], "note": sh["note"], "created_by_name": sh["created_by_name"],
+        "cols": cols_out(&db, &cols).await,
+        "chi_doc": true,
+    }))
+}
+
+/// GET /api/tables/shared/{vid}/records — dữ liệu, đã thu hẹp theo chính chế độ xem ấy.
+async fn shared_records(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(vid): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
+    let Some(sh) = chia_se_cho_toi(&db, &u, Some(vid)).await.into_iter().next() else {
+        return nf("Chế độ xem này không được chia sẻ cho bạn, hoặc đã hết hạn");
+    };
+    let tid = vi(&sh, "table_id");
+    let cfg = parse_json(sh.get("view_config").and_then(|x| x.as_str()), json!({}));
+    let (cols, secret) = cot_duoc_thay(&db, &u, tid, &cfg).await;
+    if cols.is_empty() {
+        return fb("Chế độ xem này không còn cột nào bạn được xem");
+    }
+    // Bộ lọc LẤY TỪ CHÍNH CHẾ ĐỘ XEM, không nhận của người gọi: nhận thì họ tự nới ra được.
+    let ra = clean_view_config(&cfg, &cols);
+    let filters: Vec<Value> = ra.get("filters").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+    let sort: Vec<Value> = ra.get("sort").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+    // Người nhận chỉ được TÌM trong phạm vi đó, không được lọc thêm và không được xem thùng rác.
+    let qs: String = q.get("q").cloned().unwrap_or_default().chars().take(200).collect();
+    let (page, size, offset) = paging(&q, 50, 200);
+    let hidden_links = hidden_link_ids(&db, Some(&u), &cols).await;
+    let mut bq = build_query(tid, &cols, u.id, &qs, &filters, false, &sort, false, &hidden_links)?;
+    // Phạm vi dòng theo luật của bảng, xét người nhận như người CHỈ XEM — chia sẻ không nới luật ấy.
+    bq.where_.push_str(&rows::and(&rows::scope(&db, &u, tid, "viewer", "r").await));
+    let total = count(&db, &format!("SELECT COUNT(*) FROM tbl_records r WHERE {}", bq.where_), &bq.params).await;
+    let mut ps = bq.params.clone();
+    ps.extend(bq.order_params.clone());
+    ps.push(P::I(size));
+    ps.push(P::I(offset));
+    let rs = all(&db, &format!("SELECT r.* FROM tbl_records r WHERE {} ORDER BY {} LIMIT ? OFFSET ?", bq.where_, bq.order), &ps).await;
+    let mut records = decorate(&db, Some(&u), &cols, &rs).await;
+    C::strip_hidden(&mut records, &secret);
+    // `decorate` dựng cả ô của những cột khác vốn nằm sẵn trong bản ghi. Cắt đi: người nhận chỉ được
+    // thấy đúng các cột chế độ xem chọn. Cổng kiểm đã bắt đúng chỗ này — 8 cột lọt ra thay vì 2.
+    let duoc: HashSet<String> = cols.iter().map(|c| key(c.id)).collect();
+    for r in records.iter_mut() {
+        if let Some(d) = r.get_mut("data").and_then(|x| x.as_object_mut()) {
+            d.retain(|k, _| duoc.contains(k));
+        }
+    }
+    audit(&db, u.id, "tables.view.shared_read", "tables_view", Some(vid), &format!("Xem chế độ xem được chia sẻ #{vid} của bảng #{tid} ({total} dòng)"), None).await;
+    ok(json!({ "total": total, "page": page, "size": size, "records": records, "chi_doc": true }))
+}
+
 async fn view_update(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path((id, vid)): Path<(i64, i64)>, h: HeaderMap, Json(b): Json<Value>) -> Out {
     guard_csrf(&h)?;
     let (_t, role) = load_table(&db, &u, id, "viewer").await?;

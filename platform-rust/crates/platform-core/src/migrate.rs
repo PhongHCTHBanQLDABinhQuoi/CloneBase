@@ -58,6 +58,7 @@
 //! Sau đó: 0913_doc_blocks.sql (soạn thảo theo khối, nhắc @ và nhúng thẻ cho tài liệu)
 //! Sau đó: 0914_sso.sql (đăng nhập một lần qua OpenID Connect: nhà cung cấp, liên kết định danh, bước chờ)
 //! Sau đó: 0915_goal_links.sql (liên kết chéo nhiều–nhiều giữa các mục tiêu; tiến độ KHÔNG lan theo liên kết này)
+//! Sau đó: 0916_tbl_view_shares.sql (chia sẻ chế độ xem chỉ đọc, thu hẹp quyền dữ liệu; không có liên kết ẩn danh)
 //! Dải đã nhúng: 0001_node_core … 0033_holidays (0019 CHỪA TRỐNG VĨNH VIỄN — sqlx từ chối
 //! migration có số thấp hơn mức đã áp). Chi tiết từng đợt gộp: xem lịch sử git của file này.
 

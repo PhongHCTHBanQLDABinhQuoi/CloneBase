@@ -550,6 +550,102 @@ const DB_PATH = process.env.DB_PATH;
   ok(r.status === 200, 'xóa bảng');
   r = await kh.get(`/api/tables/${TK}`);
   ok(r.status === 404, 'bảng đã xóa không truy cập được', r.status);
+  // ============= Dòng 541 — CHIA SẺ CHẾ ĐỘ XEM CHỈ ĐỌC, THU HẸP QUYỀN DỮ LIỆU =============
+  // Chỉ cổng Rust. Dò bằng CHÍNH tuyến chia sẻ; mã khác 404/501 ⇒ phép dò hỏng, báo lỗi.
+  {
+    const thu = await staff.get('/api/tables/shared');
+    const coChiaSe = thu.status === 200 && Array.isArray(thu.data.items);
+    if (!coChiaSe) {
+      ok([404, 501].includes(thu.status), 'không phải cổng Rust: bỏ qua phần chia sẻ chế độ xem — mã khác 404/501 ⇒ phép dò hỏng', thu.status);
+    } else {
+      section('Chia sẻ chế độ xem chỉ đọc (dòng 541)');
+      // `kh` (phụ trách KHTC) KHÔNG có vai trò gì ở bảng T1 — đó mới là điểm của tính năng này.
+      let r = await kh.get(`/api/tables/${T1}/records`);
+      ok(r.status === 403 || r.status === 404, 'người ngoài không vào được bảng khi chưa chia sẻ', r.status);
+
+      // Chế độ xem RIÊNG thì không chia sẻ được.
+      r = await staff.post(`/api/tables/${T1}/views`, { name: 'Riêng để thử', config: { mode: 'grid', cols: [k(cTT)] } });
+      const vRieng = r.data.id;
+      r = await staff.post(`/api/tables/${T1}/views/${vRieng}/shares`, { kind: 'user', ref_id: kh.user.id, ngay: 30 });
+      ok(r.status === 403, 'chế độ xem riêng không chia sẻ được', r.data);
+
+      // Chế độ xem dùng chung KHÔNG chọn cột ⇒ từ chối, vì chia sẻ lúc ấy là chia sẻ cả bảng.
+      r = await staff.post(`/api/tables/${T1}/views`, { name: 'Chung không cột', shared: true, config: { mode: 'grid' } });
+      const vTrong = r.data.id;
+      r = await staff.post(`/api/tables/${T1}/views/${vTrong}/shares`, { kind: 'user', ref_id: kh.user.id, ngay: 30 });
+      ok(r.status === 400 && /chọn cột/.test(r.data.error || ''), 'chế độ xem chưa chọn cột thì không chia sẻ được', r.data);
+
+      // Chế độ xem dùng chung, CHỌN ĐÚNG hai cột, có bộ lọc.
+      r = await staff.post(`/api/tables/${T1}/views`, {
+        name: 'Gửi phòng KHTC', shared: true,
+        config: { mode: 'grid', cols: [k(cTT), k(cGT)], filters: [{ col: k(cTT), op: 'eq', value: 'Đang thực hiện' }] },
+      });
+      ok(r.status === 200, 'lưu chế độ xem dùng chung để chia sẻ', r.data);
+      const vChia = r.data.id;
+
+      // Chỉ NGƯỜI QUẢN LÝ BẢNG mới chia sẻ được.
+      r = await hcth2.post(`/api/tables/${T1}/views/${vChia}/shares`, { kind: 'user', ref_id: kh.user.id, ngay: 30 });
+      ok(r.status === 403, 'người không quản lý bảng thì không chia sẻ được', r.status);
+      // Hạn BẮT BUỘC và có trần.
+      r = await staff.post(`/api/tables/${T1}/views/${vChia}/shares`, { kind: 'user', ref_id: kh.user.id, ngay: 9999 });
+      ok(r.status === 400, 'thời hạn quá trần bị từ chối', r.data);
+      r = await staff.post(`/api/tables/${T1}/views/${vChia}/shares`, { kind: 'user', ref_id: 99999999, ngay: 30 });
+      ok(r.status === 400, 'người nhận không tồn tại', r.data);
+      r = await staff.post(`/api/tables/${T1}/views/${vChia}/shares`, { kind: 'cong-khai', ref_id: 1, ngay: 30 });
+      ok(r.status === 400, 'không có kiểu người nhận nào khác ngoài người dùng / phòng ban', r.data);
+
+      r = await staff.post(`/api/tables/${T1}/views/${vChia}/shares`, { kind: 'user', ref_id: kh.user.id, ngay: 30, note: 'Đối chiếu quý I' });
+      ok(r.status === 200 && r.data.expires_at, 'chia sẻ cho phụ trách KHTC', r.data);
+      r = await staff.post(`/api/tables/${T1}/views/${vChia}/shares`, { kind: 'user', ref_id: kh.user.id, ngay: 30 });
+      ok(r.status === 400, 'không chia sẻ trùng cho cùng một người', r.data);
+
+      // --- người nhận đọc được, và CHỈ ĐÚNG phần được cho ---
+      r = await kh.get('/api/tables/shared');
+      ok(r.status === 200 && r.data.items.some((x) => x.view_id === vChia), 'người nhận thấy chế độ xem được chia sẻ cho mình', r.data.items);
+      r = await kh.get(`/api/tables/shared/${vChia}`);
+      ok(r.status === 200 && r.data.chi_doc === true, 'siêu dữ liệu chế độ xem được chia sẻ, đánh dấu chỉ đọc', r.data);
+      const cotThay = (r.data.cols || []).map((c) => c.id);
+      ok(cotThay.length === 2 && cotThay.includes(cTT) && cotThay.includes(cGT), 'CHỈ thấy đúng các cột chế độ xem chọn', cotThay);
+      r = await kh.get(`/api/tables/shared/${vChia}/records`);
+      ok(r.status === 200 && r.data.chi_doc === true, 'người nhận đọc được dữ liệu', r.status);
+      const ds = r.data.records || [];
+      ok(ds.length > 0, 'có dòng để xem', r.data.total);
+      // Bộ lọc của chế độ xem BẮT BUỘC áp: không dòng nào ngoài "Đang thực hiện".
+      ok(ds.every((x) => x.data[k(cTT)] === 'Đang thực hiện'), 'bộ lọc của chế độ xem được áp, không lọt dòng khác', ds.map((x) => x.data[k(cTT)]));
+      // Và KHÔNG lọt cột nào ngoài hai cột đã chọn.
+      const coCotLa = ds.some((x) => Object.keys(x.data || {}).some((key) => key !== k(cTT) && key !== k(cGT)));
+      ok(!coCotLa, 'không lọt cột nào ngoài các cột được chia sẻ', ds[0] && Object.keys(ds[0].data));
+      // Người nhận KHÔNG tự nới được: gửi bộ lọc riêng cũng không đổi phạm vi.
+      r = await kh.get(`/api/tables/shared/${vChia}/records?filters=${encodeURIComponent(JSON.stringify([]))}&trash=1`);
+      ok(r.status === 200 && (r.data.records || []).every((x) => x.data[k(cTT)] === 'Đang thực hiện'), 'người nhận không nới được phạm vi bằng tham số', r.data.total);
+      // Và vẫn KHÔNG vào được bảng bằng đường chính.
+      r = await kh.get(`/api/tables/${T1}/records`);
+      ok(r.status === 403 || r.status === 404, 'chia sẻ chế độ xem KHÔNG mở quyền vào cả bảng', r.status);
+      r = await kh.get(`/api/tables/${T1}`);
+      ok(r.status === 403 || r.status === 404, 'chia sẻ chế độ xem KHÔNG mở quyền xem cấu trúc bảng', r.status);
+      // Chỉ đọc: không có đường ghi nào.
+      r = await kh.post(`/api/tables/${T1}/records`, { data: {} });
+      ok(r.status === 403 || r.status === 404, 'người nhận không ghi được', r.status);
+
+      // Người KHÔNG được chia sẻ thì không mở được.
+      r = await hcth2.get(`/api/tables/shared/${vChia}`);
+      ok(r.status === 404, 'người không được chia sẻ thì không mở được chế độ xem đó', r.status);
+
+      // --- thu hồi ---
+      r = await staff.get(`/api/tables/${T1}/views/${vChia}/shares`);
+      ok(r.status === 200 && r.data.items.length === 1 && r.data.items[0].con_hieu_luc === true, 'danh sách người được chia sẻ', r.data.items);
+      const sid = r.data.items[0].id;
+      r = await hcth2.del(`/api/tables/${T1}/views/${vChia}/shares/${sid}`);
+      ok(r.status === 403, 'người không quản lý bảng thì không thu hồi được', r.status);
+      r = await staff.del(`/api/tables/${T1}/views/${vChia}/shares/${sid}`);
+      ok(r.status === 200, 'thu hồi chia sẻ', r.data);
+      r = await kh.get(`/api/tables/shared/${vChia}/records`);
+      ok(r.status === 404, 'thu hồi xong là hết đọc được ngay', r.status);
+      r = await staff.del(`/api/tables/${T1}/views/${vChia}/shares/${sid}`);
+      ok(r.status === 404, 'thu hồi lần nữa thì không còn gì để thu hồi', r.status);
+    }
+  }
+
   console.log(JSON.stringify({ T1, T2, TF, prim: prim.id }));
   summary();
 })().catch((e) => { console.error(e); summary(); process.exit(1); });

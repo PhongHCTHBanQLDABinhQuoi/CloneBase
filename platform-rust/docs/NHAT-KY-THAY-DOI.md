@@ -39,6 +39,17 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Gửi một bảng cho người ngoài xem, mà chỉ cho xem đúng phần muốn cho xem.** Trước đây muốn ai đó
+xem số liệu trong Bảng dữ liệu thì phải cho họ vào bảng — và vào bảng là thấy cả bảng. Nay người quản
+lý bảng lưu một chế độ xem (chọn đúng cột, đặt đúng bộ lọc) rồi chia sẻ chế độ xem ấy cho đích danh
+người hoặc phòng. Họ đọc được đúng phần đó và không hơn: vào thẳng bảng vẫn bị chặn như cũ.
+
+Những chỗ cố ý làm chặt. Không có đường dẫn công khai kiểu "ai có liên kết đều xem được" — bảng ở đây
+có hồ sơ người dân, một đường dẫn chuyển tiếp được là rò dữ liệu mà không ai biết ai đã xem. Chỉ đọc,
+không có đường ghi. Chế độ xem chưa chọn cột nào thì hệ thống từ chối chia sẻ, vì lúc ấy "chia sẻ" là
+chia sẻ cả bảng. Phải đặt thời hạn, nhiều nhất 180 ngày, và thu hồi được bất cứ lúc nào; thu hồi xong
+là hết xem ngay. Mỗi lần người nhận mở ra đều có ghi nhật ký.
+
 **Việc cần làm của một bước giờ biết tên người, biết số tiền của chính phiếu đó.** Trước đây người
 soạn quy trình phải viết chung chung — "Đối chiếu hồ sơ" — vì một dòng chữ dùng cho mọi phiếu. Nay viết
 "Đối chiếu hồ sơ {{ho_ten}} — {{so_tien}} đ", và mỗi phiếu ra đúng tên, đúng số của phiếu ấy, kể cả khi

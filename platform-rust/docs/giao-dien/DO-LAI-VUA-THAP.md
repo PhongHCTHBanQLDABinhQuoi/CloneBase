@@ -371,7 +371,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 538 | Cố định cột trái (freeze) + kéo đổi độ rộng | Cột `width` đã lưu trong định nghĩa cột; thao tác kéo và freeze là việc giao diện | 🖥️ **xếp nhầm cột** |
 | 539 | **Nhóm dòng trong Lưới** (group by) | **CÓ ở máy chủ**: `group_by` trong cấu hình chế độ xem (`tables_http.rs:1497-1498`); tiêu đề nhóm gập được là phần giao diện | ✅ **bảng sai** (phần máy chủ) |
 | 540 | **Quyền cấp cột** — ẩn / khóa sửa theo vai trò | **CÓ**: `options.acl` theo vai trò với ba mức `hidden` / `read` / đầy đủ, hàm `access(col, role)`; **cột khóa chính luôn hiện** (tránh khóa chết bảng); cột công thức / tổng hợp **tự ẩn theo cột nguồn**. Có phép kiểm `quyen_cot_theo_vai_tro` (`tables_calc.rs:351`) | ✅ **bảng sai** — ghi chú *"máy chủ hiện chỉ phân quyền cấp bảng"* **sai**, và *"hiện phải tách thành hai bảng mới che được"* càng sai |
-| 541 | Chế độ xem chỉ đọc **chia sẻ được** (thu hẹp quyền dữ liệu) | `config.audience` có (`tables_http.rs:1472-1476`) nhưng đúng như dòng ghi: mới ẩn khỏi danh sách, chưa thu hẹp quyền dữ liệu | ⚠️ **đúng một phần** |
+| 541 | Chế độ xem chỉ đọc **chia sẻ được** (thu hẹp quyền dữ liệu) | **ĐÃ VÁ 02/01/2027.** `tbl_view_shares` (0916) + `/api/tables/{id}/views/{vid}/shares` (người quản lý bảng chỉ đích danh người/phòng) và `/api/tables/shared[/{vid}[/records]]` cho người nhận. Người nhận **không có vai trò nào ở bảng** vẫn đọc được ĐÚNG một chế độ xem: đúng cột nó chọn, đúng dòng bộ lọc của nó giữ lại — **thu hẹp thật**, không phải chỉ ẩn khỏi danh sách như `config.audience` cũ. Thêm khoá `config.cols` (cột **được hiện**, nói thẳng thay vì suy từ `hidden`). Ranh giới cố ý: **không có liên kết công khai/ẩn danh** (dữ liệu dân — đường dẫn chuyển tiếp được là rò mà không biết ai xem); **chỉ đọc**; chế độ xem **riêng** không chia sẻ được; **chưa chọn cột ⇒ từ chối** thay vì hiểu là chia sẻ cả bảng; **hạn bắt buộc** ≤180 ngày, thu hồi được, mỗi lần mở ghi nhật ký; quyền cột lấy theo vai trò **`viewer`** chứ không mượn vai trò người đã chia sẻ; phạm vi dòng theo luật của bảng vẫn áp. **+28 phép kiểm** (tables 190 → 218 Rust). ⛔ **Bẫy đã bắt được:** `decorate` trả cả ô của cột khác ⇒ **8 cột lọt ra thay vì 2**; phải cắt `data` lại theo đúng cột được chia sẻ | ✅ **đã vá** |
 | 626 | **Trường có điều kiện** trên biểu mẫu công khai | **CÓ**: `show_if` (`tables_http.rs:1638,1650` và kiểu dữ liệu `:1870`) — đúng dạng *"hiện trường B khi trường A có giá trị X"* | ✅ **bảng sai** |
 | 627 | Lịch theo tuần / theo khoảng + kéo thả đổi ngày | Kéo thả là giao diện; khoảng ngày bắt đầu–kết thúc cần thêm ở máy chủ | ⚠️ **đúng một phần** |
 
@@ -535,14 +535,14 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **98** | **13** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **99** | **12** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
-| ✅ **Đã vá trong chính đêm nay** | **27** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần · 537/551 bước ký trong luồng · 597 bình luận theo check-in · 593 liên kết chéo · 482 biến bước trước |
+| ✅ **Đã vá trong chính đêm nay** | **28** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần · 537/551 bước ký trong luồng · 597 bình luận theo check-in · 593 liên kết chéo · 482 biến bước trước · 541 chia sẻ chế độ xem |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
 | ❌ **Thiếu thật** | **3** (2%) | **đây mới là danh sách việc** — bảng ngay dưới |
