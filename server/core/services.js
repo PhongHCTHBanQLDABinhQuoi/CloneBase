@@ -91,7 +91,10 @@ const isMentionType = (type) => /(^|\.)mention$/.test(String(type || ''));
 /**
  * hooks.afterSend(userIds, opts): gọi sau khi lưu thông báo (VD: xếp email vào hàng đợi) — lỗi không ảnh hưởng nơi gọi.
  */
-function createNotify(db, hooks = {}) {
+const SSE_SWEEP_JOB = 'core.notify_sse';
+const SSE_SWEEP_KEY = 'notify.sse_swept_id';
+
+function createNotify(db, hooks = {}, settings = null) {
   const clients = new Map(); // userId -> Set(res)
 
   function push(userId, event, payload) {
@@ -146,6 +149,52 @@ function createNotify(db, hooks = {}) {
   }
 
   const onlineUserIds = () => [...clients.keys()];
+
+  /**
+   * QUÉT BẢNG `notifications` rồi đẩy SSE cho người đang mở trình duyệt.
+   *
+   * **Vì sao phải quét.** `send()` ở trên vừa ghi bảng vừa `push` SSE, nhưng từ WAVE 8 bản Rust
+   * phục vụ 100% HTTP và ghi THẲNG vào bảng `notifications` (36 chỗ trong mã Rust) — không đi qua
+   * `send()`. Hậu quả: thông báo có trong bảng, có cả email (tác vụ nền `core.notify_mail` đã quét
+   * bảng để gửi thư), nhưng **chuông trên giao diện im lặng** cho tới khi người dùng tải lại trang.
+   * Đây đúng lớp lỗi mà cổng kiểm hợp đồng KHÔNG thấy, vì cổng chỉ so thân JSON của lời gọi.
+   *
+   * Quét bảng bắt được CẢ HAI nguồn bằng MỘT chỗ, thay vì sửa 36 chỗ rồi vẫn sót chỗ thứ 37.
+   * Mốc riêng (`notify.sse_swept_id`), không dùng chung với mốc của thư, để một bên hỏng không kéo
+   * bên kia theo. Mốc chỉ tiến nên không đẩy trùng; lần chạy đầu trên CSDL đã có dữ liệu thì **chỉ
+   * đặt mốc**, không dội lại cả lịch sử vào mặt người dùng.
+   *
+   * Người đang không mở trình duyệt thì bỏ qua: họ sẽ thấy khi tải trang, và giữ lại cũng vô ích.
+   */
+  function sweepSse(limit = 500) {
+    try {
+      if (!settings) return 0;
+      // Phân biệt CHƯA QUÉT BAO GIỜ (chưa có khóa) với ĐÃ QUÉT TỚI 0 (bảng trống lúc đặt mốc).
+      const moc = settings.get(SSE_SWEEP_KEY, null);
+      if (moc === null || moc === undefined || moc === '') {
+        settings.set(SSE_SWEEP_KEY, Number(db.value('SELECT COALESCE(MAX(id), 0) FROM notifications')) || 0);
+        return 0;
+      }
+      if (!clients.size) return 0; // Không ai đang mở: để mốc nguyên, đẩy ở vòng sau.
+      const last = Number(moc) || 0;
+      const rows = db.all(
+        'SELECT id, user_id, type, title, body, link, created_at, action FROM notifications WHERE id > ? ORDER BY id LIMIT ?',
+        last, limit
+      );
+      if (!rows.length) return 0;
+      let n = 0;
+      for (const r of rows) {
+        if (!clients.has(Number(r.user_id))) continue;
+        push(r.user_id, 'notification', {
+          id: r.id, title: r.title, body: r.body, link: r.link, type: r.type,
+          created_at: r.created_at, action: !!Number(r.action)
+        });
+        n += 1;
+      }
+      settings.set(SSE_SWEEP_KEY, rows[rows.length - 1].id);
+      return n;
+    } catch (e) { console.error('[notify] sweepSse:', e.message); return 0; }
+  }
   /**
    * Đẩy sự kiện thời gian thực cho giao diện module (không lưu thông báo):
    * trình duyệt nhận window event 'qtdh:<module>' với detail = { module, type, data }.
@@ -154,7 +203,7 @@ function createNotify(db, hooks = {}) {
     const ids = [...new Set((Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean).map(Number))];
     for (const uid of ids) push(uid, 'module', { module, type, data });
   }
-  return { send, push, emit, sseHandler, onlineUserIds, isOnline: (uid) => clients.has(Number(uid)), broadcast: (event, payload) => { for (const uid of clients.keys()) push(uid, event, payload); } };
+  return { send, push, emit, sseHandler, onlineUserIds, sweepSse, SSE_SWEEP_JOB, SSE_SWEEP_KEY, isOnline: (uid) => clients.has(Number(uid)), broadcast: (event, payload) => { for (const uid of clients.keys()) push(uid, event, payload); } };
 }
 
 function createComments(db, entities, notify, audit, loadUser = null) {

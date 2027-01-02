@@ -21,7 +21,7 @@ const { createScheduler } = require('./core/scheduler');
 const { createMail } = require('./core/mail');
 const { setupModules } = require('./core/modules');
 const { coreRoutes } = require('./core/routes');
-const { createInternalEventsRoute } = require('./core/internal-events');
+const { createInternalEventsRoute, createInternalJobsRoute } = require('./core/internal-events');
 const { createGroups } = require('./core/groups');
 const { createApiTokens } = require('./core/apitokens');
 const { createWebhooks } = require('./core/webhooks');
@@ -59,7 +59,7 @@ function bootstrap() {
   // QUÉT BẢNG `notifications` đảm nhiệm (xem `mail.sweepNotifyMail`). Lý do: bản Rust phục vụ 100%
   // HTTP nên phần lớn thông báo được ghi thẳng vào bảng, không qua `createNotify` — gắn ở đây thì
   // chỉ bắt được số ít thông báo do chính Node sinh, mà lại gửi TRÙNG với tác vụ quét.
-  const notify = svc.createNotify(db);
+  const notify = svc.createNotify(db, {}, settings);
   const comments = svc.createComments(db, entities, notify, audit, (id) => auth.loadUser(id));
   const calendar = svc.createCalendar(db, settings);
   const files = createFiles({ db, config, entities });
@@ -147,6 +147,7 @@ function createApp(ctx) {
   // A3 — Cầu nối sự kiện nội bộ Rust → Node (loopback + INTERNAL_EVENT_SECRET). Đặt TRƯỚC
   // session/CSRF và ngoài '/api' (máy-tới-máy). Chi tiết + kiểm thử: server/core/internal-events.js.
   app.post('/_internal/events', createInternalEventsRoute(ctx));
+  app.get('/_internal/jobs', createInternalJobsRoute(ctx));
 
   app.use(ctx.auth.sessionMiddleware);
   app.use('/api', ctx.auth.csrfGuard);
@@ -200,6 +201,9 @@ function start() {
   // Hàng đợi email: gửi nền mỗi phút (và được đánh thức sớm khi có thư mới), thử lại có giới hạn
   ctx.scheduler.every(ctx.mail.JOB, 60 * 1000, () => ctx.mail.processQueue());
   ctx.scheduler.every(ctx.mail.SWEEP_JOB, 60 * 1000, () => ctx.mail.sweepNotifyMail());
+  // Chuông trên giao diện: thông báo do bản Rust ghi thẳng vào bảng không đi qua `notify.send` nên
+  // không có lượt đẩy SSE nào — quét bảng mỗi 10 giây và đẩy cho người đang mở trình duyệt.
+  ctx.scheduler.every(ctx.notify.SSE_SWEEP_JOB, 10 * 1000, () => ctx.notify.sweepSse());
   ctx.scheduler.daily('core.purge_security_logs', '03:10', () => {
     const days = Math.max(30, Number(ctx.settings.get('security.login_history_days', 365)) || 365);
     ctx.db.run('DELETE FROM login_history WHERE created_at < ?', ctx.now(new Date(Date.now() - days * 86400000)));

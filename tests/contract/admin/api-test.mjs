@@ -275,6 +275,17 @@ ok(r.status === 200 && r.data.size > 0, 'tạo sao lưu', r.data);
 const bk = r.data.name;
 r = await admin('GET', '/api/admin/backups');
 ok(r.data.items.some((x) => x.name === bk && x.note === 'thử') && Array.isArray(r.data.jobs), 'liệt kê sao lưu', r.data);
+// HỆ QUẢ BÊN LỀ — chuông thông báo. Bản Rust ghi thẳng vào bảng `notifications` nên không có lượt
+// đẩy SSE nào; tác vụ nền `core.notify_sse` quét bảng và đẩy cho người đang mở trình duyệt. Nếu ai
+// đó gỡ tác vụ nền này thì chuông lại im lặng mà cổng kiểm hợp đồng không thấy — nên canh ở đây,
+// ngay danh sách tác vụ nền mà trang Quản trị vẫn đọc.
+{
+  const ten = (r.data.jobs || []).map((j) => j.name);
+  ok(ten.includes('core.notify_sse'), 'tác vụ nền đẩy chuông thông báo còn được đăng ký', ten);
+  ok(ten.includes('core.notify_mail'), 'tác vụ nền xếp email cho thông báo còn được đăng ký', ten);
+  const sse = (r.data.jobs || []).find((j) => j.name === 'core.notify_sse');
+  ok(sse && Number(sse.ms) > 0 && Number(sse.ms) <= 30000, 'chuông quét ít nhất 30 giây một lần', sse);
+}
 r = await admin('GET', `/api/admin/backups/${bk}/download`);
 ok(r.status === 200 && String(r.data).startsWith('SQLite format 3'), 'tải sao lưu', r.status);
 ok((await admin('DELETE', '/api/admin/backups/khac')).status === 400, 'tên sao lưu lạ: 400');

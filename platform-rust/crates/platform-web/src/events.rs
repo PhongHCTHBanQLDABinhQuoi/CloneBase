@@ -43,6 +43,51 @@ impl Events {
         self.enabled
     }
 
+    /// Hỏi Node danh sách TÁC VỤ NỀN của nó (`GET /_internal/jobs`).
+    ///
+    /// Node vẫn là worker nền (hàng đợi thư, quét chuông thông báo, webhook ra, dọn phiên…), nhưng
+    /// trang Quản trị đọc danh sách tác vụ nền từ Rust — mà Rust chỉ biết tác vụ của chính nó. Không
+    /// gộp thì người quản trị thấy **một** tác vụ nền trong khi hệ thống chạy cả chục, và tác vụ nào
+    /// chết cũng không chỗ nào hiện ra.
+    ///
+    /// Hỏi không được (Node tắt, cầu nối tắt, quá hạn) ⇒ trả danh sách rỗng, KHÔNG làm hỏng trang.
+    pub async fn node_jobs(&self) -> Vec<Value> {
+        if !self.enabled {
+            return vec![];
+        }
+        let url = self.url.replace("/_internal/events", "/_internal/jobs");
+        let res = self
+            .http
+            .get(&url)
+            .header("x-internal-event-secret", &self.secret)
+            .timeout(std::time::Duration::from_secs(2))
+            .send()
+            .await;
+        match res {
+            Ok(r) if r.status().is_success() => match r.text().await {
+                Ok(t) => serde_json::from_str::<Value>(&t)
+                    .ok()
+                    .as_ref()
+                    .and_then(|v| v.get("jobs"))
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default(),
+                Err(e) => {
+                    tracing::warn!("đọc danh sách tác vụ nền của Node lỗi: {e}");
+                    vec![]
+                }
+            },
+            Ok(r) => {
+                tracing::warn!("hỏi tác vụ nền: Node trả {}", r.status());
+                vec![]
+            }
+            Err(e) => {
+                tracing::warn!("hỏi tác vụ nền của Node lỗi: {e}");
+                vec![]
+            }
+        }
+    }
+
     /// Báo Node bỏ bộ nhớ đệm `settings` sau khi Rust ghi. Chỉ gửi TÊN khoá, không gửi giá trị
     /// (mật khẩu SMTP không được đi qua cầu). **Chờ** Node trả lời (tối đa 2 giây) để yêu cầu kế tiếp
     /// phía Node thấy giá trị mới; không báo được chỉ ghi log, lệnh ghi của Rust vẫn thành công.

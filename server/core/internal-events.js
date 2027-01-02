@@ -60,4 +60,33 @@ function createInternalEventsRoute(ctx) {
   };
 }
 
-module.exports = { createInternalEventsRoute, isLoopbackAddr, secretMatches };
+/**
+ * Tuyến nội bộ `GET /_internal/jobs` — danh sách TÁC VỤ NỀN đang chạy trong tiến trình Node.
+ *
+ * Vì sao cần: từ WAVE 8, bản Rust phục vụ 100% HTTP nên trang Quản trị đọc danh sách tác vụ nền
+ * từ Rust, mà Rust chỉ biết tác vụ nền của chính nó (`core.backup`). Node vẫn là **worker nền**
+ * (hàng đợi thư, quét chuông thông báo, webhook ra, dọn phiên, hết hạn tài khoản…) nên người quản
+ * trị nhìn vào trang đó thấy **một** tác vụ nền trong khi hệ thống đang chạy cả chục — và nếu một
+ * tác vụ nền chết thì không chỗ nào hiện ra.
+ *
+ * Cùng hai lớp bảo vệ như tuyến sự kiện: chỉ loopback + đúng secret chung. Chỉ ĐỌC, không đổi gì.
+ */
+function createInternalJobsRoute(ctx) {
+  return function internalJobsHandler(req, res) {
+    const ip = (req.socket && req.socket.remoteAddress) || '';
+    const secret = process.env.INTERNAL_EVENT_SECRET || '';
+    const given = String((req.get && req.get('x-internal-event-secret')) || '');
+    if (!isLoopbackAddr(ip) || !secretMatches(given, secret)) {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    try {
+      const jobs = (ctx.scheduler.list() || []).map((j) => ({ ...j, where: 'node' }));
+      return res.status(200).json({ jobs });
+    } catch (e) {
+      console.error('[_internal/jobs]', e && e.message);
+      return res.status(200).json({ jobs: [] });
+    }
+  };
+}
+
+module.exports = { createInternalEventsRoute, createInternalJobsRoute, isLoopbackAddr, secretMatches };

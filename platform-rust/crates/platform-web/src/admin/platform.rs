@@ -706,12 +706,22 @@ async fn backups_list(State(st): State<AppState>, AuthUser(u): AuthUser) -> Out 
     let items = tokio::task::spawn_blocking(scan_backups).await.map_err(|e| server_err("sao lưu", e))?;
     // Sao lưu tự động vẫn do bộ lập lịch Node chạy.
     let auto = setting(&st.pg, "backup.auto").await.is_some_and(|v| !matches!(v, Value::Null | Value::Bool(false)));
-    let jobs = if auto {
+    let mut jobs: Vec<Value> = if auto {
         let at = Some(setting_str(&st.pg, "backup.time").await).filter(|s| !s.is_empty()).unwrap_or_else(|| "23:00".into());
-        json!([{ "name": "core.backup", "kind": "daily", "at": at }])
+        vec![json!({ "name": "core.backup", "kind": "daily", "at": at, "where": "node" })]
     } else {
-        json!([])
+        vec![]
     };
+    // Gộp các tác vụ nền đang chạy trong tiến trình Node (hàng đợi thư, quét chuông thông báo,
+    // webhook ra, dọn phiên…). Không gộp thì trang này chỉ hiện một dòng, và tác vụ nào chết cũng
+    // không ai thấy. Hỏi Node không được ⇒ giữ nguyên danh sách, không làm hỏng trang.
+    for j in st.events.node_jobs().await {
+        let ten = j.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+        if ten.is_empty() || jobs.iter().any(|x| x.get("name").and_then(Value::as_str) == Some(ten.as_str())) {
+            continue;
+        }
+        jobs.push(j);
+    }
     ok(json!({ "items": items, "jobs": jobs }))
 }
 async fn backup_create(State(st): State<AppState>, AuthUser(u): AuthUser, h: HeaderMap, body: Option<Json<Value>>) -> Out {
