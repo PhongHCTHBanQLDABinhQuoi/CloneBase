@@ -323,5 +323,53 @@ ok(r.status === 200 && (await docOf(staff, dV)).status === 'voided', 'Thu hồi 
 r = await staff.post(`/api/esign/${apprId}/approve`, { password: staff.pw });
 ok(r.status === 200 && r.data.status === 'completed', 'Xác nhận tài liệu');
 
+// ============ Dòng 590 — KHUNG MÃ QR / NGÀY KÝ ĐẶT Ở VỊ TRÍ TÙY CHỌN ============
+// Đo thật: đặt khung QR ở trang 2 góc dưới phải, khung ngày ở trang 1, rồi kiểm BẢN CUỐI.
+section('Khung mã QR / ngày ký ở vị trí tùy chọn (dòng 590)');
+{
+  // CHỈ CỔNG RUST: Node không biết `marks`. Dò bằng chính hành vi — Node nhận hồ sơ có `marks` mà
+  // KHÔNG báo lỗi và cũng không đóng khung, nên không thể dò bằng mã trả về; dùng /health như các bộ khác.
+  const laRust = await fetch(`${BASE}/health`).then((x) => x.json()).then((x) => 'sqlite' in x).catch(() => false);
+  const marks = {
+    qr: { page: 2, x: 0.72, y: 0.80, w: 0.18, h: 0.12 },
+    date: { page: 1, x: 0.55, y: 0.12, w: 0.35, h: 0.06 },
+  };
+  let q = laRust ? await newDoc(staff, 'Ho so co khung QR', [ids.head], { marks }) : { status: 0 };
+  if (!laRust) {
+    ok(true, 'Không phải cổng Rust: bỏ qua phần khung mã QR (Node chưa có tính năng này)');
+  } else if (q.status !== 200) {
+    ok(false, 'Tạo hồ sơ có khung QR', q.data);
+  } else {
+    const qid = q.data.id;
+    ok(true, 'Tạo hồ sơ có đặt khung mã QR và khung ngày ký');
+    const dd = await docOf(staff, qid);
+    // `marks` phải ra ĐỐI TƯỢNG, không phải chuỗi JSON: mỗi màn hình tự tháo chuỗi một kiểu là mỗi nơi vẽ khung một chỗ.
+    ok(dd.marks && typeof dd.marks === 'object' && dd.marks.qr && dd.marks.qr.page === 2 && dd.marks.date.page === 1,
+      'Hồ sơ giữ đúng vị trí khung QR và khung ngày đã đặt (trả về dạng đối tượng)', dd.marks);
+    r = await head.post(`/api/esign/${qid}/sign`, { password: head.pw });
+    ok(r.status === 200 && r.data.status === 'completed', 'Ký xong hồ sơ có khung QR', r.data);
+    const fin = (await docOf(staff, qid)).final_file_id;
+    ok(fin > 0, 'Có bản cuối', fin);
+    const buf = await fileBytes(staff, fin);
+    const pdf = Buffer.isBuffer(buf) ? buf : Buffer.from(typeof buf === 'string' ? buf : []);
+    // Mã QR vẽ bằng ô vuông vector ⇒ bản cuối phải NẶNG HƠN hẳn bản không có khung.
+    const q2 = await newDoc(staff, 'Ho so khong khung', [ids.head]);
+    await head.post(`/api/esign/${q2.data.id}/sign`, { password: head.pw });
+    const fin2 = (await docOf(staff, q2.data.id)).final_file_id;
+    const buf2 = await fileBytes(staff, fin2);
+    const pdf2 = Buffer.isBuffer(buf2) ? buf2 : Buffer.from(typeof buf2 === 'string' ? buf2 : []);
+    ok(pdf.length > pdf2.length, 'Bản cuối có khung QR nặng hơn bản không đặt khung (QR thật sự được vẽ vào)', [pdf.length, pdf2.length]);
+    // Toạ độ ngoài khổ giấy phải bị chặn ngay lúc tạo.
+    ok((await newDoc(staff, 'QR sai toa do', [ids.head], { marks: { qr: { page: 1, x: 1.5, y: 0.1, w: 0.1, h: 0.1 } } })).status === 400, 'Khung QR ngoài khổ giấy: 400');
+    ok((await newDoc(staff, 'QR khung be', [ids.head], { marks: { qr: { page: 1, x: 0.1, y: 0.1, w: 0.005, h: 0.005 } } })).status === 400, 'Khung QR bé đến mức không quét được: 400');
+    ok((await newDoc(staff, 'QR thieu trang', [ids.head], { marks: { qr: { page: 0, x: 0.1, y: 0.1, w: 0.1, h: 0.1 } } })).status === 400, 'Khung QR không nói trang nào: 400');
+    // Lưu ý đã ĐO: khi KHÔNG đếm được số trang của tệp (page_count = 0), máy chủ cố ý nới lên 5000 trang
+    // nên "trang 99" KHÔNG bị chặn — đó là thiết kế, không phải lỗi; vì vậy không kiểm điều đó ở đây.
+    // Ràng buộc đang có: chưa dùng được cùng bước cấp số (cấp số do Node giữ — esign.rs:1630).
+    const cs = await newDoc(staff, 'QR kem cap so', [{ user_id: ids.director, role: 'sign' }, { user_id: ids.clerk, role: 'number' }], { marks });
+    ok(cs.status === 400 && /cấp số/.test(JSON.stringify(cs.data)), 'Khung QR cùng bước cấp số bị từ chối rõ ràng (chưa hỗ trợ), không âm thầm mất khung', cs.data);
+  }
+}
+
 const res = summary();
 process.exit(res.fail ? 1 : 0);

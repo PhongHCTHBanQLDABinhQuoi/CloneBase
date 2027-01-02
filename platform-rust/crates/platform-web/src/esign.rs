@@ -707,7 +707,15 @@ fn decorate(mut d: Value) -> Value {
 }
 async fn detail(Extension(svc): Svc, AuthUser(u): AuthUser, core: Core, h: HeaderMap, Path(id): Path<i64>) -> Out {
     need_use(&u)?;
-    let d = load_doc(&svc, &u, id).await?;
+    let mut d = load_doc(&svc, &u, id).await?;
+    // `marks` lưu dạng chuỗi JSON trong bảng; trả ra phải là ĐỐI TƯỢNG như `placements`, nếu không màn
+    // hình phải tự tháo chuỗi — mỗi nơi tháo một kiểu là mỗi nơi vẽ khung một chỗ.
+    if let Some(m) = opt_s(&d, "marks").and_then(|m| serde_json::from_str::<Value>(&m).ok()) {
+        if let Some(o) = d.as_object_mut() {
+            o.insert("marks".into(), m);
+        }
+    }
+    let d = d;
     let p = [P::I(id)];
     let mut signers = qa(&svc.db, "SELECT s.*, us.full_name, us.title AS user_title, us.avatar_color, po.name AS position_name FROM esign_signers s JOIN users us ON us.id = s.user_id LEFT JOIN positions po ON po.id = us.position_id WHERE s.doc_id = ? ORDER BY s.step, s.id", &p).await.map_err(server_err)?;
     for s in &mut signers {

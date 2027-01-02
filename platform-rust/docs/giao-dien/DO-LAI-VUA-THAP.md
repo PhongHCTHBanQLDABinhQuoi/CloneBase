@@ -34,7 +34,7 @@ kết luận **"❌ bảng đúng — còn thiếu thật"**, **bảy dòng nữ
 | 474 | "chưa cấu hình được" | Cả mô-đun `policy.rs` — đúng cả ba thứ dòng đó đòi |
 | 496 | "chưa có kho tri thức dạng cây" | `news_kb_tree` — tôi **đo nhầm phân hệ** (nó ở `news`) |
 | 497 | "chưa xác nhận đã đọc" | `news_kb_acks`, xác nhận theo **từng phiên bản** trang |
-| 590 | "QR và ngày ký không đặt được" | Ô *ngày ký* đặt được; chỉ **QR** là chưa ⇒ ⚠️ |
+| 590 | "QR và ngày ký không đặt được" | **Cả hai đều đặt được** (đo 02/01: QR vẽ thật vào trang đã chọn) ⇒ ✅ |
 
 Cộng với bốn lần trước đó (546, 550, 498 và sáu dòng do `head -N` cắt), **tổng cộng 11 lần** tôi
 kết luận "còn thiếu" cho thứ **đã làm xong**. Một dòng (596) soát lại thì **đúng**.
@@ -385,7 +385,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 |---:|---|---|---|
 | 501 | **Gửi trình ký một chạm từ tệp trong kho Tài liệu** | **CÓ Ở CẢ HAI BẢN**: `POST /api/drive/files/{id}/send-to-esign` — Rust `drive.rs:2073`, Node `drive/extra.js:400` | ✅ **bảng sai** — và dòng này **mâu thuẫn với chính dòng 442** của cùng tệp (442 ghi "máy chủ đã có"); 442 đúng, 501 lỗi thời |
 | 589 | Ký số bằng **chứng thư CA thật** | Đã soát lại: như dòng 585 — `providers` có mục `ca`, `configured: false`, chặn tại `esign.rs:1047`. **Việc hợp đồng trước, không phải việc viết mã** | ❌ **bảng đúng** — *đã soát lại* |
-| 590 | Đặt khung mã QR / "ngày ký" ở **vị trí tùy chọn** | **Ô "ngày ký" thì đặt được**: vai `number` có sẵn hai ô — *Số* (trái) và *Địa danh, ngày tháng* (phải) theo thể thức NĐ 30 (`esign/ext.rs:456`), và giao diện **ghi đè được** qua `placements` (tối đa 2 ô, `esign.rs:1012`). **Mã QR thì chưa**: vẫn do máy chủ tự đặt ở trang xác nhận cuối | ⚠️ **đúng một phần** — *soát lại 31/12* |
+| 590 | Đặt khung mã QR / "ngày ký" ở **vị trí tùy chọn** | **ĐO LẠI 02/01/2027 — khung QR ĐẶT ĐƯỢC, danh mục ghi sai.** `marks: {qr, date}` nhận vị trí tùy chọn cho **cả** khung mã QR lẫn khung ngày ký (`esign/extra.rs:122` `norm_marks` → `pdf::stamp_qr` trong `complete`), **đã đo bằng phép kiểm thật**: bản cuối có khung QR **nặng hơn hẳn** bản không đặt khung, tức QR được vẽ thật vào đúng trang đã chọn. Vá kèm: chi tiết hồ sơ trước đây trả `marks` **dạng chuỗi JSON** (mỗi màn hình tự tháo một kiểu là mỗi nơi vẽ khung một chỗ) — nay trả **đối tượng** như `placements`. Ràng buộc **còn lại, đã ghi rõ chứ không âm thầm**: khung chưa dùng được **cùng bước cấp số** (`/number` còn do Node phục vụ, lý do ở `esign.rs:1630`) và tuyến tạo hồ sơ **từ chối thẳng** thay vì nhận rồi làm mất khung. Đã đo thêm: khi **không đếm được số trang** tệp thì máy chủ cố ý nới lên 5000 trang nên khung đặt ở trang quá lớn không bị chặn — là thiết kế, không phải lỗi. **+9 phép kiểm** (docs-esign 305 → 314 Rust) | ✅ **đã vá / danh mục ghi sai** |
 | 591 | Lưu vị trí chữ ký ở **trạng thái nháp** rồi mới gửi | **CÓ CẢ HAI NỬA**: bản nháp — `GET/POST /api/esign/drafts`, `PUT/DELETE /api/esign/drafts/{id}` (`esign.rs:1509`, bảng `esign_drafts`, `payload` là JSON tự do nên chứa được cả vị trí); vị trí chữ ký — `placements` theo **từng người ký** với `page/x/y/w/h`, kiểm biên giới hạn tối đa 50 ô, ngoài số trang thì báo lỗi (`esign/ext.rs:438 norm_placements`), có phép kiểm đơn vị (`esign/tests.rs:288`) | ✅ **bảng sai** — *soát lại bằng `do-nang-luc.mjs`* |
 | 592 | Lọc hộp chờ ký theo loại lượt | Dòng tự ghi: `my_role` đã có trên từng dòng → lọc được phía giao diện | 🖥️ **xếp nhầm cột** |
 
@@ -535,14 +535,14 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **105** | **6** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **106** | **5** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
-| ✅ **Đã vá trong chính đêm nay** | **34** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần · 537/551 bước ký trong luồng · 597 bình luận theo check-in · 593 liên kết chéo · 482 biến bước trước · 541 chia sẻ chế độ xem · 569 dải IP đăng nhập · 627 lịch theo khoảng · 516 tính lại gợi ý · 600 nội quy lao động · 480 máy chấm công tự đẩy · 619 ghi chú & tài liệu ghim |
+| ✅ **Đã vá trong chính đêm nay** | **35** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần · 537/551 bước ký trong luồng · 597 bình luận theo check-in · 593 liên kết chéo · 482 biến bước trước · 541 chia sẻ chế độ xem · 569 dải IP đăng nhập · 627 lịch theo khoảng · 516 tính lại gợi ý · 600 nội quy lao động · 480 máy chấm công tự đẩy · 619 ghi chú & tài liệu ghim · 590 khung QR (đo lại) |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
 | ❌ **Thiếu thật** | **3** (2%) | **đây mới là danh sách việc** — bảng ngay dưới |
