@@ -400,7 +400,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 508 | **Gửi hợp đồng / quyết định qua thư** và **trình ký số** ngay từ hồ sơ | **Gửi thư: CÓ** — `hrm/extra.rs:196` gọi `queue_mail(..., "hrm.document", "{what} của bạn", …, &files)` kèm tệp đính kèm. **Trình ký: CÓ** — `esign` nhận `source_type` `hrm_contract` / `hrm_decision` (`esign.rs:203,297`) | ✅ **bảng sai** |
 | 509 | Duyệt quyết định theo **luồng + SLA** | **CÓ CẢ HAI**: `POST /api/hrm/decisions/{rid}/submit` và `/approve` (`hrm/extra.rs:15,16`), vòng đời `draft → submitted → pending`; **SLA** là cột `approval_due` + nhắc một lần qua `approval_reminded_at` (`hrm/extra.rs:50`) | ✅ **bảng sai** |
 | 599 | **Gợi ý mã nhân viên** khi tạo hồ sơ | **CÓ**: `hrm/extra.rs:225 suggest_code` trả `{"code": …}` (`:247`), có phép kiểm đơn vị cho ba thế: rỗng → `NV001`, `BQL007/BQL012` → `BQL013`, `9/10` → `11` (`:388-390`) | ✅ **bảng sai** — ghi chú *"mã hiện nhập tay, dễ trùng"* **sai** |
-| 600 | Quản lý vi phạm nội quy lao động (nhóm quy định, biên bản) | Kỷ luật nằm ở thẻ Khen thưởng–Kỷ luật và sổ vi phạm `kpi`; không có nhóm quy định riêng | ⚠️ **đúng một phần** |
+| 600 | Quản lý vi phạm nội quy lao động (nhóm quy định, biên bản) | **ĐÃ VÁ 02/01/2027.** Danh mục **nội quy lao động do chính cơ quan đặt**: nhóm quy định → điều khoản (số điều, nội dung, hình thức xử lý gợi ý theo Điều 124 BLLĐ 2019), cộng **sổ vi phạm nội quy** kèm **số và ngày biên bản** và mốc "đã xử lý". `/api/hrm/rule-catalog`, `/rule-groups`, `/rules`, `/rule-violations[/{id}/handle]`. **Cố ý đứng RIÊNG khỏi sổ vi phạm của KPI:** sổ KPI bám quy chế chấm điểm gắn sẵn trong mã — đụng vào đó là đụng thẳng vào điểm của người lao động; nội quy thì mỗi cơ quan một khác nên phải tự đặt được. Ghi vi phạm nội quy **không** tự trừ điểm KPI. Đặt danh mục và ghi sổ cần `hrm.manage`; **người bị ghi xem được sổ của chính mình** nhưng không xem của người khác; ai cũng **đọc được nội quy** (nội quy phải công khai mới tuân thủ được). Điều khoản **đã có vi phạm thì không xóa, chỉ tắt** — để sổ cũ còn đọc được tên điều khoản. **+32 phép kiểm** (hrm 275 → 307 Rust) | ✅ **đã vá (phần máy chủ)** |
 | 601 | **Luồng riêng đổi email nhân sự** (xác nhận hai bước) | **CÓ**: `hrm/extra.rs:338` gửi `hrm.email_change` kèm **mã xác nhận hiệu lực 30 phút** — đúng là luồng hai bước | ✅ **bảng sai** — ghi chú *"hiện sửa thẳng qua hồ sơ"* **sai** |
 
 **Tạm kết `hrm`:** 0 đúng · 4 sai · 1 đúng một phần.
@@ -535,14 +535,14 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **102** | **9** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **103** | **8** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
-| ✅ **Đã vá trong chính đêm nay** | **31** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần · 537/551 bước ký trong luồng · 597 bình luận theo check-in · 593 liên kết chéo · 482 biến bước trước · 541 chia sẻ chế độ xem · 569 dải IP đăng nhập · 627 lịch theo khoảng · 516 tính lại gợi ý |
+| ✅ **Đã vá trong chính đêm nay** | **32** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần · 537/551 bước ký trong luồng · 597 bình luận theo check-in · 593 liên kết chéo · 482 biến bước trước · 541 chia sẻ chế độ xem · 569 dải IP đăng nhập · 627 lịch theo khoảng · 516 tính lại gợi ý · 600 nội quy lao động |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
 | ❌ **Thiếu thật** | **3** (2%) | **đây mới là danh sách việc** — bảng ngay dưới |

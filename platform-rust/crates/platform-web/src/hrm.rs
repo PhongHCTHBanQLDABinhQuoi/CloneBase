@@ -23,6 +23,7 @@ mod h3;
 mod h4;
 mod extra;
 mod handover;
+mod noi_quy;
 pub(crate) use handover::offboard_pending;
 mod tpl;
 use h3::*;
@@ -1706,6 +1707,15 @@ pub fn routes() -> Router<crate::AppState> {
         .route("/api/hrm/people/{uid}/leaves", get(leave_of_person).post(leave_create))
         .route("/api/hrm/reports/movement", get(movement))
         .route("/api/hrm/handover/{uid}", get(handover::preview).post(handover::execute))
+        // Dòng 600 — nội quy lao động: danh mục do chính cơ quan đặt + sổ vi phạm nội quy
+        .route("/api/hrm/rule-catalog", get(noi_quy::catalog))
+        .route("/api/hrm/rule-groups", post(noi_quy::group_create))
+        .route("/api/hrm/rule-groups/{gid}", put(noi_quy::group_update).delete(noi_quy::group_delete))
+        .route("/api/hrm/rules", post(noi_quy::rule_create))
+        .route("/api/hrm/rules/{rid}", put(noi_quy::rule_update).delete(noi_quy::rule_delete))
+        .route("/api/hrm/rule-violations", get(noi_quy::viol_list).post(noi_quy::viol_create))
+        .route("/api/hrm/rule-violations/{vid}", put(noi_quy::viol_update).delete(noi_quy::viol_delete))
+        .route("/api/hrm/rule-violations/{vid}/handle", post(noi_quy::viol_handle))
         // ── WAVE 8.4: mẫu công văn (sinh .docx) + nhập Excel ──────────────────────────────────
         .route("/api/hrm/templates", get(tpl_list).post(tpl_create))
         .route("/api/hrm/templates/variables", get(tpl_variables))

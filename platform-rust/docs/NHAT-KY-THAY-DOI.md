@@ -39,6 +39,15 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Mỗi cơ quan tự đặt nội quy lao động của mình.** Trước đây kỷ luật chỉ có chỗ ghi ở thẻ Khen
+thưởng - Kỷ luật và ở sổ vi phạm của KPI, mà sổ KPI thì bám quy chế chấm điểm của Ban, cơ quan khác
+dùng không vừa. Nay Hồ sơ nhân sự có danh mục nội quy riêng: đặt nhóm quy định, rồi đặt từng điều
+khoản trong nhóm kèm hình thức xử lý gợi ý. Ghi vi phạm thì chọn điều khoản trong danh mục đó, điền
+số và ngày biên bản, và đánh dấu khi đã xử lý xong. Sổ này cố ý KHÔNG trừ điểm KPI: muốn trừ điểm thì
+vẫn ghi một dòng ở sổ KPI như trước, để người lao động không bị trừ hai lần cho một việc. Người bị ghi
+xem được sổ của chính mình; nội quy thì ai cũng đọc được, vì có đọc mới biết đường mà tuân thủ. Điều
+khoản đã có người vi phạm thì chỉ tắt đi chứ không xóa, để sổ cũ còn đọc được.
+
 **Việc kéo dài qua hai tháng không còn biến mất khỏi lịch.** Chế độ xem lịch của Bảng dữ liệu vốn cho
 chọn cả cột ngày bắt đầu lẫn cột ngày kết thúc, nhưng phần máy chủ chỉ biết hỏi "bản ghi nào có ngày
 nằm trong tháng này" — nên một việc từ 25/01 đến 05/02 không xuất hiện ở lịch tháng 2, dù nó đang chạy

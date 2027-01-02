@@ -466,6 +466,81 @@ async function run(U, depts) {
   r = await hr.put(`/hrm/people/${U.staff5.id}`, { gender: 'Nam', birth_date: '1990-01-01', education_level: 'Đại học', id_number: '079000000008' }); ok('N13 HR sửa hồ sơ (tương thích)', st(r, 200) && r.data.changed.length === 4, r.data);
   r = await admin.put(`/hrm/people/${U.staff5.id}`, { id_number: '079000000009' }); ok('N14 quản trị * không sửa trường nhạy cảm', st(r, 403));
   r = await admin.put(`/hrm/people/${U.staff5.id}`, { major: 'Luật' }); ok('N15 quản trị * sửa trường thường', st(r, 200));
+  // ===================== Dòng 600 — NỘI QUY LAO ĐỘNG (chỉ cổng Rust) =====================
+  // Dò bằng chính tuyến danh mục; mã khác 404/501 ⇒ phép dò hỏng, báo lỗi chứ không bỏ qua.
+  {
+    const thu = await hr.get('/hrm/rule-catalog');
+    const coNoiQuy = thu.status === 200 && Array.isArray(thu.data.groups);
+    if (!coNoiQuy) {
+      ok('NQ0 không phải cổng Rust: bỏ qua phần nội quy', [404, 501].includes(thu.status), thu.status);
+    } else {
+      ok('NQ1 danh mục có bảng hình thức xử lý', Array.isArray(thu.data.forms) && thu.data.forms.some((f) => f.code === 'khien_trach'), thu.data.forms);
+
+      // --- nhóm quy định
+      let r = await hr.post('/hrm/rule-groups', { name: `Giờ giấc làm việc ${Date.now() % 100000}`, description: 'Nội quy về thời giờ làm việc' });
+      ok('NQ2 nhân sự thêm được nhóm quy định', st(r, 200) && r.data.id > 0, r.data);
+      const gid = r.data.id;
+      const tenNhom = (await hr.get('/hrm/rule-catalog')).data.groups.find((g) => g.id === gid)?.name;
+      ok('NQ3 nhóm vừa thêm có trong danh mục', !!tenNhom);
+      ok('NQ4 trùng tên nhóm bị chặn', st(await hr.post('/hrm/rule-groups', { name: tenNhom }), 409));
+      ok('NQ5 thiếu tên nhóm: 400', st(await hr.post('/hrm/rule-groups', { description: 'x' }), 400));
+      ok('NQ6 nhân viên không đặt được danh mục', st(await staff.post('/hrm/rule-groups', { name: 'Tự đặt' }), 403));
+
+      // --- điều khoản
+      r = await hr.post('/hrm/rules', { group_id: gid, code: '1.1', content: 'Đi làm muộn quá 15 phút không có lý do chính đáng', default_form: 'nhac_nho' });
+      ok('NQ7 thêm điều khoản', st(r, 200) && r.data.id > 0, r.data);
+      const rid = r.data.id;
+      ok('NQ8 trùng số điều trong cùng nhóm bị chặn', st(await hr.post('/hrm/rules', { group_id: gid, code: '1.1', content: 'Khác' }), 409));
+      ok('NQ9 hình thức lạ bị chặn', st(await hr.post('/hrm/rules', { group_id: gid, code: '1.2', content: 'x', default_form: 'treo_gio' }), 400));
+      ok('NQ10 nhóm không có thật bị chặn', st(await hr.post('/hrm/rules', { group_id: 99999999, code: '9.9', content: 'x' }), 400));
+      const dieu = (await hr.get('/hrm/rule-catalog')).data.groups.find((g) => g.id === gid)?.rules?.find((x) => x.id === rid);
+      ok('NQ11 điều khoản nằm trong nhóm, kèm tên hình thức', dieu && dieu.default_form_label === 'Nhắc nhở', dieu);
+      ok('NQ12 nhân viên cũng ĐỌC được nội quy', st(await staff.get('/hrm/rule-catalog'), 200));
+
+      // --- sổ vi phạm
+      r = await hr.post('/hrm/rule-violations', { user_id: U.staff.id, rule_id: rid, date: TODAY, description: 'Muộn 25 phút', form: 'nhac_nho' });
+      ok('NQ13 ghi được một lần vi phạm', st(r, 200) && r.data.id > 0, r.data);
+      const vid = r.data.id;
+      ok('NQ14 ngày tương lai bị chặn', st(await hr.post('/hrm/rule-violations', { user_id: U.staff.id, rule_id: rid, date: dayOff(3) }), 400));
+      ok('NQ15 điều khoản không có thật bị chặn', st(await hr.post('/hrm/rule-violations', { user_id: U.staff.id, rule_id: 99999999, date: TODAY }), 400));
+      ok('NQ16 biên bản chỉ có số mà thiếu ngày bị chặn',
+        st(await hr.post('/hrm/rule-violations', { user_id: U.staff.id, rule_id: rid, date: TODAY, minutes_no: '01/BB-NQ' }), 400));
+      r = await hr.put(`/hrm/rule-violations/${vid}`, { minutes_no: '01/BB-NQ', minutes_date: TODAY, form: 'khien_trach' });
+      ok('NQ17 ghi số + ngày biên bản', st(r, 200));
+      r = await hr.get('/hrm/rule-violations', { user_id: String(U.staff.id) });
+      const d = (r.data.rows || []).find((x) => x.id === vid);
+      ok('NQ18 sổ trả đủ điều khoản, nhóm và hình thức',
+        st(r, 200) && d && d.rule_code === '1.1' && d.group_name === tenNhom && d.form_label === 'Khiển trách', d);
+
+      // Người bị ghi XEM ĐƯỢC của chính mình, nhưng KHÔNG xem được của người khác.
+      r = await staff.get('/hrm/rule-violations');
+      ok('NQ19 người bị ghi xem được sổ của chính mình', st(r, 200) && (r.data.rows || []).some((x) => x.id === vid), r.data.total);
+      ok('NQ20 không xem được sổ của người khác', st(await staff.get('/hrm/rule-violations', { user_id: String(U.staff2.id) }), 403));
+      ok('NQ21 nhân viên không ghi được sổ', st(await staff.post('/hrm/rule-violations', { user_id: U.staff2.id, rule_id: rid, date: TODAY }), 403));
+
+      // Đã có vi phạm ghi theo điều khoản ⇒ KHÔNG xóa điều khoản (sổ cũ phải còn đọc được).
+      ok('NQ22 điều khoản đã dùng thì không xóa', st(await hr.del(`/hrm/rules/${rid}`), 400));
+      ok('NQ23 nhóm còn điều khoản thì không xóa', st(await hr.del(`/hrm/rule-groups/${gid}`), 400));
+
+      // Tắt điều khoản rồi thì không ghi vi phạm mới theo nó nữa.
+      ok('NQ24 tắt được điều khoản', st(await hr.put(`/hrm/rules/${rid}`, { is_active: false }), 200));
+      ok('NQ25 điều khoản đã tắt thì không ghi vi phạm mới',
+        st(await hr.post('/hrm/rule-violations', { user_id: U.staff2.id, rule_id: rid, date: TODAY }), 400));
+      ok('NQ26 danh mục mặc định giấu mục đã tắt',
+        !((await hr.get('/hrm/rule-catalog')).data.groups.find((g) => g.id === gid)?.rules || []).some((x) => x.id === rid));
+      ok('NQ27 ?all=1 vẫn thấy mục đã tắt',
+        (((await hr.get('/hrm/rule-catalog', { all: '1' })).data.groups.find((g) => g.id === gid)?.rules) || []).some((x) => x.id === rid));
+
+      // Đánh dấu đã xử lý: chỉ một lần.
+      ok('NQ28 đánh dấu đã xử lý', st(await hr.post(`/hrm/rule-violations/${vid}/handle`, { note: 'Đã nhắc nhở trực tiếp' }), 200));
+      ok('NQ29 đã xử lý rồi thì không đánh dấu lại', st(await hr.post(`/hrm/rule-violations/${vid}/handle`, {}), 404));
+
+      ok('NQ30 xóa lần vi phạm', st(await hr.del(`/hrm/rule-violations/${vid}`), 200));
+      ok('NQ31 xóa điều khoản sau khi sổ đã sạch', st(await hr.del(`/hrm/rules/${rid}`), 200));
+      ok('NQ32 xóa nhóm sau khi hết điều khoản', st(await hr.del(`/hrm/rule-groups/${gid}`), 200));
+    }
+  }
+
   return { CRH, PID, JP };
 }
 let r2;
