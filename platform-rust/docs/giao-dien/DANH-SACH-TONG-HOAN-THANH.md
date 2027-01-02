@@ -105,9 +105,9 @@ worker webhook, bộ nhớ đệm cấu hình, khôi phục sao lưu) — không
 | Việc | Trạng thái đã xác minh | Vì sao cần |
 |---|---|---|
 | ~~Quên mật khẩu~~ | **Đã có** (ghi nhầm trước đây): màn đăng nhập và trang đặt lại ở `/ui`, tuyến `POST /api/auth/forgot` + `/reset` ở Node. Chỉ hiện khi đã cấu hình gửi thư. | Cần thử gửi thư thật khi triển khai. |
-| **Tải nặng thật** | Đã phân trang các danh sách lớn (gói 14), nhưng **chưa ai đo** hệ thống với dữ liệu một năm vận hành. | Phân trang đúng không bảo đảm truy vấn đủ nhanh. Cần đo trước khi bàn giao. |
+| **Tải nặng thật** | ✅ **ĐÃ ĐO 02/01/2027** — công cụ `platform-rust/scripts/do-tai.mjs`: dựng CSDL tạm, bơm 87.500 bản ghi một năm vận hành (17.000 công việc, 43.000 thông báo, 12.000 tệp, 9.000 ý kiến, 6.500 phiếu quy trình) rồi đo p50/p95 của 14 tuyến danh sách. **Tìm ra một chỗ chậm thật và đã vá:** `GET /api/tasks` mất **21 giây** (21.126 ms ở chính SQLite) vì hai truy vấn con tương quan phải quét cả bảng cho từng dòng; thêm hai chỉ mục (`0923_chi_muc_do_tai.sql`) → **212 ms**. 13 tuyến còn lại đều dưới 300 ms ở p95. | Đây đúng là lớp lỗi “nhanh lúc rỗng, đứng hẳn sau vài tháng”. |
 | **Tài liệu vận hành & bàn giao** | `docs/04-HUONG-DAN-CAI-DAT-VAN-HANH.md` có, nhưng chưa rà lại sau toàn bộ đợt này. | Người tiếp quản cần biết cách cài, sao lưu, phục hồi, xử lý sự cố. |
-| **Hướng dẫn người dùng cuối** | Chưa có. | 29 phân hệ, cán bộ không tự mò ra được. |
+| **Hướng dẫn người dùng cuối** | ✅ **ĐÃ CÓ 02/01/2027** — `docs/09-HUONG-DAN-SU-DUNG.md`, sắp xếp theo **việc cần làm** chứ không theo tên phân hệ, kèm bảng xử lý trục trặc thường gặp. Mọi con số trong đó (5 lần sai khóa 15 phút…) đọc từ mã, không phỏng đoán. | 29 phân hệ, cán bộ không tự mò ra được. |
 
 Đã có sẵn, **không cần làm lại** (đã kiểm): sao lưu & phục hồi, nhật ký kiểm toán, xác thực hai lớp,
 xuất Excel, thông báo trong hệ thống, lớp in A4 theo Nghị định 30/2020.

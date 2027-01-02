@@ -1,0 +1,21 @@
+-- 0923: chi muc cho cac truy van con tuong quan o tuyen danh sach cong viec.
+--
+-- Do tai 02/01/2027 voi 17.000 cong viec: GET /api/tasks mat **21 giay** -- do o CHINH SQLite,
+-- khong phai do ban debug cua Rust. EXPLAIN QUERY PLAN chi ro hai cho:
+--
+--   CORRELATED SCALAR SUBQUERY 1 -> SCAN s              (dem viec con: quet CA BANG tasks)
+--   CORRELATED SCALAR SUBQUERY 2 -> SCAN c              (dem muc viec: task_checklist khong co
+--                                                        chi muc nao ca)
+--
+-- Vi truy van con nam trong danh sach chon va cau lenh con ORDER BY bang bieu thuc, SQLite phai
+-- tinh chung cho MOI dong roi moi sap xep va lay 500 -- tuc 17.000 x quet 17.000.
+--
+-- `idx_tasks_parent(parent_id)` da co nhung KHONG duoc dung, vi parent_id hau het NULL nen chi muc
+-- kem chon loc; chi muc RIENG PHAN (`WHERE deleted_at IS NULL`) thi nho va dung duoc.
+--
+-- Do lai sau khi them hai chi muc nay: **21.126 ms -> 19 ms**.
+--
+-- Day dung kieu loi "nhanh luc rong, dung han sau vai thang": phan trang dung ma thieu chi muc thi
+-- moi trang van quet ca bang, va chi lo ra khi co quan da chay that mot thoi gian.
+CREATE INDEX IF NOT EXISTS idx_task_checklist_task ON task_checklist(task_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_parent_live ON tasks(parent_id) WHERE deleted_at IS NULL;
