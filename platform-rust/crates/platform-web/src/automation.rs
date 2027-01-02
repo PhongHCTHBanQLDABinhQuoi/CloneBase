@@ -1051,6 +1051,9 @@ impl AutomationService {
                     continue;
                 }
             }
+            // Dòng 579 — ghi cả THỜI ĐIỂM bắt đầu mỗi bước, không chỉ thời lượng: một lần chạy dài
+            // mà chỉ có “bước 3 mất 8 giây” thì người đọc không biết 8 giây đó rơi vào lúc nào.
+            let bat_dau = now();
             let step = std::time::Instant::now();
             let done = self.do_action(user, &scope, a, run_id, i).await;
             let ms = step.elapsed().as_millis() as i64;
@@ -1058,8 +1061,8 @@ impl AutomationService {
                 scope.set_step(i, m, r.as_ref());
             }
             match done {
-                Ok((m, r)) => results.push(json!({"index": i, "type": t, "ok": true, "message": trunc(&m, 500), "ref": r, "ms": ms})),
-                Err(m) => results.push(json!({"index": i, "type": t, "ok": false, "message": trunc(&m, 500), "ms": ms})),
+                Ok((m, r)) => results.push(json!({"index": i, "type": t, "ok": true, "message": trunc(&m, 500), "ref": r, "ms": ms, "at": bat_dau})),
+                Err(m) => results.push(json!({"index": i, "type": t, "ok": false, "message": trunc(&m, 500), "ms": ms, "at": bat_dau})),
             }
         }
         let ran: Vec<&Value> = results.iter().filter(|r| r.get("skipped").is_none()).collect();
@@ -1817,6 +1820,31 @@ async fn get_run(AuthUser(u): AuthUser, Extension(s): Svc, Path(rid): Path<i64>)
     x["payload"] = parse_json(x.get("payload").and_then(|c| c.as_str()), json!({}));
     x["chain"] = json!(chain);
     x["results"] = parse_json(x.get("results").and_then(|c| c.as_str()), json!([]));
+    // Dòng 579 — NHẬT KÝ TỪNG BƯỚC đọc được: thêm nhãn tiếng Việt cho kiểu hành động, đánh số bước từ 1
+    // (giao diện hiển thị “Bước 1” chứ không phải “index 0”), và một dòng tóm tắt nói ngay bước nào chậm
+    // nhất, bước nào lỗi. Không thêm bảng mới: mọi thứ đã nằm trong `results`, chỉ là trước đây trả ra thô.
+    let mut cham: Option<(i64, i64)> = None; // (số bước, mili giây)
+    let (mut so_buoc, mut so_loi, mut tong_ms) = (0i64, 0i64, 0i64);
+    if let Some(ds) = x["results"].as_array_mut() {
+        for r in ds.iter_mut() {
+            let t = vs(r, "type");
+            let i = oi(r, "index").unwrap_or(0);
+            let ms = oi(r, "ms").unwrap_or(0);
+            if let Some(o) = r.as_object_mut() {
+                o.insert("type_label".into(), json!(action_label(&t)));
+                o.insert("step_no".into(), json!(i + 1));
+            }
+            if r.get("skipped").is_some() { continue; }
+            so_buoc += 1;
+            tong_ms += ms;
+            if r["ok"].as_bool() != Some(true) { so_loi += 1; }
+            if cham.map_or(true, |(_, m)| ms > m) { cham = Some((i + 1, ms)); }
+        }
+    }
+    x["steps_summary"] = json!({
+        "steps": so_buoc, "failed": so_loi, "sum_ms": tong_ms,
+        "slowest_step": cham.map(|(n, _)| n), "slowest_ms": cham.map(|(_, m)| m),
+    });
     x["retries"] = json!(retries);
     x["event_label"] = json!(event_label(&vs(&x, "event")));
     x["chain_names"] = json!(names);

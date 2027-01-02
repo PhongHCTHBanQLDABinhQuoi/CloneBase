@@ -441,13 +441,17 @@ function makeEngine(ctx) {
           results.push({ index: i, type: a.type, ok: true, skipped: true, message: prev && prev.ok ? `Đã thành công ở lần chạy trước: ${prev.message || ''}` : 'Không chạy lại' });
           continue;
         }
+        // Dòng 579 — ghi THỜI LƯỢNG và THỜI ĐIỂM của từng bước, để nhật ký nói được bước nào chậm và
+        // chậm vào lúc nào. Cổng Rust đọc lại đúng các trường này, nên phải ghi ở cả hai nơi chạy luật.
+        const batDau = now();
+        const dongHo = Date.now();
         try {
           const r = await doAction(rule, ra.user, scope, a, { runId, index: i });
-          results.push({ index: i, type: a.type, ok: true, message: trunc(r.message || 'Thành công', 500), ref: r.ref || null });
+          results.push({ index: i, type: a.type, ok: true, message: trunc(r.message || 'Thành công', 500), ref: r.ref || null, ms: Date.now() - dongHo, at: batDau });
         } catch (e) {
           const known = e instanceof ActionError || (e.status && e.status < 500);
           if (!known) console.error(`[automation] luật ${rule.id} hành động ${i}:`, e);
-          results.push({ index: i, type: a.type, ok: false, message: trunc(known ? e.message : `Lỗi hệ thống: ${e.message}`, 500) });
+          results.push({ index: i, type: a.type, ok: false, message: trunc(known ? e.message : `Lỗi hệ thống: ${e.message}`, 500), ms: Date.now() - dongHo, at: batDau });
         }
       }
     });

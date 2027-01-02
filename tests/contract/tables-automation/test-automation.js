@@ -126,6 +126,23 @@ let HOOK_PORT = 0;
   const det = r.data;
   ok(det.results.length === 5 && det.results.every((x) => x.ok), 'đủ 5 hành động thành công', det.results);
   ok(det.payload.title === 'Hợp đồng thi công số 15' && det.payload.table_id === X.id, 'nhật ký có payload rút gọn', det.payload);
+
+  // ── Dòng 579: NHẬT KÝ TỪNG BƯỚC phải đọc được, không chỉ là mảng thô ──
+  // Chỉ cổng Rust mới có phần này; bản Node trả nhật ký cũ nên tự bỏ qua.
+  if (det.steps_summary) {
+    // Bước BỎ QUA (đã thành công ở lần chạy trước) không tốn thời gian nên không có thời lượng — đúng vậy.
+    const daChay = det.results.filter((x) => !x.skipped);
+    ok(daChay.length > 0 && daChay.every((x) => typeof x.ms === 'number'), 'mỗi bước đã chạy có thời lượng', det.results.map((x) => x.ms));
+    ok(daChay.every((x) => typeof x.at === 'string' && x.at.length >= 10), 'mỗi bước đã chạy có thời điểm bắt đầu', det.results.map((x) => x.at));
+    ok(det.results.every((x) => !!x.type_label && x.type_label !== x.type), 'mỗi bước có nhãn tiếng Việt', det.results.map((x) => x.type_label));
+    ok(det.results.every((x, i) => x.step_no === i + 1), 'bước đánh số từ 1 cho người đọc', det.results.map((x) => x.step_no));
+    const ss = det.steps_summary;
+    ok(ss.steps === det.results.length && ss.failed === 0, 'tóm tắt đếm đúng số bước và số lỗi', ss);
+    ok(ss.slowest_step >= 1 && ss.slowest_step <= det.results.length, 'tóm tắt chỉ ra bước chậm nhất', ss);
+    // Tổng thời lượng các bước không được vượt thời lượng cả lần chạy: vượt là đo sai chỗ nào đó.
+    ok(ss.sum_ms <= (det.duration_ms || 0) + 50, 'tổng thời lượng các bước nằm trong thời lượng cả lần chạy', { sum: ss.sum_ms, all: det.duration_ms });
+    ok(ss.slowest_ms === Math.max(...daChay.map((x) => x.ms)), 'thời lượng bước chậm nhất khớp số đo từng bước', ss);
+  }
   const taskRef = det.results[0].ref;
   r = await staff.get(`/api/tasks/${taskRef.id}`);
   ok(r.status === 200 && r.data.title === 'Xử lý: Hợp đồng thi công số 15' && r.data.assignee_id === staff.user.id && r.data.assigner_id === mgr.user.id && r.data.priority === 'high', 'tạo công việc đúng tiêu đề, người, người giao = người lưu luật', r.data && { t: r.data.title, a: r.data.assignee_id, g: r.data.assigner_id });
