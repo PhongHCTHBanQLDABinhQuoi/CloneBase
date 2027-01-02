@@ -4,6 +4,7 @@
 //! Email theo mẫu quy trình: xem `mail.rs` (chỉ xếp hàng, Node gửi).
 
 use super::fields::{self, Scope};
+use super::bien;
 use super::kit::{self, list, st, text_of, truthy};
 use super::*;
 use std::collections::HashSet;
@@ -713,8 +714,30 @@ pub async fn start_visit(db: &mut Db, job: &Value, step: &Value, assignee: i64, 
     };
     db.exec("UPDATE wf_jobs SET current_step_id = ?, current_visit_id = ?, assignee_id = ?, step_started_at = ?, step_due_at = ?, assign_due_at = ?, overdue_notified_at = NULL, updated_at = ? WHERE id = ?", &p![step["id"], vid, assignee, t, due, han_giao, t, jid]).await?;
     if enter {
+        // Dòng 482 — việc cần làm mặc định của bước được thay `{{ma_truong}}` bằng giá trị ĐÃ NHẬP,
+        // kể cả giá trị nhập ở các bước TRƯỚC. Người soạn mẫu viết một lần "Đối chiếu hồ sơ của
+        // {{ho_ten}}", mỗi phiếu ra đúng tên người của phiếu ấy. Trường mật không bị thay (xem
+        // `bien.rs`). Lỗi ở khâu này không được làm hỏng việc chuyển bước: hỏng thì giữ nguyên chữ.
+        let (tpl_b, steps_b, data_b) = match db.tpl(n(job, "template_id").unwrap_or(0)).await {
+            Ok(Some(tp)) => {
+                let ss = db.steps_of(n(job, "template_id").unwrap_or(0)).await.unwrap_or_default();
+                // Đọc LẠI dữ liệu phiếu từ cơ sở dữ liệu: `job` là bản chụp trước khi người xử lý
+                // bấm chuyển bước, còn `save_data` vừa ghi giá trị họ nhập ở bước trước xong. Dùng
+                // bản chụp thì số tiền vừa nhập ra 0 — đúng cái bẫy cổng kiểm đã bắt.
+                let moi = db.row("SELECT data, secure_data FROM wf_jobs WHERE id = ?", &p![jid]).await.ok().flatten();
+                let dd = full_data(moi.as_ref().unwrap_or(job));
+                let ten = bien::ten_nguoi(db, &tp, &dd).await.unwrap_or_default();
+                (Some(tp), ss, Some((dd, ten)))
+            }
+            _ => (None, vec![], None),
+        };
         for (i, c) in list(&step["config"], "checklist").iter().enumerate() {
-            db.exec("INSERT INTO wf_checklist (job_id, step_id, visit_id, content, sort_order, done, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)", &p![jid, step["id"], vid, text_of(c), i as i64, t]).await?;
+            let goc = text_of(c);
+            let noi_dung = match (&tpl_b, &data_b) {
+                (Some(tp), Some((dd, ten))) => bien::thay(&goc, tp, &steps_b, st(step, "step_key"), dd, ten),
+                _ => goc,
+            };
+            db.exec("INSERT INTO wf_checklist (job_id, step_id, visit_id, content, sort_order, done, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)", &p![jid, step["id"], vid, noi_dung, i as i64, t]).await?;
         }
     } else if let Some(old) = n(job, "current_visit_id") {
         db.exec("UPDATE wf_checklist SET visit_id = ? WHERE visit_id = ?", &p![vid, old]).await?;

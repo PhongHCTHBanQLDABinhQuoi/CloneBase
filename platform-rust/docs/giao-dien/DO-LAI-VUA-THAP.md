@@ -309,7 +309,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
 | 481 | Bộ kịch bản liên ứng dụng dựng sẵn phong phú | Dòng tự ghi: bộ máy luật đã tổng quát, chỉ cần **bổ sung mẫu** — là việc nội dung, không phải việc máy chủ | 🖥️ **xếp nhầm cột** |
-| 482 | Trình dựng luồng dạng khối; bước sau dùng kết quả bước trước | Phần bố cục là giao diện; phần "biến đầu ra bước trước" chưa thấy ở máy chủ | ⚠️ **đúng một phần** |
+| 482 | Trình dựng luồng dạng khối; bước sau dùng kết quả bước trước | **ĐÃ VÁ 02/01/2027.** Công thức và điều kiện rẽ nhánh vốn đã đọc được trường của bước khác; phần còn thiếu là **văn bản**. Nay `{{ma_truong}}` trong việc cần làm mặc định của bước được thay bằng **giá trị đã nhập, kể cả từ các bước TRƯỚC** (`workflow/bien.rs` + `engine.rs start_visit`), và tuyến `GET /api/workflow/templates/{id}/variables` trả **danh sách biến dùng được ở TỪNG bước** (khác nhau theo bước) để màn hình soạn mẫu gợi ý. Ba ranh giới cố ý: **trường mật không bao giờ bị thay** (giữ nguyên `{{ma}}` — thay nó vào dòng việc cần làm mà cả phiếu đọc được thì hết mật); **trường của bước SAU giữ nguyên mã** thay vì hoá thành ô trống; và **trường `output` của chính bước ấy** cũng chưa có lúc vào bước. **+11 phép kiểm** · 5 phép kiểm đơn vị. ⛔ **Bẫy đã bắt được:** lần chạy đầu số tiền nhập ở bước trước ra `0` — `start_visit` nhận bản chụp `job` đọc TRƯỚC khi `save_data` ghi; phải đọc lại `wf_jobs` trong `start_visit` | ✅ **đã vá** |
 | 483 | Gửi **thẻ tương tác** vào kênh tin nhắn (có nút xác nhận) | **CÓ**: `chat.send_with_card(...)` và `confirm_card(...)` (`automation/watch.rs:174,176`), có cả phép kiểm người ngoài kênh không bấm được | ✅ **bảng sai** — ghi chú *"hiện chỉ gửi tin văn bản"* **sai** |
 | 484 | Thêm sự kiện nguồn **quá hạn** | **CÓ**: `schedule.on.task_overdue` và `schedule.on.request_overdue` (`automation/schedule.rs:16,17`), kèm mẫu dựng sẵn `task_overdue_remind` (`templates_more.rs:17`) | ✅ **bảng sai** — ghi chú *"chưa có sự kiện quá hạn"* **sai** |
 | 578 | **Nhận webhook từ ngoài** làm nguồn kích hoạt | **CÓ, và là tuyến RIÊNG của bản Rust**: `POST /api/public/automation/hooks/{id}` → `hooks::receive` (`automation.rs:1799`, `automation/hooks.rs`), sự kiện `schedule.on.webhook`. Khóa bí mật **lưu dạng băm SHA-256**, chỉ hiện một lần lúc tạo, **mất hiệu lực khi luật được lưu lại**; chặn 30 lượt/phút; luật chạy dưới quyền người lưu luật. *Chính công cụ `do-nang-luc.mjs` lòi ra dòng này trong MỘT lệnh* | ✅ **bảng sai** — *soát lại bằng `do-nang-luc.mjs`* |
@@ -535,14 +535,14 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **97** | **14** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **98** | **13** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
-| ✅ **Đã vá trong chính đêm nay** | **26** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần · 537/551 bước ký trong luồng · 597 bình luận theo check-in · 593 liên kết chéo |
+| ✅ **Đã vá trong chính đêm nay** | **27** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần · 537/551 bước ký trong luồng · 597 bình luận theo check-in · 593 liên kết chéo · 482 biến bước trước |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
 | ❌ **Thiếu thật** | **3** (2%) | **đây mới là danh sách việc** — bảng ngay dưới |

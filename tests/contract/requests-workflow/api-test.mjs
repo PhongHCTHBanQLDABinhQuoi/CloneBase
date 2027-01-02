@@ -721,6 +721,60 @@ if (laRust && meta.hasEsign) {
   }
 }
 
+// ============================ Dòng 482 — BƯỚC SAU DÙNG KẾT QUẢ BƯỚC TRƯỚC ============================
+// Chỉ cổng Rust. Dò bằng CHÍNH tuyến biến; mã khác 404/501 ⇒ phép dò hỏng, báo lỗi chứ không bỏ qua.
+{
+  const thu = await admin.get(`/workflow/templates/${tplId}/variables`);
+  const coBien = thu.status === 200 && Array.isArray(thu.data.steps);
+  if (!coBien) {
+    ok([404, 501].includes(thu.status), 'không phải cổng Rust: bỏ qua phần biến bước trước — mã khác 404/501 ⇒ phép dò hỏng', thu.status);
+  } else {
+    // --- danh sách biến dùng được, KHÁC NHAU theo từng bước ---
+    const buoc = Object.fromEntries(thu.data.steps.map((x) => [x.step_key, x.fields.map((f) => f.key)]));
+    ok(thu.data.chung.length > 0 && thu.data.chung.every((f) => !f.stage_key), 'mức phiếu chỉ có trường chung', thu.data.chung);
+    ok(buoc.s4.length >= buoc.s1.length, 'bước sau dùng được NHIỀU biến hơn bước đầu', { s1: buoc.s1.length, s4: buoc.s4.length });
+    // Trường mật KHÔNG bao giờ nằm trong danh sách biến, ở bất kỳ bước nào.
+    ok(Object.values(buoc).every((ks) => !ks.includes('y_kien_mat')) && !thu.data.chung.some((f) => f.key === 'y_kien_mat'), 'trường mật không phải là biến dùng được', buoc);
+    ok(thu.data.steps.every((x) => x.fields.every((f) => f.mau === `{{${f.key}}}`)), 'mỗi biến kèm sẵn mẫu {{ma}} để chép');
+
+    // --- việc cần làm mặc định được thay biến khi phiếu VÀO bước ---
+    let r = await admin.post('/workflow/templates', {
+      name: 'Quy trinh bien buoc truoc', code: 'BBT', department_id: deptHCTH, is_active: true,
+      steps: [
+        { step_key: 'b1', name: 'Tiếp nhận', assignee_type: 'creator', config: { checklist: ['Gọi cho {{ho_ten}} theo số {{dien_thoai}}'] } },
+        { step_key: 'b2', name: 'Thẩm định', assignee_type: 'creator',
+          config: { checklist: ['Đối chiếu hồ sơ {{ho_ten}} — {{so_tien}} đ', 'Kết luận đã ghi: {{ket_luan}}'] } },
+        { step_key: 'b3', name: 'Hoàn tất', assignee_type: 'creator', is_final: 1 },
+      ],
+      fields: [
+        { key: 'ho_ten', label: 'Họ tên', type: 'text', required: true },
+        { key: 'dien_thoai', label: 'Điện thoại', type: 'text' },
+        { key: 'so_tien', label: 'Số tiền', type: 'money', stage_key: 'b1', io: 'output' },
+        { key: 'ket_luan', label: 'Kết luận', type: 'text', stage_key: 'b2', io: 'output' },
+        { key: 'khoa_mat', label: 'Khoá mật', type: 'text', secure: { users: [uid.gd] } },
+      ],
+    });
+    ok(r.status === 200 && r.data.id, 'tạo quy trình để thử biến bước trước', r.data);
+    const tBien = r.data.id;
+    r = await staff.post('/workflow/jobs', { template_id: tBien, title: 'Hồ sơ biến', data: { ho_ten: 'Trần Văn Bảy', dien_thoai: '0909123456' } });
+    ok(r.status === 200, 'tạo phiếu', r.data);
+    const jBien = r.data.id;
+    let Jb = (await staff.get(`/workflow/jobs/${jBien}`)).data;
+    ok(Jb.checklist.length === 1 && Jb.checklist[0].content === 'Gọi cho Trần Văn Bảy theo số 0909123456',
+      'việc cần làm của bước ĐẦU đã thay biến của trường chung', Jb.checklist);
+
+    // Rời bước 1, nhập số tiền → việc cần làm của bước 2 phải mang ĐÚNG số tiền vừa nhập.
+    r = await staff.post(`/workflow/jobs/${jBien}/forward`, { data: { so_tien: '1.500.000' } });
+    ok(r.status === 200, 'chuyển sang bước thẩm định', r.data);
+    Jb = (await staff.get(`/workflow/jobs/${jBien}`)).data;
+    const nd = Jb.checklist.map((c) => c.content);
+    ok(nd.includes('Đối chiếu hồ sơ Trần Văn Bảy — 1.500.000 đ'), 'việc cần làm bước SAU mang kết quả nhập ở bước TRƯỚC', nd);
+    // `ket_luan` là đầu RA của chính bước 2 ⇒ lúc vào bước chưa ai nhập ⇒ GIỮ NGUYÊN mã, không ra rỗng.
+    ok(nd.some((x) => x.includes('{{ket_luan}}')), 'trường của chính bước (đầu ra) giữ nguyên mã, không hoá thành ô trống', nd);
+    ok(!JSON.stringify(nd).includes('undefined') && !JSON.stringify(nd).includes('null'), 'không lọt chữ undefined/null vào việc cần làm', nd);
+  }
+}
+
 console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
 for (const f of fails) console.log(' - LỖI:', f);
 process.exit(E.report(pass, fail));

@@ -39,6 +39,17 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Việc cần làm của một bước giờ biết tên người, biết số tiền của chính phiếu đó.** Trước đây người
+soạn quy trình phải viết chung chung — "Đối chiếu hồ sơ" — vì một dòng chữ dùng cho mọi phiếu. Nay viết
+"Đối chiếu hồ sơ {{ho_ten}} — {{so_tien}} đ", và mỗi phiếu ra đúng tên, đúng số của phiếu ấy, kể cả khi
+số tiền là do người ở bước trước nhập vào. Màn hình soạn mẫu có danh sách biến dùng được, và danh sách
+ấy khác nhau theo từng bước.
+
+Ba điều cố ý. Trường đánh dấu **mật** không bao giờ bị thay — giữ nguyên dấu ngoặc, vì thay nó vào một
+dòng việc cần làm mà cả phiếu đọc được thì coi như hết mật. Trường của **bước sau** cũng giữ nguyên dấu
+ngoặc chứ không hoá thành ô trống, để người đọc biết là "chưa tới lượt nhập" chứ không tưởng là bỏ
+trống. Và trường phải nhập *khi rời* chính bước ấy cũng vậy: lúc vừa vào bước thì chưa ai điền.
+
 **Một mục tiêu giờ nối được với nhiều mục tiêu khác.** Trước đây mỗi mục tiêu có đúng một mục tiêu
 cha, nên khi một việc góp phần cho hai, ba chỗ thì phải chọn lấy một rồi bỏ qua phần còn lại — hoặc
 dựng thêm mục tiêu giả cho đủ nhánh. Nay có thêm liên kết ngang: góp phần cho, liên quan, đang chặn,

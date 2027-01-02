@@ -20,6 +20,7 @@ mod db_macros {
     }
 }
 
+mod bien; // dòng 482: biến đầu ra bước trước dùng trong văn bản của bước sau
 mod cron;
 pub(crate) mod engine;
 mod extras;
@@ -497,6 +498,7 @@ pub fn routes_with(svc: WorkflowService) -> Router<AppState> {
         .route("/api/workflow/templates/{id}", get(tpl::detail).put(tpl::update).delete(tpl::remove))
         .route("/api/workflow/templates/{id}/status", post(tpl::status))
         .route("/api/workflow/templates/{id}/stats", get(tpl::stats))
+        .route("/api/workflow/templates/{id}/variables", get(tpl::variables))
         .route("/api/workflow/templates/{id}/report", get(tpl::report))
         .route("/api/workflow/templates/{id}/visits-export", get(tpl::visits_export))
         .route("/api/workflow/templates/{id}/archive", post(tpl::archive))

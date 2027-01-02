@@ -883,6 +883,36 @@ fn count_status(jobs: &[Value], status: &str) -> usize {
     jobs.iter().filter(|j| st(j, "status") == status).count()
 }
 
+/// Dòng 482 — GET `/api/workflow/templates/{id}/variables`: biến dùng được ở **từng bước**.
+///
+/// Người soạn mẫu cần biết ở bước này gõ được `{{ma}}` nào. Câu trả lời không giống nhau giữa các
+/// bước: trường của bước SAU lúc ấy chưa ai nhập, và trường mật thì không bao giờ thay được.
+pub async fn variables(w: Wf, AuthUser(u): AuthUser, Path(id): Path<String>) -> Out {
+    let mut db = w.read(&u).await?;
+    let t = load_tpl(&mut db, &id).await?;
+    let steps = db.steps_of(n(&t, "id").unwrap_or(0)).await?;
+    let mo_ta = |f: &Value| {
+        json!({
+            "key": f["key"], "label": f["label"], "type": f["type"],
+            "stage_key": f["stage_key"], "io": f["io"],
+            "mau": format!("{{{{{}}}}}", st(f, "key")),
+        })
+    };
+    let mut theo_buoc = vec![];
+    for s_ in &steps {
+        theo_buoc.push(json!({
+            "step_key": s_["step_key"], "step_name": s_["name"],
+            "fields": super::bien::truong_dung_duoc(&t, &steps, st(s_, "step_key")).iter().map(|f| mo_ta(f)).collect::<Vec<_>>(),
+        }));
+    }
+    ok(json!({
+        // Mức phiếu (ngoài mọi bước) chỉ dùng được trường chung.
+        "chung": super::bien::truong_dung_duoc(&t, &steps, "").iter().map(|f| mo_ta(f)).collect::<Vec<_>>(),
+        "steps": theo_buoc,
+        "ghi_chu": "Trường mật không thay được; trường của bước sau chưa có giá trị nên giữ nguyên mã.",
+    }))
+}
+
 pub async fn stats(w: Wf, AuthUser(u): AuthUser, Path(id): Path<String>, Query(q): Q) -> Out {
     let mut db = w.read(&u).await?;
     let t = load_tpl(&mut db, &id).await?;
