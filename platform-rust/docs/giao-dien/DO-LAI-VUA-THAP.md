@@ -505,7 +505,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | kpi | 516 | **ĐÃ VÁ 02/01/2027.** `POST /api/kpi/evaluations/{id}/suggestions` — tính LẠI gợi ý của phiếu **còn nháp**, trả kèm `takenAt`. Trước đây gợi ý vẫn được tính mỗi lần mở chi tiết phiếu, nhưng **không lấy riêng được**: muốn số mới sau khi vừa xong thêm việc thì phải tải lại cả phiếu. **Phiếu đã chốt ⇒ từ chối**, không tính lại — số trên phiếu đã duyệt là số đã duyệt. POST chứ không GET: đây là hành động người dùng bấm và nó đọc lại thống kê cả kỳ. **+4 phép kiểm** (kpi 81 → 85 Rust). ⛔ **Bẫy tự bắt:** bản đầu đi TÌM một phiếu nháp ở cuối bộ kiểm — không thấy thì lặng lẽ báo ĐẠT mà tính năng chưa hề được kiểm; phải đặt khối kiểm ở đúng chỗ phiếu **chắc chắn còn nháp** | ✅ **đã vá** |
 | kpi | 517 | **Ảnh chụp bằng chứng tại thời điểm chốt kỳ** | **CÓ**: khi duyệt phiếu, `kpi.rs:1430` lưu `snapshot` gồm `evidence`, `deductions`, `flags`, `columns`, `violations`; tuyến bằng chứng trả `frozen: true` khi đọc ảnh chụp. Đã có phép kiểm hai lượt từ tối 31/12 | ✅ **bảng sai** — ghi chú *"phiếu tháng không lưu ảnh chụp số liệu nguồn"* **sai** |
 | dashboard | 491 | **Xuất bảng điều hành** ra Excel / PDF | Dòng tự ghi: *"đã có mã và tuyến xuất"*, chỉ thiếu bấm thử nút | 🖥️ **xếp nhầm cột** |
-| portal | 619 | Ghi chú / tài liệu / lịch riêng kiểu Xspace | **Lịch riêng thì CÓ** (xem dòng 629: `/api/portal/calendar` + `calendar.ics` + mã iCal riêng), **đường dẫn nhanh riêng** cũng có (`/api/portal/quick-links`), cùng `/api/portal/prefs` và `/api/portal/search`. **Thiếu** là ghi chú và tài liệu cá nhân | ⚠️ **đúng một phần** — *soát lại 31/12* |
+| portal | 619 | **ĐÃ VÁ 02/01/2027 — nay đủ cả ba.** Lịch riêng và đường dẫn nhanh đã có từ trước; nay thêm **ghi chú cá nhân** (`/api/portal/notes`, ghim lên đầu, màu, sửa một phần giữ nguyên phần còn lại) và **tài liệu ghim** (`/api/portal/pinned-docs`). Cả hai là của **RIÊNG một người**: không chia sẻ, không bình luận, **không ai khác đọc được kể cả quản trị viên** — mọi truy vấn luôn kèm `user_id` của người đang đăng nhập, không nhận `user_id` từ người gọi; ghi chú của người khác trả **404 chứ không 403**, để không dò ra ai có ghi chú nào. Tài liệu ghim chỉ là **lối tắt** (không nhân bản tệp) và **chỉ ghim được tài liệu của chính mình** (`owner_id`/`created_by`), để lối tắt không thành đường vòng đọc tài liệu người khác khi quyền đổi về sau; tài liệu đã xóa thì ẩn khỏi danh sách nhưng bản ghi ghim vẫn còn (chủ tài liệu có thể khôi phục). **+21 phép kiểm** (portal 28 → 49 Rust) | ✅ **đã vá** |
 
 **Tạm kết nhóm này:** 5 đúng · 4 sai · 1 đúng một phần · 3 xếp nhầm cột (13 kết luận / 12 dòng).
 
@@ -535,14 +535,14 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **104** | **7** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **105** | **6** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
-| ✅ **Đã vá trong chính đêm nay** | **33** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần · 537/551 bước ký trong luồng · 597 bình luận theo check-in · 593 liên kết chéo · 482 biến bước trước · 541 chia sẻ chế độ xem · 569 dải IP đăng nhập · 627 lịch theo khoảng · 516 tính lại gợi ý · 600 nội quy lao động · 480 máy chấm công tự đẩy |
+| ✅ **Đã vá trong chính đêm nay** | **34** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần · 537/551 bước ký trong luồng · 597 bình luận theo check-in · 593 liên kết chéo · 482 biến bước trước · 541 chia sẻ chế độ xem · 569 dải IP đăng nhập · 627 lịch theo khoảng · 516 tính lại gợi ý · 600 nội quy lao động · 480 máy chấm công tự đẩy · 619 ghi chú & tài liệu ghim |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
 | ❌ **Thiếu thật** | **3** (2%) | **đây mới là danh sách việc** — bảng ngay dưới |

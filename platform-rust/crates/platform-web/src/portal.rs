@@ -29,6 +29,7 @@ use std::sync::{Mutex, OnceLock};
 
 mod hooks;
 mod hub;
+mod ghi_chu;
 pub(crate) use hub::internal_url;
 use hooks::{booking as hooks_booking, onboarding as hooks_onboarding, payroll as hooks_payroll, recruit as hooks_recruit, training as hooks_training};
 #[cfg(test)]
@@ -1154,6 +1155,8 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/portal/ical-token", get(ical_get).post(ical_new).delete(ical_revoke))
         .route("/api/public/portal/ical/{token}", get(ical_feed))
         .merge(hub::routes())
+        // Dòng 619 — ghi chú cá nhân + tài liệu ghim (kiểu Xspace)
+        .merge(ghi_chu::routes())
         .layer(Extension(PortalDb(db)))
 }
 

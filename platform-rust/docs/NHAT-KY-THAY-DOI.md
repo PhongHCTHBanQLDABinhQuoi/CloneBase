@@ -39,6 +39,13 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Cổng nhân viên có chỗ ghi chú riêng và ghim tài liệu hay dùng.** Trước đây cổng đã có lịch riêng và
+đường dẫn nhanh, nhưng không có chỗ ghi mấy việc vặt cần nhớ. Nay mỗi người có ghi chú của riêng mình
+(ghim lên đầu được, đặt màu được), và ghim được những tài liệu mình hay mở để khỏi đi tìm trong kho.
+Ghi chú là chỗ riêng thật sự: không ai khác đọc được, kể cả quản trị viên. Tài liệu ghim chỉ là lối
+tắt chứ không nhân bản tệp, và chỉ ghim được tài liệu của chính mình — để cái lối tắt không thành
+đường vòng đọc tài liệu người khác khi quyền thay đổi về sau.
+
 **Máy chấm công tự gửi dữ liệu lên, không phải xuất tệp rồi mang vào nhập nữa.** Trước đây phần mềm
 đã đọc được đúng tệp máy chấm công xuất ra, nhưng vẫn phải có người xuất tệp rồi tải lên. Nay khai báo
 máy một lần, hệ thống cấp một khóa riêng cho máy đó (khóa chỉ hiện đúng một lần, chép ngay vào phần

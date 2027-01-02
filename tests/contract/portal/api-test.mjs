@@ -76,4 +76,62 @@ for (const p of ['/api/portal', '/api/portal/calendar', '/api/portal/ical-token'
   r = await guest('GET', p); ok(r.status === 403, `khách không được cấp portal: 403 ${p}`, r.status);
 }
 
+// ============ Dòng 619 — GHI CHÚ CÁ NHÂN & TÀI LIỆU GHIM (chỉ cổng Rust) ============
+{
+  const thu = await staff('GET', '/api/portal/notes');
+  const coGhiChu = thu.status === 200 && Array.isArray(thu.data.rows);
+  if (!coGhiChu) {
+    ok([404, 501].includes(thu.status), 'không phải cổng Rust: bỏ qua phần ghi chú — mã khác 404/501 ⇒ phép dò hỏng', thu.status);
+  } else {
+    const staff2 = await login(P.staff2.username, E.env.DEFAULT_PW);
+
+    // --- ghi chú
+    let r = await staff('POST', '/api/portal/notes', { title: 'Việc cần nhớ', body: 'Gọi lại cho bên thi công', pinned: true });
+    ok(r.status === 200 && r.data.id > 0, 'tạo ghi chú', r.data);
+    const nid = r.data.id;
+    ok((await staff('POST', '/api/portal/notes', {})).status === 400, 'ghi chú rỗng hoàn toàn: 400');
+    r = await staff('GET', '/api/portal/notes');
+    const g = (r.data.rows || []).find((x) => x.id === nid);
+    ok(g && g.title === 'Việc cần nhớ' && g.pinned === 1, 'ghi chú hiện trong danh sách, có cờ ghim', g);
+
+    // Ghi chú là của RIÊNG mình: người khác không thấy, không sửa, không xóa.
+    ok(!((await staff2('GET', '/api/portal/notes')).data.rows || []).some((x) => x.id === nid), 'người khác KHÔNG thấy ghi chú của tôi');
+    ok((await staff2('PUT', `/api/portal/notes/${nid}`, { title: 'Đổi trộm' })).status === 404, 'người khác không sửa được (404, không phải 403 — đừng để dò ra ai có ghi chú nào)');
+    ok((await staff2('DELETE', `/api/portal/notes/${nid}`)).status === 404, 'người khác không xóa được');
+
+    // Sửa MỘT PHẦN giữ nguyên phần còn lại.
+    ok((await staff('PUT', `/api/portal/notes/${nid}`, { pinned: false })).status === 200, 'bỏ ghim');
+    const g2 = ((await staff('GET', '/api/portal/notes')).data.rows || []).find((x) => x.id === nid);
+    ok(g2 && g2.pinned === 0 && g2.title === 'Việc cần nhớ' && g2.body === 'Gọi lại cho bên thi công', 'sửa một phần giữ nguyên tiêu đề và nội dung', g2);
+    ok((await staff('PUT', `/api/portal/notes/${nid}`, { title: '', body: '' })).status === 400, 'xóa sạch cả tiêu đề lẫn nội dung: 400');
+    ok((await staff('DELETE', `/api/portal/notes/${nid}`)).status === 200, 'xóa ghi chú');
+    ok((await staff('DELETE', `/api/portal/notes/${nid}`)).status === 404, 'xóa hai lần: 404');
+
+    // --- tài liệu ghim
+    r = await staff('GET', '/api/portal/pinned-docs');
+    ok(r.status === 200 && Array.isArray(r.data.rows), 'đọc được danh sách tài liệu ghim', r.status);
+    ok((await staff('POST', '/api/portal/pinned-docs', {})).status === 400, 'thiếu tài liệu: 400');
+    ok((await staff('POST', '/api/portal/pinned-docs', { drive_file_id: 99999999 })).status === 404, 'tài liệu không có thật: 404');
+
+    // Tự tạo một tài liệu trong kho rồi ghim: chỉ ghim được tài liệu CỦA CHÍNH MÌNH.
+    const mk = await staff('POST', '/api/drive/docs', { name: `Ghi chú riêng ${Date.now() % 100000}`, space: 'my' });
+    if (mk.status === 200 && mk.data.id) {
+      const fid = mk.data.id;
+      r = await staff('POST', '/api/portal/pinned-docs', { drive_file_id: fid, note: 'Xem lại cuối tuần' });
+      ok(r.status === 200 && r.data.id > 0, 'ghim tài liệu của chính mình', r.data);
+      const pid2 = r.data.id;
+      ok((await staff('POST', '/api/portal/pinned-docs', { drive_file_id: fid })).status === 409, 'ghim lại tài liệu đã ghim: 409');
+      const ds = (await staff('GET', '/api/portal/pinned-docs')).data.rows || [];
+      ok(ds.some((x) => x.id === pid2 && x.drive_file_id === fid && x.name), 'tài liệu ghim trả kèm tên tài liệu', ds.length);
+      ok(!((await staff2('GET', '/api/portal/pinned-docs')).data.rows || []).some((x) => x.id === pid2), 'người khác không thấy tài liệu tôi ghim');
+      ok((await staff2('POST', '/api/portal/pinned-docs', { drive_file_id: fid })).status === 404, 'người khác không ghim được tài liệu của tôi');
+      ok((await staff2('DELETE', `/api/portal/pinned-docs/${pid2}`)).status === 404, 'người khác không bỏ ghim hộ được');
+      ok((await staff('DELETE', `/api/portal/pinned-docs/${pid2}`)).status === 200, 'bỏ ghim');
+      ok((await staff('DELETE', `/api/portal/pinned-docs/${pid2}`)).status === 404, 'bỏ ghim hai lần: 404');
+    } else {
+      ok(false, 'không tạo được tài liệu trong kho để thử ghim (phép kiểm chưa phủ được phần ghim)', mk.data);
+    }
+  }
+}
+
 process.exit(E.report(pass, fail));
