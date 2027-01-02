@@ -39,6 +39,12 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Việc kéo dài qua hai tháng không còn biến mất khỏi lịch.** Chế độ xem lịch của Bảng dữ liệu vốn cho
+chọn cả cột ngày bắt đầu lẫn cột ngày kết thúc, nhưng phần máy chủ chỉ biết hỏi "bản ghi nào có ngày
+nằm trong tháng này" — nên một việc từ 25/01 đến 05/02 không xuất hiện ở lịch tháng 2, dù nó đang chạy
+suốt tháng đó. Nay lịch hỏi theo khoảng giao nhau: việc nào chạm vào khoảng đang xem thì hiện. Không
+khai cột kết thúc thì vẫn coi là việc một ngày, như trước.
+
 **Giới hạn được dải mạng đăng nhập vào hệ thống.** Trước đây chỉ chấm công mới kiểm địa chỉ mạng;
 đăng nhập thì ở đâu cũng vào được miễn đúng mật khẩu. Nay đặt được danh sách dải IP cho phép, và áp
 cho mọi tài khoản — không có ai đứng ngoài, kể cả quản trị.

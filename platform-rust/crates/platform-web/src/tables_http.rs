@@ -77,6 +77,8 @@ pub fn routes_with(db: SqlitePool) -> Router<crate::AppState> {
         .route("/api/tables/{id}/export", get(export))
         .route("/api/tables/{id}/views", get(views_list).post(view_create))
         // Dòng 541 — chế độ xem được chia sẻ CHO TÔI (kể cả bảng tôi không có vai trò nào): chỉ đọc
+        // Dòng 627 — chế độ xem lịch hỏi theo KHOẢNG ngày (giao nhau), không chỉ theo một cột ngày
+        .route("/api/tables/{id}/calendar", get(calendar_range))
         .route("/api/tables/shared", get(shared_list))
         .route("/api/tables/shared/{vid}", get(shared_meta))
         .route("/api/tables/shared/{vid}/records", get(shared_records))
@@ -1608,6 +1610,69 @@ async fn load_view(db: &SqlitePool, u: &platform_core::User, tid: i64, vid: i64,
     }
     Ok(v)
 }
+// ── Dòng 627: chế độ xem LỊCH theo KHOẢNG ngày ───────────────────────────────────────
+//
+// Cấu hình chế độ xem vốn đã lưu `date_col` (ngày bắt đầu) và `end_col` (ngày kết thúc), nhưng không
+// tuyến nào dùng tới `end_col`: màn hình chỉ hỏi được "bản ghi nào có ngày nằm trong tháng này", nên
+// một công việc kéo dài từ 25/01 đến 05/02 biến mất khỏi lịch tháng 2.
+//
+// Ở đây hỏi theo **giao nhau**: lấy bản ghi nào có khoảng `[bắt đầu, kết thúc]` chạm vào khoảng đang
+// xem. Không có `end_col` (hoặc ô kết thúc trống) thì coi như việc một ngày.
+async fn calendar_range(Extension(TblDb(db)): Db, AuthUser(u): AuthUser, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Out {
+    let (_t, role) = load_table(&db, &u, id, "viewer").await?;
+    let (cols, secret) = readable_cols(&db, &u, id, role).await;
+    let ngay = |k: &str| -> Option<String> {
+        let v = q.get(k)?.trim().to_string();
+        // Chỉ nhận yyyy-mm-dd. Thả chuỗi lạ xuống SQL là mở đường cho so sánh ngoài ý muốn.
+        (v.len() == 10 && v.as_bytes()[4] == b'-' && v.as_bytes()[7] == b'-' && v.bytes().filter(|c| c.is_ascii_digit()).count() == 8).then_some(v)
+    };
+    let (Some(tu), Some(den)) = (ngay("from"), ngay("to")) else {
+        return bd("Cần khoảng ngày `from` và `to` dạng yyyy-mm-dd");
+    };
+    if tu > den {
+        return bd("Ngày đầu khoảng phải trước ngày cuối");
+    }
+    // Cột ngày: ưu tiên của chế độ xem được chỉ định, nếu không thì nhận thẳng tham số.
+    let (mut c_bd, mut c_kt) = (None, None);
+    if let Some(vid) = q.get("view_id").and_then(|x| x.parse::<i64>().ok()) {
+        if let Some(v) = one(&db, "SELECT config FROM tbl_views WHERE id = ? AND table_id = ? AND deleted_at IS NULL", &[P::I(vid), P::I(id)]).await {
+            let cfg = clean_view_config(&parse_json(v.get("config").and_then(|x| x.as_str()), json!({})), &cols);
+            c_bd = cfg.get("date_col").and_then(|x| x.as_i64());
+            c_kt = cfg.get("end_col").and_then(|x| x.as_i64());
+        }
+    }
+    let so = |k: &str| q.get(k).and_then(|x| x.trim_start_matches('c').parse::<i64>().ok());
+    let c_bd = c_bd.or_else(|| so("date_col"));
+    let c_kt = c_kt.or_else(|| so("end_col"));
+    let la_ngay = |cid: i64| cols.iter().any(|c| c.id == cid && (c.ty == "date" || c.ty == "datetime") && !secret.contains(&cid));
+    let Some(bd_id) = c_bd.filter(|x| la_ngay(*x)) else {
+        return bd("Chế độ xem lịch chưa chọn cột ngày bắt đầu, hoặc bạn không được xem cột đó");
+    };
+    let kt_id = c_kt.filter(|x| la_ngay(*x));
+    // Giao nhau: bắt_đầu <= đến  AND  coalesce(kết_thúc, bắt_đầu) >= từ.
+    let kbd = format!("json_extract(r.data, '$.{}')", key(bd_id));
+    let kkt = match kt_id {
+        Some(k) => format!("COALESCE(NULLIF(json_extract(r.data, '$.{}'), ''), {kbd})", key(k)),
+        None => kbd.clone(),
+    };
+    let mut where_ = format!(
+        "r.table_id = ? AND r.deleted_at IS NULL AND NULLIF({kbd}, '') IS NOT NULL AND substr({kbd}, 1, 10) <= ? AND substr({kkt}, 1, 10) >= ?"
+    );
+    let mut ps = vec![P::I(id), P::S(den.clone()), P::S(tu.clone())];
+    if let Some(sc) = rows::scope(&db, &u, id, role, "r").await {
+        where_.push_str(&format!(" AND ({sc})"));
+    }
+    let sql = format!("SELECT r.* FROM tbl_records r WHERE {where_} ORDER BY substr({kbd}, 1, 10), r.id LIMIT 1000");
+    let rs = all(&db, &sql, &ps).await;
+    let mut records = decorate(&db, Some(&u), &cols, &rs).await;
+    C::strip_hidden(&mut records, &secret);
+    ps.truncate(3);
+    ok(json!({
+        "from": tu, "to": den, "date_col": key(bd_id), "end_col": kt_id.map(key),
+        "total": records.len(), "records": records,
+    }))
+}
+
 // ── Dòng 541: chia sẻ một chế độ xem CHỈ ĐỌC, có THU HẸP quyền dữ liệu ───────────────
 //
 // `config.audience` vốn chỉ *ẩn chế độ xem khỏi danh sách* — quyền dữ liệu vẫn theo vai trò bảng, nên

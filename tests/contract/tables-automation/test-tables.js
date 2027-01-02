@@ -550,6 +550,55 @@ const DB_PATH = process.env.DB_PATH;
   ok(r.status === 200, 'xóa bảng');
   r = await kh.get(`/api/tables/${TK}`);
   ok(r.status === 404, 'bảng đã xóa không truy cập được', r.status);
+  // ============= Dòng 627 — CHẾ ĐỘ XEM LỊCH THEO KHOẢNG NGÀY =============
+  // Chỉ cổng Rust. Dò bằng chính tuyến lịch; mã khác 404/501 ⇒ phép dò hỏng, báo lỗi.
+  {
+    const thu = await staff.get(`/api/tables/${T1}/calendar?from=2026-01-01&to=2026-12-31&date_col=${k(cNgay)}`);
+    const coLich = thu.status === 200 && Array.isArray(thu.data.records);
+    if (!coLich) {
+      ok([404, 501].includes(thu.status), 'không phải cổng Rust: bỏ qua phần lịch theo khoảng — mã khác 404/501 ⇒ phép dò hỏng', thu.status);
+    } else {
+      section('Chế độ xem lịch theo khoảng ngày (dòng 627)');
+      // Cột ngày kết thúc để thử khoảng trải dài.
+      let r = await staff.post(`/api/tables/${T1}/columns`, { name: 'Ngày hết hạn', type: 'date' });
+      ok(r.status === 200, 'thêm cột ngày kết thúc', r.data);
+      const cHet = r.data.id;
+      // Một bản ghi TRẢI DÀI qua ranh giới tháng: 25/01 → 05/02.
+      r = await staff.post(`/api/tables/${T1}/records`, { data: { [k(prim.id)]: `Trải dài ${Date.now() % 100000}`, [k(cMST)]: '0312345678', [k(cNgay)]: '25/01/2027', [k(cHet)]: '05/02/2027' } });
+      ok(r.status === 200, 'tạo bản ghi trải dài qua hai tháng', r.data);
+      const rTrai = r.data.id;
+      // Một bản ghi chỉ một ngày, nằm ngoài khoảng sẽ hỏi.
+      r = await staff.post(`/api/tables/${T1}/records`, { data: { [k(prim.id)]: `Ngoài khoảng ${Date.now() % 100000}`, [k(cMST)]: '0312345678', [k(cNgay)]: '20/06/2027' } });
+      const rNgoai = r.data.id;
+
+      // Hỏi riêng THÁNG 2: bản ghi bắt đầu từ 25/01 vẫn phải có mặt — đây chính là chỗ trước đây mất.
+      r = await staff.get(`/api/tables/${T1}/calendar?from=2027-02-01&to=2027-02-28&date_col=${k(cNgay)}&end_col=${k(cHet)}`);
+      ok(r.status === 200, 'hỏi lịch theo khoảng', r.data);
+      let ids = (r.data.records || []).map((x) => x.id);
+      ok(ids.includes(rTrai), 'việc trải dài từ tháng trước VẪN hiện trong tháng này', ids);
+      ok(!ids.includes(rNgoai), 'việc ngoài khoảng thì không hiện', ids);
+      // Bỏ cột kết thúc đi thì đúng là việc một ngày ⇒ tháng 2 không còn thấy nó nữa.
+      r = await staff.get(`/api/tables/${T1}/calendar?from=2027-02-01&to=2027-02-28&date_col=${k(cNgay)}`);
+      ids = (r.data.records || []).map((x) => x.id);
+      ok(!ids.includes(rTrai), 'không khai cột kết thúc thì coi như việc một ngày', ids);
+      // Khoảng chứa đúng ngày bắt đầu thì thấy.
+      r = await staff.get(`/api/tables/${T1}/calendar?from=2027-01-01&to=2027-01-31&date_col=${k(cNgay)}&end_col=${k(cHet)}`);
+      ok((r.data.records || []).some((x) => x.id === rTrai), 'tháng bắt đầu cũng thấy việc trải dài', r.data.total);
+
+      // Tham số phải đúng dạng, và cột phải là cột ngày.
+      ok((await staff.get(`/api/tables/${T1}/calendar?from=2027-02-01&date_col=${k(cNgay)}`)).status === 400, 'thiếu một đầu khoảng: 400');
+      ok((await staff.get(`/api/tables/${T1}/calendar?from=hom-qua&to=2027-02-28&date_col=${k(cNgay)}`)).status === 400, 'ngày sai dạng: 400');
+      ok((await staff.get(`/api/tables/${T1}/calendar?from=2027-02-28&to=2027-02-01&date_col=${k(cNgay)}`)).status === 400, 'khoảng ngược: 400');
+      ok((await staff.get(`/api/tables/${T1}/calendar?from=2027-02-01&to=2027-02-28&date_col=${k(cGT)}`)).status === 400, 'cột không phải kiểu ngày: 400');
+      ok((await staff.get(`/api/tables/${T1}/calendar?from=2027-02-01&to=2027-02-28`)).status === 400, 'không chỉ ra cột ngày nào: 400');
+      // Người ngoài bảng không hỏi được.
+      ok([403, 404].includes((await kh.get(`/api/tables/${T1}/calendar?from=2027-02-01&to=2027-02-28&date_col=${k(cNgay)}`)).status), 'người ngoài bảng không hỏi được lịch');
+
+      await staff.del(`/api/tables/${T1}/records/${rTrai}`);
+      await staff.del(`/api/tables/${T1}/records/${rNgoai}`);
+    }
+  }
+
   // ============= Dòng 541 — CHIA SẺ CHẾ ĐỘ XEM CHỈ ĐỌC, THU HẸP QUYỀN DỮ LIỆU =============
   // Chỉ cổng Rust. Dò bằng CHÍNH tuyến chia sẻ; mã khác 404/501 ⇒ phép dò hỏng, báo lỗi.
   {
