@@ -1115,6 +1115,28 @@ fn list_query(u: &User, q: &HashMap<String, String>) -> (String, Vec<P>) {
     (w.join(" AND "), ps)
 }
 /// Đối soát các quy trình đang chạy có đầu mục lệch trạng thái công việc liên kết (kể cả việc đã bị xóa).
+/// Dòng 522 — ĐỒNG BỘ THEO SỰ KIỆN: gọi ngay khi một công việc đổi trạng thái, thay vì chờ vòng quét
+/// mỗi phút hoặc chờ ai đó mở trang. Chỉ đối soát ĐÚNG những quy trình có đầu mục gắn công việc này,
+/// nên rẻ hơn hẳn `reconcile_stale` (quét toàn bộ).
+///
+/// Tại sao không phải event bus: bản Rust không có bus nội bộ; cầu sự kiện sang Node chỉ chạy khi bật.
+/// Gọi thẳng như thế này là đường ngắn nhất mà vẫn đúng — và `reconcile_stale` vẫn giữ làm lưới đỡ cho
+/// những thay đổi đến từ nơi khác (Node, nhập liệu trực tiếp).
+pub(crate) async fn on_task_changed(db: &PgPool, task_id: i64) {
+    if task_id <= 0 {
+        return;
+    }
+    let rows = all(
+        db,
+        "SELECT DISTINCT i.process_id AS id FROM ob_items i JOIN ob_processes p ON p.id = i.process_id          WHERE i.task_id = ? AND p.deleted_at IS NULL AND p.status <> 'cancelled'",
+        &[P::I(task_id)],
+    )
+    .await;
+    for r in rows {
+        reconcile(db, vi(&r, "id")).await;
+    }
+}
+
 async fn reconcile_stale(db: &PgPool) {
     let rows = all(db, "SELECT DISTINCT i.process_id AS id FROM ob_items i JOIN ob_processes p ON p.id = i.process_id LEFT JOIN tasks t ON t.id = i.task_id \
         WHERE p.deleted_at IS NULL AND p.status <> 'cancelled' AND ((i.task_id IS NOT NULL AND (t.id IS NULL OR t.deleted_at IS NOT NULL \

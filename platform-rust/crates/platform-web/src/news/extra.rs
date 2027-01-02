@@ -1146,3 +1146,112 @@ pub async fn reward_claim_decide(State(st): St, Mu(u): Mu, Path(cid): Path<i64>,
     }
     ok(json!({ "ok": true, "status": moi }))
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// DÒNG 611 — TRANG "CHÀO ĐÓN" THÀNH VIÊN MỚI
+//
+// Trước đây chỉ có khối nhỏ "Thành viên mới" ở cột bên phải bản tin: thấy tên, không làm được gì.
+// Trang chào đón gộp ba thứ vào một chỗ: lời chào của cơ quan (trang `welcome` do HC-TH soạn),
+// danh sách người mới vào kèm phòng/chức vụ/ngày vào, và LỜI CHÀO của đồng nghiệp gửi tới từng người.
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+/// Mỗi lời chào dài tối đa bấy nhiêu: đây là lời chào, không phải bài viết.
+const TOI_DA_LOI_CHAO: usize = 500;
+
+/// `GET /api/news/welcome?days=30` — trang Chào đón.
+pub async fn welcome(State(st): St, u: crate::auth::AuthUser, Query(q): Q) -> R {
+    let user = u.0;
+    // 180 ngày là trần: quá nửa năm thì không còn là "thành viên mới" nữa.
+    let days = q.get("days").and_then(|x| x.parse::<i64>().ok()).unwrap_or(30).clamp(1, 180);
+    let page = st.news.one("SELECT key, title, body, updated_at FROM news_pages WHERE key = 'welcome'", &[]).await?.map(|mut pg| {
+        pg["body"] = json!(html::sanitize(&s(&pg, "body")));
+        pg
+    });
+    let members = st
+        .news
+        .all(
+            &format!(
+                "SELECT u.id AS user_id, u.full_name, u.avatar_color, u.title, u.email, d.name AS department_name, \
+                        substr(u.created_at, 1, 10) AS joined_on, \
+                        CAST(julianday('now', '+7 hours') - julianday(substr(u.created_at, 1, 10)) AS INTEGER) AS days_in, \
+                        (SELECT COUNT(*) FROM news_welcome_greets g WHERE g.user_id = u.id) AS greet_count, \
+                        (SELECT COUNT(*) FROM news_welcome_greets g WHERE g.user_id = u.id AND g.by_user_id = ?) AS greeted_by_me \
+                 FROM users u LEFT JOIN departments d ON d.id = u.department_id \
+                 WHERE u.deleted_at IS NULL AND u.status = 'active' AND u.username <> 'admin' \
+                   AND u.created_at >= datetime('now', '+7 hours', '-{days} days') \
+                 ORDER BY u.created_at DESC, u.id DESC"
+            ),
+            &p![user.id],
+        )
+        .await?;
+    ok(json!({
+        "page": page, "days": days,
+        "members": members, "total": members.len(),
+        "can_edit_page": user.can(PERM_PAGES),
+    }))
+}
+
+/// `GET /api/news/welcome/{uid}/greets` — các lời chào đã gửi cho một thành viên mới.
+pub async fn greets(State(st): St, u: crate::auth::AuthUser, Path(uid): Path<i64>) -> R {
+    let _ = u;
+    let rows = st
+        .news
+        .all(
+            "SELECT g.id, g.message, g.created_at, g.by_user_id, COALESCE(b.full_name, '') AS by_name, b.avatar_color AS by_avatar_color \
+             FROM news_welcome_greets g LEFT JOIN users b ON b.id = g.by_user_id WHERE g.user_id = ? ORDER BY g.id DESC",
+            &p![uid],
+        )
+        .await?;
+    ok(json!({ "items": rows, "total": rows.len() }))
+}
+
+/// `POST /api/news/welcome/{uid}/greet` — gửi lời chào tới một thành viên mới.
+pub async fn greet(State(st): St, Mu(u): Mu, Path(uid): Path<i64>, Body(b): Body) -> R {
+    if uid == u.id {
+        return Err(deny("Không tự gửi lời chào cho chính mình"));
+    }
+    // Chỉ chào được người ĐANG là thành viên mới (trong 180 ngày): ngoài khoảng đó thì lời chào
+    // không còn nghĩa gì, mà lại thành đường gửi thông báo tới bất kỳ ai.
+    let _nguoi = st
+        .news
+        .one(
+            "SELECT id, full_name FROM users WHERE id = ? AND deleted_at IS NULL AND status = 'active' \
+               AND created_at >= datetime('now', '+7 hours', '-180 days')",
+            &p![uid],
+        )
+        .await?
+        .ok_or_else(|| missing("Không tìm thấy thành viên mới này"))?;
+    let msg = req_str(&b, "message", TOI_DA_LOI_CHAO, "Lời chào")?;
+    let t = now_str();
+    let (_, n) = st
+        .news
+        .run(
+            "INSERT OR IGNORE INTO news_welcome_greets (user_id, by_user_id, message, created_at) VALUES (?, ?, ?, ?)",
+            &p![uid, u.id, &msg, t],
+        )
+        .await?;
+    if n == 0 {
+        return Err(deny("Bạn đã gửi lời chào cho người này rồi"));
+    }
+    st.news
+        .notify(
+            &[uid],
+            "news.welcome",
+            &format!("{} gửi lời chào mừng bạn", st.news.name_of(u.id).await),
+            Some(&msg),
+            "/bang-tin/chao-don",
+            ("news_welcome", uid),
+            Some(u.id),
+        )
+        .await;
+    ok(json!({ "ok": true }))
+}
+
+/// `DELETE /api/news/welcome/{uid}/greet` — rút lại lời chào của chính mình (gõ nhầm thì sửa được).
+pub async fn greet_delete(State(st): St, Mu(u): Mu, Path(uid): Path<i64>) -> R {
+    let (_, n) = st.news.run("DELETE FROM news_welcome_greets WHERE user_id = ? AND by_user_id = ?", &p![uid, u.id]).await?;
+    if n == 0 {
+        return Err(missing("Bạn chưa gửi lời chào cho người này"));
+    }
+    ok(json!({ "ok": true }))
+}

@@ -763,6 +763,10 @@ pub fn routes() -> Router<AppState> {
         .route("/api/news/{id}/attendees", get(inside::attendees))
         .route("/api/news/{id}/attendees/export", get(inside::attendees_export))
         // duyệt, lưu, hỏi đáp, điểm, báo cáo, trang Đơn vị, thùng rác
+        // Dòng 611 — trang Chào đón thành viên mới (tĩnh, khai TRƯỚC /api/news/{id})
+        .route("/api/news/welcome", get(extra::welcome))
+        .route("/api/news/welcome/{uid}/greets", get(extra::greets))
+        .route("/api/news/welcome/{uid}/greet", post(extra::greet).delete(extra::greet_delete))
         .route("/api/news/roles", get(extra::roles))
         .route("/api/news/settings", get(extra::settings).put(extra::settings_save))
         .route("/api/news/review/queue", get(extra::review_queue))

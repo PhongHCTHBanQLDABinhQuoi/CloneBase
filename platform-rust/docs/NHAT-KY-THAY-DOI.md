@@ -39,6 +39,15 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Có trang Chào đón thành viên mới.** Trước đây người mới vào chỉ hiện thành một dòng tên ở cột bên
+phải bản tin. Nay có hẳn một trang: lời chào của cơ quan do Phòng HC-TH soạn, danh sách người mới vào
+kèm phòng, chức vụ, ngày vào và số ngày đã vào, và chỗ để đồng nghiệp gửi lời chào mừng. Mỗi người
+chào một người mới một lần, gõ nhầm thì rút lại được lời chào của mình.
+
+**Tiến độ hội nhập cập nhật ngay khi công việc xong.** Trước đây đầu mục hội nhập gắn với một công
+việc chỉ đổi trạng thái khi có người mở trang quy trình, hoặc khi vòng quét mỗi phút chạy tới. Nay
+hoàn thành công việc là đầu mục tự xong gần như tức thì, nên phần trăm tiến độ luôn đúng với thực tế.
+
 **In phiếu lương theo mẫu Word do cơ quan tự thiết kế.** Trước đây phiếu lương chỉ xuất được ra Excel
 theo một khuôn cố định trong phần mềm, muốn đổi chữ nghĩa hay bố cục thì phải sửa mã. Nay HC-TH soạn
 phiếu lương ngay trong Word, đặt các chỗ điền dạng hai ngoặc nhọn với mã cột, tải tệp lên làm mẫu, rồi

@@ -1,7 +1,15 @@
 {
   "title": "Hội nhập – nghỉ việc",
-  "modules": ["onboarding"],
+  "modules": [
+    "onboarding"
+  ],
   "steps": [
-    { "file": "api-test.js" }
+    {
+      "file": "api-test.js"
+    },
+    {
+      "file": "dong-bo-su-kien.js",
+      "db": true
+    }
   ]
 }

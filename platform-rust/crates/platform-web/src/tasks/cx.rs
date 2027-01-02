@@ -284,6 +284,20 @@ impl Cx {
     }
     pub async fn commit(self) -> R<()> {
         self.tx.commit().await?;
+        // Dòng 522 — MÓC NỘI BỘ: công việc đổi trạng thái thì đồng bộ ngay đầu mục hội nhập gắn với nó,
+        // không chờ vòng quét mỗi phút. Chạy SAU commit (đọc trạng thái đã ghi) và ở tác vụ nền (người
+        // bấm nút không phải đợi), nhưng TRƯỚC khi trả lời thì cũng không cần: đây là hệ quả bên lề.
+        for (name, payload) in &self.pending {
+            // Gồm cả `task.updated`: đổi trạng thái qua `PUT /api/tasks/{id}` là đường hợp lệ và nó
+            // CHỈ phát `task.updated` — bỏ sót là đầu mục hội nhập đứng yên tới vòng quét sau.
+            if matches!(name.as_str(), "task.status" | "task.done" | "task.updated" | "task.deleted") {
+                let id = payload["task"]["id"].as_i64().or_else(|| payload["id"].as_i64()).unwrap_or(0);
+                if id > 0 {
+                    let db = self.pg.clone();
+                    tokio::spawn(async move { crate::onboarding::on_task_changed(&db, id).await });
+                }
+            }
+        }
         for (name, payload) in self.pending {
             self.events.emit(&name, payload);
         }

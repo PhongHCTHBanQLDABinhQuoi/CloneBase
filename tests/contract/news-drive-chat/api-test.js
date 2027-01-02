@@ -113,6 +113,51 @@ const { readXlsx } = require(E.repoPath('server/lib/xlsx.js'));
   r = await staff.get('/api/news/pages/khong-co');
   check('Trang không tồn tại (404)', r.status === 404);
 
+  // =========================================================== TRANG CHÀO ĐÓN (dòng 611)
+  console.log('\n--- Trang Chào đón thành viên mới');
+  r = await staff.get('/api/news/welcome');
+  const coChaoDon = r.status === 200 && Array.isArray(r.data.members);
+  if (!coChaoDon) {
+    // Chỉ bản Node mới được thiếu tuyến này; cổng Rust thiếu là LỖI, không phải "bỏ qua".
+    const laRust = await fetch(`${BASE}/health`).then((x) => x.json()).then((x) => JSON.stringify(x).includes('sqlite')).catch(() => false);
+    check('Cổng Rust phải có trang Chào đón', !laRust, r.status);
+  } else {
+    check('Trang Chào đón trả danh sách thành viên mới', r.data.days === 30 && typeof r.data.total === 'number', { days: r.data.days, total: r.data.total });
+    check('Trang Chào đón kèm lời chào của cơ quan', r.data.page === null || typeof r.data.page.body === 'string', r.data.page);
+    r = await staff.get('/api/news/welcome?days=500');
+    check('Khoảng ngày bị chặn ở 180 (quá nửa năm thì không còn là người mới)', r.data.days === 180, r.data.days);
+
+    // Tự dựng một "thành viên mới": người nào cũng có created_at, nên lấy người mới nhất trong 180 ngày.
+    r = await staff.get('/api/news/welcome?days=180');
+    const ai = (r.data.members || []).find((m) => m.user_id !== staff.user.id && m.user_id !== staff2.user.id);
+    if (!ai) {
+      check('Phép dò hỏng: không có thành viên mới nào trong 180 ngày để thử lời chào', false, r.data.total);
+    } else {
+      check('Mỗi thành viên mới có phòng, ngày vào và số ngày đã vào', typeof ai.joined_on === 'string' && ai.joined_on.length === 10 && typeof ai.days_in === 'number', ai);
+      r = await staff.post(`/api/news/welcome/${ai.user_id}/greet`, { message: 'Chào mừng bạn về Ban, chúc bạn công tác tốt!' });
+      check('Gửi được lời chào tới thành viên mới', r.status === 200, r.data);
+      r = await staff.post(`/api/news/welcome/${ai.user_id}/greet`, { message: 'Chào lần nữa' });
+      check('Mỗi người chỉ chào một người mới MỘT LẦN', r.status === 403, r.status);
+      r = await staff.post(`/api/news/welcome/${staff.user.id}/greet`, { message: 'Tự chào mình' });
+      check('Không tự gửi lời chào cho chính mình', r.status === 403, r.status);
+      r = await staff.post(`/api/news/welcome/${ai.user_id}/greet`, { message: '' });
+      check('Lời chào rỗng bị từ chối', r.status === 400, r.status);
+      r = await staff.post('/api/news/welcome/987654/greet', { message: 'Gửi người không có thật' });
+      check('Người không phải thành viên mới thì không chào được', r.status === 404, r.status);
+      r = await staff.get(`/api/news/welcome/${ai.user_id}/greets`);
+      check('Đọc được các lời chào đã gửi, kèm tên người gửi', r.data.total >= 1 && r.data.items[0].by_name === staff.user.full_name, r.data.items && r.data.items[0]);
+      r = await staff.get('/api/news/welcome?days=180');
+      const lai = (r.data.members || []).find((m) => m.user_id === ai.user_id);
+      check('Danh sách đếm số lời chào và biết mình đã chào chưa', lai.greet_count >= 1 && lai.greeted_by_me === 1, lai);
+      r = await staff.del(`/api/news/welcome/${ai.user_id}/greet`);
+      check('Rút lại được lời chào của chính mình', r.status === 200, r.status);
+      r = await staff.del(`/api/news/welcome/${ai.user_id}/greet`);
+      check('Rút lần nữa thì báo chưa gửi', r.status === 404, r.status);
+      r = await staff2.del(`/api/news/welcome/${ai.user_id}/greet`);
+      check('Không rút được lời chào của người khác', r.status === 404, r.status);
+    }
+  }
+
   console.log('\n--- Bài đã lưu');
   r = await staff.post(`/api/news/${revId}/save`, { saved: true });
   check('Lưu bài', r.data.saved === true);
