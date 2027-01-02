@@ -394,6 +394,38 @@ const keys = ['user_id', 'standard_days', 'work_days', 'paid_leave_days', 'unpai
 ok(row && keys.every((k) => k in row) && ['normal', 'weekend', 'holiday', 'night'].every((k) => k in row.ot_hours), 'Dòng monthSummary đủ trường theo chữ ký nhóm Lương', row);
 if (SAT.slice(0, 7) === WD.slice(0, 7)) ok(row.ot_hours.normal === 4.5 && row.ot_hours.night === 1 && row.ot_hours_weighted === 8.85, 'Ngày thường 17:30–23:00 trả tiền: 4,5 giờ × 150% + 1 giờ đêm × 210% = 8,85', row.ot_hours);
 else ok(row.ot_hours.normal >= 4.5, 'Giờ làm thêm ngày thường được tính', row.ot_hours);
+// --- Làm việc THEO GIỜ: giờ công chuẩn theo lịch ca + giờ công thực tế (dòng 576/616; chỉ cổng Rust)
+// Nhận biết cổng Rust bằng một tuyến Rust-only KHÔNG liên quan (trường khai riêng của loại nghỉ,
+// dòng 631) — lấy chính thứ cần kiểm ra dò thì khi nó hỏng lại tưởng "đang chạy vào Node" rồi bỏ qua êm.
+{
+  const laRust = (await hr.get(`/api/timeoff/types/${VS.id}/fields`)).status === 200;
+  if (laRust) {
+    // CANH ĐIỀU KIỆN DÒ: đã là cổng Rust thì dòng tổng hợp BẮT BUỘC có ba trường giờ công.
+    const gio = ['standard_hours', 'work_hours', 'paid_leave_hours'];
+    ok(gio.every((k) => k in row), 'Cổng Rust: dòng tổng hợp có giờ công (trượt là khối dưới bị bỏ qua)', row && Object.keys(row));
+    if (gio.every((k) => k in row)) {
+      ok(Number(row.standard_hours) > 0, 'Giờ công chuẩn của tháng lấy theo lịch ca', row.standard_hours);
+      // Giờ công chuẩn phải khớp ngày công chuẩn × số giờ một ca (ca hành chính 8 giờ/ngày).
+      const moiCa = Number(row.standard_hours) / Number(row.standard_days);
+      ok(moiCa >= 4 && moiCa <= 12, 'Giờ công chuẩn tương ứng số ca trong tháng', { gio: row.standard_hours, ngay: row.standard_days, moiCa });
+      ok(Number(row.work_hours) >= 0 && Number(row.work_hours) <= Number(row.standard_hours) + 0.01, 'Giờ công thực tế không vượt giờ công chuẩn', { lam: row.work_hours, chuan: row.standard_hours });
+      ok(Number(row.paid_leave_hours) >= 0, 'Có giờ nghỉ có hưởng lương', row.paid_leave_hours);
+
+      // Ngày công và giờ công phải cùng kể một câu chuyện: nghỉ cả tháng thì giờ làm cũng bằng 0.
+      const cả = r.data.rows.filter((x) => Number(x.standard_days) > 0);
+      ok(cả.every((x) => !(Number(x.work_days) === 0 && Number(x.work_hours) > Number(x.paid_leave_hours) + 0.01)), 'Không ai có 0 ngày công mà vẫn có giờ làm', cả.filter((x) => Number(x.work_days) === 0).map((x) => [x.user_id, x.work_hours]));
+
+      // Dòng 616: bảng lương phải LẤY ĐƯỢC mấy nguồn giờ công này.
+      const ds = (await hr.get('/api/payroll/sources')).data;
+      if (ds && ds.groups) {
+        const att = (ds.groups.find((g) => g.key === 'att') || {}).items || [];
+        ok(['att.standard_hours', 'att.work_hours', 'att.paid_leave_hours'].every((k) => att.some((i) => i.key === k)), 'Bảng lương có nguồn dữ liệu theo giờ', att.map((i) => i.key));
+        ok(['att.ot_comp_hours', 'att.business_days', 'att.absent_days'].every((k) => att.some((i) => i.key === k)), 'Bảng lương có thêm nguồn nghỉ bù, công tác, nghỉ không phép', att.map((i) => i.key));
+      }
+    }
+  }
+}
+
 r = await st.get('/api/attendance/month-summary'); ok(r.status === 403, 'Nhân viên không xem tổng hợp lương toàn cơ quan (403)');
 await hr.put('/api/attendance/settings', { ot_limit_block: true });
 r = await st.post('/api/attendance/overtime', { date: WD, start_time: '06:00', end_time: '07:00', reason: 'Vượt', comp_choice: 'pay' });

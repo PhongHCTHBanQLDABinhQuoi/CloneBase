@@ -445,9 +445,14 @@ pub fn valid_source(source: &str, for_constant: bool) -> bool {
     true
 }
 
-pub const ATT_FIELDS: [(&str, &str); 11] = [
+pub const ATT_FIELDS: [(&str, &str); 17] = [
     ("att.standard_days", "Ngày công chuẩn của tháng"),
     ("att.work_days", "Ngày công thực tế"),
+    // Dòng 616: nguồn theo LỊCH CA và LÀM VIỆC THEO GIỜ — người hưởng lương theo giờ không tính
+    // được bằng ngày công, phải lấy thẳng số giờ.
+    ("att.standard_hours", "Giờ công chuẩn của tháng (theo lịch ca)"),
+    ("att.work_hours", "Giờ công thực tế"),
+    ("att.paid_leave_hours", "Giờ nghỉ có hưởng lương"),
     ("att.paid_leave_days", "Ngày nghỉ có hưởng lương"),
     ("att.unpaid_leave_days", "Ngày nghỉ không hưởng lương"),
     ("att.ot_normal", "Giờ làm thêm ngày thường"),
@@ -457,6 +462,9 @@ pub const ATT_FIELDS: [(&str, &str); 11] = [
     ("att.ot_weighted", "Giờ làm thêm quy đổi (đã nhân hệ số)"),
     ("att.late_count", "Số lần đi muộn"),
     ("att.late_minutes", "Số phút đi muộn"),
+    ("att.ot_comp_hours", "Giờ làm thêm đổi nghỉ bù"),
+    ("att.business_days", "Ngày đi công tác"),
+    ("att.absent_days", "Số ngày nghỉ không phép"),
 ];
 pub fn att_value(key: &str, r: &Value) -> Option<f64> {
     let g = |v: &Value| -> Option<f64> {
@@ -478,6 +486,12 @@ pub fn att_value(key: &str, r: &Value) -> Option<f64> {
         "att.ot_weighted" => g(&r["ot_hours_weighted"]),
         "att.late_count" => g(&r["late_count"]),
         "att.late_minutes" => g(&r["late_minutes"]),
+        "att.standard_hours" => g(&r["standard_hours"]),
+        "att.work_hours" => g(&r["work_hours"]),
+        "att.paid_leave_hours" => g(&r["paid_leave_hours"]),
+        "att.ot_comp_hours" => g(&r["ot_comp_hours"]),
+        "att.business_days" => g(&r["business_days"]),
+        "att.absent_days" => g(&r["absent_days"]),
         _ => None,
     }
 }

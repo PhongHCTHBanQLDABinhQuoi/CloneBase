@@ -1144,6 +1144,8 @@ impl Svc {
                 "ot_hours": { "normal": nv(round2(o[0])), "weekend": nv(round2(o[1])), "holiday": nv(round2(o[2])), "night": nv(round2(o[3])) },
                 "ot_hours_weighted": nv(round2(o[4])), "late_count": fnum(s, "late_under30") + fnum(s, "late_over30"), "late_minutes": s["late_minutes"],
                 "ot_comp_hours": nv(round2(o[5])), "business_days": s["units_business"], "absent_days": s["absent_days"],
+                // Dòng 576/616: giờ công theo lịch ca và giờ công thực tế, cho người hưởng lương theo giờ.
+                "standard_hours": s["hours_standard"], "work_hours": s["hours_actual"], "paid_leave_hours": s["hours_leave"],
             })
         }).collect()
     }

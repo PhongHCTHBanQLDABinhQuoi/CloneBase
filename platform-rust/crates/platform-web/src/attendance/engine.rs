@@ -290,6 +290,8 @@ pub fn evaluate_day(i: &DayInput) -> Map<String, Value> {
         ("units_absent", json!(0)),
         ("hours_expected", json!(0)),
         ("hours_leave", json!(0)),
+        // Dòng 576: giờ công THỰC TẾ, tính thẳng từ giờ vào/ra chứ không quy ra ngày công.
+        ("hours_actual", json!(0)),
     ] {
         put(&mut rec, k, v);
     }
@@ -301,6 +303,9 @@ pub fn evaluate_day(i: &DayInput) -> Map<String, Value> {
             put(&mut rec, "check_in", json!(abs_to_ts(punches[0].abs)));
             if punches.len() > 1 {
                 put(&mut rec, "check_out", json!(abs_to_ts(punches[punches.len() - 1].abs)));
+                // Ngày không xếp ca mà vẫn có chấm: người hưởng lương theo giờ vẫn được tính giờ.
+                let sec = punches[punches.len() - 1].abs - punches[0].abs;
+                put(&mut rec, "hours_actual", nv(round2((sec.max(0) as f64 / 3600.0).min(24.0))));
             }
         }
         put(&mut rec, "finalized", json!(i.now_abs > (day_index(date) + 1) * DAY));
@@ -431,6 +436,11 @@ pub fn evaluate_day(i: &DayInput) -> Map<String, Value> {
         put(&mut rec, "units_leave", nv(round2(u_leave)));
         put(&mut rec, "units_business", nv(round2(u_biz)));
         put(&mut rec, "units_leave_unpaid", nv(round2(u_unpaid)));
+        // Dòng 576: nghỉ/công tác có hưởng lương vẫn là giờ được trả cho người hưởng lương theo giờ.
+        if finalized && units > 0.0 {
+            let tra = (u_leave - u_unpaid + u_biz).max(0.0);
+            put(&mut rec, "hours_actual", nv(round2((g.hours * tra / units).min(g.hours))));
+        }
         if !punches.is_empty() {
             put(&mut rec, "check_in", json!(abs_to_ts(punches[0].abs)));
             if punches.len() > 1 {
@@ -543,6 +553,22 @@ pub fn evaluate_day(i: &DayInput) -> Map<String, Value> {
         }
     }
     put(&mut rec, "units_actual", nv(round2(actual)));
+    // Dòng 576 — làm việc THEO GIỜ. Ngày công quy ra đơn vị ngày không đủ cho người hưởng lương
+    // theo giờ, nên tính thêm số giờ có mặt THẬT: phần [vào, ra] nằm trong ca, trừ nghỉ giữa ca,
+    // cộng số giờ nghỉ/công tác đã có người duyệt (vẫn là giờ được trả).
+    let mut hours_actual = 0.0f64;
+    if finalized {
+        if let (Some(a), Some(b)) = (in_abs, out_abs) {
+            let trong_ca = (b.min(g.end) - a.max(g.start)).max(0);
+            let nghi_giua = if has_break { (b.min(b_end) - a.max(b_start)).max(0) } else { 0 };
+            hours_actual = (trong_ca - nghi_giua).max(0) as f64 / 3600.0;
+        }
+        hours_actual += hours_leave;
+        if g.hours > 0.0 {
+            hours_actual = hours_actual.min(g.hours);
+        }
+    }
+    put(&mut rec, "hours_actual", nv(round2(hours_actual)));
     put(&mut rec, "units_leave", nv(round2(u_leave)));
     put(&mut rec, "units_leave_unpaid", nv(round2(u_unpaid)));
     put(&mut rec, "units_business", nv(round2(u_biz)));
@@ -579,6 +605,9 @@ pub fn summarize(days: &[Value], ot_approved: f64, ot_pending: f64, demote_times
     }
     for d in days {
         add(&mut s, "units_standard", d_f(d, "units_expected"));
+        // Dòng 576: giờ công chuẩn theo LỊCH CA của tháng, và giờ nghỉ có duyệt.
+        add(&mut s, "hours_standard", d_f(d, "hours_expected"));
+        add(&mut s, "hours_leave", d_f(d, "hours_leave"));
         add(&mut s, "units_leave", d_f(d, "units_leave"));
         add(&mut s, "units_leave_unpaid", d_f(d, "units_leave_unpaid"));
         add(&mut s, "units_business", d_f(d, "units_business"));
@@ -586,6 +615,7 @@ pub fn summarize(days: &[Value], ot_approved: f64, ot_pending: f64, demote_times
             continue;
         }
         add(&mut s, "units_actual", d_f(d, "units_actual"));
+        add(&mut s, "hours_actual", d_f(d, "hours_actual"));
         add(&mut s, "units_absent", d_f(d, "units_absent"));
         let st = fstr(d, "status");
         if st == "absent" {
@@ -622,7 +652,7 @@ pub fn summarize(days: &[Value], ot_approved: f64, ot_pending: f64, demote_times
     }
     let g = |k: &str| s.get(k).copied().unwrap_or(0.0);
     let mut o = Map::new();
-    for k in ["units_standard", "units_actual", "units_leave", "units_leave_unpaid", "units_business", "units_absent"] {
+    for k in ["units_standard", "units_actual", "units_leave", "units_leave_unpaid", "units_business", "units_absent", "hours_standard", "hours_actual", "hours_leave"] {
         o.insert(k.into(), nv(round2(g(k))));
     }
     for k in ["absent_days", "days_worked", "incomplete", "extra_days", "corrected", "late_under30", "late_over30", "early_under30", "early_over30", "viol_under30", "viol_over30", "excused_count", "late_minutes", "early_minutes"] {

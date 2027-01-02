@@ -184,7 +184,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 | 530 | Che mặc định trường nhạy cảm, bấm mới hiện | Chính ghi chú của dòng đã nói rõ: che hiển thị là **việc giao diện**, không thay cho kiểm quyền | 🖥️ **xếp nhầm cột** |
 | 531 | Bố cục riêng cho màn hình ≤ 768px | Hoàn toàn là việc giao diện | 🖥️ **xếp nhầm cột** |
 | 615 | Chính sách thuế **riêng từng nhân sự** | **ĐÃ VÁ 01/01/2027.** Di cư `0909_hrm_tax_policy.sql` thêm `hrm_profiles.tax_policy` (0 biểu lũy tiến · 1 khấu trừ khoán theo tỷ lệ · 2 không khấu trừ, tự quyết toán) và `tax_rate` (tỷ lệ khoán riêng, %). Hai trường vào `FIELDS` của hồ sơ nhân sự (`Ty::Int(0,2)` và `Ty::Num(0,100)`), vào danh mục nguồn bảng lương (`hrm.tax_policy`, `hrm.tax_rate`), và mẫu “viên chức” có thêm hằng số `TL_THUE_KHOAN` (10% — Điều 25 Thông tư 111/2013/TT-BTC) cùng hai cột `CS_THUE`, `TL_THUE_RIENG`. Công thức `THUE` rẽ nhánh: `IF(CS_THUE = 1, ROUND(TN_CHIU_THUE * IF(TL_THUE_RIENG > 0, TL_THUE_RIENG, TL_THUE_KHOAN) / 100, 0), IF(CS_THUE = 2, 0, ROUND(THUE_TNCN(TN_TINH_THUE), 0)))`. Hồ sơ là **mặc định**, bảng lương vẫn sửa tay được cho riêng một kỳ. **+15 phép kiểm** (150 → 165 đạt). **Bẫy gặp phải, đáng nhớ:** trong cổng kiểm, **Node khởi động trước và gieo mẫu bảng lương**, nên mẫu nằm sẵn trong CSDL là của Node — phép kiểm đọc mẫu gieo sẵn sẽ KHÔNG thấy cột mới của Rust và bị bỏ qua âm thầm (lần đầu đúng 150/304 như cũ). Phải tự dựng mẫu mới từ bản dựng sẵn của chính máy chủ đang kiểm | ✅ **đã vá** |
-| 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** | Đã soát lại: `ATT_FIELDS` có **11** trường từ bảng công, kể cả làm thêm tách theo ngày thường / cuối tuần / lễ / đêm / quy đổi (`payroll/svc.rs:448`), nhưng **không có** nguồn theo **lịch ca** hay **làm theo giờ** | ❌ **bảng đúng** — *đã soát lại* |
+| 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** | **ĐÃ VÁ 02/01/2027.** Hàng tổng hợp tháng (`attendance/svc.rs`) trả thêm `standard_hours`, `work_hours`, `paid_leave_hours`; `ATT_FIELDS` của bảng lương từ **11 lên 17 nguồn**: `att.standard_hours` (giờ công chuẩn theo **lịch ca**), `att.work_hours` (giờ công thực tế), `att.paid_leave_hours`, và ba nguồn vốn đã có số liệu mà chưa phơi ra (`att.ot_comp_hours` giờ đổi nghỉ bù, `att.business_days` ngày công tác, `att.absent_days` ngày nghỉ không phép). Đi liền dòng 576 | ✅ **đã vá** |
 | 617 | Mẫu in bảng lương bằng tệp Word / Excel **tự thiết kế** | Có xuất `.xlsx` cố định (`r_main.rs:767 want_xlsx`), **không** có mẫu do người dùng tự thiết kế | ⚠️ **đúng một phần** |
 | 618 | "Kiểm tra công thức" thành một trạng thái riêng trong luồng | Máy chủ đã chặn khi còn ô tính lỗi; biến nó thành **một trạng thái** là đổi luồng, chủ yếu ở giao diện | 🖥️ **xếp nhầm cột** |
 
@@ -496,7 +496,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 |---|---:|---|---|---|
 | attendance | 480 | Kết nối trực tiếp máy chấm công | **Nhận được dữ liệu MÁY, chỉ là chưa nối sống**: `POST /api/attendance/import` dùng `parse_device_csv` — nhận thẳng tệp máy chấm công xuất ra, nhận diện cột theo cả `may` / `maychamcong` / `thietbi` / `device` / `sn` / `machine` / `terminal` (`attendance/engine.rs:912`), có bước **xem trước** rồi mới ghi, lưu `att_punches` với `source = 'device'` + `device` + `import_id` (`r_requests.rs:1205`). **Thiếu** là đường nối **sống** (máy tự đẩy lên, hoặc máy chủ tự hỏi máy) | ⚠️ **đúng một phần** — *soát lại 31/12* |
 | attendance | 575 | Ứng dụng di động chấm công riêng | Dòng tự ghi: đã có chấm công theo vị trí trên trình duyệt di động | ❌ **bảng đúng** (và **không cần làm**) |
-| attendance | 576 | Làm việc **theo giờ** | Đã soát lại: `is_hourly` ở `attendance/engine.rs:251` là **nghỉ theo giờ**, không phải **làm việc** theo giờ — bảng công vẫn tính theo ngày công | ❌ **bảng đúng** — *đã soát lại* |
+| attendance | 576 | Làm việc **theo giờ** | Đã soát lại: `is_hourly` ở `attendance/engine.rs:251` là **nghỉ theo giờ**, không phải **làm việc** theo giờ — bảng công vẫn tính theo ngày công | **ĐÃ VÁ 02/01/2027.** Bảng công nay tính thêm **giờ công thực tế** bên cạnh ngày công: `attendance/engine.rs` ghi `hours_actual` cho từng ngày ở cả ba nhánh — ngày có ca (phần `[giờ vào, giờ ra]` **nằm trong ca**, trừ nghỉ giữa ca, cộng giờ nghỉ/công tác đã duyệt, chặn trần ở số giờ của ca), ngày **nghỉ cả ca** (quy theo phần có hưởng lương), và ngày **không xếp ca mà vẫn có chấm** (lấy thẳng khoảng vào–ra, trần 24 giờ). Cộng dồn tháng thêm `hours_standard` (giờ công chuẩn **theo lịch ca**), `hours_actual`, `hours_leave`. Nhờ vậy người hưởng lương theo giờ tính được lương, không phải quy ra ngày công nữa | ✅ **đã vá** |
 | attendance | 577 | Ngày nghỉ lễ ngay trong phân hệ chấm công | Lịch lễ quản lý ở Quản trị hệ thống và **bộ tính công đã đọc** (`attendance/engine.rs:244,266`) — chỉ là chỗ đặt nút | 🖥️ **xếp nhầm cột** |
 | delegation | 492 | **Sửa ủy quyền đang chạy** (gia hạn, đổi phạm vi) | **CÓ**: `PUT /api/delegation/{id}` (`delegation.rs:70`) | ✅ **bảng sai** — ghi chú *"hiện chỉ có tạo và hủy"* **sai** |
 | delegation | 493 | Ủy quyền theo **loại việc hẹp hơn** | **CÓ**: phép kiểm `narrowed_delegation_only_covers_listed_request_types` (`delegation.rs:772`) — ủy quyền thu hẹp **chỉ phủ đúng các loại đề xuất đã liệt kê** | ✅ **bảng sai** |
@@ -535,17 +535,17 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **11** | **84** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **9** | **86** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
-| ✅ **Đã vá trong chính đêm nay** | **15** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ |
+| ✅ **Đã vá trong chính đêm nay** | **17** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **11** (8%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **9** (7%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 8 dòng trên tổng 134 — tức 6%.** *(503, 527, 544, 584, 595, 596, 610, 615, 622, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571 và 623 soát lại thì vốn đã có sẵn.)*
+> ⇒ **Việc viết mã còn lại: 6 dòng trên tổng 134 — tức 4%.** *(503, 527, 544, 576, 584, 595, 596, 610, 615, 616, 622, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571 và 623 soát lại thì vốn đã có sẵn.)*
 
-### 11 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 9 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -572,20 +572,18 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 |---|---:|---|
 | admin | 473 | Đăng nhập một lần (SSO) / liên kết định danh thành phố |
 | attendance | 575 | Ứng dụng di động chấm công riêng |
-| attendance | 576 | Làm việc **theo giờ** |
 | docs | 583 | Soạn thảo theo khối, nhúng thẻ, nhắc @ |
 | docs | 585 | Ký số bằng **chứng thư CA thật** |
 | drive | 587 | Xem trước Word / Excel trong ứng dụng |
 | esign | 589 | Ký số bằng **chứng thư CA thật** |
 | goals | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức |
-| payroll | 616 | Nguồn dữ liệu từ **lịch ca / làm theo giờ** |
 | requests | 624 | Trình dựng luồng dạng **cây rẽ nhánh** |
 | workflow | 636 | Luồng **rẽ nhánh dạng cây** |
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 84 dòng ghi sai so với 8 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **11 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 86 dòng ghi sai so với 6 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **9 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

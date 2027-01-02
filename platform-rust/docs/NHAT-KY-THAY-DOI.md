@@ -39,6 +39,14 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Làm việc theo giờ.** Bảng công trước đây chỉ biết đếm ngày công, nên ai hưởng lương theo giờ
+thì không có cách nào tính đúng. Nay mỗi ngày ghi thêm số giờ có mặt thật — tính từ giờ vào, giờ
+ra, trừ nghỉ giữa ca, và vẫn tính giờ cho ngày nghỉ phép hay đi công tác đã được duyệt. Ngày
+không xếp ca mà vẫn có chấm công cũng được tính giờ. Cả tháng cộng lại cho ra giờ công chuẩn theo
+lịch ca và giờ công thực tế, rồi bảng lương lấy thẳng hai số đó làm nguồn dữ liệu. Nhân tiện mở
+thêm ba nguồn vốn đã có số liệu mà chưa dùng được: giờ làm thêm đổi nghỉ bù, ngày đi công tác,
+và số ngày nghỉ không phép.
+
 **Lương đẩy ngược được về hồ sơ nhân sự.** Trước đây liên kết chỉ một chiều: hồ sơ chảy sang
 bảng lương. Khi quyết định nâng lương đã áp vào bảng lương mà chưa ai sửa hồ sơ thì hai nơi lệch
 nhau âm thầm, và kỳ sau lại lấy về đúng số cũ. Nay bảng lương đã duyệt xem được ngay những chỗ
