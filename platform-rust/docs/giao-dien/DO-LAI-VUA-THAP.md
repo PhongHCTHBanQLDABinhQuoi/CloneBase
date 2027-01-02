@@ -160,7 +160,7 @@ hơn thì không sửa được ba thứ đó; đổi cách dò thì có.
 
 | Dòng | Mục | Đo được | Kết luận |
 |---:|---|---|---|
-| 473 | Đăng nhập một lần (SSO) / liên kết định danh thành phố | Đã soát lại: **không có** SSO/OIDC/SAML. *(Cách tôi suýt sai lần nữa: `grep -i "sso"` trả về 106 dòng — toàn `tr_le`**`sso`**`n` và `succe`**`sso`**`r`. Đừng tin số khớp khi chưa nhìn.)* | ❌ **bảng đúng** — *đã soát lại* |
+| 473 | Đăng nhập một lần (SSO) / liên kết định danh thành phố | **ĐÃ VÁ 02/01/2027.** Di cư `0914_sso.sql` (`sso_providers`, `sso_links`, `sso_states`) + tệp mới `sso.rs`: luồng mã uỷ quyền OpenID Connect đủ **PKCE S256**, `state` **dùng một lần**, quản trị khai báo nhà cung cấp, màn đăng nhập hiện nút. **Ba ranh giới cố tình đặt ra:** (1) **không bao giờ tự tạo tài khoản** — định danh ngoài chỉ *liên kết* với tài khoản đã đăng ký; định danh mở cho cả thành phố nên tự tạo là ai cũng vào được dữ liệu của Ban; (2) **không vượt 2FA** — ai đã bật thì vẫn qua bước 2, mã chờ đi qua cookie chỉ máy chủ đọc, không nằm trên thanh địa chỉ (lỗi WAVE 8.7 từng là đúng kiểu này, không lặp ở lối vào mới); (3) chỉ gọi nhà cung cấp qua **https tới địa chỉ công khai** (dùng lại bộ chặn mạng nội bộ của webhook), khoá bí mật **không bao giờ ra khỏi máy chủ**. Chữ ký `id_token` không tự kiểm: chủ thể lấy ở `userinfo` qua TLS bằng phiếu vừa đổi — tin cậy từ kênh, không từ chữ ký tự đọc. **+41 phép kiểm** (core 424 → 465) với một **nhà cung cấp giả dựng ngay trong bộ kiểm**, nên kiểm được trọn vòng mà không cần định danh thật. Cổng kiểm bắt được 2 lỗi thật: cờ `settings` giữ JSON nên đọc chuỗi thô là cờ luôn TẮT, và mã nhà cung cấp bị **âm thầm gạn** (“KHÔNG HỢP LỆ!!” → “khnghpl”) thay vì bị từ chối. *Còn chờ phía thành phố mở định danh thật — phần máy chủ đã xong.* | ✅ **đã vá** |
 | 474 | Chính sách mật khẩu cấu hình được (độ dài, hạn đổi, cấm dùng lại) | **CÓ ĐỦ CẢ BA**: cả một mô-đun `platform-rust/.../policy.rs`, dòng đầu ghi đúng *"chính sách mật khẩu cấu hình được (độ dài, ký tự, cấm dùng lại, hạn đổi định kỳ)"* — các khóa `security.password_min_length` / `_require_upper` / `_require_symbol` / `_history` / `_max_age_days`, dùng ở `admin.rs:480`. Còn chặt hơn dòng yêu cầu: mức sàn 8 ký tự + chữ và số **luôn áp dụng**, cấu hình chỉ làm chặt thêm, **không nới được** | ✅ **bảng sai** — *soát lại bằng `do-nang-luc.mjs`* |
 | 475 | Nhật ký thao tác nhạy cảm **có kết quả 200/403** | **CÓ HẲN MỘT LỚP TRUNG GIAN RIÊNG**: `security_log.rs` — dòng mô tả đầu tệp đúng y lời tôi ghi là còn thiếu: *"Nhật ký thao tác nhạy cảm kèm kết quả HTTP: ai làm gì, được (2xx) hay bị từ chối (403)"*. Bảng `security_log` (migration `0083`), tuyến `GET /api/admin/security-log` đòi quyền `admin.audit.view`. `should_log` ghi: **mọi 403**, mọi `DELETE`, mọi lệnh ghi vào khu nhạy cảm (`/api/admin/`, `/api/groups`, `2fa`, `sessions`, `privacy`, `change-password`) và cả **xuất dữ liệu quản trị**; ghi ở lớp trung gian nên gồm **cả tuyến chuyển tiếp sang Node**. *(Vì sao tôi sai: tôi tìm `security_logs` — số nhiều — và `audit_logs.status`, không thấy, rồi kết luận không có. Bảng tên `security_log`.)* | ✅ **bảng sai** — *soát lại 31/12* |
 | 476 | Command Palette `Ctrl+K` + bảng phím tắt | Tìm kiếm toàn cục đã có ở máy chủ; phần còn thiếu nằm **hoàn toàn ở giao diện** | 🖥️ **xếp nhầm cột** |
@@ -535,17 +535,17 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **4** | **91** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **3** | **92** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
 | | Số dòng | |
 |---|---:|---|
 | ✅ Danh mục **ghi SAI** — việc đã làm xong từ trước | **69** (51%) | |
-| ✅ **Đã vá trong chính đêm nay** | **21** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối |
+| ✅ **Đã vá trong chính đêm nay** | **22** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh · 594 bộ chỉ số · 587 xem trước Word/Excel · 583 soạn theo khối · 473 đăng nhập một lần |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **4** (3%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **3** (2%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 1 dòng trên tổng 134 — dòng 473 (đăng nhập một lần), cần phía thành phố mở định danh.** *(503, 527, 544, 576, 583, 584, 587, 594, 595, 596, 610, 615, 616, 622, 624, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571, 623 và 636 soát lại thì vốn đã có sẵn.)*
+> ⇒ **HẾT việc viết mã.** Ba dòng ❌ còn lại **không phải việc mã**: 585 và 589 cần hợp đồng chứng thư số với nhà cung cấp, 575 là ứng dụng chấm công di động mà HCTH đã nói không cần. *(473, 503, 527, 544, 576, 583, 584, 587, 594, 595, 596, 610, 615, 616, 622, 624, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571, 623 và 636 soát lại thì vốn đã có sẵn.)*
 
-### 4 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 3 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -577,8 +577,8 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 91 dòng ghi sai so với 1 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **4 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 92 dòng ghi sai so với 0 dòng việc thật còn lại.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **3 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

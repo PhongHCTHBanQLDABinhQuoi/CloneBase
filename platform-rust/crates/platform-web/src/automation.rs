@@ -25,7 +25,7 @@ mod schedule;
 mod watch;
 mod hooks;
 mod templates_more;
-mod webhook_host;
+pub(crate) mod webhook_host;
 
 use crate::auth::{csrf_ok, err, AuthUser};
 use crate::tables_svc::{all, count, ids_p, insert_id, one, parse_json, placeholders, run, unaccent, vi, vs, P, R};

@@ -280,7 +280,16 @@ async fn login_2fa(State(st): State<AppState>, jar: CookieJar, h: HeaderMap, Jso
     if code.trim().is_empty() {
         return Err(bad("Vui lòng nhập mã xác thực"));
     }
-    let cid = auth::hash_token(&text(&b, "challenge"));
+    // Dòng 473 — lối vào SSO đặt mã chờ vào cookie chỉ máy chủ đọc, không để nó nằm trên thanh địa
+    // chỉ. Thân yêu cầu vẫn được ưu tiên, nên đường đăng nhập bằng mật khẩu không đổi một li nào.
+    let raw_ch = {
+        let t = text(&b, "challenge");
+        if t.trim().is_empty() { jar.get("qtdh_sso_2fa").map(|c| c.value().to_string()).unwrap_or_default() } else { t }
+    };
+    if raw_ch.trim().is_empty() {
+        return Err(challenge_expired());
+    }
+    let cid = auth::hash_token(&raw_ch);
     let ch: Option<(i64, i64, Option<String>, Option<i64>)> = sqlx::query_as("SELECT user_id, attempts, expires_at, remember FROM login_challenges WHERE id = ?")
         .bind(&cid)
         .fetch_optional(db)

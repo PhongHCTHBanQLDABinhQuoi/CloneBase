@@ -39,6 +39,26 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Đăng nhập một lần (SSO) bằng định danh thành phố.** Quản trị khai báo nhà cung cấp định danh
+(địa chỉ, mã ứng dụng, khoá bí mật), bật lên, và màn hình đăng nhập có thêm nút "đăng nhập bằng …".
+Người dùng bấm nút, xác thực ở bên cơ quan cấp trên, rồi quay về là đã vào.
+
+Bản này cố tình làm **hẹp**, và đây là chỗ cần hiểu rõ:
+
+- **Không bao giờ tự tạo tài khoản.** Định danh bên ngoài chỉ được *liên kết* với một tài khoản đã
+  đăng ký sẵn trong hệ thống. Định danh thành phố mở cho cả thành phố; để tự tạo thì bất kỳ ai có
+  định danh cũng vào được dữ liệu của Ban. Quyền vẫn do quản trị của Ban cấp, y như trước — đăng
+  nhập một lần chỉ thay chỗ gõ mật khẩu, không thay chỗ cấp quyền.
+- **Không vượt qua xác thực hai lớp.** Ai đã bật hai lớp thì vào bằng SSO vẫn phải nhập mã, đúng
+  bước cũ; mã chờ đi qua cookie chỉ máy chủ đọc, không nằm trên thanh địa chỉ.
+- **Một tài khoản gắn một định danh** của mỗi nhà cung cấp; đổi thư bên nhà cung cấp không kéo sang
+  tài khoản khác. Gỡ nhà cung cấp là gỡ luôn các liên kết.
+- Chỉ gọi nhà cung cấp qua `https` tới địa chỉ công khai; khoá bí mật không bao giờ ra khỏi máy chủ
+  (mọi màn hình chỉ thấy "có khoá: đúng/không").
+
+Còn chờ phía thành phố mở định danh thật. Phần máy chủ đã xong và kiểm được trọn vòng bằng một nhà
+cung cấp dựng tạm.
+
 **Tài liệu soạn theo khối, nhắc @ và nhúng thẻ.** Trước đây một tài liệu chỉ là một khối chữ liền.
 Không có cách nào nói "đoạn thứ ba" cho chắc: chèn thêm một đoạn ở trên là mọi số thứ tự lệch hết,
 nên bình luận gắn đoạn cũng trôi theo. Nay mỗi đoạn, đề mục, danh sách, trích dẫn hay bảng mang một

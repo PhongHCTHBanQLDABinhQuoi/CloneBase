@@ -42,6 +42,9 @@
     {
       "file": "inproc-test.js",
       "local": true
+    },
+    {
+      "file": "sso-test.mjs"
     }
   ]
 }

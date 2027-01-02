@@ -480,7 +480,7 @@ pub(crate) fn with_user_key(flat: Value) -> Value {
 }
 
 /// IP máy khách đã được middleware `peer_ip` chuẩn hoá vào `x-forwarded-for`.
-fn client_ip(headers: &HeaderMap) -> String {
+pub(crate) fn client_ip(headers: &HeaderMap) -> String {
     headers
         .get("x-forwarded-for")
         .and_then(|v| v.to_str().ok())
@@ -489,7 +489,7 @@ fn client_ip(headers: &HeaderMap) -> String {
         .unwrap_or_default()
 }
 
-fn user_agent(headers: &HeaderMap) -> String {
+pub(crate) fn user_agent(headers: &HeaderMap) -> String {
     headers.get(axum::http::header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").chars().take(300).collect()
 }
 
@@ -534,7 +534,7 @@ pub(crate) fn short_ua(ua: &str) -> String {
 }
 
 /// Một dòng `login_history` (bảng của Node; thiếu bảng thì bỏ qua — không chặn đăng nhập vì nhật ký).
-async fn record_login(pg: &sqlx::SqlitePool, headers: &HeaderMap, uid: Option<i64>, username: &str, success: bool, reason: Option<&str>) {
+pub(crate) async fn record_login(pg: &sqlx::SqlitePool, headers: &HeaderMap, uid: Option<i64>, username: &str, success: bool, reason: Option<&str>) {
     let ua = user_agent(headers);
     let _ = sqlx::query(
         "INSERT INTO login_history (user_id, username, success, method, reason, ip, browser, user_agent, created_at) \

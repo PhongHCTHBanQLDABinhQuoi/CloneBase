@@ -79,6 +79,10 @@ const SETTING_KEYS: &[&str] = &[
     "org.name", "org.office_name", "org.short_name", "org.parent", "org.app_name", "org.address", "org.phone", "org.email", "org.tax_code", "org.director_user_id",
     "work.morning_start", "work.morning_end", "work.afternoon_start", "work.afternoon_end", "work.saturday", "backup.auto", "backup.time", "backup.keep",
     "security.require_2fa_roles", "security.login_history_days", "profile.lock_phone", "profile.lock_birth_date", "api.rate_per_minute", "api.log_days",
+    // Dòng 473 — cho phép gọi máy chủ định danh nằm trong mạng nội bộ. MẶC ĐỊNH TẮT: bật lên là mở
+    // đường để người cấu hình bắt máy chủ gọi hộ vào chỗ họ không tới được, nên chỉ bật khi đang thử
+    // với một máy chủ định danh dựng tạm.
+    "sso.cho_phep_may_noi_bo",
 ];
 
 type Out = Result<Response, Response>;
@@ -1500,6 +1504,9 @@ fn setting_value(key: &str, v: &Value, roles: &HashSet<String>) -> Result<Value,
         _ => Err(msg),
     };
     match key {
+        // Cờ bật/tắt: chỉ nhận "1" hoặc rỗng, để không ai ghi được chuỗi lạ vào chỗ quyết định
+        // máy chủ được gọi ra đâu.
+        "sso.cho_phep_may_noi_bo" => Ok(json!(if matches!(v, Value::Bool(true)) || jstr(v) == "1" || jstr(v) == "true" { "1" } else { "" })),
         "security.require_2fa_roles" => {
             let list = match v {
                 Value::Null => &[][..],

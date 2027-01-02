@@ -22,6 +22,7 @@ mod role_impact;
 mod ip_guard;
 mod invites;
 mod security_log;
+mod sso; // Dòng 473: đăng nhập một lần (OpenID Connect) — chỉ liên kết tài khoản đã đăng ký.
 mod auth;
 mod core_comments; // Bình luận dùng chung (PORTED_CORE=comments).
 mod core_home; // Đợt 3 (w6): /api/home/summary
@@ -451,7 +452,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/app-demo", get(demo_page));
 
     // A4: mount route Rust cho phân hệ ĐÃ bật trong PORTED_MODULES; còn lại rơi fallback → proxy Node.
-    let mut app = app.merge(account::routes()).merge(groups::routes()).merge(policy::routes()).merge(security_log::routes()).merge(role_impact::routes()).merge(ip_guard::routes()).merge(invites::routes());
+    let mut app = app.merge(account::routes()).merge(groups::routes()).merge(policy::routes()).merge(security_log::routes()).merge(sso::routes()).merge(role_impact::routes()).merge(ip_guard::routes()).merge(invites::routes());
     if cfg.is_ported("news") {
         app = app.merge(news::routes());
         tracing::info!("phân hệ 'news' BẬT — mount route Rust /api/news/*");

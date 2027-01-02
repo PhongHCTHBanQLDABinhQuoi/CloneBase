@@ -79,6 +79,22 @@ fn is_public(ip: IpAddr) -> bool {
     }
 }
 
+/// Dòng 473 — máy chủ này có nằm ngoài mạng nội bộ không (dùng cho đăng nhập một lần).
+///
+/// Tách riêng khỏi [`check`] vì SSO **không** dùng danh sách webhook: nhà cung cấp do quản trị tự
+/// nhập, nhưng vẫn phải chặn việc trỏ vào mạng trong — một địa chỉ nội bộ ở đây là đường để người
+/// nhập cấu hình bắt máy chủ gọi hộ vào chỗ họ không tới được.
+pub async fn host_cong_khai(host: &str) -> bool {
+    let host = bare(host);
+    if let Ok(ip) = host.parse::<IpAddr>() {
+        return is_public(ip);
+    }
+    let found = tokio::time::timeout(std::time::Duration::from_secs(10), tokio::net::lookup_host((host.as_str(), 443u16))).await;
+    let Ok(Ok(found)) = found else { return false };
+    let addrs: Vec<SocketAddr> = found.collect();
+    !addrs.is_empty() && addrs.iter().all(|a| is_public(a.ip()))
+}
+
 /// Kiểm các địa chỉ đã phân giải của một tên miền có trong danh sách.
 fn check_addrs(addrs: &[SocketAddr], list: &[String]) -> bool {
     !addrs.is_empty() && addrs.iter().all(|a| is_public(a.ip()) || list.iter().any(|x| x.parse::<IpAddr>().ok() == Some(a.ip())))
