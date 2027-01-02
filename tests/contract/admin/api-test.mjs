@@ -319,4 +319,45 @@ if (r.status === 200 && r.data && Array.isArray(r.data.items)) {
   ok(sauDoc === truocDoc, 'xem danh sách phòng ban (đọc thường) không làm phình nhật ký', { truoc: truocDoc, sau: sauDoc });
 }
 
+// ================== Dòng 569 — DẢI IP ĐƯỢC PHÉP ĐĂNG NHẬP HỆ THỐNG ==================
+// Chỉ cổng Rust. Dò bằng chính khoá cấu hình: bản Node lờ khoá lạ (đã ghi ở E.knownIssue trên), còn
+// cổng Rust nhận nó. Đặt dải HỢP LỆ mà máy đang chạy phép kiểm KHÔNG thuộc ⇒ phải bị TỪ CHỐI, vì lưu
+// xong là không ai vào được nữa. Phép kiểm CỐ Ý không bao giờ đặt thành công một dải loại trừ chính
+// nó: làm thế là tự khoá luôn các phép kiểm sau.
+{
+  const thu = await admin('PUT', '/api/admin/settings', { 'security.login_ip_allow': 'khong-phai-ip' });
+  const coIp = thu.status === 400;
+  if (!coIp) {
+    ok(thu.status === 200, 'không phải cổng Rust: bỏ qua phần dải IP đăng nhập', thu.status);
+  } else {
+    ok(/IP/i.test(thu.data.error || ''), 'dải IP sai cú pháp bị từ chối, nói rõ là IP', thu.data);
+    let r = await admin('PUT', '/api/admin/settings', { 'security.login_ip_allow': '10.0.0.0/33' });
+    ok(r.status === 400, 'mặt nạ mạng quá 32 bị từ chối', r.data);
+    r = await admin('PUT', '/api/admin/settings', { 'security.login_ip_allow': '192.168.1.10 ; 1.2.3.sai' });
+    ok(r.status === 400, 'một dòng sai thì TỪ CHỐI cả lệnh ghi, không lặng lẽ bỏ qua', r.data);
+    // Dải hợp lệ nhưng loại trừ chính máy đang gọi ⇒ chặn tự khoá mình.
+    r = await admin('PUT', '/api/admin/settings', { 'security.login_ip_allow': '203.0.113.0/24' });
+    ok(r.status === 400 && /không nằm trong dải/.test(r.data.error || ''), 'từ chối dải loại trừ chính máy đang đặt (chống tự khoá)', r.data);
+    // Dải CÓ chứa máy đang gọi (gồm cả loopback và mọi địa chỉ nội bộ hay dùng) ⇒ lưu được.
+    r = await admin('PUT', '/api/admin/settings', { 'security.login_ip_allow': '0.0.0.0/0' });
+    ok(r.status === 200, 'dải có chứa máy đang đặt thì lưu được', r.data);
+    let s2 = (await admin('GET', '/api/admin/settings')).data;
+    ok(s2['security.login_ip_allow'] === '0.0.0.0/0', 'đọc lại đúng dải đã đặt', s2['security.login_ip_allow']);
+    // Máy nằm trong dải thì khâu chặn IP KHÔNG xen vào: gõ sai mật khẩu phải ra 401 (sai mật khẩu),
+    // không phải 403 (chặn địa chỉ mạng). Cố ý không thử mật khẩu đúng — bộ kiểm này có đổi mật khẩu
+    // quản trị ở phần trước, nên một lần 401 vì lý do khác sẽ làm phép kiểm nói dối.
+    r = await fetch(`${E.BASE}/api/auth/login`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'X-Requested-With': 'qtdh' },
+      body: JSON.stringify({ username: 'admin', password: 'chac-chan-sai-mat-khau-nay' }),
+    });
+    ok(r.status === 401, 'máy trong dải: sai mật khẩu ra 401, không bị chặn vì địa chỉ mạng', r.status);
+    // Xoá giới hạn: rỗng = không giới hạn, và phải xoá được (nếu không thì không gỡ ra được nữa).
+    r = await admin('PUT', '/api/admin/settings', { 'security.login_ip_allow': '' });
+    ok(r.status === 200, 'xoá được giới hạn bằng giá trị rỗng', r.data);
+    s2 = (await admin('GET', '/api/admin/settings')).data;
+    ok(!s2['security.login_ip_allow'], 'đọc lại thấy đã gỡ giới hạn', s2['security.login_ip_allow']);
+    ok((await hr('PUT', '/api/admin/settings', { 'security.login_ip_allow': '' })).status === 403, 'người không có quyền cấu hình thì không đặt được dải IP');
+  }
+}
+
 process.exit(E.report(pass, fail));

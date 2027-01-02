@@ -39,6 +39,16 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Giới hạn được dải mạng đăng nhập vào hệ thống.** Trước đây chỉ chấm công mới kiểm địa chỉ mạng;
+đăng nhập thì ở đâu cũng vào được miễn đúng mật khẩu. Nay đặt được danh sách dải IP cho phép, và áp
+cho mọi tài khoản — không có ai đứng ngoài, kể cả quản trị.
+
+Người ngoài dải bị chặn trước khi hệ thống tra mật khẩu, nên họ cũng không dò được tài khoản nào có
+thật; lần gõ ấy vẫn vào lịch sử đăng nhập để người quản trị biết. Không đặt gì thì không giới hạn, như
+trước. Nếu hệ thống đọc cấu hình lỗi thì cũng coi là không giới hạn: một sự cố cơ sở dữ liệu không nên
+biến thành khoá cửa cả cơ quan. Và hệ thống từ chối lưu một dải không chứa chính máy đang đặt — nếu
+không, lưu xong là không ai vào được nữa, kể cả người vừa bấm lưu.
+
 **Gửi một bảng cho người ngoài xem, mà chỉ cho xem đúng phần muốn cho xem.** Trước đây muốn ai đó
 xem số liệu trong Bảng dữ liệu thì phải cho họ vào bảng — và vào bảng là thấy cả bảng. Nay người quản
 lý bảng lưu một chế độ xem (chọn đúng cột, đặt đúng bộ lọc) rồi chia sẻ chế độ xem ấy cho đích danh

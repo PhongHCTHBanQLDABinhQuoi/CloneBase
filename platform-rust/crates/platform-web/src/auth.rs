@@ -236,6 +236,28 @@ pub struct LoginReq {
 }
 
 /// POST /api/auth/login — xác thực username/password, mở phiên, đặt cookie.
+/// Dòng 569 — địa chỉ gọi tới có nằm trong dải được phép đăng nhập không.
+///
+/// Cấu hình rỗng / chưa đặt ⇒ **không giới hạn** (đúng như trước khi có tính năng này). Lỗi đọc cấu
+/// hình cũng ⇒ không giới hạn: một sự cố cơ sở dữ liệu không được biến thành khoá cửa cả cơ quan.
+pub async fn ip_dang_nhap_duoc(db: &sqlx::SqlitePool, h: &HeaderMap) -> bool {
+    let v: Option<String> = sqlx::query_scalar::<_, Option<String>>("SELECT value FROM settings WHERE key = 'security.login_ip_allow'")
+        .fetch_optional(db)
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+    // `settings.value` giữ JSON, nên chuỗi về kèm dấu nháy — phải bóc trước khi đem so.
+    let t = match v.as_deref() {
+        None => return true,
+        Some(raw) => serde_json::from_str::<serde_json::Value>(raw).ok().and_then(|x| x.as_str().map(str::to_string)).unwrap_or_else(|| raw.to_string()),
+    };
+    if t.trim().is_empty() {
+        return true;
+    }
+    crate::attendance::engine::ip_allowed(&client_ip(h), &t)
+}
+
 pub async fn login(
     State(st): State<AppState>,
     jar: CookieJar,
@@ -248,6 +270,19 @@ pub async fn login(
 
     // Node: username UNIQUE COLLATE NOCASE + login dùng lower(username). Chuẩn hoá về chữ thường.
     let username = body.username.trim().to_lowercase();
+
+    // Dòng 569 — dải IP được phép đăng nhập hệ thống.
+    //
+    // Chặn TRƯỚC khi tra mật khẩu: ngoài dải thì không cần biết tài khoản có thật hay không, và cũng
+    // không cho người ngoài dải dò mật khẩu. Vẫn ghi vào lịch sử đăng nhập để người quản trị thấy có
+    // ai đó đang gõ từ ngoài dải.
+    //
+    // Áp cho **mọi tài khoản**, kể cả quản trị: quy chế không có ai đứng ngoài. Chống tự khoá mình
+    // nằm ở chỗ LƯU cấu hình (`admin::settings_put`), không phải ở chỗ này.
+    if !ip_dang_nhap_duoc(&st.pg, &headers).await {
+        record_login(&st.pg, &headers, None, &username, false, Some("Địa chỉ mạng không nằm trong dải được phép đăng nhập")).await;
+        return err(StatusCode::FORBIDDEN, "Địa chỉ mạng của bạn không được phép đăng nhập vào hệ thống. Liên hệ quản trị hệ thống.");
+    }
     let row: Option<(i64, Option<String>, i64, i64, i64, i64)> = match sqlx::query_as(
         "SELECT id, password_hash, \
                 CASE WHEN status = 'active' THEN 1 ELSE 0 END AS active, \

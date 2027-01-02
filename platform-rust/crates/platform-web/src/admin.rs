@@ -83,6 +83,9 @@ const SETTING_KEYS: &[&str] = &[
     // đường để người cấu hình bắt máy chủ gọi hộ vào chỗ họ không tới được, nên chỉ bật khi đang thử
     // với một máy chủ định danh dựng tạm.
     "sso.cho_phep_may_noi_bo",
+    // Dòng 569 — dải IP được phép ĐĂNG NHẬP HỆ THỐNG (trước chỉ có cho chấm công). Rỗng = không giới
+    // hạn. Xem `auth::ip_dang_nhap_duoc` và phần chống tự khoá mình ở `settings_put`.
+    "security.login_ip_allow",
 ];
 
 type Out = Result<Response, Response>;
@@ -1507,6 +1510,23 @@ fn setting_value(key: &str, v: &Value, roles: &HashSet<String>) -> Result<Value,
         // Cờ bật/tắt: chỉ nhận "1" hoặc rỗng, để không ai ghi được chuỗi lạ vào chỗ quyết định
         // máy chủ được gọi ra đâu.
         "sso.cho_phep_may_noi_bo" => Ok(json!(if matches!(v, Value::Bool(true)) || jstr(v) == "1" || jstr(v) == "true" { "1" } else { "" })),
+        // Dòng 569 — dải IP được phép đăng nhập. Nhận đúng dạng mà phần chấm công vẫn dùng
+        // (`1.2.3.4`, `1.2.3.0/24`, `1.2.3.1-1.2.3.50`); dòng nào sai thì TỪ CHỐI cả lệnh ghi, vì một
+        // dòng sai lặng lẽ bị bỏ qua là mất đúng phần giới hạn mà người ta tưởng đã đặt.
+        "security.login_ip_allow" => {
+            let t: String = jstr(v).trim().chars().take(2000).collect();
+            if t.is_empty() {
+                return Ok(json!(""));
+            }
+            let (rules, errors) = crate::attendance::engine::parse_ip_rules(&t);
+            if !errors.is_empty() {
+                return Err(format!("Dải IP không hợp lệ: {}", errors.join(", ")));
+            }
+            if rules.is_empty() {
+                return Err("Dải IP không hợp lệ".into());
+            }
+            Ok(json!(t))
+        }
         "security.require_2fa_roles" => {
             let list = match v {
                 Value::Null => &[][..],
@@ -1539,6 +1559,16 @@ async fn settings_put(State(st): State<AppState>, AuthUser(u): AuthUser, h: Head
     for k in SETTING_KEYS {
         if let Some(v) = body.get(*k) {
             items.push((*k, setting_value(k, v, &roles).map_err(bad)?));
+        }
+    }
+    // Dòng 569 — CHỐNG TỰ KHOÁ MÌNH: đặt dải IP mà chính máy đang đặt không nằm trong đó thì sau khi
+    // lưu không ai vào được nữa, kể cả người vừa lưu. Từ chối trước, đừng để phải gỡ bằng tay trong
+    // cơ sở dữ liệu.
+    if let Some((_, v)) = items.iter().find(|(k, _)| *k == "security.login_ip_allow") {
+        let t = v.as_str().unwrap_or("");
+        let ip = crate::auth::client_ip(&h);
+        if !t.trim().is_empty() && !crate::attendance::engine::ip_allowed(&ip, t) {
+            return Err(bad(format!("Máy bạn đang dùng ({ip}) không nằm trong dải IP vừa đặt — lưu xong sẽ không ai đăng nhập được nữa")));
         }
     }
     save_settings(&st.pg, &st.events, u.id, &items).await?;
