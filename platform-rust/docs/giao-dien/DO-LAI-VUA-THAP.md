@@ -479,7 +479,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | 549 | **Nhắc sắp đến hạn** + **leo thang** | **CÓ**: `workflow/cron.rs:76 soon_and_escalate` — báo *"Sắp đến hạn bước …"* (`:92`, loại `workflow.due_soon`) rồi leo thang khi `step_due_at` đã qua (`:97`) | ✅ **bảng sai** — ghi chú *"hiện chỉ nhắc khi ĐÃ quá hạn"* **sai** |
 | 550 | **Gửi email theo sự kiện bước** thật sự chạy | **Chạy, nhưng theo phân vai đã chốt**: Rust có `workflow/mail.rs` (port `sendEmails` của Node) **xếp hàng vào `email_queue`** ở cả 4 chỗ phát sự kiện (`workflow.rs:289,384,458`, `cron.rs:64`); tác vụ SMTP do Node rút hàng và gửi (`server/core/mail.js:125`). Đúng quyết định WAVE 8.4 *"Node giữ mail"*. Chỉ ở trạng thái **tắt hẳn Node** thì thư mới không đi | ⚠️ **đúng một phần** — ghi chú *"Rust không gửi thư"* đúng về Rust nhưng dễ làm người đọc tưởng tính năng **hỏng**; hôm nay thư **vẫn đi** |
 | 551 | **Bước ký điện tử nằm trong luồng** | Như dòng 537 của `requests`: đã gắn một phần, chưa phải một bước của luồng | ⚠️ **đúng một phần** |
-| 636 | Luồng **rẽ nhánh dạng cây** | Đã soát lại và **đúng**: `workflow/tpl.rs:235` có `norm_steps` **riêng**, không dùng chung với `requests::flow` ⇒ phần rẽ nhánh vá cho dòng 624 **chưa** áp sang đây. Điều kiện ở Quy trình vẫn chỉ để **bỏ qua bước** | ❌ **bảng đúng** — *đã soát lại* |
+| 636 | Luồng **rẽ nhánh dạng cây** | **BẢNG GHI SAI — đã có sẵn, đo lại 02/01/2027.** Quy trình có `jumps`: mỗi bước khai được tối đa 10 quy tắc `{ cond, to }`; `workflow/tpl.rs:317-329` kiểm **đích phải là bước phía sau** (“chỉ tự chuyển tới bước phía sau”) nên không chạy vòng, `engine.rs:783-812` `auto_jump` chạy chúng ngay khi phiếu **vào** một bước (tối đa 10 chặng, ghi nhật ký “tự chuyển… theo điều kiện”, gửi thông báo, phát sự kiện `workflow.stage` với `direction: auto`), gọi ở `engine.rs:943` (tạo phiếu) và `:1076` (chuyển bước). Phép kiểm hợp đồng **đã có từ trước và đang ĐẠT**: `tests/contract/requests-workflow/api-test.mjs:457` “tự chuyển bước theo điều kiện” — phiếu nhảy từ `s2` sang `s4`, bỏ qua `s3`. **Đây là lần thứ ba dính cùng một lỗi: tôi sai khi TÌM, không sai khi ĐỌC** — lần trước tra `requests/flow.rs` rồi suy ra Quy trình cũng thiếu, trong khi Quy trình có `norm_steps` riêng và cách gọi tên riêng (`jumps` chứ không phải “rẽ nhánh”) | ✅ **bảng sai** |
 | 637 | **In mã QR tra cứu phiếu** trên bản in | **CÓ CẢ HAI ĐẦU**: `GET /api/workflow/jobs/{id}/qr` (`workflow.rs:516`) và biến mẫu in `ma_qr` — *"Ảnh mã QR dẫn tới phiếu (đặt trong một ô riêng)"* (`workflow/extras.rs:740`) | ✅ **bảng sai** — ghi chú *"chưa có cả ở máy chủ lẫn giao diện"* **sai hoàn toàn** |
 
 **Tạm kết `workflow`:** 2 đúng · 2 sai · 2 đúng một phần (6 kết luận cho 5 dòng vì 551 vừa đúng vừa thiếu).
@@ -535,7 +535,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | training | 5 | 0 | 5 | 0 | 0 | 0 |
 | workflow | 5 | 1 | 2 | 2 | 0 | 0 |
 | attendance + delegation + kpi + dashboard + portal | 12 | 2 | 4 | 3 | 3 | 0 |
-| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **8** | **87** | **19** | **20** | **0** |
+| **CỘNG** | **134** (+1 dòng 442 đã ghi sẵn là xong) | **7** | **88** | **19** | **20** | **0** |
 
 **Tỉ lệ:** trong 134 dòng đo được:
 
@@ -545,7 +545,7 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | ✅ **Đã vá trong chính đêm nay** | **18** | 586 tải lên cả thư mục · 582 mã QR bản in · 542 thư nhắc việc · 595 check-in tự động · 596 mức tự tin từng KR · 628 thang điểm công việc · 632 phép thâm niên nhiều cách · 503 KR lấy số từ Bảng dữ liệu · **610 hai loại điểm + đổi quà** · 631 trường khai riêng từng loại nghỉ · 622 kho ứng viên tiềm năng · 544 duyệt nhiều bước · 615 thuế riêng từng người · 584 bình luận theo đoạn · 527 đẩy ngược về hồ sơ · 576+616 làm việc theo giờ · 624 luồng rẽ nhánh |
 | 🖥️ **Không phải việc máy chủ** — giao diện, hoặc chỉ cần gọi tuyến sẵn có | 20 (15%) | |
 | ⚠️ Đúng **một nửa** | 19 (14%) | |
-| ❌ **Thiếu thật** | **8** (6%) | **đây mới là danh sách việc** — bảng ngay dưới |
+| ❌ **Thiếu thật** | **7** (5%) | **đây mới là danh sách việc** — bảng ngay dưới |
 | ⌛ Chưa soát lại | **0** | *đã soát hết 31/12* |
 
 > ✅ **ĐÃ SOÁT LẠI HẾT 134 DÒNG — không còn dòng nào chưa mở mã ra đọc.**
@@ -560,9 +560,9 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 >
 > Trong 26 dòng ❌ còn lại, **3 dòng không phải việc viết mã**: 585 và 589 cần **hợp đồng với tổ
 > chức chứng thực chữ ký số** trước đã, và 575 thì chính HCTH đã nói không cần.
-> ⇒ **Việc viết mã còn lại: 5 dòng trên tổng 134 — tức 4%.** *(503, 527, 544, 576, 584, 595, 596, 610, 615, 616, 622, 624, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571 và 623 soát lại thì vốn đã có sẵn.)*
+> ⇒ **Việc viết mã còn lại: 4 dòng trên tổng 134 — tức 3%.** *(503, 527, 544, 576, 584, 595, 596, 610, 615, 616, 622, 624, 628, 631, 632 đã vá xong trong đêm 31/12 → 02/01; 475, 571, 623 và 636 soát lại thì vốn đã có sẵn.)*
 
-### 8 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
+### 7 dòng ❌ — danh sách việc thật, đã mở mã ra đọc từng dòng
 
 > Thứ tự này **không phải** thứ tự ưu tiên. Hai dòng 585 và 589 là việc **hợp đồng** (ký số qua CA),
 > không phải việc mã; 575 thì HCTH đã nói không cần. Mỗi ô "Việc" chỉ là tên dòng — **lý do kết luận**
@@ -577,12 +577,11 @@ bản Rust) hoặc là việc giao diện. Danh mục chưa hề được cập 
 | drive | 587 | Xem trước Word / Excel trong ứng dụng |
 | esign | 589 | Ký số bằng **chứng thư CA thật** |
 | goals | 594 | Bộ chỉ số (metric), nhóm chỉ số, công thức |
-| workflow | 636 | Luồng **rẽ nhánh dạng cây** |
 
 
 > 🔴 **Con số quan trọng nhất của cả đợt: danh mục này SAI NHIỀU HƠN GẤP BA lần số việc còn**
-> **phải viết mã — 87 dòng ghi sai so với 5 dòng việc thật.** Bản thân danh mục không dùng
-> để giao việc được; chỉ bảng **8 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
+> **phải viết mã — 88 dòng ghi sai so với 4 dòng việc thật.** Bản thân danh mục không dùng
+> để giao việc được; chỉ bảng **7 dòng ❌** ở trên mới dùng được, và nó dựng được là nhờ mỗi
 > dòng đều đã mở mã ra đọc.
 >
 > *Bảng trên được **dựng lại bằng máy từ chính các ô kết luận**, không gõ tay — vì mấy dòng

@@ -39,6 +39,13 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Một ghi chú về Quy trình.** Danh mục khoảng cách ghi rằng Quy trình cũng thiếu luồng rẽ
+nhánh. Mở mã ra đọc thì không phải: Quy trình đã có sẵn từ trước, chỉ gọi tên khác là "quy tắc tự
+chuyển bước". Mỗi bước khai được tối đa mười quy tắc "nếu … thì chuyển tới bước …", phần mềm chặn
+ngay lúc lưu mẫu nếu trỏ ngược về bước trước, và có phép kiểm tự động chạy thật cảnh đó từ lâu. Đây
+là lần thứ ba cùng một kiểu sai: tra phân hệ này rồi suy ra phân hệ kia cũng thiếu, trong khi hai
+bên viết riêng và đặt tên riêng.
+
 **Luồng duyệt rẽ nhánh.** Trước đây điều kiện của một bước chỉ làm được đúng một việc: bỏ qua
 bước đó. Không có cách nào cho luồng đi hai đường khác nhau rồi nhập lại. Nay một bước trỏ được
 sang những bước đích khác nhau tùy điều kiện — ví dụ dưới 20 triệu thì trưởng phòng duyệt xong là
