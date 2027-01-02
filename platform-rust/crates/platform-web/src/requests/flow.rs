@@ -38,6 +38,8 @@ pub(crate) const STATUS: [(&str, &str); 7] = [
     ("invalidated", "Đã vô hiệu"),
 ];
 const MAX_PICK: usize = 20;
+/// Dòng 624/636: số nhánh tối đa của một bước. Nhiều hơn thì người dựng luồng không đọc nổi.
+const MAX_NHANH: usize = 10;
 
 pub(crate) fn status_label(s: &str) -> &'static str {
     STATUS.iter().find(|(k, _)| *k == s).map_or("", |(_, v)| *v)
@@ -231,7 +233,57 @@ pub(crate) async fn norm_steps(db: &SqlitePool, list: &Value, flds: &[Value]) ->
         if truthy(&s["note"]) {
             o["note"] = json!(cut(vs(s, "note").trim(), 500));
         }
+        // Dòng 624/636: rẽ nhánh. Giữ nguyên để kiểm ở lượt hai, khi đã biết hết mã bước.
+        if s["branches"].is_array() || truthy(&s["goto_else"]) {
+            o["branches"] = s["branches"].clone();
+            o["goto_else"] = s["goto_else"].clone();
+        }
         out.push(o);
+    }
+    // ── Lượt hai: kiểm đích rẽ nhánh. Đích phải là một bước ĐỨNG SAU, nên luồng không chạy vòng.
+    let ma: Vec<String> = out.iter().map(|o| vs(o, "key")).collect();
+    for i in 0..out.len() {
+        let ten = vs(&out[i], "name");
+        let mut nhanh: Vec<Value> = vec![];
+        let tho = out[i]["branches"].clone();
+        for (j, b) in tho.as_array().unwrap_or(&vec![]).iter().enumerate() {
+            let dich = vs(b, "goto");
+            let Some(k) = ma.iter().position(|x| *x == dich) else {
+                return Err(bad(format!("Bước \"{ten}\": nhánh thứ {} trỏ tới bước không có trong luồng", j + 1)));
+            };
+            if k <= i {
+                return Err(bad(format!("Bước \"{ten}\": nhánh thứ {} phải trỏ tới một bước ĐỨNG SAU, không quay ngược lại", j + 1)));
+            }
+            let Some(c) = fields::norm_cond_tree(db, &b["cond"], flds, &format!("Nhánh thứ {} của bước \"{ten}\"", j + 1)).await? else {
+                return Err(bad(format!("Bước \"{ten}\": nhánh thứ {} chưa có điều kiện", j + 1)));
+            };
+            nhanh.push(json!({ "cond": c, "goto": dich }));
+        }
+        if nhanh.len() > MAX_NHANH {
+            return Err(bad(format!("Bước \"{ten}\": tối đa {MAX_NHANH} nhánh")));
+        }
+        let khac = vs(&out[i], "goto_else");
+        let mut khac_ok = Value::Null;
+        if !khac.is_empty() {
+            let Some(k) = ma.iter().position(|x| *x == khac) else {
+                return Err(bad(format!("Bước \"{ten}\": nhánh mặc định trỏ tới bước không có trong luồng")));
+            };
+            if k <= i {
+                return Err(bad(format!("Bước \"{ten}\": nhánh mặc định phải trỏ tới một bước ĐỨNG SAU")));
+            }
+            khac_ok = json!(khac);
+        }
+        if let Some(o) = out[i].as_object_mut() {
+            o.remove("branches");
+            o.remove("goto_else");
+            if !nhanh.is_empty() || !khac_ok.is_null() {
+                let mut b = json!({ "branches": nhanh });
+                if !khac_ok.is_null() {
+                    b["goto_else"] = khac_ok;
+                }
+                o.insert("branch".into(), b);
+            }
+        }
     }
     Ok(out)
 }
@@ -635,6 +687,10 @@ pub(crate) async fn build_plan(
             "missing": false, "cond_skipped": false,
             "cond_json": if conditional { json!(json!({ "condition": s["condition"], "cond": s["cond"], "dept_condition": s["dept_condition"] }).to_string()) } else { Value::Null },
         });
+        // Dòng 624/636: định nghĩa rẽ nhánh của bước này (đích đã kiểm lúc lưu mẫu).
+        if s["branch"].is_object() {
+            item["branch_json"] = json!(s["branch"].to_string());
+        }
         if truthy(&s["require_sign"]) {
             item["require_sign"] = json!(true);
         }
@@ -741,9 +797,77 @@ async fn add_milestone_followers(db: &SqlitePool, rid: i64, actor: i64, at: &str
 }
 
 /// Kích hoạt bước chờ kế tiếp; hết bước → duyệt (trả None).
+/// Dòng 624/636 — RẼ NHÁNH dạng cây. Sau khi một bước được duyệt, nếu bước đó có định nghĩa nhánh
+/// thì xét từng nhánh theo thứ tự với dữ liệu HIỆN TẠI của đề xuất; nhánh đầu tiên thỏa quyết bước
+/// đích. Mọi bước đang chờ nằm GIỮA bước vừa duyệt và bước đích bị đánh dấu "không đi nhánh này".
+///
+/// Đích luôn là bước đứng sau (đã chặn lúc lưu mẫu) nên luồng không bao giờ chạy vòng.
+async fn buoc_re_nhanh(db: &SqlitePool, r: &Value, after: i64) -> Option<i64> {
+    let rid = vi(r, "id");
+    let cur = one(
+        db,
+        "SELECT * FROM req_steps WHERE request_id = ? AND round = ? AND step_no = ?",
+        &[P::I(rid), P::I(vi(r, "round")), P::I(after)],
+    )
+    .await?;
+    let b = vs(&cur, "branch_json");
+    if b.is_empty() {
+        return None;
+    }
+    let b: Value = serde_json::from_str(&b).ok()?;
+    let moi = get_req(db, rid).await.unwrap_or_else(|| r.clone());
+    let dept = match moi["department_id"].as_i64() {
+        Some(d) => Some(d),
+        None => user_dept(db, vi(&moi, "requester_id")).await,
+    };
+    let flds = jarr(&moi, "fields");
+    let data = jobj(&moi, "data");
+    let mut dich = String::new();
+    for nh in b["branches"].as_array().unwrap_or(&vec![]) {
+        let c = json!({ "cond": nh["cond"] });
+        if step_matches(db, &c, &flds, &data, dept).await {
+            dich = vs(nh, "goto");
+            break;
+        }
+    }
+    if dich.is_empty() {
+        dich = vs(&b, "goto_else");
+    }
+    if dich.is_empty() {
+        return None;
+    }
+    let d = one(
+        db,
+        "SELECT step_no FROM req_steps WHERE request_id = ? AND round = ? AND step_key = ?",
+        &[P::I(rid), P::I(vi(r, "round")), ps(dich)],
+    )
+    .await?;
+    let n = vi(&d, "step_no");
+    (n > after).then_some(n)
+}
+
 pub(crate) async fn activate_next(db: &SqlitePool, r: &Value, actor: i64, mut after: i64) -> R<Option<Value>> {
     let rid = vi(r, "id");
     let requester = vi(r, "requester_id");
+    // Dòng 624/636: bước vừa duyệt có rẽ nhánh thì bỏ qua các bước không nằm trên nhánh đã chọn.
+    if after > 0 {
+        if let Some(dich) = buoc_re_nhanh(db, r, after).await {
+            let t = now_ts();
+            for b in all(
+                db,
+                "SELECT id, step_no, name FROM req_steps WHERE request_id = ? AND round = ? AND status = 'waiting' AND step_no > ? AND step_no < ? ORDER BY step_no",
+                &[P::I(rid), P::I(vi(r, "round")), P::I(after), P::I(dich)],
+            )
+            .await
+            {
+                let sid = vi(&b, "id");
+                exec(db, "UPDATE req_steps SET status = 'skipped', skip_reason = ? WHERE id = ?", &[ps("Không đi nhánh này"), P::I(sid)]).await?;
+                exec(db, "UPDATE req_approvers SET status = 'skipped', acted_at = ? WHERE step_id = ? AND status IN ('pending','queued')", &[ps(t.clone()), P::I(sid)]).await?;
+                hist(db, rid, None, "skip", &format!("bỏ qua bước “{}” — luồng đi nhánh khác", vs(&b, "name")), None).await;
+            }
+            after = dich - 1;
+        }
+    }
     loop {
         let t = now_ts();
         let next = one(
@@ -915,13 +1039,13 @@ pub(crate) async fn submit(db: &SqlitePool, user: &User, r: &Value, ob: &mut Out
         let reason = if vs(p, "skip_reason").is_empty() { vs(p, "note") } else { vs(p, "skip_reason") };
         let sid = insert(
             db,
-            "INSERT INTO req_steps (request_id, round, step_no, name, approver_type, condition_text, status, skip_reason, step_key, mode, sla_hours, cond_json, require_sign) \
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO req_steps (request_id, round, step_no, name, approver_type, condition_text, status, skip_reason, step_key, mode, sla_hours, cond_json, require_sign, branch_json) \
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             &[
                 P::I(rid), P::I(round), P::I(vi(p, "step_no")), ps(vs(p, "name")), ps(vs(p, "approver_type")), popt(p["condition_text"].as_str()),
                 ps(vs(p, "status")), popt(Some(&reason)), ps(vs(p, "key")), ps(vs(p, "mode")),
                 p["sla_hours"].as_f64().map_or(P::N, P::R), popt(p["cond_json"].as_str().filter(|_| waiting)),
-                P::I(i64::from(truthy(&p["require_sign"]))),
+                P::I(i64::from(truthy(&p["require_sign"]))), popt(p["branch_json"].as_str()),
             ],
         )
         .await?;

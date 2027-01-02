@@ -439,6 +439,77 @@ ok(r.status === 400, 'không xóa loại còn đề xuất đang xử lý', r.da
   ok(r.status === 400 && /tham số/.test(r.data.error), 'đề xuất: AVG() không tham số bị từ chối khi thiết kế', r.data);
 }
 
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// Luồng duyệt RẼ NHÁNH dạng cây (dòng 624/636; chỉ cổng Rust)
+// Trước đây điều kiện chỉ BỎ QUA một bước. Nay một bước trỏ được sang bước đích khác nhau tùy điều
+// kiện, hai đường rồi nhập lại. Nhận biết cổng Rust bằng chính việc MẪU có nhận định nghĩa nhánh
+// hay không — Node bỏ qua trường lạ nên lưu được mà không có tác dụng, vì vậy phải dò bằng HÀNH VI:
+// gửi một nhánh trỏ ngược lại, cổng Rust PHẢI từ chối.
+{
+  const mucTien = (v) => ({ match: 'all', groups: [{ items: [{ kind: 'field', field: 'muc_tien', op: v[0], value: v[1] }] }] });
+  const than = {
+    name: 'Thanh toán rẽ nhánh', is_active: true,
+    fields: [{ key: 'muc_tien', label: 'Mức tiền', type: 'money', required: true }],
+    steps: [
+      { key: 'n_tp', name: 'Trưởng phòng', approver_type: 'user', user_id: uid.kt,
+        branches: [{ cond: mucTien(['>=', '20.000.000']), goto: 'n_ktt' }], goto_else: 'n_xong' },
+      { key: 'n_ktt', name: 'Kế toán trưởng', approver_type: 'user', user_id: uid.hr },
+      { key: 'n_gd', name: 'Giám đốc', approver_type: 'director' },
+      { key: 'n_xong', name: 'Văn thư vào sổ', approver_type: 'user', user_id: uid.kt },
+    ],
+  };
+  // DÒ BẰNG HÀNH VI: nhánh trỏ ngược lại thì cổng Rust từ chối, Node thì không biết mà nhận.
+  let r = await admin.post('/requests/types', {
+    ...than, name: 'Nhánh quay ngược',
+    steps: [than.steps[0], { ...than.steps[1], branches: [{ cond: mucTien(['>', '0']), goto: 'n_tp' }] }, than.steps[2], than.steps[3]],
+  });
+  const laRust = r.status === 400 && /ĐỨNG SAU|đứng sau/.test(r.data.error || '');
+  // CANH ĐIỀU KIỆN DÒ: không phải cổng Rust thì mẫu đó PHẢI lưu được (Node bỏ qua trường lạ). Nếu
+  // nó bị từ chối vì lý do KHÁC thì phép dò đã hỏng và cả khối dưới đang bị bỏ qua nhầm.
+  if (!laRust) ok(r.status === 200, 'không phải cổng Rust: mẫu có nhánh vẫn lưu được (400 vì lý do khác ⇒ phép dò hỏng)', r.data);
+  if (laRust) {
+    ok(true, 'nhánh trỏ ngược lại bị từ chối (luồng không chạy vòng)', r.data.error);
+    r = await admin.post('/requests/types', { ...than, name: 'Nhánh trỏ bước không có', steps: [{ ...than.steps[0], branches: [{ cond: mucTien(['>', '0']), goto: 'khong_co' }] }, ...than.steps.slice(1)] });
+    ok(r.status === 400 && /không có trong luồng/.test(r.data.error || ''), 'nhánh trỏ bước không tồn tại bị từ chối', r.data);
+    r = await admin.post('/requests/types', { ...than, name: 'Nhánh thiếu điều kiện', steps: [{ ...than.steps[0], branches: [{ goto: 'n_ktt' }] }, ...than.steps.slice(1)] });
+    ok(r.status === 400 && /chưa có điều kiện/.test(r.data.error || ''), 'nhánh không có điều kiện bị từ chối', r.data);
+
+    r = await admin.post('/requests/types', than);
+    const tid = r.data && r.data.id;
+    ok(r.status === 200 && tid, 'tạo loại đề xuất có luồng rẽ nhánh', r.data);
+
+    // Nhánh 1 — từ 20 triệu trở lên: Trưởng phòng → Kế toán trưởng → Giám đốc → Văn thư.
+    r = await staff.post('/requests', { type_id: tid, title: 'Thanh toán lớn', submit: true, data: { muc_tien: '25.000.000' } });
+    const rLon = r.data && r.data.id;
+    ok(r.status === 200 && rLon, 'gửi đề xuất mức tiền lớn', r.data);
+    ok((await kt.post(`/requests/${rLon}/approve`, {})).status === 200, 'nhánh lớn: trưởng phòng duyệt');
+    let xem = (await staff.get(`/requests/${rLon}`)).data;
+    const dangCho = (x) => (x.steps.find((s) => s.status === 'pending') || {}).step_key;
+    ok(dangCho(xem) === 'n_ktt', 'nhánh lớn: đi tiếp Kế toán trưởng', xem.steps.map((s) => [s.step_key, s.status]));
+    ok((await hr.post(`/requests/${rLon}/approve`, {})).status === 200, 'nhánh lớn: kế toán trưởng duyệt');
+    xem = (await staff.get(`/requests/${rLon}`)).data;
+    ok(dangCho(xem) === 'n_gd', 'nhánh lớn: đi tiếp Giám đốc', xem.steps.map((s) => [s.step_key, s.status]));
+    ok((await gd.post(`/requests/${rLon}/approve`, {})).status === 200, 'nhánh lớn: giám đốc duyệt');
+    xem = (await staff.get(`/requests/${rLon}`)).data;
+    ok(dangCho(xem) === 'n_xong', 'nhánh lớn: hai nhánh nhập lại ở bước văn thư', xem.steps.map((s) => [s.step_key, s.status]));
+    ok((await kt.post(`/requests/${rLon}/approve`, {})).status === 200, 'nhánh lớn: văn thư vào sổ');
+    ok((await staff.get(`/requests/${rLon}`)).data.status === 'approved', 'nhánh lớn: duyệt xong');
+
+    // Nhánh 2 — dưới 20 triệu: Trưởng phòng → thẳng Văn thư, bỏ qua Kế toán trưởng và Giám đốc.
+    r = await staff.post('/requests', { type_id: tid, title: 'Thanh toán nhỏ', submit: true, data: { muc_tien: '5.000.000' } });
+    const rNho = r.data && r.data.id;
+    ok(r.status === 200 && rNho, 'gửi đề xuất mức tiền nhỏ', r.data);
+    ok((await kt.post(`/requests/${rNho}/approve`, {})).status === 200, 'nhánh nhỏ: trưởng phòng duyệt');
+    xem = (await staff.get(`/requests/${rNho}`)).data;
+    ok(dangCho(xem) === 'n_xong', 'nhánh nhỏ: nhảy thẳng tới bước văn thư', xem.steps.map((s) => [s.step_key, s.status]));
+    const bo = xem.steps.filter((x) => ['n_ktt', 'n_gd'].includes(x.step_key));
+    ok(bo.length === 2 && bo.every((x) => x.status === 'skipped' && /nhánh/.test(x.skip_reason || '')), 'nhánh nhỏ: hai bước giữa ghi rõ không đi nhánh này', bo.map((x) => [x.step_key, x.status, x.skip_reason]));
+    ok((await hr.post(`/requests/${rNho}/approve`, {})).status >= 400, 'nhánh nhỏ: người của nhánh kia không duyệt chen vào được');
+    ok((await kt.post(`/requests/${rNho}/approve`, {})).status === 200, 'nhánh nhỏ: văn thư vào sổ');
+    ok((await staff.get(`/requests/${rNho}`)).data.status === 'approved', 'nhánh nhỏ: duyệt xong, không qua Kế toán trưởng và Giám đốc');
+  }
+}
+
 console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`);
 for (const f of fails) console.log(' - LỖI:', f);
 process.exit(E.report(pass, fail));

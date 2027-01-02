@@ -39,6 +39,14 @@ người và mất đúng quyền nào, nên người quản trị quyết đư�
 các nguồn khác: ai còn quyền đó từ vai trò khác hoặc từ nhóm còn hạn thì không tính là mất.
 Việc xem trước không ghi gì vào phân quyền thật.
 
+**Luồng duyệt rẽ nhánh.** Trước đây điều kiện của một bước chỉ làm được đúng một việc: bỏ qua
+bước đó. Không có cách nào cho luồng đi hai đường khác nhau rồi nhập lại. Nay một bước trỏ được
+sang những bước đích khác nhau tùy điều kiện — ví dụ dưới 20 triệu thì trưởng phòng duyệt xong là
+chuyển thẳng văn thư vào sổ, từ 20 triệu trở lên phải qua kế toán trưởng rồi giám đốc, rồi hai
+đường cùng nhập lại ở bước văn thư. Các bước không nằm trên nhánh đã chọn được ghi rõ là "không đi
+nhánh này" chứ không biến mất. Đích của nhánh bắt buộc phải là bước đứng sau, chặn ngay lúc lưu
+mẫu, nên luồng không bao giờ chạy vòng.
+
 **Làm việc theo giờ.** Bảng công trước đây chỉ biết đếm ngày công, nên ai hưởng lương theo giờ
 thì không có cách nào tính đúng. Nay mỗi ngày ghi thêm số giờ có mặt thật — tính từ giờ vào, giờ
 ra, trừ nghỉ giữa ca, và vẫn tính giờ cho ngày nghỉ phép hay đi công tác đã được duyệt. Ngày
